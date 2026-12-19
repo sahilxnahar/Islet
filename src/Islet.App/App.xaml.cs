@@ -188,6 +188,7 @@ public partial class App : System.Windows.Application
         }
 
         StartShowWindowListener();
+        RegisterShortcuts();
 
         Log.Write($"Islet started on {WindowsVersion.Describe()}");
 
@@ -230,6 +231,55 @@ public partial class App : System.Windows.Application
         };
 
         listener.Start();
+    }
+
+    /// <summary>
+    /// Puts every action that can carry a shortcut into the registry.
+    ///
+    /// Almost all of them ship with no shortcut at all. A utility that claimed a
+    /// dozen combinations the moment it was installed would collide with whatever
+    /// the person already runs, and they would have no idea which of their keys
+    /// Islet had taken. The shortcuts page is where they choose.
+    ///
+    /// The exception is the command palette, which has always opened with
+    /// Ctrl+Space and whose own setting is carried over by the module itself.
+    ///
+    /// A module that is switched off still gets its action listed, so the page
+    /// shows the whole of Islet rather than only the parts running right now; the
+    /// handler checks before acting and does nothing if the module is stopped.
+    /// </summary>
+    private void RegisterShortcuts()
+    {
+        if (_host is null) return;
+
+        var registry = ShortcutRegistry.Shared;
+
+        registry.Add(
+            new ShortcutAction("app.window", "Islet", "Open the Islet window", default),
+            () => ShowSettings());
+
+        registry.Add(
+            new ShortcutAction("app.shortcuts", "Islet", "Open the shortcuts page", default),
+            () => ShowSettings("Shortcuts"));
+
+        Bind<QuickModule>("quick.toggle", "Tools", "Show the quick panel", m => m.Toggle());
+        Bind<MixerModule>("mixer.toggle", "Tools", "Show the volume mixer", m => m.Toggle());
+        Bind<ConvertModule>("convert.show", "Tools", "Open Convert", m => m.Show());
+        Bind<TrayTidyModule>("traytidy.show", "Tools", "Reveal hidden tray icons", m => m.ShowPanel());
+        Bind<TextReplaceModule>("textreplace.list", "Tools", "Open the replacements list", m => m.ShowList());
+
+        void Bind<T>(string id, string group, string name, Action<T> run) where T : class, IModule
+        {
+            registry.Add(new ShortcutAction(id, group, name, default), () =>
+            {
+                if (_host?.Modules.OfType<T>().FirstOrDefault() is not { } module) return;
+
+                // Pressing a shortcut for a module that is switched off should do
+                // nothing quietly, not throw inside the hot key pump.
+                if (!_host.IsRunning(module.Id)) return;
+                run(module);
+            });
+        }
     }
     private void ShowSettings(string? page = null)
     {

@@ -118,7 +118,7 @@ public sealed class TrayTidyModule : IModule, IConfigurableModule, IDisposable
     public object CreateSettingsView() => new TrayTidySettingsView(this);
 
     /// <summary>Opens the reveal panel, rescanning the tray first.</summary>
-    internal void ShowPanel()
+    public void ShowPanel()
     {
         if (!_running) return;
 

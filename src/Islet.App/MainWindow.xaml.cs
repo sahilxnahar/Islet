@@ -160,6 +160,14 @@ public sealed partial class MainWindow : Window
 
         Add("ISLET", new Page
         {
+            Title = "Shortcuts",
+            Subtitle = "Every key Islet holds, and what it does.",
+            Glyph = "\uE765",
+            Build = () => new ShortcutsView(ShortcutRegistry.Shared),
+        });
+
+        Add(null, new Page
+        {
             Title = "Settings",
             Subtitle = "How Islet itself behaves.",
             Glyph = "\uE713",
