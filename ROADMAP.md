@@ -17,7 +17,7 @@ already in Windows, and a handful are the real opportunities.
 
 | Feature | What it does | Islet |
 |---|---|---|
-| Volume mixer | Per-app volume, boost past 100%, pinned favourites, no driver | 🔨 **The single clearest gap.** Windows has per-app volume but no boost and no pinning |
+| Volume mixer | Per-app volume, boost past 100%, pinned favourites, no driver | ✅ **Built.** Per-app volume and mute from the tray; Windows caps boost at 100% |
 | Per-app output | Music to speakers while a call uses the headset | 🔨 Windows 11 can do this in Settings, but buried |
 | Output switcher | Switch outputs by shortcut; duck volume on unplug | 🔨 |
 | Microphone tools | Preferred input, level, one-key mute with an indicator | 🔨 Good small win |
@@ -38,7 +38,7 @@ already in Windows, and a handful are the real opportunities.
 | Feature | What it does | Islet |
 |---|---|---|
 | App switcher | Previews, search, display filters | 🪟 Alt+Tab |
-| Window layout | Snap, move between displays, restore | 🪟 Snap Layouts and FancyZones |
+| Window layout | Snap, move between displays, restore | ✅ **Built** anyway — 16 shortcuts, thirds and quarters Windows has no chord for |
 | Dock preview | Hover to preview windows | 🪟 Taskbar thumbnails |
 | Dock clicks | Click an active icon to minimise or cycle | 🪟 |
 | Maximize windows | Green button fills the screen | 🚫 |
@@ -64,13 +64,13 @@ already in Windows, and a handful are the real opportunities.
 | Extra click filter | Ignore accidental double clicks | 🔨 Helps a dying mouse |
 | Key debounce | Filter repeats from a worn keyboard | 🔨 Helps a dying keyboard |
 | Super key | Caps Lock as a modifier combo | 🪟 PowerToys Keyboard Manager |
-| Keyboard shortcuts | One place to manage them | 🔨 Needed once there are several |
+| Keyboard shortcuts | One place to manage them | ✅ **Built.** Every module with a shortcut has it on its own settings page |
 
 ## Clipboard, files and links (7)
 
 | Feature | What it does | Islet |
 |---|---|---|
-| Clipboard history | Search text, images, files; pin | 🪟 Win+V, and Ditto is better |
+| Clipboard history | Search text, images, files; pin | ✅ **Built** anyway — Ctrl+Shift+V, searchable, pinnable, skips password managers |
 | Auto clear clipboard | Clear after a delay, sleep or lock | 🔨 Small, genuinely private |
 | Paste as plain text | | 🪟 Win+V, or PowerToys |
 | Shelf | Park files near the cursor while dragging | 🔨 Nothing on Windows does this |
@@ -85,9 +85,9 @@ already in Windows, and a handful are the real opportunities.
 | Dynamic Island | Music, notifications, timers around the camera cutout | ✅ **Built** |
 | AI agents | Follow Claude, Codex, Copilot, Cursor in the island | 🔨 Fun, and nothing like it on Windows |
 | Command bar | Search apps, files, clipboard; calculate; convert | 🪟 Flow Launcher, already installed |
-| Quick panel | Floating palette of favourite tools | 🔨 |
-| Quick toggles | Appearance, desktop icons, eject, empty Trash, lock | 🔨 Cheap, high use |
-| Quit apps | List open apps and quit them | 🔨 Feeds **gaming mode** |
+| Quick panel | Floating palette of favourite tools | ✅ **Built.** Ctrl+Shift+Q, or `Islet.exe --quick` |
+| Quick toggles | Appearance, desktop icons, eject, empty Trash, lock | ✅ **Built** into the quick panel |
+| Quit apps | List open apps and quit them | ✅ **Built** into game mode — asks each app to close, never kills |
 | Radial menu | Wheel of apps and shortcuts at the pointer | 🔨 |
 | Scratchpad | Autosaved tabbed notes with Markdown | 🔨 |
 | Cleaning mode | Lock the keyboard while wiping the screen | 🔨 Twenty lines, oddly delightful |
@@ -113,13 +113,13 @@ already in Windows, and a handful are the real opportunities.
 | Messaging downloads | Organise by retention rules | 🔨 Niche |
 | Uninstaller | App plus its leftovers | 🔨 Windows uninstall leaves plenty behind |
 | Homebrew manager | Install packages without a terminal | 🔨 winget GUI; genuinely useful |
-| Port manager | Find and kill processes on ports | 🔨 Small and loved by developers |
+| Port manager | Find and kill processes on ports | ✅ **Built.** Tray → Ports |
 
 ## Energy and display (4)
 
 | Feature | What it does | Islet |
 |---|---|---|
-| Keep awake | Timer, lid closed, or while apps or power present | 🔨 PowerToys Awake exists but is basic |
+| Keep awake | Timer, lid closed, or while apps or power present | ✅ **Built.** Tray → Keep awake |
 | Displays | Per-display brightness, software dimming | 🔨 **Real gap** — Windows cannot dim an external monitor |
 | Extra brightness | Use XDR headroom | 🚫 No XDR displays on Windows |
 | Bluetooth on sleep | Disconnect on sleep, restore on wake | 🔨 Small |
@@ -239,6 +239,46 @@ alongside, started once with one UAC prompt, feeding readings back to Islet over
 named pipe. That is a real design — it is how several Windows monitoring tools do
 it — but it is a background process with administrator rights, and it should not
 be built without the user understanding that.
+
+---
+
+# What is missing that is not a feature
+
+Vorssaint's list is about what an app *does*. These are the things that decide
+whether anyone else can use what Islet already does, and none of them appear on
+it. Checked against the code on 19 December 2026.
+
+## Blocks other people using it
+
+| Gap | Where it stands |
+|---|---|
+| **Second monitor** | The island positions itself with `SystemParameters.PrimaryScreenWidth`. On a laptop plus an external display it always appears on the primary screen and cannot be moved. A laptop-with-a-monitor setup is the normal case, not the edge case. |
+| **Unsigned binaries** | No Authenticode certificate, so SmartScreen warns on first run of a downloaded release and the fan probe shows the yellow elevation prompt. A certificate costs money and is issued to a verified identity; nothing in the code can substitute. |
+| **No release** | Nothing is published. There is an installer script and winget manifests, but no tag, no built artifact, no download. |
+| **Updates check but cannot update** | `Updater` asks GitHub whether a newer release exists and stops there. There is no download, no verification, no install. The promise of "update whenever you need to" is half-built. |
+| **Dark only** | Sixteen hard-coded colours in `Theme.xaml`. Islet can *switch* Windows between light and dark but renders itself dark either way, which looks broken on a light desktop. |
+| **No accessibility work** | Not one `AutomationProperties` in twenty-four XAML files. A screen reader finds unlabelled buttons; the island cannot be reached from the keyboard at all. For a suite whose point is that everyone gets the most from their machine, this is the sharpest irony in the project. |
+| **English only** | No `.resx`, every string inline, `SatelliteResourceLanguages=en`. |
+
+## Blocks the project being maintainable
+
+| Gap | Where it stands |
+|---|---|
+| **No CI** | No `.github` at all: no build on push, no test run, no release workflow, no issue templates. Every check so far has been run by hand on one machine. |
+| **Ten of thirteen projects have no tests** | Only text replacement (199 checks) and snapping (44) are covered, plus a tray-tidy harness. The island, menu bar, mixer, clipboard, convert, palette, quick panel, core and the app shell have none. |
+| **One machine, one configuration** | Everything is verified on an HP Victus, Intel iGPU, 1920×1080 at 125%, Windows 11 build 26300. Nothing is known about AMD or NVIDIA-only machines, 4K, 150%+ scaling, Windows 10, or a non-English locale. |
+| **Docs are session notes** | Eight module READMEs are written as engineering handovers — "the user", "what I actually ran". Honest and genuinely useful, but they read as internal memos to a stranger. |
+| **No settings backup** | `settings.json` can be lost or corrupted with no export, import or versioning. |
+
+## Never verified, only reasoned about
+
+| Thing | Why not |
+|---|---|
+| The now-playing row with a real track | Nothing on the development machine publishes to the Windows media transport controls, VLC 3.x included. |
+| Text replacement from a physical keyboard | Every test typed synthetically. The mechanism is identical, but no hardware keystroke has been through it. |
+| Text replacement in a browser | Desktop control grants browsers read-only access. |
+| The installer | `Islet.iss` has never been compiled or run; Inno Setup is not installed. |
+
 
 ---
 
