@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Checks.cs in Islet.Core and in
+    the Display module: no test framework, one `dotnet run`.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Agents.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Agents.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Agents.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Only the measure mode needs this, and only so that the WMI route can be
+      timed against the one the module ships with. The module itself does not
+      reference System.Management and must not start to: the whole point of the
+      measurement was to decide not to.
+    -->
+    <PackageReference Include="System.Management" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Agents</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks are their own program. -->
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    No System.Management, on purpose. Win32_Process is the obvious way to get a
+    command line and it was measured against the route this module actually takes
+    (the process list, then a handle and a PEB read for the few candidates):
+    with 351 processes running: 182 ms for a full Win32_Process query, 170 ms for
+    one filtered down to eight process names, and 4.9 ms for this. Filtering WMI
+    barely helps, because what it costs is the round trip and not the rows. For
+    something that polls, that is not a close call — and it
+    keeps a COM dependency out of a process whose whole argument is that it is
+    small. The numbers are in README.md and the measurement is in
+    tests\Checks.cs, in its measure mode.
+  -->
+
+</Project>

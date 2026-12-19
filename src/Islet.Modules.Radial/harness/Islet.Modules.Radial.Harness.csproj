@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A live harness for driving the radial menu and the agents page by hand.
+
+    Not part of the app and not shipped. It exists because neither of these two
+    modules can be judged from a checks run: a ring is about how it feels under
+    the hand, and an agents page is about whether it finds the real processes on
+    a real machine. So this is a window that hosts both, with a scripted demo
+    that opens the ring, points the mouse in a direction and photographs the
+    screen, for the screenshots in the hand-off notes.
+
+    It links the app's two theme files rather than copying them, so what the
+    screenshots show is the house style and not an approximation of it. Nothing
+    in Islet.App is modified; the files are read where they live.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Radial.Harness</RootNamespace>
+    <AssemblyName>Islet.Radial.Harness</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Radial.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Agents\Islet.Modules.Agents.csproj" />
+  </ItemGroup>
+
+</Project>
