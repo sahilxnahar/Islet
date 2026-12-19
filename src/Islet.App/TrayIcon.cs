@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using Islet.Core;
+using Islet.Modules.Alerts;
 using Islet.Modules.Convert;
 using Islet.Modules.Mixer;
 using Islet.Modules.Quick;
@@ -54,6 +55,24 @@ public sealed class TrayIcon : IDisposable
         };
 
         _icon.DoubleClick += (_, _) => _showSettings();
+
+        // The alerts module has no tray icon of its own — Islet is a one-icon suite
+        // — so it raises alerts and this shows them. A balloon through an existing
+        // NotifyIcon is routed by the Windows 10 and 11 shells into the modern
+        // notification system: it arrives as a real toast and lands in the Action
+        // Centre, with no package and no AppUserModelID registration to do it.
+        AlertNotifier.Attach(ShowAlert);
+
+        // Clicking the notification opens Islet, which is where the alerts page and
+        // its list of what has fired are.
+        _icon.BalloonTipClicked += (_, _) => _showSettings();
+    }
+
+    private void ShowAlert(AlertEvent alert)
+    {
+        // The timeout is ignored on Windows 10 and later — the shell decides how
+        // long a toast stays — but the overload needs one.
+        _icon.ShowBalloonTip(10_000, alert.Title, alert.Message, ToolTipIcon.Warning);
     }
 
     private ContextMenuStrip BuildMenu()
@@ -235,6 +254,7 @@ public sealed class TrayIcon : IDisposable
 
     public void Dispose()
     {
+        AlertNotifier.Attach(null);
         _icon.Visible = false;
         _icon.Dispose();
         _drawn?.Dispose();

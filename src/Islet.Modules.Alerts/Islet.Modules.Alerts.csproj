@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Alerts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The WPF SDK drops System.IO from the implicit usings because
+         System.IO.Path collides with System.Windows.Shapes.Path. This module
+         reads and writes its own settings file, so it is added back here rather
+         than repeated at the top of every source file. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The XAML compiler builds this project a second time through a generated
+         "_wpftmp" project, and that one does not inherit the usual obj\ exclusion:
+         without this it globs the generated AssemblyInfo under obj\ and fails with
+         a pile of CS0579 duplicate-attribute errors the moment obj\ is warm. -->
+    <Compile Remove="obj\**" />
+    <Compile Remove="bin\**" />
+    <Compile Remove="tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>

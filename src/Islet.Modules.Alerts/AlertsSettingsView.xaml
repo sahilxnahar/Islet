@@ -1,0 +1,139 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+    Every colour here comes from the app's theme resources rather than a literal,
+    so this page follows the rest of Islet wherever the theme goes.
+-->
+<UserControl x:Class="Islet.Modules.Alerts.AlertsSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             TextOptions.TextFormattingMode="Display"
+             UseLayoutRounding="True"
+             Background="Transparent"
+             FontFamily="Segoe UI Variable Text, Segoe UI">
+    <StackPanel>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="HOW THIS WORKS" Style="{StaticResource Heading}" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
+                           Text="A rule only speaks when the reading stays past its threshold for the whole of its duration, so a spike while something launches is ignored. Once it has spoken it stays quiet until the reading has recovered past the threshold by a clear margin and held there for a minute — you will never be told the same thing twice in a row." />
+                <TextBlock x:Name="SinkWarning" Style="{StaticResource Hint}" Visibility="Collapsed"
+                           Text="The notification area is not connected, so alerts are going to the log only." />
+                <Button x:Name="TestButton" Content="Send a test notification"
+                        Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="PROCESSOR" Style="{StaticResource Heading}" />
+                <CheckBox x:Name="CpuOn" Content="Tell me when the processor is pegged" />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Slider x:Name="CpuThreshold" Width="200" Minimum="50" Maximum="100"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="CpuThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Slider x:Name="CpuMinutes" Width="200" Minimum="1" Maximum="30"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="CpuMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="TEMPERATURE" Style="{StaticResource Heading}" />
+                <CheckBox x:Name="TempOn" Content="Tell me when it is running hot" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                           Text="The hotter of the GPU and the processor's thermal zone. A laptop GPU in the eighties under load is normal and is not worth an alert, which is why the default sits above it. Drives are not covered: they are in trouble at a far lower number and a shared threshold would never fire for them." />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Slider x:Name="TempThreshold" Width="200" Minimum="60" Maximum="105"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TempThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Slider x:Name="TempMinutes" Width="200" Minimum="1" Maximum="30"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TempMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="MEMORY" Style="{StaticResource Heading}" />
+                <CheckBox x:Name="MemOn" Content="Tell me when memory is nearly full" />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Slider x:Name="MemThreshold" Width="200" Minimum="50" Maximum="99"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="MemThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Slider x:Name="MemMinutes" Width="200" Minimum="1" Maximum="30"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="MemMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="DISK SPACE" Style="{StaticResource Heading}" />
+                <CheckBox x:Name="DiskOn" Content="Tell me when the system drive is nearly full" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                           Text="In gigabytes rather than per cent, because what actually breaks is the absolute number: five per cent of a 2 TB disk is a hundred gigabytes and nothing to report." />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Slider x:Name="DiskThreshold" Width="200" Minimum="1" Maximum="100"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="DiskThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Slider x:Name="DiskMinutes" Width="200" Minimum="1" Maximum="30"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="DiskMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="BATTERY" Style="{StaticResource Heading}" />
+                <CheckBox x:Name="BatteryOn" Content="Tell me when the battery is low" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                           Text="Only while nothing is plugged in. Windows puts up its own warning at ten per cent; this one is meant to arrive before that." />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Slider x:Name="BatteryThreshold" Width="200" Minimum="5" Maximum="50"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="BatteryThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Slider x:Name="BatteryMinutes" Width="200" Minimum="1" Maximum="30"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="BatteryMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="WHAT HAS FIRED" Style="{StaticResource Heading}" />
+                <TextBlock x:Name="HistoryEmpty" Style="{StaticResource Hint}"
+                           Text="Nothing yet. This list is kept in memory and starts empty each time Islet starts." />
+                <ItemsControl x:Name="HistoryList" Margin="0,4,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="{Binding Headline}" FontSize="12.5" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+    </StackPanel>
+</UserControl>

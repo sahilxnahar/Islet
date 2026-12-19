@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Windows;
 using Islet.Core;
+using Islet.Modules.Alerts;
 using Islet.Modules.Clipboard;
 using Islet.Modules.Convert;
 using Islet.Modules.DynamicIsland;
@@ -145,6 +146,11 @@ public partial class App : System.Windows.Application
         _host.Register(new PaletteModule());
         _host.Register(new SnapModule());
         _host.Register(new TrayTidyModule());
+
+        // Watches what the menu bar already reads and says something when the
+        // machine has been in trouble for a while. Off until asked for: it is the
+        // one module that can interrupt you.
+        _host.Register(new AlertsModule());
 
         _tray = new TrayIcon(_host, _settings, () => ShowSettings(), () => Shutdown());
 

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, not a test-framework project — the same shape as
+    tests\Islet.Modules.TextReplace.Tests.csproj. No packages, no adapter, no
+    restore beyond the module it checks.
+
+    The whole rule engine is pure logic over a clock it is handed, so every check
+    in here runs in milliseconds and none of it needs a sensor, a GPU, a battery,
+    or five real minutes of waiting.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Alerts.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Alerts.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Alerts.csproj" />
+  </ItemGroup>
+
+</Project>

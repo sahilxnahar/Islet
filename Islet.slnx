@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Islet.App/Islet.App.csproj" />
     <Project Path="src/Islet.Core/Islet.Core.csproj" />
+    <Project Path="src/Islet.Modules.Alerts/Islet.Modules.Alerts.csproj" />
     <Project Path="src/Islet.Modules.Clipboard/Islet.Modules.Clipboard.csproj" />
     <Project Path="src/Islet.Modules.Convert/Islet.Modules.Convert.csproj" />
     <Project Path="src/Islet.Modules.DynamicIsland/Islet.Modules.DynamicIsland.csproj" />
