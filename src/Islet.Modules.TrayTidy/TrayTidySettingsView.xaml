@@ -18,6 +18,7 @@
         </Style>
 
         <Style x:Key="Field" TargetType="TextBox">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Background" Value="{DynamicResource Sunken}" />
             <Setter Property="Foreground" Value="{DynamicResource InkSoft}" />
             <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
@@ -38,6 +39,7 @@
         </Style>
 
         <Style x:Key="Action" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Background" Value="{DynamicResource Filled}" />
             <Setter Property="Foreground" Value="{DynamicResource InkSoft}" />
             <Setter Property="BorderThickness" Value="0" />

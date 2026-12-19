@@ -23,6 +23,7 @@
         <!-- A tile that looks pressed when it is on, like Windows' own quick
              settings. A checkbox would read as a form; this reads as a switch. -->
         <Style x:Key="Tile" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Height" Value="62" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Margin" Value="3" />
@@ -63,6 +64,7 @@
         </Style>
 
         <Style x:Key="Action" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Height" Value="32" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="{DynamicResource GlassInkSoft}" />

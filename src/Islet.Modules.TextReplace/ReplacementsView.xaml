@@ -33,6 +33,7 @@
         </Style>
 
         <Style x:Key="Field" TargetType="TextBox">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Background" Value="{DynamicResource Sunken}" />
             <Setter Property="Foreground" Value="{DynamicResource Ink}" />
             <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
@@ -126,6 +127,7 @@
         </Style>
 
         <Style x:Key="Segment" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="12" />
@@ -151,6 +153,7 @@
             </Setter>
         </Style>
         <Style x:Key="Row" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />

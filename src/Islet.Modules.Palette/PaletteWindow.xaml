@@ -29,6 +29,7 @@
         <!-- The stock ListBoxItem paints a blue system highlight that has nothing to
              do with this window's palette, so the whole container is retemplated. -->
         <Style x:Key="Result" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="8,1" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />

@@ -1,0 +1,116 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+-->
+<!--
+  The palette for when Windows is in a high contrast theme.
+
+  This file defines exactly the same keys as Theme.Dark.xaml and Theme.Light.xaml
+  and is swapped in for either of them, so nothing else in the app needs to know
+  high contrast exists.
+
+  Every value here comes from SystemColors rather than from our own palette, and
+  that is the whole point. A high contrast theme is one the person chose, often
+  one they edited themselves, because our carefully judged #8F8CA3 on #15141A is
+  unreadable to them. An app that keeps its own colours in high contrast mode has
+  not merely failed to help: it has overridden an accessibility setting.
+
+  Windows high contrast themes define far fewer colours than we use — in practice
+  a background, body text, grey (disabled) text, a hyperlink colour and a
+  selection pair. Many keys below therefore collapse onto the same system colour,
+  which is correct: the distinctions our palette draws between a card and a well,
+  or between one hairline and a slightly brighter one, are decorative, and in high
+  contrast they are supposed to disappear.
+
+  The three status colours are the one real loss. Good, Warn and Bad map to the
+  only three foregrounds a high contrast theme reliably keeps apart, so they stay
+  distinguishable from each other — but anything that signals meaning by colour
+  alone must also say it in words, in every theme. That is a rule for the views,
+  not something this file can enforce.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- ===================== Surfaces ===================== -->
+    <SolidColorBrush x:Key="Bg"        Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="Surface"   Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="SurfaceHi" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="Sunken"    Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="Filled"    Color="{x:Static SystemColors.ControlColor}" />
+
+    <!-- Hairlines become real borders: in high contrast a 1px line the eye has to
+         hunt for is no line at all. -->
+    <SolidColorBrush x:Key="Line"      Color="{x:Static SystemColors.ActiveBorderColor}" />
+    <SolidColorBrush x:Key="LineHi"    Color="{x:Static SystemColors.ActiveBorderColor}" />
+    <SolidColorBrush x:Key="LineHover" Color="{x:Static SystemColors.HighlightColor}" />
+
+    <SolidColorBrush x:Key="Hover"     Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="Press"     Color="{x:Static SystemColors.HighlightColor}" />
+
+    <SolidColorBrush x:Key="NavBg"     Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="NavHover"  Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="NavActive" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="NavInk"    Color="{x:Static SystemColors.WindowTextColor}" />
+
+    <!-- ===================== Text ===================== -->
+    <!-- InkSoft and Faint deliberately do NOT dim. Our palette dims them for
+         hierarchy; a high contrast theme has exactly one legible body colour and
+         one grey, and grey is reserved for genuinely disabled things. -->
+    <SolidColorBrush x:Key="Ink"       Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="InkSoft"   Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="Muted"     Color="{x:Static SystemColors.GrayTextColor}" />
+    <SolidColorBrush x:Key="Faint"     Color="{x:Static SystemColors.GrayTextColor}" />
+    <SolidColorBrush x:Key="Dimmer"    Color="{x:Static SystemColors.GrayTextColor}" />
+
+    <!-- ===================== Accent ===================== -->
+    <x:Static x:Key="AccentColor"    Member="SystemColors.HighlightColor" />
+    <x:Static x:Key="AccentAltColor" Member="SystemColors.HotTrackColor" />
+
+    <SolidColorBrush x:Key="Accent"      Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="AccentAlt"   Color="{x:Static SystemColors.HotTrackColor}" />
+    <SolidColorBrush x:Key="AccentHover" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="AccentPress" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="AccentSoft"  Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="OnAccent"    Color="{x:Static SystemColors.HighlightTextColor}" />
+
+    <!-- Still a gradient brush, because something may be typed to one; both stops
+         are the same colour, because a gradient in high contrast is noise. -->
+    <LinearGradientBrush x:Key="AccentSweep" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Offset="0" Color="{x:Static SystemColors.HighlightColor}" />
+        <GradientStop Offset="1" Color="{x:Static SystemColors.HighlightColor}" />
+    </LinearGradientBrush>
+
+    <!-- ===================== Status ===================== -->
+    <SolidColorBrush x:Key="Good"    Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="Warn"    Color="{x:Static SystemColors.HotTrackColor}" />
+    <SolidColorBrush x:Key="Bad"     Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="BadSoft" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="BadLine" Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="BadInk"  Color="{x:Static SystemColors.WindowTextColor}" />
+
+    <!-- ===================== Glass ===================== -->
+    <!-- The island and menu bar float over whatever is behind them. Translucency
+         is the first thing to go in high contrast: these are opaque. -->
+    <SolidColorBrush x:Key="Glass"        Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="GlassHi"      Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="GlassLine"    Color="{x:Static SystemColors.ActiveBorderColor}" />
+    <SolidColorBrush x:Key="GlassLineHi"  Color="{x:Static SystemColors.ActiveBorderColor}" />
+    <SolidColorBrush x:Key="GlassBorder"  Color="{x:Static SystemColors.ActiveBorderColor}" />
+    <SolidColorBrush x:Key="GlassInk"     Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="GlassInkSoft" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="GlassMuted"   Color="{x:Static SystemColors.GrayTextColor}" />
+    <SolidColorBrush x:Key="GlassFaint"   Color="{x:Static SystemColors.GrayTextColor}" />
+    <SolidColorBrush x:Key="GlassTrack"   Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="GlassDivider" Color="{x:Static SystemColors.ActiveBorderColor}" />
+    <SolidColorBrush x:Key="GlassHover"   Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="GlassPress"   Color="{x:Static SystemColors.HighlightColor}" />
+
+    <SolidColorBrush x:Key="ScrollThumb"  Color="{x:Static SystemColors.ControlDarkColor}" />
+
+    <!-- ===================== Depth ===================== -->
+    <!-- No shadow at all. A soft shadow is a low contrast edge, which is the one
+         thing this theme exists to remove. -->
+    <x:Static x:Key="ShadowColor" Member="SystemColors.WindowTextColor" />
+    <sys:Double x:Key="ShadowOpacity">0</sys:Double>
+</ResourceDictionary>

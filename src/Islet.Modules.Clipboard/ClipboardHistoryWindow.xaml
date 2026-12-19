@@ -29,6 +29,7 @@
         <!-- A row is a card on the same dark background as the settings window, so
              the two read as one app. Selection is the accent, not a system blue. -->
         <Style x:Key="Row" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />

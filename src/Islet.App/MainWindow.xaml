@@ -26,6 +26,7 @@
 
     <Window.Resources>
         <Style x:Key="NavItem" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="13" />
@@ -77,6 +78,7 @@
         </Style>
 
         <Style x:Key="CaptionButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Width" Value="46" />
             <Setter Property="Height" Value="34" />
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
@@ -130,7 +132,8 @@
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Padding="0,4,0,8">
-                    <StackPanel x:Name="NavList" />
+                    <StackPanel x:Name="NavList"
+                                AutomationProperties.Name="Sections" />
                 </ScrollViewer>
 
                 <Border Grid.Row="2" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"
@@ -152,9 +155,12 @@
             <Grid Grid.Row="0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
                             VerticalAlignment="Center" Margin="0,0,6,0">
-                    <Button x:Name="MinButton" Style="{StaticResource CaptionButton}" Content="&#xE921;" />
-                    <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" />
-                    <Button x:Name="CloseButton" Style="{StaticResource CaptionButton}" Content="&#xE8BB;" />
+                    <Button x:Name="MinButton" Style="{StaticResource CaptionButton}" Content="&#xE921;"
+                            AutomationProperties.Name="Minimise" ToolTip="Minimise" />
+                    <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;"
+                            AutomationProperties.Name="Maximise" ToolTip="Maximise" />
+                    <Button x:Name="CloseButton" Style="{StaticResource CaptionButton}" Content="&#xE8BB;"
+                            AutomationProperties.Name="Close window" ToolTip="Close" />
                 </StackPanel>
             </Grid>
 

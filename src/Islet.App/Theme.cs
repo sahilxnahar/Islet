@@ -33,6 +33,7 @@ public static partial class Theme
 {
     private const string DarkPalette = "/Islet;component/Theme.Dark.xaml";
     private const string LightPalette = "/Islet;component/Theme.Light.xaml";
+    private const string HighContrastPalette = "/Islet;component/Theme.HighContrast.xaml";
 
     private const string PersonalizeKey =
         @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
@@ -46,6 +47,13 @@ public static partial class Theme
 
     /// <summary>True when the dark palette is the one currently loaded.</summary>
     public static bool IsDark { get; private set; } = true;
+
+    /// <summary>
+    /// True while Windows is in a high contrast theme, in which case the palette
+    /// in use is the system one and neither <see cref="IsDark"/> nor the chosen
+    /// mode is what is on screen.
+    /// </summary>
+    public static bool IsHighContrast { get; private set; }
 
     /// <summary>
     /// What the user asked for. Setting it writes the file and repaints at once,
@@ -150,8 +158,22 @@ public static partial class Theme
     /// </summary>
     private static void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
-        if (e.Category != UserPreferenceCategory.General) return;
-        if (_options.Mode != ThemeMode.System) return;
+        // General alone is not enough. Turning high contrast on raises Accessibility,
+        // and the palette behind it arrives as Color or VisualStyle, so listening for
+        // General only meant the one preference change we must never miss was the one
+        // we did not hear.
+        if (e.Category is not (UserPreferenceCategory.General
+                               or UserPreferenceCategory.Accessibility
+                               or UserPreferenceCategory.Color
+                               or UserPreferenceCategory.VisualStyle))
+        {
+            return;
+        }
+
+        // Someone who has chosen Dark outright does not want the app following the
+        // Windows light switch — but high contrast is not that switch, and it
+        // overrides their choice either way, so it cannot be gated on the mode.
+        if (_options.Mode != ThemeMode.System && SystemParameters.HighContrast == IsHighContrast) return;
 
         var app = System.Windows.Application.Current;
         app?.Dispatcher.BeginInvoke(Apply);
@@ -174,16 +196,26 @@ public static partial class Theme
             _ => SystemIsDark(),
         };
 
-        if (_slot.MergedDictionaries.Count == 1 && IsDark == dark) return;
+        // High contrast is not a third choice alongside dark and light: it is the
+        // person telling Windows that our palette is unreadable to them, so it
+        // overrides the setting rather than sitting beside it. The Settings page
+        // still shows what they picked, and it takes effect again the moment they
+        // leave high contrast.
+        var contrast = SystemParameters.HighContrast;
+
+        if (_slot.MergedDictionaries.Count == 1 && IsDark == dark && IsHighContrast == contrast) return;
 
         var palette = new ResourceDictionary
         {
-            Source = new Uri(dark ? DarkPalette : LightPalette, UriKind.Relative),
+            Source = new Uri(
+                contrast ? HighContrastPalette : dark ? DarkPalette : LightPalette,
+                UriKind.Relative),
         };
 
         _slot.MergedDictionaries.Clear();
         _slot.MergedDictionaries.Add(palette);
         IsDark = dark;
+        IsHighContrast = contrast;
 
         DarkTitleBar.Dark = dark;
         RepaintFrames();

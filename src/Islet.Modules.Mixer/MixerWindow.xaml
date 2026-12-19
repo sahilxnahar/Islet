@@ -19,6 +19,7 @@
         <!-- A slim slider. WPF's stock one is a chunky 1990s affair that looks
              wrong next to anything made this decade. -->
         <Style x:Key="Slim" TargetType="Slider">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Minimum" Value="0" />
             <Setter Property="Maximum" Value="1" />
             <Setter Property="IsMoveToPointEnabled" Value="True" />
@@ -54,6 +55,7 @@
         </Style>
 
         <Style x:Key="IconButton" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="26" />
             <Setter Property="Foreground" Value="{DynamicResource GlassInkSoft}" />
@@ -101,7 +103,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button x:Name="MasterMute" Grid.Column="0" Style="{StaticResource IconButton}"
-                        Content="&#xE767;" ToolTip="Mute everything" />
+                        Content="&#xE767;" ToolTip="Mute everything"
+                        AutomationProperties.Name="Mute everything" />
                 <Slider x:Name="MasterSlider" Grid.Column="1" Style="{StaticResource Slim}"
                         Margin="8,0" />
                 <TextBlock x:Name="MasterValue" Grid.Column="2" Width="38"

@@ -19,6 +19,7 @@ namespace Islet.Modules.Display;
 internal sealed class DisplaySettingsView : UserControl
 {
     private readonly DisplayModule _module;
+    private bool _watchingScreens;
     private readonly StackPanel _cards;
 
     public DisplaySettingsView(DisplayModule module)
@@ -41,10 +42,28 @@ internal sealed class DisplaySettingsView : UserControl
         Build();
 
         // A monitor can arrive or leave while this page is open, and a page showing
-        // a screen that is no longer there would be worse than useless. The managed
-        // event is used rather than an addition to Screens, which other work owns.
+        // a screen that is no longer there would be worse than useless. Subscribing
+        // on Loaded rather than in the constructor matters: pages are kept and
+        // reshown, and a constructor-time subscription is torn off by the first
+        // Unloaded and never restored, so the page silently stops noticing.
+        Loaded += OnViewLoaded;
+        Unloaded += OnViewUnloaded;
+    }
+
+    private void OnViewLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_watchingScreens) return;
+
         SystemEvents.DisplaySettingsChanged += OnScreensChanged;
-        Unloaded += (_, _) => SystemEvents.DisplaySettingsChanged -= OnScreensChanged;
+        _watchingScreens = true;
+    }
+
+    private void OnViewUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (!_watchingScreens) return;
+
+        SystemEvents.DisplaySettingsChanged -= OnScreensChanged;
+        _watchingScreens = false;
     }
 
     private void OnScreensChanged(object? sender, EventArgs e) =>

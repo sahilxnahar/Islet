@@ -74,6 +74,19 @@ jobs:
         # run here for the same reasons as the Snap suite below.
         run: pwsh -File src/Islet.Modules.TextReplace/run-checks.ps1
 
+      - name: Palette checks
+        # Text analysis of Theme.Dark.xaml, Theme.Light.xaml and
+        # Theme.HighContrast.xaml. The three are exchanged for one another while the
+        # app runs, so they have to define the same keys with the same kinds of
+        # value — and a key missing from one of them fails silently, because WPF
+        # resolves a DynamicResource it cannot find to nothing and carries on. The
+        # palette nobody would notice that in is high contrast, which is the one
+        # whose users can least afford it.
+        #
+        # Needs no build, no display and no WPF, so it is cheap enough to run before
+        # anything else.
+        run: pwsh -File src/Islet.App/run-theme-checks.ps1
+
       - name: Update checks
         # The same shape: a console runner that prints "All N checks passed". It
         # covers the parts of self-updating that can be wrong without looking wrong
