@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, not a test-framework project — the same shape as
+    tests\Islet.Modules.TextReplace.Tests.csproj. No packages, no adapter, no
+    restore beyond the projects it checks: `dotnet run` on this is one command.
+
+    It references the two modules whose pure logic is worth checking alongside
+    Islet.Core. UseWPF is on because ClipboardEntry holds a BitmapSource and
+    Convert talks to WPF's imaging encoders; nothing here creates a window.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Core.Tests</RootNamespace>
+    <AssemblyName>Islet.Core.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Clipboard\Islet.Modules.Clipboard.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Convert\Islet.Modules.Convert.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -5,4 +5,16 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!--
+    tests\ holds a runnable program that references this project. Without this the
+    SDK default glob would pull its sources into Islet.Core itself, which cannot
+    compile: they reference the module assemblies that reference this one.
+
+    Same arrangement as Islet.Modules.TextReplace and Islet.Modules.Snap.
+  -->
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+
 </Project>
