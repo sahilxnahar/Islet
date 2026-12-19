@@ -230,6 +230,8 @@ public sealed partial class MainWindow : Window
         "game-mode" => "\uE7FC",
         "alerts" => "\uE7BA",
         "display" => "\uE706",
+        "input" => "\uE962",
+        "upkeep" => "\uE74D",
         _ => "\uE700",
     };
 }

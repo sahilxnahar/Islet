@@ -10,6 +10,7 @@ using Islet.Modules.Clipboard;
 using Islet.Modules.Convert;
 using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
+using Islet.Modules.Input;
 using Islet.Modules.MenuBar;
 using Islet.Modules.Mixer;
 using Islet.Modules.Palette;
@@ -17,6 +18,7 @@ using Islet.Modules.Quick;
 using Islet.Modules.Snap;
 using Islet.Modules.TextReplace;
 using Islet.Modules.TrayTidy;
+using Islet.Modules.Upkeep;
 
 namespace Islet.App;
 
@@ -172,6 +174,18 @@ public partial class App : System.Windows.Application
         // slider is moved; putting screens back at sign-in is the part that acts
         // unasked, and that stays off until somebody switches it on.
         _host.Register(new DisplayModule());
+
+        // Scroll inversion for the wheel without touching the trackpad, which
+        // Windows cannot do at all: its only switch is per-device, needs
+        // administrator and re-enumerates the device. Plus cleaning mode, which
+        // locks input so the screen can be wiped. Off by default — it installs
+        // system-wide hooks and changes which way the screen moves.
+        _host.Register(new InputModule());
+
+        // Disk cleanup over a hard-coded allowlist of caches, and a face for
+        // `winget upgrade`. Off by default because it deletes things, and nothing
+        // is ever selected for deletion without being ticked first.
+        _host.Register(new UpkeepModule());
 
         _tray = new TrayIcon(_host, _settings, () => ShowSettings(), () => Shutdown());
 
@@ -348,6 +362,11 @@ public partial class App : System.Windows.Application
         Bind<ConvertModule>("convert.show", "Tools", "Open Convert", m => m.Show());
         Bind<TrayTidyModule>("traytidy.show", "Tools", "Reveal hidden tray icons", m => m.ShowPanel());
         Bind<TextReplaceModule>("textreplace.list", "Tools", "Open the replacements list", m => m.ShowList());
+
+        // StartCleaning does not return until input is unlocked, which is safe from
+        // here: the thread goes on pumping inside the nested frame. Ships bound to
+        // nothing, like the rest.
+        Bind<InputModule>("input.cleaning", "Tools", "Start cleaning mode", m => m.StartCleaning());
 
         void Bind<T>(string id, string group, string name, Action<T> run) where T : class, IModule
         {
