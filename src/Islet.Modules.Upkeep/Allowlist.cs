@@ -134,8 +134,13 @@ internal sealed class Allowlist
         if (string.IsNullOrEmpty(root)) return false;
         if (TrimEndSeparator(root).Equals(trimmed, StringComparison.OrdinalIgnoreCase)) return false;
 
-        // Three segments past the drive is not a rule about junk; it is a floor that
-        // keeps a mistake in the catalogue from ever naming C:\Windows or C:\Users\x.
+        // Three segments counting the drive — so two below the drive root. Not a rule
+        // about junk; a floor that keeps a mistake in the catalogue from naming
+        // something shallow. It cannot be raised: C:\Windows\Temp is a real root and
+        // sits exactly on the floor. So C:\Users\someone-else clears it on depth alone
+        // and is refused only when it is this user, by NeverTouched — which is all the
+        // catalogue can ever produce, since every root it builds comes from this user's
+        // own environment.
         var depth = trimmed.Split(
             [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
             StringSplitOptions.RemoveEmptyEntries).Length;
