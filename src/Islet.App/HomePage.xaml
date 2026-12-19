@@ -111,7 +111,7 @@
 
             <!-- ============ Modules ============ -->
             <TextBlock Text="MODULES" Style="{StaticResource Heading}" Margin="2,10,0,10" />
-            <ItemsControl x:Name="ModuleList">
+            <ItemsControl x:Name="ModuleList" AutomationProperties.Name="Modules">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <UniformGrid Columns="3" />

@@ -239,6 +239,12 @@ public sealed partial class HomePage : UserControl
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 2, 0, 0),
         };
+        // The switch is a bare toggle with its label in a sibling TextBlock, so to a
+        // screen reader all fifteen of these announced themselves as "checkbox, off"
+        // and nothing more. Only visible by reading the accessibility tree, which is
+        // where it was caught.
+        System.Windows.Automation.AutomationProperties.SetName(toggle, module.Name);
+
         toggle.Checked += (_, _) => Set(module, on: true);
         toggle.Unchecked += (_, _) => Set(module, on: false);
 
