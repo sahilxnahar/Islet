@@ -228,7 +228,16 @@ public sealed partial class HomePage : UserControl
                 ? module.Description
                 : module.UnavailableReason ?? "Not available on this machine.",
             Style = (Style)FindResource("Hint"),
-            MaxHeight = 34,
+
+            // No MaxHeight here. It used to be 34 - two lines - and WPF does not
+            // ellipsize wrapped text when it runs out of height, it just clips. So
+            // every card on the first screen of the app ended mid-sentence with
+            // nothing to say so: "showing the time and", "Windows caps this at",
+            // "notification banners off, and". The descriptions run 76 to 116
+            // characters and about sixty fit in two lines, so there was no window
+            // width at which that looked deliberate rather than broken. Rows now
+            // size to the tallest card, which costs height on a page that already
+            // scrolls, and in exchange every sentence finishes.
         });
 
         var toggle = new CheckBox
