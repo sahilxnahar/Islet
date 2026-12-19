@@ -1,0 +1,243 @@
+// Islet — a Dynamic Island and utility suite for Windows.
+// Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace Islet.Modules.Watch;
+
+/// <summary>
+/// Where watches are made, chosen between and thrown away.
+///
+/// A workspace rather than a settings page. Settings are things you set once; this
+/// is a list you come back to — the build log on Monday, the render progress on
+/// Tuesday — and it belongs with the tools, not with the preferences.
+///
+/// Built in code for the same reason as the Display module's page: it is a list of a
+/// length nobody knows, and the loop that builds the cards is easier to follow than
+/// a template over them.
+/// </summary>
+internal sealed class WatchWorkspaceView : UserControl
+{
+    private readonly WatchModule _module;
+    private readonly StackPanel _cards;
+    private readonly TextBlock _status;
+    private readonly TextBlock _empty;
+
+    public WatchWorkspaceView(WatchModule module)
+    {
+        _module = module ?? throw new ArgumentNullException(nameof(module));
+
+        _cards = new StackPanel();
+
+        _status = new TextBlock { FontSize = 12, Margin = new Thickness(0, 0, 0, 16) };
+        _status.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+
+        _empty = new TextBlock
+        {
+            Text = "No watches yet. Pick a window, drag a box over the part you want to keep an eye on, " +
+                   "and it will show in the island when you point at it.",
+            FontSize = 12.5,
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 520,
+            Margin = new Thickness(0, 0, 0, 16),
+        };
+        _empty.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+
+        var root = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
+        root.Children.Add(Intro());
+        root.Children.Add(_status);
+        root.Children.Add(_empty);
+        root.Children.Add(_cards);
+
+        Content = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = root,
+        };
+
+        Build();
+
+        Loaded += (_, _) => Build();
+    }
+
+    private StackPanel Intro()
+    {
+        var title = new TextBlock
+        {
+            Text = "Watch",
+            FontSize = 22,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 6),
+        };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+
+        var blurb = new TextBlock
+        {
+            Text = "Keep part of another window visible in the island while that window is behind " +
+                   "everything else — a build log, a progress bar, a timer. Nothing leaves this machine.",
+            FontSize = 12.5,
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 560,
+            Margin = new Thickness(0, 0, 0, 16),
+        };
+        blurb.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+
+        var add = new Button
+        {
+            Content = "Watch a window\u2026",
+            Padding = new Thickness(16, 7, 16, 7),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 0, 0, 20),
+        };
+        add.Click += (_, _) => AddWatch();
+
+        var stack = new StackPanel();
+        stack.Children.Add(title);
+        stack.Children.Add(blurb);
+
+        if (!_module.IsAvailable)
+        {
+            var warning = new TextBlock
+            {
+                Text = _module.UnavailableReason,
+                FontSize = 12.5,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 560,
+                Margin = new Thickness(0, 0, 0, 16),
+            };
+            warning.SetResourceReference(TextBlock.ForegroundProperty, "Bad");
+            stack.Children.Add(warning);
+        }
+        else
+        {
+            stack.Children.Add(add);
+        }
+
+        return stack;
+    }
+
+    private void Build()
+    {
+        _cards.Children.Clear();
+
+        var watches = _module.Watches;
+        _empty.Visibility = watches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        _status.Text = _module.Describe();
+
+        foreach (var watch in watches) _cards.Children.Add(Card(watch));
+    }
+
+    private Border Card(WatchEntry watch)
+    {
+        var isActive = _module.ActiveId == watch.Id;
+
+        var name = new TextBlock
+        {
+            Text = watch.Name,
+            FontSize = 14,
+            FontWeight = FontWeights.SemiBold,
+        };
+        name.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+
+        var detail = new TextBlock
+        {
+            Text = Summarise(watch),
+            FontSize = 11.5,
+            Margin = new Thickness(0, 3, 0, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        detail.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+
+        var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        left.Children.Add(name);
+        left.Children.Add(detail);
+
+        var show = new Button
+        {
+            Content = isActive ? "Showing" : "Show",
+            IsEnabled = !isActive,
+            Padding = new Thickness(14, 5, 14, 5),
+            Margin = new Thickness(0, 0, 8, 0),
+        };
+        show.Click += (_, _) =>
+        {
+            _module.SetActive(watch.Id);
+            Build();
+        };
+
+        var edit = new Button
+        {
+            Content = "Edit\u2026",
+            Padding = new Thickness(14, 5, 14, 5),
+            Margin = new Thickness(0, 0, 8, 0),
+        };
+        edit.Click += (_, _) => EditWatch(watch);
+
+        var remove = new Button
+        {
+            Content = "Remove",
+            Padding = new Thickness(14, 5, 14, 5),
+        };
+        remove.Click += (_, _) =>
+        {
+            _module.Remove(watch.Id);
+            Build();
+        };
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        buttons.Children.Add(show);
+        buttons.Children.Add(edit);
+        buttons.Children.Add(remove);
+
+        var row = new Grid();
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.Children.Add(left);
+        Grid.SetColumn(buttons, 1);
+        row.Children.Add(buttons);
+
+        var card = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(16, 13, 16, 13),
+            Margin = new Thickness(0, 0, 0, 10),
+            MaxWidth = 720,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = row,
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "Surface");
+        card.SetResourceReference(Border.BorderBrushProperty, isActive ? "Accent" : "Line");
+
+        return card;
+    }
+
+    private static string Summarise(WatchEntry watch)
+    {
+        var region = watch.Region;
+        var rate = watch.Fps == 1 ? "1 frame a second" : $"{watch.Fps} frames a second";
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{region.Width}\u00d7{region.Height} at {region.X},{region.Y}  \u00b7  windows titled \u201c{watch.Pattern}\u201d  \u00b7  {rate}");
+    }
+
+    private void AddWatch()
+    {
+        var made = _module.PickWatch(Window.GetWindow(this), null);
+        if (made) Build();
+    }
+
+    private void EditWatch(WatchEntry watch)
+    {
+        var changed = _module.PickWatch(Window.GetWindow(this), watch);
+        if (changed) Build();
+    }
+}

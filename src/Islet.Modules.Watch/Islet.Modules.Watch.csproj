@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Watch</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks and the live harness are their own programs. -->
+    <Compile Remove="tests\**" />
+    <Compile Remove="harness\**" />
+    <None Remove="tests\**" />
+    <None Remove="harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+    <ProjectReference Include="..\Islet.Modules.DynamicIsland\Islet.Modules.DynamicIsland.csproj" />
+  </ItemGroup>
+
+</Project>

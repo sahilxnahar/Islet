@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Checks.cs in Islet.Core and in
+    Islet.Modules.Display: no test framework, no packages, one `dotnet run`.
+
+    Everything in here is arithmetic and string matching. The capture itself needs a
+    real window and a real GPU, so it lives in harness\ instead and is driven by hand.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Watch.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Watch.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Watch.csproj" />
+  </ItemGroup>
+
+</Project>

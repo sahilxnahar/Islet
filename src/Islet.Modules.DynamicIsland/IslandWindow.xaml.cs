@@ -76,6 +76,14 @@ public partial class IslandWindow : Window
         PlayButton.Click += (_, _) => RunMediaCommand(NowPlaying.TogglePlayPause);
         NextButton.Click += (_, _) => RunMediaCommand(NowPlaying.Next);
 
+        // IslandSurface is static, so this is a subscription to something that
+        // outlives the window. OnClosed takes it back off again: the island is
+        // rebuilt every time its settings are applied, and a handler left behind
+        // would pin a dead window — and every window before it — for the life of
+        // the process.
+        IslandSurface.Changed += OnSurfaceChanged;
+        TakeSurface();
+
         if (_settings.IslandAutoHide)
         {
             // The island cannot receive MouseEnter while it is off-screen, so a hook
@@ -97,6 +105,12 @@ public partial class IslandWindow : Window
             var height = _settings.IslandShowSystemStats ? 158d : 124d;
             if (FanLine.Visibility == Visibility.Visible) height += 22;
             if (MediaRow.Visibility == Visibility.Visible) height += 62;
+
+            // Whatever another module put in the slot, plus the margin above it. The
+            // panel is told how tall it is rather than measuring it: a measure pass
+            // taken while the open animation is running returns a part-way number and
+            // the island settles to the wrong size.
+            if (ExtraSlot.Visibility == Visibility.Visible) height += IslandSurface.PanelHeight + 14;
             return height;
         }
     }
@@ -188,10 +202,67 @@ public partial class IslandWindow : Window
         _hideWatch?.Stop();
         _displaySettle.Stop();
 
+        IslandSurface.Changed -= OnSurfaceChanged;
+
+        // Hand the borrowed content back before this window goes. A UIElement has one
+        // visual parent, so leaving it attached here would stop the next island from
+        // ever being able to show it — the failure looks like the slot silently
+        // emptying itself the first time the island settings are applied.
+        ExtraSlot.Content = null;
+        PillSlot.Content = null;
+        IslandSurface.SetExpanded(false);
+
         if (!_watchingDisplays) return;
 
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _watchingDisplays = false;
+    }
+
+    private void OnSurfaceChanged(object? sender, EventArgs e) => TakeSurface();
+
+    /// <summary>
+    /// Takes whatever is in the shared slot and puts it in the panel.
+    ///
+    /// Empty is the normal case — nothing is in the slot unless a module has put
+    /// something there — so the row is collapsed rather than hidden, and an island
+    /// with no watch is exactly the island that was here before.
+    /// </summary>
+    private void TakeSurface()
+    {
+        var panel = IslandSurface.Panel;
+
+        ExtraSlot.Content = panel;
+        ExtraSlot.Visibility = panel is null ? Visibility.Collapsed : Visibility.Visible;
+
+        PillSlot.Content = IslandSurface.Pill;
+
+        // The window itself has to be tall enough to hold the open panel. It is
+        // deliberately larger than the island ever gets and its background is null,
+        // so the extra is invisible and takes no hit tests — but it is a hard ceiling
+        // all the same, and a panel taller than it is simply clipped off. The 260 it
+        // was built with fits the island's own content and nothing more.
+        var wanted = Math.Max(260, ExpandedHeight + 40);
+        if (Math.Abs(Height - wanted) > 0.5)
+        {
+            Height = wanted;
+
+            // A taller window anchored to the bottom of the screen starts higher up,
+            // so where it sits has to be worked out again — but not before the window
+            // exists, where there is no handle to move and OnLoaded will place it
+            // anyway.
+            if (IsLoaded) Reposition();
+        }
+
+        // The panel is a different height now, so an island that is already open has
+        // to grow or shrink to fit rather than clip what it was just handed.
+        if (!_isExpanded) return;
+
+        Shell.BeginAnimation(HeightProperty, new DoubleAnimation
+        {
+            To = ExpandedHeight,
+            Duration = TimeSpan.FromMilliseconds(200),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
     }
 
     /// <summary>
@@ -347,6 +418,11 @@ public partial class IslandWindow : Window
         _isExpanded = expand;
 
         if (expand) EnsureNowPlaying();
+
+        // Told before the animation rather than after it, so that anything expensive
+        // in the slot can start producing while the panel is still opening and have
+        // something to show by the time it has.
+        IslandSurface.SetExpanded(expand);
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         var duration = TimeSpan.FromMilliseconds(expand ? 260 : 200);

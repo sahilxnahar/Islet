@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A live capture harness. Not a check: it needs a real window on a real desktop
+    with a real GPU, so it can never run headlessly and is not part of run-checks.ps1.
+
+    What it is for is the one question the checks cannot answer — whether the
+    hand-rolled Direct3D interop is right, and what a watch actually costs in memory
+    over several minutes. Same arrangement as Islet.Core's update-harness.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Islet.Modules.Watch.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Watch.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Watch.csproj" />
+  </ItemGroup>
+
+</Project>
