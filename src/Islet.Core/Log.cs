@@ -1,6 +1,7 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using System.Diagnostics;
 using System.Globalization;
 
 namespace Islet.Core;
@@ -49,6 +50,19 @@ public static class Log
     }
 
     public static string FilePath => System.IO.Path.Combine(Directory, "log.txt");
+
+    private static readonly long Started = Stopwatch.GetTimestamp();
+
+    /// <summary>
+    /// A startup phase, with the milliseconds since this class was first touched.
+    ///
+    /// Startup is the one thing in this app that cannot be measured after the fact:
+    /// by the time anyone notices it was slow, the run is over. The marks are cheap
+    /// — a timestamp and a line — and they are the difference between "it feels
+    /// slow" and knowing that 2.6 of the 5.8 seconds went into one module.
+    /// </summary>
+    public static void Phase(string what) =>
+        Write($"[{Stopwatch.GetElapsedTime(Started).TotalMilliseconds,6:n0} ms] {what}");
 
     public static void Write(string message)
     {

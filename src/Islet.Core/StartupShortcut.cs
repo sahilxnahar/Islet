@@ -73,8 +73,22 @@ public static class StartupShortcut
         try
         {
             var target = ReadShortcutTarget(LinkPath);
-            return !string.IsNullOrEmpty(target)
-                   && !string.Equals(target, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(target)) return false;
+
+            // Stale means broken, not "not me". Repointing whenever the target is
+            // merely a different copy means any second copy that is ever run takes
+            // the shortcut: run the portable zip out of Downloads once and the
+            // installed Islet stops being the one that starts at login, silently,
+            // until the Downloads folder is cleared and it stops starting at all.
+            //
+            // It cost this project a week of booting an unoptimised build out of
+            // bin\Release without noticing.
+            if (string.Equals(target, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            return !File.Exists(target);
         }
         catch
         {

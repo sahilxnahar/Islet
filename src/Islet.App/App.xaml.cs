@@ -133,11 +133,13 @@ public partial class App : System.Windows.Application
         // If game mode was on when Islet last stopped — a crash, a kill, a power cut
         // — the power plan and notification setting are still changed. Put them back
         // before anything else happens.
+        Log.Phase("recover game mode");
         GameMode.RecoverIfInterrupted();
 
         // The shortcut on disk is the truth, not the flag in settings.json. If the
         // user deleted it by hand, or the app was moved so the shortcut points
         // nowhere, the setting follows the file rather than arguing with it.
+        Log.Phase("check the startup shortcut");
         if (StartupShortcut.IsStale())
         {
             Log.Write("Startup shortcut points elsewhere; repointing it at this copy");
@@ -145,6 +147,7 @@ public partial class App : System.Windows.Application
         }
         _settings.StartAtLogin = StartupShortcut.IsEnabled;
 
+        Log.Phase("register modules");
         _host = new ModuleHost();
         var expanded = e.Args.Any(a => string.Equals(a, "--expanded", StringComparison.OrdinalIgnoreCase));
         _host.Register(new DynamicIslandModule(_settings) { StartExpanded = expanded });
@@ -210,7 +213,9 @@ public partial class App : System.Windows.Application
         // the view is on screen.
         _host.Register(new AgentsModule());
 
+        Log.Phase("create the tray icon");
         _tray = new TrayIcon(_host, _settings, () => ShowSettings(), () => Shutdown());
+        Log.Phase("tray icon is on screen");
 
         // First run explains what Islet does and what it touches before any module
         // starts. Nothing here needs administrator, but saying so is the point.

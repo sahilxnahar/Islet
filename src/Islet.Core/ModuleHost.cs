@@ -42,9 +42,16 @@ public sealed class ModuleHost
 
         try
         {
+            // Timed because at login this loop is the app. Warm it is under a second
+            // for all of them; cold it is most of what somebody waits for, and
+            // without a number per module there is no way to know which one to move
+            // off the startup path.
+            var began = System.Diagnostics.Stopwatch.GetTimestamp();
             module.Start();
+            var took = System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+
             _state[module.Id] = ModuleState.Running;
-            Log.Write($"{module.Id} started");
+            Log.Write($"{module.Id} started in {took,5:n0} ms");
         }
         catch (Exception ex)
         {

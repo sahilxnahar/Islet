@@ -80,10 +80,17 @@
          separately and elevated, so it must NOT inherit this publish's
          RuntimeIdentifier. With one, its output lands in a win-x64 subfolder that
          the Exclude below deliberately skips, and the copy then found nothing and
-         failed the publish outright on a clean tree. -->
+         failed the publish outright on a clean tree.
+
+         PublishReadyToRun must be cleared for the same reason, and it is a nastier
+         failure: a global -p:PublishReadyToRun=true reaches this child build, which
+         has had its RuntimeIdentifier removed, and NETSDK1191 says a RID could not
+         be inferred. The release that came out of it had 273 files and no
+         Islet.Sensors.exe — exactly the silent gap this whole target exists to
+         prevent, arrived at through the one property the target did not clear. -->
     <MSBuild Projects="$(MSBuildThisFileDirectory)..\Islet.FanProbe\Islet.FanProbe.csproj"
              Targets="Build"
-             Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=;SelfContained=false;PublishSingleFile=false" />
+             Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=;SelfContained=false;PublishSingleFile=false;PublishReadyToRun=false;PublishAot=false" />
 
     <ItemGroup>
       <FanProbePublish Include="$(MSBuildThisFileDirectory)..\Islet.FanProbe\bin\$(Configuration)\$(TargetFramework)\**\*"
