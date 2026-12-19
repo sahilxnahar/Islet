@@ -22,6 +22,7 @@ public partial class IslandWindow : Window
     private readonly Settings _settings;
     private bool _isExpanded;
     private bool _mediaReady;
+    private bool _mediaAsked;
     private bool _isHidden;
     private DateTime _pointerLeftAt = DateTime.MaxValue;
 
@@ -96,8 +97,6 @@ public partial class IslandWindow : Window
         Reposition();
         Refresh();
         _tick.Start();
-
-        _ = InitialiseNowPlayingAsync();
 
         ApplyReadoutVisibility();
 
@@ -185,6 +184,8 @@ public partial class IslandWindow : Window
     {
         if (_isExpanded == expand) return;
         _isExpanded = expand;
+
+        if (expand) EnsureNowPlaying();
 
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         var duration = TimeSpan.FromMilliseconds(expand ? 260 : 200);
@@ -285,8 +286,27 @@ public partial class IslandWindow : Window
     }
 
     /// <summary>
-    /// Asks Windows for the media session once, in the background, so the island can
-    /// appear immediately instead of waiting on WinRT at startup.
+    /// Asks Windows for the media session, but only once the island has been opened
+    /// and only if the media row is wanted.
+    ///
+    /// Reaching for the session manager loads the WinRT projection — 24 MB of
+    /// Microsoft.Windows.SDK.NET.dll — and the row it feeds exists only while the
+    /// island is expanded. It used to happen at startup, so a machine whose owner
+    /// never pointed at the island, or had the row switched off, carried it all day
+    /// for nothing. The cost of waiting is that the row fills a beat after the first
+    /// hover rather than instantly.
+    /// </summary>
+    private void EnsureNowPlaying()
+    {
+        if (_mediaAsked || !_settings.IslandShowMedia) return;
+
+        _mediaAsked = true;
+        _ = InitialiseNowPlayingAsync();
+    }
+
+    /// <summary>
+    /// Asks Windows for the media session once, in the background, so the island
+    /// stays responsive instead of waiting on WinRT.
     /// </summary>
     private async Task InitialiseNowPlayingAsync()
     {
@@ -386,6 +406,10 @@ public partial class IslandWindow : Window
         BigBatteryDetail.Visibility = Show(_settings.IslandShowBattery);
 
         StatsRow.Visibility = Show(_settings.IslandShowSystemStats);
+
+        // Turning the row on from the settings page while the island is open should
+        // fill it there and then, not on the next hover.
+        if (_isExpanded) EnsureNowPlaying();
     }
 
     /// <summary>

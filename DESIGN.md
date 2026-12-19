@@ -43,9 +43,31 @@ conversion running, replacements edited but not saved — keeps itself, via `IRe
 An explicit `GC.Collect` after that release was tried and removed: it bought a dip of
 about a megabyte that the next minute of menu-bar allocation undid.
 
+**The WinRT projection, loaded before anyone asked for it.** The now-playing readout
+needs `Microsoft.Windows.SDK.NET.dll`, and the island used to reach for the media
+session the moment it appeared. The row it feeds only exists while the island is
+expanded, so the projection is now loaded on the first hover, and not at all if the
+media row is switched off.
+
+A caution about reading mapped sizes: that DLL is 24 MB mapped, and deferring it does
+**not** save 24 MB of private memory. Measured either side of the first hover:
+
+| | private | working set | DLLs |
+|---|---|---|---|
+| island never opened | 55.8 MB | 127 MB | 161 |
+| after the first hover | 60.2 MB | 147 MB | 168 |
+
+So it is worth about 4 MB private and 20 MB of working set, deferred rather than
+removed. Mapped module size is mostly shared, file-backed metadata paged in on demand;
+it is a good way to find what a process is dragging in, and a bad way to predict what
+not loading it will save.
+
 ### What is left
 
-`Microsoft.Windows.SDK.NET.dll` is 24 MB mapped and loads at startup for the
-now-playing readout alone. Making it lazy would help a user who turns that row off.
 Getting below roughly 20 MB would mean leaving WPF, which is a rewrite, not a tuning
 pass.
+
+The media row itself is still unverified end to end: no application on the development
+machine publishes to the Windows media transport controls — VLC 3.x does not — so the
+row has never been seen with a real track in it. `Now playing ready` in the log
+confirms Windows hands back a session manager; it does not confirm the row renders.
