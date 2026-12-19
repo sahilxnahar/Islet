@@ -6,31 +6,52 @@ using Islet.Core;
 namespace Islet.Modules.Input;
 
 /// <summary>
-/// Two things Windows will not do: invert the wheel on a mouse without inverting
-/// the trackpad as well, and switch the keyboard off for a minute so the screen
-/// can be wiped.
+/// The pointer and keyboard behaviour Windows either has not got or has buried,
+/// in one module. Everything here is independently switchable and every one of it
+/// is off until somebody asks, because a mouse that behaves differently after an
+/// update is indistinguishable from a mouse that has broken.
 ///
-/// <para><b>Scroll inversion.</b> Windows has one switch, <c>FlipFlopWheel</c>, a
+/// <para><b>Scroll direction.</b> Windows has one switch, <c>FlipFlopWheel</c>, a
 /// registry value per device that needs administrator rights and a re-enumeration
 /// of the device to take effect. People who want macOS-style scrolling on a wheel
 /// and ordinary scrolling on a trackpad cannot have it. This does it with a
 /// low-level mouse hook and raw input, which needs neither rights nor a driver.
-/// <see cref="ScrollInverter"/> and <see cref="WheelClassifier"/> are where the
-/// work is.</para>
+/// <see cref="MouseFilter"/> and <see cref="WheelClassifier"/> are where the work
+/// is.</para>
+///
+/// <para><b>Scroll feel.</b> Linear scrolling, so one notch is one distance
+/// however fast the wheel is spun; and smooth scrolling, which turns each notch
+/// into a short glide. <see cref="ScrollShaper"/> has the arithmetic and
+/// <see cref="MouseInjector"/> the clock.</para>
+///
+/// <para><b>Pointer.</b> Acceleration and focus-follows-mouse are system settings
+/// rather than event streams, so they are set properly and put back on the way
+/// out: <see cref="PointerSystemSettings"/>.</para>
+///
+/// <para><b>Buttons and keys.</b> The side buttons pointed at anything Islet can
+/// already do; a filter for a worn mouse switch and a debounce for a failing key,
+/// both with a visible count of what they have thrown away; and the Windows key,
+/// tapped alone, opening the command palette without breaking a single one of its
+/// combinations. <see cref="SuperKeyWatcher"/> explains how that last one is
+/// possible at all.</para>
 ///
 /// <para><b>Cleaning mode.</b> Swallows every key and every click for a set number
 /// of seconds behind a full-screen countdown. <see cref="InputLock"/> explains the
 /// four independent ways out, which matter more than the feature does.</para>
 ///
 /// Nothing is installed until <see cref="Start"/>, and <see cref="Stop"/> leaves
-/// nothing behind but a settings file.
+/// nothing behind but a settings file — including every machine-wide setting it
+/// changed.
 /// </summary>
 public sealed class InputModule : IModule, IConfigurableModule, IDisposable
 {
     private InputOptions _options = new();
     private WheelClassifier? _classifier;
     private RawInputWatcher? _watcher;
-    private ScrollInverter? _inverter;
+    private MouseFilter? _mouse;
+    private KeyboardFilter? _keyboard;
+    private KeyInjector? _keys;
+    private PointerSystemSettings? _pointer;
     private InputLock? _lock;
     private bool _running;
 
@@ -40,7 +61,8 @@ public sealed class InputModule : IModule, IConfigurableModule, IDisposable
 
     public string Description =>
         "Reverse the scroll direction on a mouse wheel without touching the trackpad, " +
-        "and lock input for a moment so you can wipe the screen.";
+        "smooth and flatten scrolling, fix a worn mouse switch or a failing key, and " +
+        "lock input for a moment so you can wipe the screen.";
 
     /// <summary>
     /// Off until asked for. It installs system-wide hooks and changes which way
@@ -51,7 +73,11 @@ public sealed class InputModule : IModule, IConfigurableModule, IDisposable
 
     internal InputOptions Options => _options;
 
-    internal ScrollInverter? Inverter => _inverter;
+    internal MouseFilter? Mouse => _mouse;
+
+    internal KeyboardFilter? Keyboard => _keyboard;
+
+    internal PointerSystemSettings? Pointer => _pointer;
 
     internal RawInputWatcher? Watcher => _watcher;
 
@@ -65,21 +91,31 @@ public sealed class InputModule : IModule, IConfigurableModule, IDisposable
 
         _options = InputOptions.Load();
 
+        // Before anything else: a snapshot in the settings file is a machine-wide
+        // setting Islet changed and never put back, which means the last run did
+        // not get to Stop. Undo it, then start from the machine as it should be.
+        RestoreOrphanedPointerSettings();
+
         _classifier = new WheelClassifier();
         _watcher = new RawInputWatcher(_classifier);
-        _inverter = new ScrollInverter(_classifier, _watcher);
+        _keys = new KeyInjector();
+        _mouse = new MouseFilter(_classifier, _watcher) { Keys = _keys };
+        _keyboard = new KeyboardFilter(_keys);
+        _pointer = new PointerSystemSettings();
 
-        ApplyToInverter();
+        ApplyToFilters();
 
         // Raw input first: the classifier wants device evidence waiting for the
         // very first scroll, not arriving a moment after it.
         _watcher.Start();
 
-        if (_options.WantsScrollHook) StartInverter();
+        ApplyHooks();
+        ApplyPointerSettings();
 
         var devices = _watcher.Devices.Count;
         Log.Write($"input: started, {devices} pointing device(s) seen, " +
-                  $"scroll inversion {(_inverter.IsRunning ? "on" : "off")}");
+                  $"mouse hook {(_mouse.IsRunning ? "on" : "off")}, " +
+                  $"keyboard hook {(_keyboard.IsRunning ? "on" : "off")}");
     }
 
     public void Stop()
@@ -95,8 +131,26 @@ public sealed class InputModule : IModule, IConfigurableModule, IDisposable
             _lock = null;
         }
 
-        _inverter?.Dispose();
-        _inverter = null;
+        // Second, and before the hooks, because this is the other thing that
+        // outlives the process: a pointer setting Islet changed is still changed
+        // until it is changed back.
+        if (_pointer is not null)
+        {
+            _pointer.Restore();
+            _pointer = null;
+        }
+
+        _options.PointerRestore = null;
+        _options.Save();
+
+        _keyboard?.Dispose();
+        _keyboard = null;
+
+        _mouse?.Dispose();
+        _mouse = null;
+
+        _keys?.Dispose();
+        _keys = null;
 
         _watcher?.Dispose();
         _watcher = null;
@@ -119,15 +173,70 @@ public sealed class InputModule : IModule, IConfigurableModule, IDisposable
         return new InputSettingsView(this);
     }
 
-    // ---- scroll ---------------------------------------------------------
+    // ---- wiring ---------------------------------------------------------
 
-    private void StartInverter()
+    private void ApplyToFilters()
     {
-        if (_inverter is null || _inverter.IsRunning) return;
+        if (_mouse is not null)
+        {
+            _mouse.InvertWheel = _options.InvertWheel;
+            _mouse.InvertTouchpad = _options.InvertTouchpad;
+            _mouse.InvertHorizontal = _options.InvertHorizontal;
+            _mouse.InvertUnknown = _options.InvertUnknown;
+            _mouse.ProcessInjected = _options.ProcessInjected;
+
+            _mouse.LinearScroll = _options.LinearScroll;
+            _mouse.SmoothScroll = _options.SmoothScroll;
+            _mouse.SmoothTouchpad = _options.SmoothTouchpad;
+            _mouse.Exclusions.Text = _options.SmoothExclusions;
+
+            _mouse.Injector.TickMs = _options.SmoothTickMs;
+            _mouse.Injector.NotchGapMs = _options.SmoothNotchGapMs;
+            _mouse.Injector.DrainPercent = _options.SmoothDrainPercent;
+            _mouse.Injector.FineSteps = _options.SmoothFineSteps;
+
+            _mouse.FilterExtraClicks = _options.FilterExtraClicks;
+            _mouse.Clicks.ThresholdMs = _options.ClickFilterMs;
+
+            _mouse.MiddleClickFromModifier = _options.MiddleClickFromModifier;
+            _mouse.MiddleClickModifier = _options.MiddleClickModifier;
+
+            _mouse.X1Target = _options.X1Target;
+            _mouse.X2Target = _options.X2Target;
+
+            // Only wired while the super key is actually on: a hook that calls into
+            // a watcher with nothing to say is a cost on every click for nothing.
+            _mouse.OnButtonDown = _options.SuperKeyOpens && _keyboard is not null
+                ? _keyboard.NoticeButtonDown
+                : null;
+        }
+
+        if (_keyboard is null) return;
+
+        _keyboard.Debounce = _options.DebounceKeys;
+        _keyboard.Debouncer.ThresholdMs = _options.KeyDebounceMs;
+        _keyboard.SuperKey = _options.SuperKeyOpens;
+        _keyboard.SuperKeyTarget = _options.SuperKeyTarget;
+        _keyboard.Super.TapMs = _options.SuperKeyTapMs;
+        _keyboard.ProcessInjected = _options.ProcessInjected;
+    }
+
+    private void ApplyHooks()
+    {
+        if (_options.WantsMouseHook) StartHook(_mouse);
+        else _mouse?.Stop();
+
+        if (_options.WantsKeyboardHook) StartHook(_keyboard);
+        else _keyboard?.Stop();
+    }
+
+    private static void StartHook(MouseFilter? filter)
+    {
+        if (filter is null || filter.IsRunning) return;
 
         try
         {
-            _inverter.Start();
+            filter.Start();
         }
         catch (InvalidOperationException ex)
         {
@@ -137,15 +246,67 @@ public sealed class InputModule : IModule, IConfigurableModule, IDisposable
         }
     }
 
-    private void ApplyToInverter()
+    private static void StartHook(KeyboardFilter? filter)
     {
-        if (_inverter is null) return;
+        if (filter is null || filter.IsRunning) return;
 
-        _inverter.InvertWheel = _options.InvertWheel;
-        _inverter.InvertTouchpad = _options.InvertTouchpad;
-        _inverter.InvertHorizontal = _options.InvertHorizontal;
-        _inverter.InvertUnknown = _options.InvertUnknown;
-        _inverter.ProcessInjected = _options.ProcessInjected;
+        try
+        {
+            filter.Start();
+        }
+        catch (InvalidOperationException ex)
+        {
+            Log.Write($"input: {ex.Message}");
+        }
+    }
+
+    // ---- pointer settings -----------------------------------------------
+
+    private void ApplyPointerSettings()
+    {
+        if (_pointer is null) return;
+
+        if (!_options.WantsPointerSettings)
+        {
+            // Nothing wanted. If something was set earlier in this session, put it
+            // back; if nothing ever was, this does nothing at all.
+            _pointer.Restore();
+            _options.PointerRestore = null;
+            _options.Save();
+            return;
+        }
+
+        _pointer.Capture();
+
+        _pointer.SetAcceleration(!_options.DisablePointerAcceleration);
+        _pointer.SetFocusFollowsMouse(_options.FocusFollowsMouse,
+            _options.FocusFollowsMouseDelayMs, _options.FocusFollowsMouseRaise);
+
+        // Written down as well as held, so a crash in this session can be undone by
+        // starting the module again rather than by signing out.
+        if (_pointer.Original.Captured)
+        {
+            _options.PointerRestore = SavedPointerSettings.From(_pointer.Original);
+            _options.Save();
+        }
+    }
+
+    /// <summary>
+    /// Puts back a setting a previous run changed and never restored. Only ever
+    /// finds something after a crash — <see cref="Stop"/> clears the record — and
+    /// does nothing at all in the ordinary case.
+    /// </summary>
+    private void RestoreOrphanedPointerSettings()
+    {
+        if (_options.PointerRestore is not { } saved) return;
+
+        var restorer = new PointerSystemSettings();
+        restorer.AdoptSnapshot(saved.ToSnapshot());
+        restorer.Restore();
+
+        _options.PointerRestore = null;
+        _options.Save();
+        Log.Write("input: put back pointer settings left over from an earlier run");
     }
 
     /// <summary>
@@ -157,12 +318,12 @@ public sealed class InputModule : IModule, IConfigurableModule, IDisposable
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _options.Save();
 
-        ApplyToInverter();
+        ApplyToFilters();
 
         if (!_running) return;
 
-        if (_options.WantsScrollHook) StartInverter();
-        else _inverter?.Stop();
+        ApplyHooks();
+        ApplyPointerSettings();
     }
 
     // ---- cleaning -------------------------------------------------------

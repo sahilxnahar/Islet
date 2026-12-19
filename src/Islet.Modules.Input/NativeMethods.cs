@@ -305,4 +305,116 @@ internal static partial class NativeMethods
     internal const int VkRmenu = 0xA5;
     internal const int VkLwin = 0x5B;
     internal const int VkRwin = 0x5C;
+    internal const int VkXbutton1 = 0x05;
+    internal const int VkXbutton2 = 0x06;
+    internal const int VkLbutton = 0x01;
+    internal const int VkRbutton = 0x02;
+    internal const int VkMbutton = 0x04;
+
+    // ---- buttons --------------------------------------------------------
+
+    /// <summary>The high word of <c>mouseData</c> on an X-button message.</summary>
+    internal const ushort Xbutton1 = 0x0001;
+
+    internal const ushort Xbutton2 = 0x0002;
+
+    internal const uint MouseeventfMiddledown = 0x0020;
+    internal const uint MouseeventfMiddleup = 0x0040;
+    internal const uint MouseeventfXdown = 0x0080;
+    internal const uint MouseeventfXup = 0x0100;
+
+    // ---- synthesised keystrokes ----------------------------------------
+
+    internal const uint KeyeventfExtendedkey = 0x0001;
+    internal const uint KeyeventfKeyup = 0x0002;
+
+    /// <summary>Set by Windows on the hook struct of a key going up.</summary>
+    internal const uint LlkhfUp = 0x80;
+
+    /// <summary>Set on an extended key — the right-hand modifiers, the arrows, either Windows key.</summary>
+    internal const uint LlkhfExtended = 0x01;
+
+    // ---- system parameters ---------------------------------------------
+    //
+    // The ones this module changes on the machine's behalf rather than
+    // intercepting. Every one of them is read before it is written and written
+    // back when the module stops; see PointerSystemSettings for why that is kept
+    // in the settings file as well as in memory.
+
+    /// <summary>Reads the three mouse thresholds and the acceleration flag, as int[3].</summary>
+    internal const uint SpiGetmouse = 0x0003;
+
+    internal const uint SpiSetmouse = 0x0004;
+
+    /// <summary>Focus follows the pointer. BOOL in pvParam.</summary>
+    internal const uint SpiGetactivewindowtracking = 0x1000;
+
+    internal const uint SpiSetactivewindowtracking = 0x1001;
+
+    /// <summary>Raise the window the pointer rests on, as well as focusing it. BOOL.</summary>
+    internal const uint SpiGetactivewndtrkzorder = 0x100C;
+
+    internal const uint SpiSetactivewndtrkzorder = 0x100D;
+
+    /// <summary>How long the pointer must rest before either happens, in milliseconds.</summary>
+    internal const uint SpiGetactivewndtrktimeout = 0x2002;
+
+    internal const uint SpiSetactivewndtrktimeout = 0x2003;
+
+    /// <summary>Write the change to the user profile, so it survives a sign-out.</summary>
+    internal const uint SpifUpdateinifile = 0x01;
+
+    /// <summary>Tell every window the setting changed.</summary>
+    internal const uint SpifSendchange = 0x02;
+
+    // Three overloads rather than one with an IntPtr, because the three shapes
+    // SystemParametersInfo uses for pvParam are genuinely different and getting
+    // one wrong is a silent corruption of somebody's pointer settings: an array
+    // for SPI_*MOUSE, a pointer to a value for every GET, and the value itself
+    // squeezed into the pointer for a BOOL or DWORD SET. That last one is the
+    // trap — uiParam looks like the obvious home for it and is ignored.
+
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SystemParametersInfoMouse(uint action, uint param,
+        [In, Out] int[] value, uint winIni);
+
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SystemParametersInfoGet(uint action, uint param,
+        out int value, uint winIni);
+
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SystemParametersInfoSet(uint action, uint param,
+        IntPtr value, uint winIni);
+
+    // ---- which program is under the pointer -----------------------------
+
+    internal const uint ProcessQueryLimitedInformation = 0x1000;
+
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr WindowFromPoint(Point point);
+
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr GetAncestor(IntPtr window, uint flags);
+
+    /// <summary>GA_ROOT: the top-level window a child belongs to.</summary>
+    internal const uint GaRoot = 2;
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    internal static partial uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    internal static partial IntPtr OpenProcess(uint access,
+        [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool QueryFullProcessImageName(IntPtr process, uint flags,
+        ref ushort name, ref uint size);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool CloseHandle(IntPtr handle);
 }

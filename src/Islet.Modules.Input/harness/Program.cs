@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Islet.Core;
 
 namespace Islet.Modules.Input.Harness;
 
@@ -84,6 +85,14 @@ internal static class Program
                     WheelRun();
                     break;
 
+                case "scroll":
+                    ScrollRun();
+                    break;
+
+                case "super":
+                    SuperRun();
+                    break;
+
                 case "lock":
                     LockRun(3000);
                     break;
@@ -94,16 +103,19 @@ internal static class Program
 
                 case "all":
                     WheelRun();
+                    if (!_aborted) ScrollRun();
                     if (!_aborted) Shots();
                     break;
 
                 default:
-                    Console.WriteLine("usage: Islet.Modules.Input.Harness [wheel|lock|shots|all]");
+                    Console.WriteLine("usage: Islet.Modules.Input.Harness [wheel|scroll|super|lock|shots|all]");
                     Console.WriteLine();
-                    Console.WriteLine("  wheel  invert a real wheel event in a real window (no cursor movement)");
-                    Console.WriteLine("  lock   lock the real keyboard for three seconds, then prove it came back");
-                    Console.WriteLine("  shots  render the settings page and the cleaning panel to PNG");
-                    Console.WriteLine("  all    wheel, then shots");
+                    Console.WriteLine("  wheel   invert a real wheel event in a real window (no cursor movement)");
+                    Console.WriteLine("  scroll  flatten and smooth a real scroll, and measure what the window got");
+                    Console.WriteLine("  super   the Windows key against the real shell (the Start menu is opened once)");
+                    Console.WriteLine("  lock    lock the real keyboard for three seconds, then prove it came back");
+                    Console.WriteLine("  shots   render the settings page and the cleaning panel to PNG");
+                    Console.WriteLine("  all     wheel, scroll, then shots");
                     return 2;
             }
         }
@@ -177,7 +189,7 @@ internal static class Program
                 ? $"raw input running, {watcher.Devices.Count} pointing device(s)"
                 : $"raw input NOT running: {watcher.Failure}");
 
-            using var inverter = new ScrollInverter(classifier, watcher);
+            using var inverter = new MouseFilter(classifier, watcher);
             inverter.Start();
 
             // --- 1. Injected input is left alone, which is the shipped default.
@@ -268,6 +280,568 @@ internal static class Program
     }
 
     // =====================================================================
+    //  How scrolling feels
+    // =====================================================================
+
+    /// <summary>
+    /// Linear and smooth scrolling against a real window.
+    ///
+    /// <para>Neither of these can be checked headlessly past the arithmetic. The
+    /// arithmetic is covered in <c>tests\Checks.cs</c> and it is the easy half;
+    /// what it cannot answer is what a real window does with the events, and that
+    /// turned out to be the whole story. See the smooth-scrolling section below:
+    /// the target here is a WPF <c>ScrollViewer</c>, which counts wheel events and
+    /// never looks at how big they are, and finding that out is the reason the
+    /// shipped glide pays in whole notches.</para>
+    ///
+    /// <para>Every case is measured against a baseline taken in the same window a
+    /// moment earlier with every feature off, so the comparison is against this
+    /// machine's own wheel settings rather than a number written down in advance.
+    /// </para>
+    /// </summary>
+    private static void ScrollRun()
+    {
+        Section("Linear and smooth scrolling, in a real window");
+
+        var target = TargetWindow.AtCursor();
+        try
+        {
+            if (!target.CoversCursor())
+            {
+                Abort("the harness window is not the one under the pointer");
+                return;
+            }
+
+            var classifier = new WheelClassifier();
+            using var watcher = new RawInputWatcher(classifier);
+            watcher.Start();
+
+            using var filter = new MouseFilter(classifier, watcher)
+            {
+                // The harness cannot produce physical input, so this is the only
+                // way any of this code runs here at all.
+                ProcessInjected = true,
+                InvertWheel = false,
+                InvertTouchpad = false,
+                InvertUnknown = false,
+            };
+
+            filter.Start();
+
+            // --- Baseline: one notch, nothing switched on.
+            Stage("baseline");
+            target.ScrollTo(600);
+            Pump(150);
+            target.ResetCounters();
+
+            var baselineBefore = target.Offset;
+            if (!InjectWheel(target, -120)) return;
+            Pump(400);
+
+            var baseline = target.Offset - baselineBefore;
+            Check($"an untouched notch moves the window ({baseline:0.##} px)", baseline > 0);
+            Eq("as exactly one event", 1, target.WheelEvents);
+            Eq("and nothing was swallowed", 0L, filter.SmoothedCount + filter.FlattenedCount);
+
+            if (baseline <= 0)
+            {
+                Abort("the baseline scroll did nothing, so nothing below can be measured");
+                return;
+            }
+
+            // What this window does with a bigger delta, which is the measurement
+            // everything below turns on.
+            target.ScrollTo(600);
+            Pump(150);
+            target.ResetCounters();
+            var tripleBefore = target.Offset;
+            if (!InjectWheel(target, -360)) return;
+            Pump(400);
+
+            var triple = target.Offset - tripleBefore;
+            var measuresDelta = Math.Abs(triple - baseline * 3) < 2.0;
+            Note(measuresDelta
+                ? $"this window measures the wheel: three notches in one event moved {triple:0.##} px"
+                : $"this window COUNTS wheel events rather than measuring them: three notches " +
+                  $"in one event moved {triple:0.##} px, the same as one. A WPF ScrollViewer " +
+                  $"calls MouseWheelDown once per event and never reads the delta.");
+
+            // --- 1. Linear scrolling.
+            //
+            // Only a wheel is ever flattened: a trackpad's fractions of a notch are
+            // its own resolution rather than acceleration. This machine has no
+            // mouse at all — raw input reports one ELAN touchpad — so what can be
+            // shown live is the other half of the rule, that a device which is not
+            // a wheel is left alone. The wheel itself is covered in the headless
+            // checks, which is the honest division on hardware like this.
+            Stage("linear");
+            filter.LinearScroll = true;
+            target.ScrollTo(600);
+            Pump(150);
+            target.ResetCounters();
+            var flattenedBefore = filter.FlattenedCount;
+
+            if (!InjectWheel(target, -360)) return;
+            Pump(400);
+
+            Note($"classified as {filter.LastKind} ({filter.LastReason})");
+
+            if (filter.LastKind == PointerKind.Wheel)
+            {
+                Check("an accelerated notch from a wheel is flattened",
+                    filter.FlattenedCount > flattenedBefore);
+            }
+            else
+            {
+                Eq($"a {filter.LastKind} device is never flattened",
+                    flattenedBefore, filter.FlattenedCount);
+                Note("no mouse on this machine, so the flattening itself is only " +
+                     "exercised by the headless checks");
+            }
+
+            filter.LinearScroll = false;
+
+            // --- 2. Smooth scrolling as it ships: whole notches, spread out.
+            //
+            // The claim is that this changes WHEN events arrive and nothing else.
+            // One notch must come out as one event at the baseline distance, in
+            // every application, whether it measures the wheel or counts it.
+            Stage("smooth, whole notches");
+            filter.SmoothScroll = true;
+            filter.Injector.FineSteps = false;
+            filter.Exclusions.Text = "";
+            target.ScrollTo(600);
+            Pump(150);
+            target.ResetCounters();
+
+            var before = target.Offset;
+            if (!InjectWheel(target, -120)) return;
+            for (var i = 0; i < 60 && filter.Injector.Outstanding != 0; i++) Pump(20);
+            Pump(200);
+
+            Eq("one notch comes out as exactly one event", 1, target.WheelEvents);
+            Eq("carrying the whole notch", -120, target.WheelDeltaTotal);
+            Check($"and moves the window exactly as far as before " +
+                  $"({target.Offset - before:0.##} against {baseline:0.##})",
+                Math.Abs(target.Offset - before - baseline) < 1.0);
+
+            // Three notches in one event: a fast flick. These are spread over time
+            // rather than arriving together, and the distance is unchanged.
+            Stage("smooth, a burst");
+            target.ScrollTo(600);
+            Pump(150);
+            target.ResetCounters();
+
+            before = target.Offset;
+            var startedMs = Environment.TickCount64;
+            if (!InjectWheel(target, -360)) return;
+            for (var i = 0; i < 60 && filter.Injector.Outstanding != 0; i++) Pump(20);
+            Pump(200);
+
+            var spreadMs = Environment.TickCount64 - startedMs;
+            Eq("a three-notch flick arrives as three events", 3, target.WheelEvents);
+            Eq("carrying three whole notches", -360, target.WheelDeltaTotal);
+            Check($"spread over time rather than at once ({spreadMs} ms)", spreadMs >= 50);
+            Check($"and moving as far as three notches would ({target.Offset - before:0.##})",
+                Math.Abs(target.Offset - before - (measuresDelta ? baseline * 3 : baseline * 3)) < 3.0);
+            Eq("with nothing left owing", 0, filter.Injector.Outstanding);
+
+            // --- 3. Fine steps, which is the real glide and the unsafe one.
+            //
+            // The arithmetic is exact — the deltas add up to the notch that went
+            // in — and in this window the page still goes thirteen times too far,
+            // because this window counts events. That is the measurement; it is
+            // reported rather than asserted, because which way it comes out is a
+            // property of the application, not of this module.
+            Stage("smooth, fine steps");
+            filter.Injector.FineSteps = true;
+            target.ScrollTo(600);
+            Pump(150);
+            target.ResetCounters();
+
+            before = target.Offset;
+            startedMs = Environment.TickCount64;
+            if (!InjectWheel(target, -120)) return;
+
+            var firstSeenMs = 0L;
+            for (var i = 0; i < 60 && filter.Injector.Outstanding != 0; i++)
+            {
+                Pump(20);
+                if (firstSeenMs == 0 && target.WheelEvents > 0) firstSeenMs = Environment.TickCount64;
+            }
+
+            Pump(200);
+            var glided = target.Offset - before;
+
+            Check($"one notch arrived as several events ({target.WheelEvents})",
+                target.WheelEvents > 2);
+            Check($"the first of them arrived promptly ({firstSeenMs - startedMs} ms)",
+                firstSeenMs != 0 && firstSeenMs - startedMs < 150);
+            Check($"the glide finished in {Environment.TickCount64 - startedMs} ms",
+                Environment.TickCount64 - startedMs < 800);
+            Eq("and delivered exactly one notch, to the unit", -120, target.WheelDeltaTotal);
+            Eq("with nothing left owing", 0, filter.Injector.Outstanding);
+
+            if (Math.Abs(glided - baseline) < 1.0)
+            {
+                Check($"and this window ends where a whole notch would have put it " +
+                      $"({glided:0.##})", true);
+            }
+            else
+            {
+                Note($"THIS IS THE LIMITATION: the deltas added up to exactly one notch and " +
+                     $"this window moved {glided:0.##} px instead of {baseline:0.##} — " +
+                     $"{glided / baseline:0.#} times too far, one notch per event received. " +
+                     $"Fine steps ship off for this reason.");
+            }
+
+            filter.Injector.FineSteps = false;
+
+            // --- 4. A program on the exclusion list is left completely alone.
+            Stage("exclusions");
+            filter.Exclusions.Text = SelfName();
+            target.ScrollTo(600);
+            Pump(150);
+            target.ResetCounters();
+
+            before = target.Offset;
+            if (!InjectWheel(target, -120)) return;
+            Pump(400);
+
+            Eq("a program that smooths its own scrolling gets one event, not several",
+                1, target.WheelEvents);
+            Check($"and the same distance ({target.Offset - before:0.##})",
+                Math.Abs(target.Offset - before - baseline) < 1.0);
+            Eq("and nothing was smoothed for it", 0, filter.Injector.Outstanding);
+
+            Note(filter.Summary());
+            filter.Stop();
+            Check("the hook comes out again", !filter.IsRunning);
+        }
+        finally
+        {
+            target.Dispose();
+        }
+    }
+
+    /// <summary>This program's name, as the exclusion list would spell it.</summary>
+    private static string SelfName() =>
+        Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "Islet.Modules.Input.Harness");
+
+    // =====================================================================
+    //  The super key
+    // =====================================================================
+
+    /// <summary>
+    /// The Windows key, on the real desktop, with the real shell listening.
+    ///
+    /// <para>This is the one feature in the module whose whole claim is about
+    /// something <em>not</em> happening — the Start menu must not open — and there
+    /// is no way to check that without the real shell. Two Windows shortcuts are
+    /// registered on keys nothing else uses, F13 and F14, so that every path can be
+    /// driven without triggering anything of Windows's own.</para>
+    ///
+    /// <para>The third case deliberately does let the Start menu open: that is the
+    /// escape hatch, and a hatch that has never been opened is a claim rather than
+    /// a fact. Escape is sent afterwards and the foreground is checked.</para>
+    /// </summary>
+    private static void SuperRun()
+    {
+        Section("The Windows key on its own, against the real shell");
+        Console.WriteLine("  Two harness shortcuts are registered on F13 and F14, which nothing uses.");
+        Console.WriteLine("  The Start menu is opened once on purpose, and closed again.");
+        Console.WriteLine();
+
+        const ushort f13 = 0x7C;
+        const ushort f14 = 0x7D;
+
+        var registry = ShortcutRegistry.Shared;
+        var tapped = 0;
+        var combined = 0;
+
+        // Control and Shift, not Control and Alt: pressing and releasing Alt on
+        // its own activates a window's menu, which is the last thing to synthesise
+        // in a test whose other half is about who has the foreground.
+        registry.Add(
+            new ShortcutAction("harness.tap", "Harness", "What a lone tap opens",
+                new HotKey(HotKeyModifiers.Control | HotKeyModifiers.Shift, f13)),
+            () => tapped++);
+
+        // Windows keeps most of the Win+key space for the shell, and exactly which
+        // of it RegisterHotKey will part with differs between machines and between
+        // what else is running. So ask for several and use the first one granted,
+        // rather than reporting the feature broken because Windows said no to the
+        // combination this test happened to pick first.
+        var candidates = new[]
+        {
+            HotKeyModifiers.Windows,
+            HotKeyModifiers.Windows | HotKeyModifiers.Shift,
+            HotKeyModifiers.Windows | HotKeyModifiers.Control,
+            HotKeyModifiers.Windows | HotKeyModifiers.Alt,
+        };
+
+        var comboMods = HotKeyModifiers.None;
+        var comboText = "";
+
+        foreach (var mods in candidates)
+        {
+            registry.Add(
+                new ShortcutAction("harness.combo", "Harness", "A Windows combination",
+                    new HotKey(mods, f14)),
+                () => combined++);
+
+            var binding = Binding(registry, "harness.combo");
+            if (binding is { IsLive: true })
+            {
+                comboMods = mods;
+                comboText = binding.Current.ToString();
+                break;
+            }
+
+            registry.Remove("harness.combo");
+        }
+
+        // Without this, a shortcut Windows refused looks exactly like a feature
+        // that does not work.
+        var tapBinding = Binding(registry, "harness.tap");
+        Check("Windows granted " + tapBinding?.Current + " for the tap target ("
+              + tapBinding?.Message + ")", tapBinding is { IsLive: true });
+
+        if (comboMods == HotKeyModifiers.None)
+        {
+            Note("Windows would not part with any Win+F14 combination on this machine, "
+                 + "so the half of the combination case that watches Windows receive it "
+                 + "is skipped; the half that watches the module hand the press over still runs");
+        }
+        else
+        {
+            Note("the combination case is using " + comboText);
+        }
+
+        var target = TargetWindow.WithTextBox();
+
+        try
+        {
+            if (!Refocus(target)) return;
+
+            var ours = target.Handle;
+
+            using var keys = new KeyInjector();
+            using var filter = new KeyboardFilter(keys)
+            {
+                ProcessInjected = true,
+                SuperKey = true,
+                SuperKeyTarget = "harness.tap",
+            };
+
+            filter.Super.TapMs = 400;
+            filter.Start();
+
+            // --- 1. A lone tap. Islet's action runs, the shell hears nothing.
+            Stage("lone tap");
+            SendKey((ushort)NativeMethods.VkLwin, down: true, extended: true);
+            Pump(80);
+            SendKey((ushort)NativeMethods.VkLwin, down: false, extended: true);
+            Pump(600);
+
+            Check("a lone tap ran Islet's action (" + tapped + ")", tapped == 1);
+            Eq("the watcher counted one tap", 1L, filter.Super.FiredCount);
+            Eq("and handed nothing to Windows", 0L, filter.Super.HandedOverCount);
+            Check("the Start menu did not open — the foreground is "
+                  + Describe(TargetWindow.ForegroundWindow(), ours),
+                TargetWindow.ForegroundWindow() == ours);
+
+            // --- 2. A combination. It has to reach Windows as the combination it
+            //        is, which means the module replaying the super key it held
+            //        back, in front of the key that followed.
+            Stage("combination");
+            if (!Refocus(target)) return;
+
+            var extra = Extras(comboMods);
+
+            SendKey((ushort)NativeMethods.VkLwin, down: true, extended: true);
+            Pump(60);
+            foreach (var modifier in extra) { SendKey(modifier, down: true); Pump(30); }
+            SendKey(f14, down: true);
+            Pump(60);
+            SendKey(f14, down: false);
+            Pump(60);
+            for (var i = extra.Length - 1; i >= 0; i--) { SendKey(extra[i], down: false); Pump(30); }
+            SendKey((ushort)NativeMethods.VkLwin, down: false, extended: true);
+            Pump(600);
+
+            if (comboMods != HotKeyModifiers.None)
+            {
+                Check(comboText + " still reaches Windows (" + combined + ")", combined == 1);
+            }
+
+            Eq("and the press was handed over rather than held", 1L, filter.Super.HandedOverCount);
+            Eq("no second tap fired", 1L, filter.Super.FiredCount);
+            Check("and the foreground is " + Describe(TargetWindow.ForegroundWindow(), ours),
+                TargetWindow.ForegroundWindow() == ours);
+
+            // --- 3. The escape hatch. Held past the tap window, the key is handed
+            //        straight back, which means the Start menu opens exactly as it
+            //        always did. That is the point, so it is allowed to happen and
+            //        then closed again.
+            Stage("escape hatch");
+            if (!Refocus(target)) return;
+
+            SendKey((ushort)NativeMethods.VkLwin, down: true, extended: true);
+            Pump(600);
+            SendKey((ushort)NativeMethods.VkLwin, down: false, extended: true);
+            Pump(900);
+
+            Eq("a long press was handed to Windows", 2L, filter.Super.HandedOverCount);
+            Eq("and did not fire Islet's action", 1L, filter.Super.FiredCount);
+
+            var opened = TargetWindow.ForegroundWindow() != ours;
+            Note(opened
+                ? "the shell took the foreground ("
+                  + Describe(TargetWindow.ForegroundWindow(), ours)
+                  + "), which is the escape hatch working"
+                : "the shell did not take the foreground; the hatch sent the key but "
+                  + "nothing opened — harmless, but worth knowing");
+
+            SendKey((ushort)NativeMethods.VkEscape, down: true);
+            Pump(60);
+            SendKey((ushort)NativeMethods.VkEscape, down: false);
+            Pump(900);
+
+            var regained = false;
+            for (var attempt = 0; attempt < 6 && !regained; attempt++)
+            {
+                target.Raise();
+                Pump(250);
+                regained = TargetIsForeground(target);
+            }
+
+            Check("and Escape puts things back — the foreground is "
+                  + Describe(TargetWindow.ForegroundWindow(), ours), regained);
+
+            // --- 4. Ordinary typing, with the feature on, is untouched.
+            Stage("ordinary typing");
+            if (!Refocus(target)) return;
+            var typedBefore = target.Text;
+
+            for (var i = 0; i < 4; i++)
+            {
+                if (!TargetIsForeground(target)) { Abort("something else took the foreground"); return; }
+                SendKey((ushort)(0x41 + i), down: true);
+                Pump(20);
+                SendKey((ushort)(0x41 + i), down: false);
+                Pump(60);
+            }
+
+            Pump(400);
+            Check("four letters typed with the super key on arrive as four ('"
+                  + target.Text + "')", target.Text.Length - typedBefore.Length == 4);
+            Eq("and nothing was queued that failed", 0L, filter.InjectFailureCount);
+
+            Note(keys.SentCount + " keystroke(s) injected, " + keys.FailedCount
+                 + " refused, " + keys.DroppedCount + " dropped");
+
+            filter.Stop();
+            Check("the hook comes out again", !filter.IsRunning);
+        }
+        finally
+        {
+            registry.Remove("harness.tap");
+            registry.Remove("harness.combo");
+            target.Dispose();
+        }
+    }
+
+    /// <summary>One action's binding, or null if the registry has no such action.</summary>
+    private static ShortcutBinding? Binding(ShortcutRegistry registry, string id)
+    {
+        foreach (var binding in registry.Bindings)
+        {
+            if (string.Equals(binding.Action.Id, id, StringComparison.Ordinal)) return binding;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The modifiers of a shortcut other than the super key itself, as virtual
+    /// keys to press. The super key is sent separately, because it is the one
+    /// under test.
+    /// </summary>
+    private static ushort[] Extras(HotKeyModifiers modifiers)
+    {
+        var keys = new List<ushort>(3);
+        if (modifiers.HasFlag(HotKeyModifiers.Control)) keys.Add(0x11);
+        if (modifiers.HasFlag(HotKeyModifiers.Shift)) keys.Add(0x10);
+        if (modifiers.HasFlag(HotKeyModifiers.Alt)) keys.Add(0x12);
+        return keys.ToArray();
+    }
+
+    /// <summary>
+    /// Takes the foreground back before a case that depends on having it, and
+    /// gives up rather than injecting keystrokes at somebody else's window.
+    /// </summary>
+    private static bool Refocus(TargetWindow target)
+    {
+        // Six attempts rather than one. Immediately after the Start menu has been
+        // open, or while another program is finishing its own activation, the first
+        // request is routinely declined and the second granted; a single try turns
+        // that into a failed test about the Windows key, which it is not.
+        for (var attempt = 0; attempt < 6; attempt++)
+        {
+            target.Raise();
+            Pump(250);
+            if (TargetIsForeground(target)) return true;
+        }
+
+        Abort("the harness window could not take the foreground back; "
+              + Describe(TargetWindow.ForegroundWindow(), target.Handle) + " has it");
+
+        return false;
+    }
+
+    /// <summary>Names a window well enough to say what has the foreground.</summary>
+    private static string Describe(IntPtr window, IntPtr ours)
+    {
+        if (window == ours) return "ours";
+        if (window == IntPtr.Zero) return "nothing";
+
+        var text = new char[128];
+        var length = GetClassName(window, text, text.Length);
+        var name = length > 0 ? new string(text, 0, length) : "?";
+        return "class " + name;
+    }
+
+    [DllImport("user32.dll", EntryPoint = "GetClassNameW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int GetClassName(IntPtr window, [Out] char[] text, int count);
+
+
+    /// <summary>
+    /// One synthesised key event, carrying nobody's mark so the module's own hook
+    /// treats it as typed.
+    /// </summary>
+    private static void SendKey(ushort virtualKey, bool down, bool extended = false)
+    {
+        var flags = 0u;
+        if (!down) flags |= NativeMethods.KeyeventfKeyup;
+        if (extended) flags |= NativeMethods.KeyeventfExtendedkey;
+
+        var inputs = new NativeMethods.Input[1];
+        inputs[0].type = NativeMethods.InputKeyboard;
+        inputs[0].u.ki = new NativeMethods.KeybdInput { wVk = virtualKey, dwFlags = flags };
+
+        // From a thread of its own, never from this one: this thread owns a hook,
+        // and SendInput from a hook's own thread while it is not pumping deadlocks
+        // inside the kernel in a way that survives TerminateProcess. That is not a
+        // theory; it cost this project four unkillable processes and a restart.
+        var sender = new Thread(() =>
+            NativeMethods.SendInput(1, inputs, Marshal.SizeOf<NativeMethods.Input>()));
+
+        sender.Start();
+        sender.Join(1000);
+    }
+
+    // =====================================================================
     //  Cleaning mode
     // =====================================================================
 
@@ -279,7 +853,6 @@ internal static class Program
     private static void LockRun(int milliseconds)
     {
         Section($"Locking the real keyboard for {milliseconds} ms");
-        Console.WriteLine("  The keyboard and mouse really will stop for a moment. That is the test.");
         Console.WriteLine();
 
         var target = TargetWindow.WithTextBox();
@@ -626,6 +1199,20 @@ internal sealed partial class TargetWindow : IDisposable
     /// <summary>Net wheel events the window itself saw: +1 up, -1 down.</summary>
     internal int WheelsReceived { get; private set; }
 
+    /// <summary>How many wheel events the window saw, which is what smoothing changes.</summary>
+    internal int WheelEvents { get; private set; }
+
+    /// <summary>Their deltas added up. A glide has to add up to the notch it replaced.</summary>
+    internal int WheelDeltaTotal { get; private set; }
+
+    /// <summary>Forgets all three, so one case cannot read another case's numbers.</summary>
+    internal void ResetCounters()
+    {
+        WheelsReceived = 0;
+        WheelEvents = 0;
+        WheelDeltaTotal = 0;
+    }
+
     private TargetWindow(Window window, ScrollViewer? scroller, TextBox? box)
     {
         _window = window;
@@ -660,7 +1247,12 @@ internal sealed partial class TargetWindow : IDisposable
 
         // Counts what the window actually receives, so a run that proves nothing
         // says so instead of looking like a failed inversion.
-        scroller.PreviewMouseWheel += (_, e) => target.WheelsReceived += Math.Sign(e.Delta);
+        scroller.PreviewMouseWheel += (_, e) =>
+        {
+            target.WheelsReceived += Math.Sign(e.Delta);
+            target.WheelEvents++;
+            target.WheelDeltaTotal += e.Delta;
+        };
 
         // Activated on purpose. Windows routes WM_MOUSEWHEEL to the focused
         // window unless "scroll inactive windows on hover" is on, and whether it
@@ -773,6 +1365,22 @@ internal sealed partial class TargetWindow : IDisposable
     {
         _window.Show();
         _window.Activate();
+        _box?.Focus();
+    }
+
+    /// <summary>
+    /// Asks for the foreground the insistent way. A process that does not already
+    /// hold the foreground is only granted it at Windows's discretion, so
+    /// <see cref="Activate"/> is a request rather than a result; going briefly
+    /// topmost is what makes it stick. The caller still has to pump and then check,
+    /// because this cannot promise anything either.
+    /// </summary>
+    internal void Raise()
+    {
+        _window.Show();
+        _window.Topmost = true;
+        _window.Activate();
+        _window.Topmost = false;
         _box?.Focus();
     }
 

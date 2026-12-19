@@ -1,8 +1,17 @@
 # Input module
 
-Two things Windows will not do: reverse the wheel on a mouse without reversing the
-trackpad with it, and switch the keyboard off for a minute so the screen can be
-wiped.
+The things Windows will not do, or buries: reverse the wheel on a mouse without
+reversing the trackpad with it, switch the keyboard off for a minute so the screen
+can be wiped, scroll the same distance per notch however fast the wheel is spun,
+turn pointer acceleration off and put it back, bind the side buttons of a mouse,
+ignore the second click of a worn switch, and open something of your own with the
+Windows key without breaking Win+E.
+
+**Every one of these is off by default.** Silently changing how somebody's mouse
+behaves is alarming, and two of them — the click filter and the key debounce — can
+make a working machine feel broken if the threshold is set wrong. Both therefore
+show a running count of what they have suppressed, on the settings page, so
+somebody who typed 200 ms by accident can see why their mouse stopped working.
 
 Nothing outside `src\Islet.Modules.Input\` was edited. The module is **not** in
 `Islet.slnx` and the app does not reference it; the lines to add are at the bottom
@@ -14,8 +23,18 @@ Islet.Modules.Input.csproj      the module
   PointingDevices.cs            which raw-input device handles are touchpads
   WheelClassifier.cs            which device a wheel event came from
   RawInputWatcher.cs            WM_INPUT, on a thread of its own
-  ScrollInverter.cs             the WH_MOUSE_LL hook, swallow and replace
-  WheelInjector.cs              sends the replacements, off the hook thread
+  MouseFilter.cs                the WH_MOUSE_LL hook, swallow and replace
+  MouseInjector.cs              sends the replacements, off the hook thread
+  KeyboardFilter.cs             the WH_KEYBOARD_LL hook: debounce and the super key
+  KeyInjector.cs                sends keystrokes, off the hook thread
+  InjectionMark.cs              the signature both injectors stamp, in one place
+  ScrollShaper.cs               linear and smooth scrolling, as pure arithmetic
+  ScrollExclusions.cs           who keeps their own smoothing, and which window is theirs
+  ClickFilter.cs                the extra-click filter for a worn switch
+  KeyDebounce.cs                the same for a failing key
+  SuperKeyWatcher.cs            the Windows-key state machine, with no Win32 in it
+  ShortcutTargets.cs            what a side button can be bound to
+  PointerSystemSettings.cs      acceleration and focus-follows-mouse, and putting them back
   InputLock.cs                  cleaning mode: four independent ways out
   CleaningOverlay.cs            the full-screen countdown panel
   Countdown.cs                  the countdown arithmetic, with no clock of its own
@@ -23,11 +42,15 @@ Islet.Modules.Input.csproj      the module
   InputOptions.cs               %APPDATA%\Islet\input-settings.json
   InputSettingsView.cs          the settings page
   InputModule.cs                the IModule
-tests\                          156 headless checks, no hardware
+tests\                          559 headless checks, no hardware
 probe\                          what this machine actually reports
 harness\                        drives the real desktop — read the warning below
 run-checks.ps1
 ```
+
+`ScrollInverter.cs` and `WheelInjector.cs` were renamed to `MouseFilter.cs` and
+`MouseInjector.cs`: both now carry every mouse feature, not only the wheel, and a
+file called `ScrollInverter` that also filters clicks is a file nobody will find.
 
 ---
 
@@ -171,7 +194,7 @@ that moment every injected mouse event on the machine blocks — for every proce
 until a restart. See "state of this machine" below.
 
 So the callback classifies, decides, drops the replacement into
-`WheelInjector`'s bounded queue and returns. The replacement goes out a fraction
+`MouseInjector`'s bounded queue and returns. The replacement goes out a fraction
 of a millisecond later; order is preserved because one thread drains the queue.
 
 ---
@@ -230,6 +253,198 @@ events arriving, which a cloth lifting off can lose.
 
 ---
 
+## 3. How scrolling feels
+
+Two separate things, each switchable on its own.
+
+### Linear scrolling
+
+Windows has no setting for it. Spin a wheel fast and the driver inflates the
+delta; every application then scrolls further per notch than it did when you
+turned the wheel slowly. `ScrollShaper.Linear` reduces anything above one notch
+back to one notch and leaves everything else exactly as it was. It only ever
+reduces: a sub-notch delta from a precision touchpad is not rounded up to a notch,
+because that would turn a smooth drag into a jump.
+
+It applies only to events classified as `PointerKind.Wheel`. A touchpad's stream
+of part-notches *is* the gesture, and flattening it would be flattening the
+feature. This is why the live harness cannot exercise it on this machine — see
+below.
+
+### Smooth scrolling, and the measurement that changed its default
+
+Smoothing means synthesising several small scrolls in place of one. It is
+implemented as a **geometric drain**: there is one running total per axis, a wheel
+event adds to it, and a fixed tick pays out a share. Two consequences fall out of
+that shape rather than being coded:
+
+* overlapping scrolls merge, because they add to the same total — a flick during a
+  glide does not start a second glide;
+* a scroll the other way *replaces* the total instead of being subtracted from it.
+  Somebody who flicks up and then down wants the page to go down now, not to
+  finish going up first.
+
+The glide drains from a thread with its own message pump — never from the hook
+callback. See §1 for why that distinction is not stylistic.
+
+**What the live harness found, and what it cost.** Fine-grained smoothing — one
+notch delivered as thirteen fragments — was the obvious implementation and it is
+wrong in a large class of applications. A WPF `ScrollViewer` calls
+`MouseWheelDown` once per wheel event and never reads the delta. Measured in the
+harness: one notch delivered whole moved the window 48 px; the same notch
+delivered as thirteen fragments, adding up to exactly 120, moved it **624 px —
+thirteen times too far**. Office and several native controls work the same way.
+This cannot be fixed from outside the application.
+
+So the shipped glide pays in **whole notches**. One notch goes out as one notch,
+immediately, exactly as if nothing were installed. A three-notch flick goes out as
+three notch events spread over time instead of arriving at once, which is the part
+that actually feels better. Every application sees the number of wheel events it
+would have seen, so none of them can be made to scroll further than it was asked
+to. Fine steps remain available as `SmoothFineSteps`, off, with the reason stated
+on the settings page.
+
+### Applications that smooth their own scrolling
+
+Chrome, Edge, Firefox and the Office applications animate scrolling themselves.
+Smoothing a smoothed scroll gives a floaty, lagging result — two curves composed.
+`ScrollExclusions` holds a list of program names, defaulted to the browsers and
+the Office suite, and a window under the pointer belonging to one of them is
+passed through untouched. The window is resolved with `WindowFromPoint` →
+`GetAncestor(GA_ROOT)` → `GetWindowThreadProcessId` →
+`QueryFullProcessImageNameW`, with a pid-keyed cache, because this runs inside a
+hook callback with a 300 ms budget before Windows removes the hook.
+
+---
+
+## 4. The pointer
+
+### Acceleration
+
+"Enhance pointer precision" is Windows's acceleration curve. The module does not
+fight it per event — cancelling a curve by rewriting deltas is both inexact and a
+fight you lose during the fight. It sets the system flag, with
+`SPI_SETMOUSE`, and puts the previous three values back when the module stops.
+
+### Focus follows mouse
+
+`SPI_SETACTIVEWINDOWTRACKING`, the documented parameter, with
+`SPI_SETACTIVEWNDTRKTIMEOUT` for the delay before a hovered window is raised and
+`SPI_SETACTIVEWNDTRKZORDER` for whether it is raised at all. The timeout is set
+*before* tracking is switched on, so tracking never runs for an instant with
+somebody else's delay.
+
+### Putting it back
+
+These are machine-wide settings. A module that leaves somebody's acceleration off
+is worse than one that never worked, so:
+
+* the three values are read before anything is written, and the reading is saved
+  into `input-settings.json` as `PointerRestore`;
+* `Stop()` restores them and then clears the saved reading;
+* `Start()` restores *first*, from any reading left behind by a run that crashed,
+  before it changes anything itself;
+* `SPIF_UPDATEINIFILE` is deliberately **not** passed, only `SPIF_SENDCHANGE`, so
+  nothing is written to the registry and even a killed process heals at the next
+  sign-in.
+
+The headless checks prove this against the real machine, which is why
+`run-checks.ps1` now carries a warning.
+
+---
+
+## 5. Buttons
+
+### The side buttons
+
+X1 and X2 can be bound to any Islet action. They do not become entries in
+`ShortcutRegistry` itself, and this is a real limitation rather than an oversight:
+`HotKey` is `(HotKeyModifiers, uint VirtualKey)` and is handed straight to
+`RegisterHotKey`, which takes keyboard keys. Listing a mouse button there would
+mean widening `HotKey` in `Islet.Core`, which this work was told not to touch.
+
+What ships instead: the Input page lists every action in `ShortcutRegistry.Bindings`
+plus the palette, and a side button **replays that action's shortcut chord**
+through `KeyInjector` — Ctrl, Alt, Shift, Win, then the key. Rebinding the action
+on the Shortcuts page moves the button with it, because the button follows the id
+and not the keys. An action with no shortcut is listed but disabled, with the
+reason, rather than hidden.
+
+### Middle click on a trackpad
+
+Not a three-finger tap. That needs HID digitizer parsing — usage page `0x0D`,
+contact counts — and `RawInputWatcher` registers only for the generic mouse usage
+page; adding a second device class to satisfy one gesture is a different piece of
+work. A left+right chord is not producible on a Precision clickpad at all.
+
+What ships: **hold a chosen modifier (Alt by default) and click, and it becomes a
+middle click**. No delay anywhere, because it decides on the modifier that is
+already down rather than waiting to see whether a second button arrives. It is a
+deliberate substitution and it is labelled as one on the settings page.
+
+### The extra-click filter
+
+A worn microswitch bounces: one physical press, two electrical ones, a few
+milliseconds apart. Windows has no filter for it. `ClickFilter` drops a press that
+arrives within the threshold of the previous *release* of the same button — per
+button, so a bouncing left button does not affect the right one. Default 25 ms,
+range 1–200.
+
+Two details that matter:
+
+* a suppressed release does **not** update the last-release time, so a train of
+  bounces cannot push the window forward indefinitely and swallow a real click;
+* `SuppressedCount` counts presses only, so the number on the settings page is the
+  number of clicks the user did not get.
+
+### Keyboard debounce
+
+The same, for a failing key, in `KeyDebounce`: 256 per-key states, default 20 ms,
+range 1–100. Auto-repeat — a key-down while that key is already down — always
+passes, because holding a key down is not chatter. Out-of-range virtual key codes
+pass untouched.
+
+---
+
+## 6. The Windows key on its own
+
+The brief allowed for this being impossible. It is not, but the reason it works is
+the whole design: **nothing is decided on the press**.
+
+The Windows key's press is swallowed and held. Then one of four things happens:
+
+| what happens next | what the module does |
+|---|---|
+| another key is pressed | injects Win-down, then lets that key through — the combination reaches Windows as itself |
+| the key is released quickly, alone | fires Islet's action; Windows never sees the press |
+| the key is held past the tap window | hands the whole press back — down and up — so the Start menu opens exactly as it always did |
+| a mouse button goes down | hands it back and passes the click |
+
+The third row is the escape hatch, and it is why this cannot leave the key feeling
+broken: anything the module did not understand ends with Windows getting the key.
+Every swallow queues its replacement **before** it swallows, and if the injector's
+queue refuses, the original event is passed through instead. A full queue degrades
+to "the Windows key behaves normally", never to a swallowed keystroke.
+
+`SuperKeyWatcher` is a pure state machine with no Win32 in it, so every path
+through it is checked headlessly; `KeyboardFilter` is the thin hook that calls it.
+
+**Two residual costs, stated because they are real.** While the press is held
+back, `GetAsyncKeyState(VK_LWIN)` reads as up, so an application polling for the
+Windows key during those few milliseconds sees it unpressed. And Win+click leaves
+a one-queue-hop race between the injected Win-down and the click.
+
+### Driven against the real shell
+
+`harness super` runs it on the real desktop with the real shell listening — the
+only way to check that the Start menu does **not** open, which is the central
+claim. It opens the Start menu once on purpose, in the escape-hatch case, and
+closes it again: a hatch that has never been opened is a claim rather than a fact.
+All 15 checks pass, including four letters typed with the feature on arriving as
+four letters.
+
+---
+
 ## What is **not** verified
 
 Said plainly, because some of it is the central claim.
@@ -244,54 +459,67 @@ Said plainly, because some of it is the central claim.
   raw input watching; the only wheel events recorded in that time were injected
   ones, with device handle `0x0`. So the ordering measurement above is of injected
   input, and no physical trackpad scroll has been correlated end to end.
-- **The live wheel harness has not completed a clean run.** It got far enough to
-  put a correctly signed inverted event into the raw-input log, which is real
-  evidence that swallow-and-replace works, but the full run was never finished:
-  mouse injection is wedged on this machine (below).
+- **The side buttons have never been pressed.** X1 and X2 do not exist on this
+  machine. The binding, the chord replay and the queue behaviour are checked
+  headlessly; no physical side button has ever reached `MouseFilter`.
+- **No switch has ever actually chattered here.** The click filter and the key
+  debounce are checked at their boundary values with a synthetic event train. A
+  genuinely worn mouse was not available, which is the thing they exist for.
+- **The applications that keep their own smoothing were not driven.** Chrome,
+  Edge and Word are in the default exclusion list because of what they are known
+  to do, and the exclusion *mechanism* was measured live — an excluded window gets
+  one event where an included one gets several. But no scroll was performed inside
+  Chrome or Word with the module running and judged by eye. The live measurement
+  was made in the harness's own WPF window.
 - **Cleaning mode has not been driven by hand.** The checks install real hooks and
   prove the lock expires, cancels and survives a throw; the panel is rendered from
   the real window. Nobody has sat in front of it and pressed Esc three times.
 
-### The state of this machine
+### What the live harness now does cover
 
-Four processes of mine are wedged — three harness runs and one probe — each with a
-single thread stuck in the kernel's input path. They cannot be killed; they
-survived `TerminateProcess` as husks and still hold their own DLLs open. While
-they are there, **`SendInput` of a mouse wheel blocks indefinitely for every
-process on the machine**, which `probe sendinput` will confirm in one second.
+The wedge described in earlier versions of this file is gone — the machine was
+restarted, `probe sendinput` reports `sent 1, error 0` in under 3 ms, and the
+harness no longer calls `SendInput` from the hook's own thread. Three live runs
+now pass end to end on the real desktop:
 
-Real hardware input is unaffected — `GetLastInputInfo` kept advancing throughout —
-and nothing else is damaged. **A restart clears it.** After restarting:
+| run | checks | what it proves |
+|---|---|---|
+| `harness wheel` | 14 | swallow-and-replace inverts a real event, five times, re-entering five times rather than twenty-five |
+| `harness scroll` | 21 | one notch out as one notch, a three-notch flick spread over 297 ms and arriving as three events totalling 360, an excluded program getting one event instead of several |
+| `harness super` | 15 | a lone tap runs Islet's action and the Start menu does not open; Shift+Win+F14 still reaches Windows; a long press opens Start and Escape puts it back; typing is untouched |
 
-```powershell
-.\probe\bin\Release\net10.0-windows10.0.19041.0\Islet.Modules.Input.Probe.exe sendinput
-```
-
-should report a fast `sent 1`. Only then is the live harness worth running.
-
-The cause was the first version of the harness calling `SendInput` from the thread
-that owned the hook. That is fixed — the harness injects from a worker now, and so
-does the module — but the fix does not undo the wedge.
+`harness scroll` is also where the 624-pixel measurement in §3 came from, and it
+still prints it on every run as a `--` note rather than a pass, because it is a
+limitation of the approach and not something that was fixed.
 
 ---
 
 ## Running the parts
 
 ```powershell
-.\run-checks.ps1                      # 156 headless checks, ~1 s of blocked input
+.\run-checks.ps1                      # 559 headless checks — read its warning first
 .\probe\…\Islet.Modules.Input.Probe.exe devices      # what Islet makes of each device
 .\probe\…\Islet.Modules.Input.Probe.exe watch        # scroll, then press Enter
 .\probe\…\Islet.Modules.Input.Probe.exe blockinput   # does BlockInput work here
 .\probe\…\Islet.Modules.Input.Probe.exe sendinput    # is injection wedged
 .\harness\…\Islet.Modules.Input.Harness.exe shots    # render the pages to PNG
 .\harness\…\Islet.Modules.Input.Harness.exe wheel    # invert a real wheel event
+.\harness\…\Islet.Modules.Input.Harness.exe scroll   # flatten and smooth a real scroll
+.\harness\…\Islet.Modules.Input.Harness.exe super    # the Windows key, real shell
 .\harness\…\Islet.Modules.Input.Harness.exe lock     # lock the real keyboard for 3 s
+.\harness\…\Islet.Modules.Input.Harness.exe all      # wheel, scroll, then shots
 ```
+
+`run-checks.ps1` blocks input for about a second and changes pointer acceleration
+and focus-follows-mouse for about a second, restoring both; its own header says
+why and exactly what it touches.
 
 The harness injects input. Read `DESKTOP-SAFETY-WARNING.md` in the shared notes
 folder first. It re-checks that its own window is both under the pointer and in
 the foreground immediately before every injection, and aborts the whole run the
-first time it is not.
+first time it is not. `super` is the exception to "nothing of Windows's own is
+triggered": it opens the Start menu once, deliberately, and closes it again. It is
+not in `all` for that reason.
 
 ---
 
@@ -338,3 +566,10 @@ The module implements `IConfigurableModule`, so it gets a **Configure…** butto
 the settings list with no further wiring. `EnabledByDefault` is `false`: it
 installs system-wide hooks and changes which way the screen moves when you scroll,
 and neither belongs in a first run nobody consented to.
+
+Nothing else in the host needs changing for the side buttons or the super key.
+They read `ShortcutRegistry.Shared.Bindings` and the palette's own `HotKeys` entry
+at the moment the page is opened, so whatever the host has registered is what the
+drop-downs offer. `Islet.Core` was not modified; the cost of that is the one
+stated in §5 — a mouse button cannot appear *on* the Shortcuts page, only on this
+one.

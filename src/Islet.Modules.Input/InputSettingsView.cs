@@ -5,19 +5,31 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Islet.Core;
 
 namespace Islet.Modules.Input;
 
 /// <summary>
 /// The module's page: which pointing devices Islet can see, what it will invert,
-/// and the cleaning-mode timer.
+/// how scrolling should feel, what the side buttons do, what the two filters have
+/// thrown away, and the cleaning-mode timer.
 ///
 /// Written in code rather than XAML for the same reason the display module's page
-/// is: the device list is a length nobody knows until a mouse is plugged in.
+/// is: the device list is a length nobody knows until a mouse is plugged in, and
+/// the side-button menus are a list of whatever Islet can do right now.
 ///
-/// The device list is on the page deliberately. Telling a wheel from a trackpad is
-/// the one thing in this module that can be wrong, so the page shows what Islet
-/// decided about every device rather than asking anybody to take it on trust.
+/// <para>The device list is on the page deliberately. Telling a wheel from a
+/// trackpad is the one thing in this module that can be wrong, so the page shows
+/// what Islet decided about every device rather than asking anybody to take it on
+/// trust.</para>
+///
+/// <para><b>And the two counters are on the page for a harder reason.</b> The
+/// click filter and the key debounce are the only features here that can make a
+/// working machine feel broken: set the threshold high enough and clicks start
+/// disappearing, with no message, no error and nothing to connect the symptom to
+/// the cause. Somebody who typed 200 instead of 20 needs to be able to look at
+/// this page and see a number climbing. That is what those lines are for, and it
+/// is why they refresh while you watch rather than when the page is opened.</para>
 /// </summary>
 internal sealed class InputSettingsView : UserControl
 {
@@ -25,6 +37,11 @@ internal sealed class InputSettingsView : UserControl
     private readonly InputOptions _options;
     private readonly StackPanel _devices;
     private readonly TextBlock _status;
+    private readonly TextBlock _clickCount;
+    private readonly TextBlock _keyCount;
+    private readonly TextBlock _superCount;
+    private readonly TextBlock _glide;
+    private readonly TextBlock _pointerState;
     private readonly DispatcherTimer _refresh;
 
     internal InputSettingsView(InputModule module)
@@ -34,9 +51,18 @@ internal sealed class InputSettingsView : UserControl
 
         _devices = new StackPanel();
         _status = Hint("");
+        _clickCount = Hint("");
+        _keyCount = Hint("");
+        _superCount = Hint("");
+        _glide = Hint("");
+        _pointerState = Hint("");
 
         var root = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
         root.Children.Add(ScrollCard());
+        root.Children.Add(FeelCard());
+        root.Children.Add(PointerCard());
+        root.Children.Add(ButtonCard());
+        root.Children.Add(KeyboardCard());
         root.Children.Add(DeviceCard());
         root.Children.Add(CleaningCard());
 
@@ -47,10 +73,11 @@ internal sealed class InputSettingsView : UserControl
         };
 
         BuildDevices();
+        UpdateStatus();
 
-        // The counters change as you scroll, and a page that shows them frozen is
-        // worse than one that does not show them at all. Stopped on unload, so a
-        // page nobody is looking at costs nothing.
+        // The counters change as you scroll and as the filters work, and a page
+        // that shows them frozen is worse than one that does not show them at all.
+        // Stopped on unload, so a page nobody is looking at costs nothing.
         _refresh = new DispatcherTimer(DispatcherPriority.Background)
         {
             Interval = TimeSpan.FromSeconds(1),
@@ -61,7 +88,7 @@ internal sealed class InputSettingsView : UserControl
         Unloaded += (_, _) => _refresh.Stop();
     }
 
-    // ---- scroll ---------------------------------------------------------
+    // ---- scroll direction -----------------------------------------------
 
     private Border ScrollCard()
     {
@@ -92,16 +119,290 @@ internal sealed class InputSettingsView : UserControl
             "as Windows sent it."));
 
         panel.Children.Add(_status);
-        UpdateStatus();
 
         return new Border { Style = Find("Card"), Child = panel };
     }
 
+    // ---- how scrolling feels --------------------------------------------
+
+    private Border FeelCard()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "HOW SCROLLING FEELS", Style = Find("Heading") });
+
+        panel.Children.Add(Switch("One notch, one distance", _options.LinearScroll,
+            value => { _options.LinearScroll = value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "Mice report a bigger jump per notch when the wheel is spun quickly, so the same " +
+            "physical click moves the page a different amount depending on how fast you were " +
+            "going. This flattens it. A trackpad is left alone: its small steps are its own " +
+            "resolution, not acceleration."));
+
+        panel.Children.Add(Switch("Smooth scrolling", _options.SmoothScroll,
+            value => { _options.SmoothScroll = value; Apply(); }));
+
+        panel.Children.Add(Switch("Smooth the trackpad too", _options.SmoothTouchpad,
+            value => { _options.SmoothTouchpad = value; Apply(); }));
+
+        panel.Children.Add(Slider("Notch gap", _options.SmoothNotchGapMs,
+            ScrollShaper.MinTickMs, ScrollShaper.MaxTickMs, 2, Milliseconds,
+            value => { _options.SmoothNotchGapMs = (int)value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "Out of the box a glide is made of whole notches: one notch on its own goes out " +
+            "unchanged, and a fast flick that the mouse reported as one big jump is spread " +
+            "into the notches it was made of. Applications that measure the wheel scroll " +
+            "exactly as far as before. Applications that only count wheel events — a great " +
+            "many do — finally get the notches they were dropping, so a fast flick goes " +
+            "further than it used to rather than the same distance as a slow one."));
+
+        panel.Children.Add(Switch("Glide in fine steps", _options.SmoothFineSteps,
+            value => { _options.SmoothFineSteps = value; Apply(); }));
+
+        panel.Children.Add(Slider("Step every", _options.SmoothTickMs,
+            ScrollShaper.MinTickMs, ScrollShaper.MaxTickMs, 2, Milliseconds,
+            value => { _options.SmoothTickMs = (int)value; Apply(); }));
+
+        panel.Children.Add(Slider("Catch-up", _options.SmoothDrainPercent,
+            ScrollShaper.MinDrainPercent, ScrollShaper.MaxDrainPercent, 5, Percent,
+            value => { _options.SmoothDrainPercent = (int)value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "Fine steps break each notch into fractions, which is the real thing — and it " +
+            "only works in applications that measure the wheel rather than counting it. " +
+            "Many count: in one measured here, a single notch sent as thirteen fragments " +
+            "scrolled thirteen notches. Turn it on, try the programs you use, and leave it " +
+            "off if anything runs away. Each step pays off that share of however far there " +
+            "is left to go, so a lower number glides for longer."));
+
+        panel.Children.Add(_glide);
+
+        panel.Children.Add(Hint("Programs to leave alone, one per line:"));
+        panel.Children.Add(Lines(_options.SmoothExclusions, 5,
+            value => { _options.SmoothExclusions = value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "Browsers and Office smooth their own scrolling, and smoothing an already " +
+            "smoothed scroll does not read as smoother — it reads as a stutter. Islet looks " +
+            "at the program under the pointer, not the one in front, because that is the one " +
+            "the scroll is going to."));
+
+        return new Border { Style = Find("Card"), Child = panel };
+    }
+
+    // ---- pointer ---------------------------------------------------------
+
+    private Border PointerCard()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "POINTER", Style = Find("Heading") });
+
+        panel.Children.Add(Switch("Turn mouse acceleration off", _options.DisablePointerAcceleration,
+            value => { _options.DisablePointerAcceleration = value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "Sets the same system flag the \"Enhance pointer precision\" box in Settings does, " +
+            "rather than trying to undo the curve one movement at a time — which cannot be done " +
+            "accurately, because the scaling happens before anything Islet can see. Put back " +
+            "when the module stops."));
+
+        panel.Children.Add(Switch("Focus follows the pointer", _options.FocusFollowsMouse,
+            value => { _options.FocusFollowsMouse = value; Apply(); }));
+
+        panel.Children.Add(Slider("Rest for", _options.FocusFollowsMouseDelayMs,
+            PointerSystemSettings.MinTrackingDelayMs, PointerSystemSettings.MaxTrackingDelayMs,
+            50, Milliseconds,
+            value => { _options.FocusFollowsMouseDelayMs = (int)value; Apply(); }));
+
+        panel.Children.Add(Switch("Bring that window to the front as well",
+            _options.FocusFollowsMouseRaise,
+            value => { _options.FocusFollowsMouseRaise = value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "Windows has supported this for twenty years and has never put it in its own " +
+            "settings. The delay is the part that matters: at nought, every window the pointer " +
+            "crosses on its way somewhere else steals focus. Raising is off because a window " +
+            "that rises under a resting pointer hides the one you were reading."));
+
+        panel.Children.Add(_pointerState);
+
+        return new Border { Style = Find("Card"), Child = panel };
+    }
+
+    // ---- buttons ---------------------------------------------------------
+
+    private Border ButtonCard()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "BUTTONS", Style = Find("Heading") });
+
+        var targets = ShortcutTargets.All();
+
+        panel.Children.Add(Choice("Back button", targets, _options.X1Target,
+            value => { _options.X1Target = value; Apply(); }));
+
+        panel.Children.Add(Choice("Forward button", targets, _options.X2Target,
+            value => { _options.X2Target = value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "The side buttons send whatever shortcut that action answers to, so changing the " +
+            "shortcut on the Shortcuts page moves the button with it. An action with no " +
+            "shortcut yet has nothing to send, and the button goes on being a side button."));
+
+        panel.Children.Add(Switch("Middle click without a middle button",
+            _options.MiddleClickFromModifier,
+            value => { _options.MiddleClickFromModifier = value; Apply(); }));
+
+        panel.Children.Add(Modifiers(_options.MiddleClickModifier,
+            value => { _options.MiddleClickModifier = value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "Hold that key and click, and the click goes out as a middle click. For a trackpad, " +
+            "which has no third button at all, and for a mouse whose middle button has died."));
+
+        panel.Children.Add(Switch("Ignore an extra click from a worn switch",
+            _options.FilterExtraClicks,
+            value => { _options.FilterExtraClicks = value; Apply(); }));
+
+        panel.Children.Add(Slider("Ignore within", _options.ClickFilterMs,
+            ClickFilter.MinThresholdMs, ClickFilter.MaxThresholdMs, 5, Milliseconds,
+            value => { _options.ClickFilterMs = (int)value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "A press less than that after the last release of the same button is the switch " +
+            "bouncing, not a finger: nobody can click twice in ten milliseconds. Bounce differs " +
+            "per mouse, which is why this is a setting rather than a number in the code."));
+
+        panel.Children.Add(_clickCount);
+
+        return new Border { Style = Find("Card"), Child = panel };
+    }
+
+    // ---- keyboard --------------------------------------------------------
+
+    private Border KeyboardCard()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "KEYBOARD", Style = Find("Heading") });
+
+        panel.Children.Add(Switch("Ignore a repeated press from a failing key",
+            _options.DebounceKeys,
+            value => { _options.DebounceKeys = value; Apply(); }));
+
+        panel.Children.Add(Slider("Ignore within", _options.KeyDebounceMs,
+            KeyDebounce.MinThresholdMs, KeyDebounce.MaxThresholdMs, 5, Milliseconds,
+            value => { _options.KeyDebounceMs = (int)value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "The same fault as a worn mouse switch, on a key: \"the\" comes out \"thhe\". " +
+            "Holding a key down still repeats normally, and every key is judged against itself, " +
+            "so typing quickly is never mistaken for a fault."));
+
+        panel.Children.Add(_keyCount);
+
+        panel.Children.Add(Switch("The Windows key on its own opens", _options.SuperKeyOpens,
+            value => { _options.SuperKeyOpens = value; Apply(); }));
+
+        panel.Children.Add(Choice("Opens", ShortcutTargets.All(), _options.SuperKeyTarget,
+            value => { _options.SuperKeyTarget = value; Apply(); }));
+
+        panel.Children.Add(Slider("A tap is under", _options.SuperKeyTapMs,
+            SuperKeyWatcher.MinTapMs, SuperKeyWatcher.MaxTapMs, 50, Milliseconds,
+            value => { _options.SuperKeyTapMs = (int)value; Apply(); }));
+
+        panel.Children.Add(Hint(
+            "Every Windows key combination goes on working: the press is held back for a moment " +
+            "and sent on the instant another key arrives, so Win+E, Win+L and the rest are " +
+            "unchanged. Hold the key longer than a tap and it is handed straight back, and the " +
+            "Start menu opens as it always did."));
+
+        panel.Children.Add(_superCount);
+
+        return new Border { Style = Find("Card"), Child = panel };
+    }
+
+    // ---- live numbers ----------------------------------------------------
+
     private void UpdateStatus()
     {
-        var inverter = _module.Inverter;
-        _status.Text = inverter is null ? "Switch the module on to see what it is doing." : inverter.Summary();
+        var mouse = _module.Mouse;
+        _status.Text = mouse is null ? "Switch the module on to see what it is doing." : mouse.Summary();
+
+        if (mouse is null)
+        {
+            _clickCount.Text = "";
+            _glide.Text = "";
+        }
+        else
+        {
+            var clicks = mouse.Clicks.SuppressedCount;
+            _clickCount.Text = _options.FilterExtraClicks
+                ? clicks == 0
+                    ? "No clicks ignored yet."
+                    : $"{clicks} click(s) ignored. If that number is climbing while you click " +
+                      "normally, the threshold is too high."
+                : "Off, so nothing is being ignored.";
+
+            _glide.Text = mouse.SmoothedCount == 0
+                ? ""
+                : $"{mouse.SmoothedCount} scroll(s) smoothed, {mouse.FlattenedCount} flattened, " +
+                  $"{mouse.Injector.Outstanding} still gliding.";
+        }
+
+        var keyboard = _module.Keyboard;
+        if (keyboard is null)
+        {
+            _keyCount.Text = "";
+            _superCount.Text = "";
+        }
+        else
+        {
+            var keys = keyboard.Debouncer.SuppressedCount;
+            _keyCount.Text = _options.DebounceKeys
+                ? keys == 0
+                    ? "No keystrokes ignored yet."
+                    : $"{keys} keystroke(s) ignored, last one {KeyName(keyboard.Debouncer.LastSuppressedKey)}. " +
+                      "If that number climbs while you type normally, the threshold is too high."
+                : "Off, so nothing is being ignored.";
+
+            _superCount.Text = _options.SuperKeyOpens
+                ? $"{keyboard.Super.FiredCount} tap(s) opened it, " +
+                  $"{keyboard.Super.HandedOverCount} press(es) went to Windows unchanged" +
+                  (keyboard.UnboundTapCount > 0
+                      ? $", {keyboard.UnboundTapCount} found nothing to open"
+                      : "") + "."
+                : "";
+        }
+
+        var pointer = _module.Pointer;
+        if (pointer is null || !pointer.HasChanges)
+        {
+            _pointerState.Text = _options.WantsPointerSettings
+                ? "Switch the module on to apply these."
+                : "Nothing changed on the machine.";
+        }
+        else
+        {
+            var live = PointerSystemSettings.ReadLive();
+            _pointerState.Text =
+                $"Acceleration is {(live.Acceleration == 0 ? "off" : "on")}, " +
+                $"focus tracking is {(live.WindowTracking != 0 ? "on" : "off")} " +
+                $"at {live.TrackTimeoutMs} ms. Islet found it at " +
+                $"{(pointer.Original.Acceleration == 0 ? "off" : "on")} and " +
+                $"{(pointer.Original.WindowTracking != 0 ? "on" : "off")}, and will put it back.";
+        }
     }
+
+    private static string KeyName(int virtualKey) => virtualKey switch
+    {
+        >= 0x41 and <= 0x5A => ((char)virtualKey).ToString(),
+        >= 0x30 and <= 0x39 => ((char)virtualKey).ToString(),
+        0x20 => "Space",
+        0x08 => "Backspace",
+        0x0D => "Enter",
+        _ => "key " + virtualKey.ToString(CultureInfo.CurrentCulture),
+    };
 
     // ---- devices --------------------------------------------------------
 
@@ -200,7 +501,7 @@ internal sealed class InputSettingsView : UserControl
             "screen without typing into whatever is in front of you."));
 
         panel.Children.Add(Slider("Lock for", _options.CleaningSeconds,
-            Countdown.MinimumSeconds, Countdown.MaximumSeconds,
+            Countdown.MinimumSeconds, Countdown.MaximumSeconds, 5, Seconds,
             value => { _options.CleaningSeconds = Countdown.Clamp((int)value); Apply(); }));
 
         var start = new Button
@@ -240,7 +541,100 @@ internal sealed class InputSettingsView : UserControl
         return box;
     }
 
-    private static Grid Slider(string label, double value, double min, double max, Action<double> apply)
+    /// <summary>
+    /// A menu of shortcut actions, with "Nothing" first. An action with no
+    /// shortcut is listed and says so rather than being hidden: somebody looking
+    /// for it should find out why it cannot be chosen, not wonder where it went.
+    /// </summary>
+    private static Grid Choice(string label, IReadOnlyList<ShortcutTarget> targets,
+        string? selected, Action<string> apply)
+    {
+        var grid = Row(label);
+
+        var box = new ComboBox { VerticalAlignment = VerticalAlignment.Center };
+        box.Items.Add(new ComboBoxItem { Content = "Nothing", Tag = ShortcutTargets.None });
+
+        foreach (var target in targets)
+        {
+            box.Items.Add(new ComboBoxItem
+            {
+                Content = target.IsRunnable
+                    ? $"{target.Name}  ({target.Key})"
+                    : $"{target.Name}  (no shortcut yet)",
+                Tag = target.Id,
+                IsEnabled = target.IsRunnable,
+            });
+        }
+
+        box.SelectedIndex = 0;
+        for (var i = 0; i < box.Items.Count; i++)
+        {
+            if (box.Items[i] is ComboBoxItem item &&
+                string.Equals(item.Tag as string, selected, StringComparison.Ordinal))
+            {
+                box.SelectedIndex = i;
+                break;
+            }
+        }
+
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedItem is ComboBoxItem item) apply(item.Tag as string ?? ShortcutTargets.None);
+        };
+
+        Grid.SetColumn(box, 1);
+        Grid.SetColumnSpan(box, 2);
+        grid.Children.Add(box);
+        return grid;
+    }
+
+    /// <summary>The three modifiers a click can be added to without taking a meaning away.</summary>
+    private static Grid Modifiers(int selected, Action<int> apply)
+    {
+        var grid = Row("Holding");
+
+        var box = new ComboBox { VerticalAlignment = VerticalAlignment.Center };
+        (string Name, int Vk)[] keys =
+        [
+            ("Alt", NativeMethods.VkMenu),
+            ("Ctrl", NativeMethods.VkControl),
+            ("Shift", NativeMethods.VkShift),
+        ];
+
+        foreach (var (name, vk) in keys) box.Items.Add(new ComboBoxItem { Content = name, Tag = vk });
+
+        box.SelectedIndex = Array.FindIndex(keys, k => k.Vk == selected);
+        if (box.SelectedIndex < 0) box.SelectedIndex = 0;
+
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedItem is ComboBoxItem { Tag: int vk }) apply(vk);
+        };
+
+        Grid.SetColumn(box, 1);
+        Grid.SetColumnSpan(box, 2);
+        grid.Children.Add(box);
+        return grid;
+    }
+
+    /// <summary>A multi-line box that saves when the focus leaves it, not per keystroke.</summary>
+    private static TextBox Lines(string value, int rows, Action<string> apply)
+    {
+        var box = new TextBox
+        {
+            Text = value,
+            AcceptsReturn = true,
+            MinLines = rows,
+            MaxLines = rows + 3,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Margin = new Thickness(0, 6, 0, 0),
+        };
+
+        box.LostFocus += (_, _) => apply(box.Text);
+        return box;
+    }
+
+    private static Grid Row(string label)
     {
         var grid = new Grid { Margin = new Thickness(0, 12, 0, 4) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
@@ -249,6 +643,14 @@ internal sealed class InputSettingsView : UserControl
 
         var name = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(name, 0);
+        grid.Children.Add(name);
+        return grid;
+    }
+
+    private static Grid Slider(string label, double value, double min, double max,
+        double tick, Func<double, string> format, Action<double> apply)
+    {
+        var grid = Row(label);
 
         var slider = new Slider
         {
@@ -257,17 +659,17 @@ internal sealed class InputSettingsView : UserControl
             Value = Math.Clamp(value, min, max),
             VerticalAlignment = VerticalAlignment.Center,
             IsSnapToTickEnabled = true,
-            TickFrequency = 5,
+            TickFrequency = tick,
             IsMoveToPointEnabled = true,
-            SmallChange = 5,
-            LargeChange = 30,
+            SmallChange = tick,
+            LargeChange = tick * 6,
         };
 
         Grid.SetColumn(slider, 1);
 
         var readout = new TextBlock
         {
-            Text = Seconds(slider.Value),
+            Text = format(slider.Value),
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Right,
             Style = Find("Hint"),
@@ -277,11 +679,10 @@ internal sealed class InputSettingsView : UserControl
 
         slider.ValueChanged += (_, e) =>
         {
-            readout.Text = Seconds(e.NewValue);
+            readout.Text = format(e.NewValue);
             apply(e.NewValue);
         };
 
-        grid.Children.Add(name);
         grid.Children.Add(slider);
         grid.Children.Add(readout);
         return grid;
@@ -289,6 +690,12 @@ internal sealed class InputSettingsView : UserControl
 
     private static string Seconds(double value) =>
         ((int)value).ToString(CultureInfo.CurrentCulture) + " s";
+
+    private static string Milliseconds(double value) =>
+        ((int)value).ToString(CultureInfo.CurrentCulture) + " ms";
+
+    private static string Percent(double value) =>
+        ((int)value).ToString(CultureInfo.CurrentCulture) + " %";
 
     private static TextBlock Hint(string text) => new()
     {
