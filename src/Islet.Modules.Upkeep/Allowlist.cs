@@ -35,14 +35,51 @@ namespace Islet.Modules.Upkeep;
 ///     having, but it is in <c>StartsWith</c>. The containment test requires a
 ///     directory separator at the join.
 /// </summary>
+/// <summary>
+/// Which of the two sets of rules a list was built under.
+///
+/// There is one gate in this module and there will go on being one. This says
+/// which rules admitted a root and, because of that, which extra rules a candidate
+/// beneath it has to clear. Everything else — resolving links, the <c>..</c>
+/// refusal, the containment test, the places that are never touched — is the same
+/// code in both cases, deliberately, because that code is the part that has been
+/// got right.
+/// </summary>
+internal enum RootKind
+{
+    /// <summary>
+    /// A cleanup root from the catalogue: a specific cache folder, deep in the
+    /// tree, whose whole contents this module may remove.
+    /// </summary>
+    Cleanup,
+
+    /// <summary>
+    /// A container the uninstaller may look inside — <c>%APPDATA%</c> and its two
+    /// siblings. A container is not a cleanup root and is never treated as one: it
+    /// cannot be deleted, nothing directly beneath it is deleted without somebody
+    /// ticking it, and the candidate still has to clear the depth floor and the
+    /// never-touched set on its own account. See <see cref="IsSafeLeftoverContainer"/>
+    /// for why the widening is needed and what was added to pay for it.
+    /// </summary>
+    LeftoverContainer,
+}
+
 internal sealed class Allowlist
 {
     private readonly List<string> _roots;
+    private readonly RootKind _kind;
 
-    private Allowlist(List<string> roots) => _roots = roots;
+    private Allowlist(List<string> roots, RootKind kind)
+    {
+        _roots = roots;
+        _kind = kind;
+    }
 
     /// <summary>The roots, fully resolved. Empty is a valid state: it refuses everything.</summary>
     internal IReadOnlyList<string> Roots => _roots;
+
+    /// <summary>Which rules admitted these roots, and which rules the candidates face.</summary>
+    internal RootKind Kind => _kind;
 
     /// <summary>
     /// Builds an allowlist from candidate roots, dropping any that fail
@@ -51,7 +88,21 @@ internal sealed class Allowlist
     /// candidates and would quietly never match, which is the same answer by luck
     /// instead of by design.
     /// </summary>
-    internal static Allowlist Of(IEnumerable<string> candidates)
+    internal static Allowlist Of(IEnumerable<string> candidates) =>
+        Build(candidates, RootKind.Cleanup);
+
+    /// <summary>
+    /// Builds the list the uninstaller's leftover hunt runs against: the handful of
+    /// containers an application's own data lives directly inside.
+    ///
+    /// Pass nothing for the real ones. The argument exists so the checks can build a
+    /// container under <c>%TEMP%</c> and test the rules without depending on what
+    /// this machine happens to have in <c>%APPDATA%</c>.
+    /// </summary>
+    internal static Allowlist OfLeftoverContainers(IEnumerable<string>? candidates = null) =>
+        Build(candidates ?? LeftoverContainers(), RootKind.LeftoverContainer);
+
+    private static Allowlist Build(IEnumerable<string> candidates, RootKind kind)
     {
         ArgumentNullException.ThrowIfNull(candidates);
 
@@ -60,11 +111,11 @@ internal sealed class Allowlist
         {
             var resolved = Resolve(candidate);
             if (resolved is null) continue;
-            if (!IsSafeRoot(resolved)) continue;
+            if (!IsSafeRootFor(kind, resolved)) continue;
             if (!roots.Contains(resolved, StringComparer.OrdinalIgnoreCase)) roots.Add(resolved);
         }
 
-        return new Allowlist(roots);
+        return new Allowlist(roots, kind);
     }
 
     /// <summary>
@@ -86,8 +137,20 @@ internal sealed class Allowlist
         // list was built can be a junction to somewhere else by the time we delete.
         foreach (var root in _roots)
         {
-            if (!IsSafeRoot(root)) continue;
-            if (IsWithin(resolved, root)) return true;
+            if (!IsSafeRootFor(_kind, root)) continue;
+            if (!IsWithin(resolved, root)) continue;
+
+            if (_kind == RootKind.Cleanup) return true;
+
+            // A container is not a cleanup root, so being inside one is not on its
+            // own enough. The candidate must be strictly below it — the container
+            // itself is never deletable — and must clear, on its own account, the
+            // depth floor and the never-touched set that a cleanup root had to
+            // clear at construction. Nothing is relaxed here; the only thing the
+            // widening bought was permission to look inside %APPDATA%.
+            if (IsWithin(root, resolved)) return false;
+
+            return IsSafeLeftoverCandidate(resolved);
         }
 
         return false;
@@ -141,10 +204,7 @@ internal sealed class Allowlist
         // and is refused only when it is this user, by NeverTouched — which is all the
         // catalogue can ever produce, since every root it builds comes from this user's
         // own environment.
-        var depth = trimmed.Split(
-            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
-            StringSplitOptions.RemoveEmptyEntries).Length;
-        if (depth < 3) return false;
+        if (DepthOf(trimmed) < 3) return false;
 
         // Somewhere people keep things. Refused as a root, refused beneath one, and
         // refused as an ancestor of one.
@@ -164,6 +224,199 @@ internal sealed class Allowlist
 
         return true;
     }
+
+    /// <summary>Root admission, by the rules of the list being built.</summary>
+    internal static bool IsSafeRootFor(RootKind kind, string? path) =>
+        kind == RootKind.Cleanup ? IsSafeRoot(path) : IsSafeLeftoverContainer(path);
+
+    /// <summary>
+    /// Whether a path may be a container for the uninstaller's leftover hunt.
+    ///
+    /// This is a deliberate widening of <see cref="IsSafeRoot"/> and the only one in
+    /// this module, so it is worth being plain about what it opens and what pays
+    /// for it.
+    ///
+    /// <para>
+    /// What it opens: <see cref="IsSafeRoot"/> refuses <c>%APPDATA%</c>,
+    /// <c>%LOCALAPPDATA%</c> and <c>%ProgramData%</c> outright, as containers too
+    /// broad to be a cleanup root, and refuses <c>C:\ProgramData</c> a second time
+    /// on depth. That is right for the cleanup page, whose catalogue names specific
+    /// cache folders deep in the tree. It is too narrow for an uninstaller, because
+    /// the leftover an uninstaller is looking for is <em>exactly</em> a folder
+    /// sitting directly in one of those three.
+    /// </para>
+    ///
+    /// <para>
+    /// What pays for it: a container is never a deletion target. It is only a place
+    /// to look. <see cref="IsAllowed"/> refuses the container itself, and every
+    /// candidate found inside one has to clear
+    /// <see cref="IsSafeLeftoverCandidate"/> — the same depth floor and the same
+    /// never-touched set a cleanup root faced — on its own account. On top of that
+    /// the uninstaller refuses by name the shared folders that live in these
+    /// containers and belong to nobody, refuses anything that is a link, and will
+    /// not delete a single thing that has not been ticked by hand.
+    /// </para>
+    ///
+    /// <para>
+    /// The list is fixed, built from this user's own environment, and does not grow
+    /// from anything an application says about itself. An installer that records
+    /// <c>D:\Games\Thing</c> as its install location does not thereby get
+    /// <c>D:\Games</c> added to anything.
+    /// </para>
+    /// </summary>
+    internal static bool IsSafeLeftoverContainer(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        if (HasDotDotSegment(path)) return false;
+        if (!Path.IsPathFullyQualified(path)) return false;
+
+        var trimmed = TrimEndSeparator(path);
+
+        // Still never a drive root or a share root. "Look inside %APPDATA%" is a
+        // widening; "look inside C:\" is a different program.
+        var root = Path.GetPathRoot(trimmed);
+        if (string.IsNullOrEmpty(root)) return false;
+        if (TrimEndSeparator(root).Equals(trimmed, StringComparison.OrdinalIgnoreCase)) return false;
+
+        // Only these three, matched exactly. Not "something that looks like them",
+        // not "anything two levels down" — the three folders Windows itself tells
+        // us about, and nothing else, whatever is passed in.
+        foreach (var container in LeftoverContainers())
+        {
+            if (TrimEndSeparator(container).Equals(trimmed, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        // A container made for a check, under %TEMP%. It gets in only by being a
+        // path that would pass the cleanup rules anyway, so the seam cannot be used
+        // to widen the real thing: a test container is a legal cleanup root.
+        return IsSafeRoot(trimmed);
+    }
+
+    /// <summary>
+    /// Whether something found inside a container may be offered for deletion.
+    ///
+    /// Everything <see cref="IsSafeRoot"/> enforces about depth and about the places
+    /// nobody touches, applied to the candidate rather than to the root above it.
+    /// Take the container away and this is the same test by the same code.
+    /// </summary>
+    internal static bool IsSafeLeftoverCandidate(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        if (HasDotDotSegment(path)) return false;
+        if (!Path.IsPathFullyQualified(path)) return false;
+
+        var trimmed = TrimEndSeparator(path);
+
+        var root = Path.GetPathRoot(trimmed);
+        if (string.IsNullOrEmpty(root)) return false;
+        if (TrimEndSeparator(root).Equals(trimmed, StringComparison.OrdinalIgnoreCase)) return false;
+
+        // The same floor, to the character: three segments counting the drive.
+        if (DepthOf(trimmed) < 3) return false;
+
+        // The same never-touched set, in both directions.
+        foreach (var forbidden in NeverTouched())
+        {
+            if (IsWithin(trimmed, forbidden)) return false;
+            if (IsWithin(forbidden, trimmed)) return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The three places an application's own data sits directly inside. Built from
+    /// what Windows says the folders are, never from a path an installer wrote.
+    /// </summary>
+    internal static IReadOnlyList<string> LeftoverContainers()
+    {
+        var containers = new List<string>();
+
+        foreach (var folder in new[]
+        {
+            Environment.SpecialFolder.ApplicationData,
+            Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolder.CommonApplicationData,
+        })
+        {
+            var path = Environment.GetFolderPath(folder);
+            if (!string.IsNullOrWhiteSpace(path)) containers.Add(TrimEndSeparator(path));
+        }
+
+        return containers;
+    }
+
+    /// <summary>
+    /// The one hole in the never-touched set, cut on purpose and cut narrow.
+    ///
+    /// The user's Startup folder is in <see cref="NeverTouched"/>, and for the
+    /// cleanup page it should be: a cleaner that sweeps Startup is a cleaner that
+    /// stops something launching with no explanation. But a shortcut left behind in
+    /// it by a program that is no longer installed is one of the leftovers an
+    /// uninstaller is most obviously for — it is the one the person actually
+    /// notices, as an error at every sign-in.
+    ///
+    /// So this allows exactly one shape and refuses everything else: a file, a
+    /// direct child of <em>this user's</em> Startup folder, named <c>.lnk</c> or
+    /// <c>.url</c>, which is not itself a link to somewhere else. Not the folder,
+    /// not a subfolder, not anything in the all-users Startup folder (which needs
+    /// administrator rights this app does not take), and not a file of any other
+    /// kind. The caller has its own rule on top: the shortcut has to point at the
+    /// program that was just removed.
+    /// </summary>
+    internal static bool IsAllowedStartupShortcut(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        if (HasDotDotSegment(path)) return false;
+        if (!Path.IsPathFullyQualified(path)) return false;
+
+        var startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+        if (string.IsNullOrWhiteSpace(startup)) return false;
+
+        var extension = Path.GetExtension(path);
+        if (!extension.Equals(".lnk", StringComparison.OrdinalIgnoreCase)
+            && !extension.Equals(".url", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        // Resolved on both sides, as everywhere else: the Startup folder is itself
+        // a junction on a machine whose profile has been moved. A shortcut that
+        // resolves out of the folder — because the file is a symbolic link to
+        // somewhere else — lands outside and is refused by the containment test.
+        var resolvedStartup = Resolve(startup);
+        var resolved = Resolve(path);
+        if (resolvedStartup is null || resolved is null) return false;
+
+        var parent = Path.GetDirectoryName(resolved);
+        if (parent is null) return false;
+
+        if (!TrimEndSeparator(parent).Equals(TrimEndSeparator(resolvedStartup), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        // It must be a file that is there. A directory called "x.lnk" is not a
+        // shortcut, and nothing is removed on the strength of a name alone.
+        try
+        {
+            if (Directory.Exists(resolved)) return false;
+            if (!File.Exists(resolved)) return false;
+
+            var info = new FileInfo(resolved);
+            return (info.Attributes & FileAttributes.ReparsePoint) == 0;
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>Segments counting the drive, so <c>C:\a\b</c> is three.</summary>
+    internal static int DepthOf(string path) =>
+        string.IsNullOrEmpty(path)
+            ? 0
+            : path.Split(
+                [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                StringSplitOptions.RemoveEmptyEntries).Length;
 
     /// <summary>
     /// Places this module will not go, at any depth, in either direction. Mostly

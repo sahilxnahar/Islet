@@ -29,6 +29,13 @@ namespace Islet.Modules.Upkeep.Harness;
 ///   --shot &lt;path&gt;      render to a PNG and exit
 ///   --scan                   measure every category and print the numbers
 ///   --winget                 run winget upgrade, print the output and the parse
+///   --apps [word]            print the merged installed list, optionally filtered
+///   --leftovers &lt;name&gt; run the leftover hunt for one application and print
+///                            everything it found, refusals included
+///   --uninstall &lt;name&gt; run that application's own uninstaller, wait, read the
+///                            list again, then hunt — this removes a program
+///   --remove-leftover &lt;path&gt;  send one named path to the Recycle Bin through the
+///                            same gate the page uses
 /// </summary>
 internal static class Program
 {
@@ -44,6 +51,17 @@ internal static class Program
         if (clean is not null) return Clean(clean);
 
         if (Array.IndexOf(args, "--recycle-probe") >= 0) return RecycleProbe();
+
+        if (Array.IndexOf(args, "--apps") >= 0) return Apps(ArgValue(args, "--apps"));
+
+        var leftovers = ArgValue(args, "--leftovers");
+        if (leftovers is not null) return Leftovers(leftovers);
+
+        var uninstall = ArgValue(args, "--uninstall");
+        if (uninstall is not null) return Uninstall(uninstall);
+
+        var remove = ArgValue(args, "--remove-leftover");
+        if (remove is not null) return RemoveLeftover(remove);
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         LoadTheme(app);
@@ -150,6 +168,218 @@ internal static class Program
 
             foreach (var further in Descendants(child)) yield return further;
         }
+    }
+
+    // ---- the uninstaller, read-only ----
+
+    /// <summary>
+    /// Prints the merged installed list. Reads four sources and writes nothing.
+    /// An optional word filters it, which is how you find one entry among three
+    /// hundred without scrolling a console.
+    /// </summary>
+    private static int Apps(string? needle)
+    {
+        var apps = InstalledApps.List();
+
+        Console.WriteLine($"{apps.Count} applications, from the registry (both hives, both views), " +
+                          "the Store packages and winget.");
+        Console.WriteLine();
+
+        var shown = 0;
+        foreach (var app in apps)
+        {
+            if (!string.IsNullOrWhiteSpace(needle)
+                && app.Name.IndexOf(needle, StringComparison.OrdinalIgnoreCase) < 0
+                && (app.Publisher ?? string.Empty).IndexOf(needle, StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                continue;
+            }
+
+            shown++;
+
+            Console.WriteLine($"  {app.Name}");
+            Console.WriteLine($"      publisher  {app.Publisher ?? "—"}");
+            Console.WriteLine($"      version    {app.Version ?? "—"}");
+            Console.WriteLine($"      installed  {AppName.Describe(app.InstalledOn)}");
+            Console.WriteLine($"      size       {(app.SizeBytes > 0 ? FolderSize.Describe(app.SizeBytes) : "—")}");
+            Console.WriteLine($"      found in   {app.OriginSummary}");
+
+            if (app.InstallLocation is { Length: > 0 }) Console.WriteLine($"      folder     {app.InstallLocation}");
+            if (app.WingetId is { Length: > 0 }) Console.WriteLine($"      winget id  {app.WingetId}");
+            if (app.AppxFullName is { Length: > 0 }) Console.WriteLine($"      package    {app.AppxFullName}");
+            if (app.RegistryKeyPath is { Length: > 0 }) Console.WriteLine($"      key        {app.RegistryKeyPath}");
+
+            Console.WriteLine($"      uninstall  {UninstallRunner.ManualCommandFor(app)}");
+
+            if (app.NeedsElevation) Console.WriteLine($"      ELEVATION  {app.ElevationReason}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(needle)) Console.WriteLine($"\n{shown} matched \u201c{needle}\u201d.");
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Runs the leftover hunt for one application and prints what it found —
+    /// including everything it refuses, with the refusal, which is most of what
+    /// is worth looking at.
+    ///
+    /// It removes nothing. The hunt reads folders, the registry, the scheduled
+    /// task list and the services list, and writes nowhere.
+    /// </summary>
+    private static int Leftovers(string name)
+    {
+        var apps = InstalledApps.List();
+
+        var app = apps.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))
+                  ?? apps.FirstOrDefault(a => a.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+        if (app is null)
+        {
+            // The interesting case: an application that is no longer installed,
+            // which is exactly when the hunt runs for real. Enough of an entry is
+            // made from the name alone to drive it.
+            Console.WriteLine($"Nothing installed is called \u201c{name}\u201d. Hunting as though it had just been removed.");
+            app = new InstalledApp { Name = name };
+        }
+        else
+        {
+            Console.WriteLine($"\u201c{app.Name}\u201d is still installed. Hunting anyway, which is what the page " +
+                              "would refuse to do \u2014 this is the harness, not the page.");
+        }
+
+        return Hunt(app, apps);
+    }
+
+    /// <summary>
+    /// The hunt for an application we already hold, which is how the page does it:
+    /// the entry read <em>before</em> the uninstaller ran still has the install
+    /// folder in it, and that folder is the strongest evidence there is. Looking
+    /// the application up again afterwards loses exactly that.
+    /// </summary>
+    private static int Hunt(InstalledApp app, IReadOnlyList<InstalledApp> apps)
+    {
+        Console.WriteLine($"  name as matched:  {app.NormalisedName}");
+        Console.WriteLine($"  matchable:        {(AppName.CanMatchByName(app.Name) ? "yes" : "no \u2014 " + AppName.WhyNameCannotMatch(app.Name))}");
+        Console.WriteLine($"  install folder:   {app.InstallLocation ?? "—"}");
+        Console.WriteLine();
+
+        var others = apps.Where(a => !InstalledApps.IsTheSameApp(a, app)).ToList();
+        var found = new LeftoverHunt().Find(app, others);
+
+        if (found.Count == 0)
+        {
+            Console.WriteLine("Nothing found.");
+            return 0;
+        }
+
+        foreach (var leftover in found)
+        {
+            Console.WriteLine($"  [{leftover.Kind}] {leftover.Target}");
+            Console.WriteLine($"      evidence   {leftover.Evidence}");
+            Console.WriteLine($"      size       {(leftover.SizeBytes >= 0 ? FolderSize.Describe(leftover.SizeBytes) : "—")}" +
+                              (leftover.Contents is { Length: > 0 } ? $"  ({leftover.Contents})" : string.Empty));
+            Console.WriteLine($"      why        {leftover.Why}");
+
+            if (leftover.RefusedReason is { Length: > 0 }) Console.WriteLine($"      REFUSED    {leftover.RefusedReason}");
+            if (leftover.NeedsElevation) Console.WriteLine($"      ELEVATION  {leftover.ManualCommand}");
+
+            Console.WriteLine($"      tickable   {(leftover.CanRemove ? "yes" : "no")}");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"{found.Count} found, {found.Count(l => l.CanRemove)} of them removable.");
+        return 0;
+    }
+
+    /// <summary>
+    /// The whole uninstall flow for one application, without a window: run the
+    /// publisher's uninstaller, wait for it, read the installed list again to see
+    /// whether it actually went, and then hunt.
+    ///
+    /// This removes an application. It is here because a page that has only ever
+    /// been driven against made-up folders has not been driven: the thing worth
+    /// proving is that the vendor's own uninstaller runs, that the list is read
+    /// again rather than the exit code believed, and that the hunt then finds what
+    /// the uninstaller left.
+    /// </summary>
+    private static int Uninstall(string name)
+    {
+        var apps = InstalledApps.List();
+
+        var app = apps.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))
+                  ?? apps.FirstOrDefault(a => a.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+        if (app is null)
+        {
+            Console.WriteLine($"Nothing installed is called \u201c{name}\u201d.");
+            return 1;
+        }
+
+        Console.WriteLine($"Removing \u201c{app.Name}\u201d with: {UninstallRunner.ManualCommandFor(app)}");
+
+        if (app.NeedsElevation)
+        {
+            Console.WriteLine($"Refused: {app.ElevationReason}");
+            return 1;
+        }
+
+        var outcome = UninstallRunner.Run(app, Console.WriteLine);
+        Console.WriteLine($"  route {outcome.Route}, started {outcome.Started}, finished {outcome.Finished}, exit {outcome.ExitCode}");
+        if (outcome.Message is { Length: > 0 }) Console.WriteLine($"  {outcome.Message}");
+
+        if (!outcome.Finished) return 1;
+
+        var fresh = InstalledApps.List();
+        var still = UninstallRunner.StillInstalled(app, fresh);
+        Console.WriteLine(still
+            ? "  it is STILL in the installed list"
+            : "  it is gone from the installed list");
+
+        if (still) return 1;
+
+        Console.WriteLine();
+
+        // The entry as it was read before the uninstaller ran, because that is
+        // the one with the install folder in it.
+        return Hunt(app, fresh);
+    }
+
+    /// <summary>
+    /// Removes one leftover by its exact path, through the same gate and the same
+    /// Recycle Bin the page uses. Nothing is matched or guessed here: the path is
+    /// given, and if the gate refuses it nothing happens.
+    /// </summary>
+    private static int RemoveLeftover(string path)
+    {
+        var gate = Allowlist.OfLeftoverContainers();
+
+        var leftover = new Leftover
+        {
+            Kind = LeftoverKind.Folder,
+            Target = path,
+            Evidence = LeftoverEvidence.RecordedPath,
+            Why = "Named on the command line.",
+        };
+
+        var refusal = LeftoverRemover.RefuseNow(leftover, gate);
+        if (refusal is not null)
+        {
+            Console.WriteLine($"Refused: {refusal}");
+            return 1;
+        }
+
+        var folder = LeftoverRemover.BackupFolderFor("harness", DateTime.Now);
+        var outcomes = LeftoverRemover.Remove([leftover], gate, folder);
+
+        foreach (var outcome in outcomes)
+        {
+            Console.WriteLine(outcome.Removed
+                ? $"removed: {outcome.Item.Target} \u2192 {outcome.BackupPath}"
+                : $"left alone: {outcome.Item.Target} \u2014 {outcome.Problem}");
+        }
+
+        return outcomes.All(o => o.Removed) ? 0 : 1;
     }
 
     // ---- the jobs that need real folders ----

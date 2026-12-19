@@ -1,6 +1,7 @@
 # Upkeep
 
-Disk cleanup that does not lie, and a face for `winget upgrade`.
+Disk cleanup that does not lie, a face for `winget upgrade`, and an uninstaller
+that runs the publisher's uninstaller and then finds what it left behind.
 
 Project: `src\Islet.Modules.Upkeep\` — builds clean in Release, 0 warnings. Nothing
 outside that folder was touched.
@@ -96,6 +97,128 @@ The check runs **twice**: once on the root at scan time, and again on every sing
 entry immediately before it is removed. The second is the one that matters, because
 the entries under a root have not been checked at all until then and any of them can
 be a junction out of the tree.
+
+## The uninstaller
+
+A third page. Windows removes the program and leaves the caches, the registry
+keys, the scheduled tasks, the startup entries and the service helpers behind;
+this finds them and offers to remove them too.
+
+### What it lists
+
+Four sources, merged (`InstalledApps.cs`): `HKLM` and `HKCU` `…\Uninstall` in both
+registry views, Appx/MSIX packages through `PackageManager.FindPackagesForUser`,
+and `winget list`. 138 applications on this machine, with name, publisher,
+version, install date, size where a source says one, and which sources each entry
+came from. Deduplication is by normalised name **and** publisher — two programs
+called "Chat" by two vendors stay two rows, because merging them would attach one
+vendor's uninstaller to the other's leftovers.
+
+Entries that are not applications are dropped where Windows marks them as such:
+`SystemComponent`, a `ParentKeyName`, or a `ReleaseType` of update or hotfix. No
+name is guessed at.
+
+### It runs the publisher's uninstaller, always
+
+`UninstallRunner.cs`. Islet never deletes a program's files itself. An uninstaller
+knows which files in its folder are its, which are shared with three other
+programs, and what has to be unregistered before anything goes; nothing outside it
+knows any of that, and a tool that deletes the folder itself is not being thorough,
+it is guessing with somebody's machine.
+
+Three routes, in order: a Store package through the package manager, the
+`UninstallString` from the registry run exactly as it was written, then winget.
+Nothing is reported as finished until the process has exited — several uninstallers
+sit behind a consent prompt of their own for as long as the person takes.
+
+Afterwards the installed list is **read again**. The exit code is the uninstaller's
+opinion; whether the entry is still there is the machine's, and an uninstaller that
+exits zero and leaves its registration behind is common. Leftovers are not looked
+for while the program is still registered.
+
+### Leftovers, and why most of what it finds is refused
+
+A leftover is a guess. There is no record of what a program created after it was
+installed, so finding leftovers means matching names — and `%APPDATA%\Notes` may be
+the leavings of a note-taking app or the only copy of somebody's notes. The rules
+exist to make the guess fail closed:
+
+- **Nothing is ticked.** Not on the first run, not ever. There is no code path in
+  `UninstallView.cs` that ticks a box.
+- **Evidence is ranked and shown on every row.** `Recorded path` — it is inside, or
+  points inside, the folder the installer wrote down. `Publisher and name` — both
+  segments match. `Name only — a guess`, which is what the row says.
+- **Names are compared whole, never as prefixes**, after normalising (`AppName.cs`):
+  "Visual Studio" is not "Visual Studio Code" in either direction.
+- **Names shorter than four characters, and names that are ordinary words, are not
+  matched at all.** An app called Notes, Code, Music or Mail gets no name matching;
+  only a recorded path counts. The row says why.
+- **Anything another installed application answers to is refused**, with the other
+  application named.
+- **A publisher folder holding more than one application is never offered** — only
+  this application's own folder inside it. It is offered whole only when there is
+  nothing else in it.
+- **Shared folders are refused by name** whatever matches: `Microsoft`, `Packages`,
+  `Temp`, `Programs`, `VirtualStore` and the rest of `NeverALeftover`.
+- **Links are refused.** A junction named after the app points somewhere somebody
+  chose.
+- Every row shows the **full path, selectable**, and a **measured** size — a walk of
+  the folder, not an estimate.
+
+### Everything is recoverable
+
+- Files and folders go to the **Recycle Bin**, through `SHFileOperation` with
+  `FOF_ALLOWUNDO`. They are not deleted. A wrong match costs a trip to the bin.
+- A **registry key is exported to a `.reg` file first**, with `reg.exe`, and if the
+  export fails the key is not removed. The registry has no Recycle Bin.
+- A **scheduled task's XML is written out first**, on the same terms.
+- A **service is never removed**: every one needs administrator rights.
+
+The exports go beside the log, in
+`%APPDATA%\Islet\uninstall-backups\<when>-<app>\`, and the page prints the path.
+
+### The allowlist had to be widened, and what paid for it
+
+`IsSafeRoot` refuses `%APPDATA%`, `%LOCALAPPDATA%` and `%ProgramData%` outright, as
+containers too broad to be a cleanup root. That is right for the cleanup page and
+too narrow for an uninstaller, because the leftover is *exactly* a folder sitting
+directly in one of those three.
+
+So `Allowlist.OfLeftoverContainers()` admits those three — and only those three,
+taken from Windows' own known folders, never from a path an installer wrote. What
+pays for it:
+
+- A container is **never a deletion target**. `IsAllowed` refuses it outright and
+  refuses anything that is not strictly below it.
+- Every candidate clears `IsSafeLeftoverCandidate` **on its own account**: the same
+  three-segment depth floor and the same `NeverTouched` set a cleanup root faced,
+  run against the candidate rather than the container above it.
+- The `..` refusal, the link resolution and the separator-at-the-join containment
+  test are the same code as before, unchanged.
+- The gate runs **again immediately before the delete** (`LeftoverRemover.RefuseNow`),
+  because a folder can have become a junction in the minutes somebody spent reading
+  the list.
+
+There is one deliberate hole: a shortcut in this user's Startup folder, which
+`NeverTouched` otherwise covers. `Allowlist.IsAllowedStartupShortcut` allows exactly
+one shape — a plain `.lnk` or `.url` file, a direct child of *this user's* Startup
+folder, not itself a link — and the hunt will only offer one whose target points
+into the removed program's folder, or whose target no longer exists. A shortcut that
+still starts something that is there is left alone whatever its name says.
+
+The registry has its own gate of the same shape (`RegistryGate`): `HKCU` only,
+under `Software`, at least one key below it, never `Classes`, `Policies` or
+`Microsoft` — with one written-out exception for the application's own entry in the
+uninstall list, which is a ghost that makes Windows go on offering to remove
+something that is gone.
+
+### Elevation
+
+Islet never asks for administrator rights, and this page does not change that. A
+machine-wide application, a Windows-signed package, a task made by an administrator
+and every service are shown with the reason and the exact command, for the person
+to run themselves. A per-user uninstaller that turns out to need elevation anyway
+(`ERROR_ELEVATION_REQUIRED`, 740) is reported as such rather than retried.
 
 ## What is on the list
 
@@ -294,6 +417,64 @@ would not fail loudly, it would do something else, so it was watched working.
   Edge or Terminal under the user while other sessions are driving the desktop is
   not a test, and the machine is their daily driver.
 
+## The uninstaller, driven for real
+
+On 20 December 2026, against **jq 1.8.2** (`jqlang.jq`), installed with
+`winget install --id jqlang.jq --scope user` for this and removed again:
+
+- The inventory found it once, merged from the HKCU uninstall key and winget, with
+  publisher `jqlang`, version 1.8.2, the install date, the install folder, the
+  winget id and the registry key — and the publisher's own uninstall command,
+  `winget uninstall --product-code jqlang.jq_…`.
+- `--uninstall jq` ran that command, waited for it, got exit 0, read the installed
+  list again and confirmed the entry had gone.
+- The hunt then ran. It correctly refused to match anything by name: `jq`
+  normalises to two characters and the row says so. Nothing in `%APPDATA%`,
+  `%LOCALAPPDATA%` or `%ProgramData%` was offered on the strength of that name.
+- jq's own uninstall is clean — its package folder under
+  `%LOCALAPPDATA%\Microsoft\WinGet\Packages` and its uninstall key were both gone,
+  so there was genuinely nothing left to find. To exercise the rest of the path I
+  made a stand-in leftover by hand before the second run,
+  `%APPDATA%\jqlang\jq\config.json`, of the shape jq would have written if it kept
+  settings. The hunt found **both** `%APPDATA%\jqlang\jq` (publisher and name, 59
+  bytes, 1 file, measured) and `%APPDATA%\jqlang` (the publisher folder, offered
+  only because nothing else was in it) and refused nothing else.
+
+jq was installed by me for this and removed again; nothing else on the machine was
+uninstalled.
+
+Then the stand-in went out the way a real leftover would: through `LeftoverRemover`,
+which sent `%APPDATA%\jqlang` to the Recycle Bin. The folder is no longer in
+`%APPDATA%`, and the Recycle Bin lists it with `C:\Users\sahil\AppData\Roaming`
+recorded as where it came from, so Restore puts it back where it was. That is the
+whole point of `FOF_ALLOWUNDO` and it is the one thing worth checking by hand.
+
+### The checks that need the real machine
+
+`.\run-checks.ps1` runs 229 checks against logic alone and skips three groups that
+cannot be faked. `.\run-checks.ps1 -Live` runs all 245. Those extra sixteen touch
+the machine, which is why they are behind a flag, and each one puts back what it
+took:
+
+- **The Recycle Bin.** A probe file is written, sent through `Recycler`, and the
+  check confirms it is gone from where it was and that the bin's item count grew.
+  The probe is left in the bin on purpose — the proof is that it is recoverable, so
+  deleting it would undo the proof. It is one line of text named
+  `islet-upkeep-leftover-probe.txt`.
+- **The registry export.** A throwaway key is created under `HKCU`, with a value and
+  a subkey, exported with `reg.exe export`, and the check reads the `.reg` file back
+  and finds the key name, the value and the subkey in it before the key is removed
+  and confirmed gone. Then a shared branch and a key in another hive are offered to
+  the same remover and refused.
+- **The Startup carve-out.** A real `.lnk` is written into this user's Startup
+  folder and accepted; a `.txt`, a folder and a `.lnk` one level down are written
+  and refused. All four are removed again.
+
+All 245 pass on this machine. One thing the live run taught: the junction checks
+left their sandbox behind in `%TEMP%` every time, because a recursive delete walks
+into a reparse point and fails partway. The junction is now removed on its own
+first, and the sandboxes clean up.
+
 ## Known limits
 
 - `C:\Windows\Temp` is writable by an ordinary account and **not listable** by one,
@@ -311,3 +492,30 @@ would not fail loudly, it would do something else, so it was watched working.
 - A truncated winget id cannot be acted on. The row is shown and cannot be ticked;
   running `winget upgrade` yourself is the way through.
 - Cancelling an upgrade stops the page watching, not the installer.
+
+## Known limits of the uninstaller
+
+- **A leftover is a guess, and the page says so on every row it is guessing on.**
+  Nothing here can know that a folder belonged to a program; it can only say what
+  the evidence is and let somebody look.
+- **An application whose name is short or ordinary gets no name matching at all.**
+  jq, Git, Notes, Code and Mail are matched only by a path somebody recorded. That
+  is a deliberate miss: it will leave folders behind rather than offer one that may
+  be yours.
+- **The install folder is often absent or wrong.** Installers are not obliged to
+  record it, and about half the entries on this machine have none. Without it the
+  path evidence — which is the only strong evidence there is — is unavailable, and
+  so are scheduled tasks and services, which are matched by path only.
+- **A leftover under `C:\Program Files` is shown and refused.** It is in
+  `NeverTouched` and stays there; the row says to remove it by hand.
+- **Nothing machine-wide is removed.** A machine-wide application, a service, a
+  task made by an administrator: shown with the command, not acted on.
+- **An uninstaller that hands off to a second process and exits** will look
+  finished while it is still working. The page catches the usual form of this by
+  reading the installed list again and saying the entry is still there, but it
+  cannot wait for a process it was not told about.
+- **`winget list` is still a text table.** A truncated id is kept off the record
+  rather than handed back to winget, and a row whose columns do not line up is
+  dropped rather than guessed at.
+- **Appx `InstalledPath` needs Windows 10 2004.** On an older build the package
+  rows have no folder, so they have no path evidence.

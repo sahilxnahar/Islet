@@ -163,6 +163,69 @@ internal static class WingetRunner
             cancel);
     }
 
+    /// <summary>
+    /// What winget says is installed, as entries the inventory can merge.
+    ///
+    /// winget is the third opinion, not the first: nearly everything it lists is
+    /// also in the registry, and the registry's entry is the one with the vendor's
+    /// uninstaller in it. What this adds is a package id, which is sometimes the
+    /// only way to remove something cleanly, and the handful of packages that are
+    /// in no registry key at all.
+    /// </summary>
+    internal static IReadOnlyList<InstalledApp> ListInstalled(CancellationToken cancel = default)
+    {
+        var run = Run(
+            ["list", "--accept-source-agreements", "--disable-interactivity"],
+            onLine: null,
+            cancel);
+
+        if (run.Output.Trim().Length == 0)
+        {
+            Log.Write($"upkeep: winget list exited {run.ExitCode} with nothing to read");
+            return [];
+        }
+
+        var apps = new List<InstalledApp>();
+
+        foreach (var row in WingetTable.ParseList(run.Output))
+        {
+            apps.Add(new InstalledApp
+            {
+                Name = row.Name,
+                Version = row.Version.Equals("Unknown", StringComparison.OrdinalIgnoreCase) ? null : row.Version,
+
+                // A truncated id is not an id. It is kept off the record rather
+                // than handed back to winget, which would match nothing or, worse,
+                // something else with the same beginning.
+                WingetId = row.IdIsTruncated ? null : row.Id,
+                Origins = [AppOrigin.Winget],
+            });
+        }
+
+        return apps;
+    }
+
+    /// <summary>
+    /// Removes one package through winget.
+    ///
+    /// This is still the vendor's uninstaller: winget looks the package up and runs
+    /// whatever the publisher registered, with the publisher's own silent switches.
+    /// It is used when there is no usable <c>UninstallString</c> of our own to run.
+    /// </summary>
+    internal static WingetRun Uninstall(string id, Action<string>? onLine, CancellationToken cancel = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+
+        return Run(
+            [
+                "uninstall", "--id", id, "--exact",
+                "--accept-source-agreements",
+                "--disable-interactivity",
+            ],
+            onLine,
+            cancel);
+    }
+
     /// <summary>True while Windows is showing a consent prompt on the secure desktop.</summary>
     internal static bool IsConsentPromptShowing()
     {

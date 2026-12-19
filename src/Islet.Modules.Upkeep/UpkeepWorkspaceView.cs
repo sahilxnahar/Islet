@@ -8,18 +8,21 @@ using Islet.Core;
 namespace Islet.Modules.Upkeep;
 
 /// <summary>
-/// The two pages, with a switch between them.
+/// The three pages, with a switch between them.
 ///
 /// Each page is built the first time it is looked at, not when the module starts
 /// and not when this view is created. The cleanup page alone holds a row per
-/// category and a runner; the updates page holds a console. Building both at sign-in
-/// for a window most sessions never open is the cost this suite exists to avoid.
+/// category and a runner; the updates page holds a console; the uninstall page
+/// reads four sources and can hold several hundred rows. Building all three at
+/// sign-in for a window most sessions never open is the cost this suite exists to
+/// avoid.
 /// </summary>
 internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposable
 {
     private readonly ContentControl _host = new();
     private CleanupView? _cleanup;
     private UpdatesView? _updates;
+    private UninstallView? _uninstall;
 
     internal UpkeepWorkspaceView()
     {
@@ -37,8 +40,16 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
             GroupName = "upkeep",
         };
 
+        var uninstall = new RadioButton
+        {
+            Content = "Uninstall",
+            Style = Find("Segment"),
+            GroupName = "upkeep",
+        };
+
         disk.Checked += (_, _) => ShowCleanup();
         apps.Checked += (_, _) => ShowUpdates();
+        uninstall.Checked += (_, _) => ShowUninstall();
 
         var switcher = new StackPanel
         {
@@ -47,6 +58,7 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
         };
         switcher.Children.Add(disk);
         switcher.Children.Add(apps);
+        switcher.Children.Add(uninstall);
 
         var root = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(switcher, Dock.Top);
@@ -84,12 +96,15 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
     /// large trees, or an upgrade mid-install, is not something to throw away.
     /// </summary>
     public bool IsHoldingWork =>
-        (_cleanup?.IsHoldingWork ?? false) || (_updates?.IsHoldingWork ?? false);
+        (_cleanup?.IsHoldingWork ?? false)
+        || (_updates?.IsHoldingWork ?? false)
+        || (_uninstall?.IsHoldingWork ?? false);
 
     public void Dispose()
     {
         _cleanup?.Dispose();
         _updates?.Dispose();
+        _uninstall?.Dispose();
     }
 
     private void ShowCleanup()
@@ -102,6 +117,12 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
     {
         _updates ??= new UpdatesView();
         _host.Content = _updates;
+    }
+
+    private void ShowUninstall()
+    {
+        _uninstall ??= new UninstallView();
+        _host.Content = _uninstall;
     }
 
     private static System.Windows.Style? Find(string key) =>

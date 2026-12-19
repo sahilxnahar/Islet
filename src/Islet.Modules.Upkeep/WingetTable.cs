@@ -32,6 +32,19 @@ internal sealed record WingetUpgrade(
         CurrentVersion.Equals("Unknown", StringComparison.OrdinalIgnoreCase);
 }
 
+/// <summary>
+/// One row of <c>winget list</c>. <c>Source</c> is empty for a package winget
+/// found in the registry rather than in one of its sources, which is most of them.
+/// </summary>
+internal sealed record WingetInstalled(string Name, string Id, string Version, string Source)
+{
+    /// <summary>
+    /// True when winget cut the id short to fit the column. Such an id is shown and
+    /// never passed back to winget, where it would match nothing — or something else.
+    /// </summary>
+    internal bool IdIsTruncated => Id.EndsWith('\u2026');
+}
+
 /// <summary>Everything a parse of one winget run produced, including what it could not read.</summary>
 internal sealed record WingetUpgradeList(
     IReadOnlyList<WingetUpgrade> Upgrades,
@@ -136,13 +149,102 @@ internal static class WingetTable
         return new WingetUpgradeList(upgrades, unreadable);
     }
 
+    /// <summary>
+    /// Reads <c>winget list</c>, which is the same table with a different job.
+    ///
+    /// Two differences from <see cref="Parse"/> matter. The Available column is
+    /// usually empty here, so the trick that rejects winget's trailing
+    /// "3 upgrades available." sentence — requiring a version-shaped token beside
+    /// the id — has to lean on the Version column instead. And the Source column is
+    /// empty for everything winget found in the registry rather than in a source,
+    /// which is most of a normal machine: those rows are real and are kept, they
+    /// just cannot be uninstalled through winget by id.
+    /// </summary>
+    internal static List<WingetInstalled> ParseList(string? output)
+    {
+        var installed = new List<WingetInstalled>();
+        if (string.IsNullOrWhiteSpace(output)) return installed;
+
+        var lines = Clean(output);
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (!IsRule(lines[i])) continue;
+            if (i == 0) continue;
+
+            var columns = ColumnsOf(lines[i - 1]);
+            if (columns.Count < 2) continue;
+
+            var named = columns.Any(c => Matches(c.Header, IdHeaders));
+
+            var row = i + 1;
+            while (row < lines.Count)
+            {
+                var line = lines[row];
+                if (line.Trim().Length == 0) break;
+                if (IsRule(line)) break;
+
+                var parsed = ParseInstalledRow(line, columns, named);
+                if (parsed is null) break;
+
+                installed.Add(parsed);
+                row++;
+            }
+
+            i = row - 1;
+        }
+
+        return installed;
+    }
+
+    private static WingetInstalled? ParseInstalledRow(string line, List<Column> columns, bool named)
+    {
+        string? name = null, id = null, version = null, source = null;
+
+        for (var i = 0; i < columns.Count; i++)
+        {
+            var value = Slice(line, columns[i]);
+
+            if (named)
+            {
+                if (Matches(columns[i].Header, NameHeaders)) name = value;
+                else if (Matches(columns[i].Header, IdHeaders)) id = value;
+                else if (Matches(columns[i].Header, VersionHeaders)) version = value;
+                else if (Matches(columns[i].Header, SourceHeaders)) source = value;
+            }
+            else
+            {
+                switch (i)
+                {
+                    case 0: name = value; break;
+                    case 1: id = value; break;
+                    case 2: version = value; break;
+                    case 4: source = value; break;
+                    default: break;
+                }
+            }
+        }
+
+        if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(id)) return null;
+
+        // No package id has a space in it, in any source. One that does means the
+        // columns have slipped and this row cannot be trusted.
+        if (id.Contains(' ', StringComparison.Ordinal)) return null;
+
+        // The sentence winget prints under the table slices into something
+        // id-shaped. What it has nowhere is a version.
+        if (!LooksLikeAVersion(version ?? string.Empty)) return null;
+
+        return new WingetInstalled(name, id, version ?? string.Empty, source ?? string.Empty);
+    }
+
     // ---- lines ----
 
     /// <summary>
     /// Strips what winget writes that is not output: the spinner, the progress bar,
     /// and the carriage returns it uses to draw them over themselves.
     /// </summary>
-    private static List<string> Clean(string output)
+    internal static List<string> Clean(string output)
     {
         var lines = new List<string>();
 
@@ -240,7 +342,7 @@ internal static class WingetTable
         return columns;
     }
 
-    private static string Slice(string line, Column column)
+    internal static string Slice(string line, Column column)
     {
         if (column.Start >= line.Length) return string.Empty;
 
