@@ -98,7 +98,10 @@ public sealed class ReplacementStore
     public void Save()
     {
         Directory.CreateDirectory(Log.Directory);
-        AtomicFile.WriteAllText(DefaultPath, CsvFile.Write(_items));
+        // UTF-8 with a byte order mark: the user can open replacements.csv in a
+        // spreadsheet, and Excel guesses the encoding wrong without one as soon as
+        // the text leaves ASCII — which it does, in Devanagari and emoji.
+        AtomicFile.WriteAllText(DefaultPath, CsvFile.Write(_items), new UTF8Encoding(true));
     }
 
     public void SetAll(IEnumerable<Replacement> items)
@@ -404,49 +407,5 @@ public sealed class ReplacementStore
         }
 
         Changed?.Invoke(this, EventArgs.Empty);
-    }
-}
-
-/// <summary>
-/// Write to a temporary file and then replace, so a crash part-way through a save
-/// cannot leave a truncated list behind.
-/// </summary>
-internal static class AtomicFile
-{
-    public static void WriteAllText(string path, string contents)
-    {
-        var directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-
-        var temporary = path + ".tmp";
-
-        // UTF-8 with a BOM: Excel then opens an exported CSV in the right encoding,
-        // which matters because expansions contain Devanagari and emoji.
-        File.WriteAllText(temporary, contents, new UTF8Encoding(true));
-
-        if (File.Exists(path))
-        {
-            var backup = path + ".bak";
-
-            try
-            {
-                File.Replace(temporary, path, backup, ignoreMetadataErrors: true);
-                return;
-            }
-            catch (IOException)
-            {
-                // Fall through to the non-atomic path below.
-            }
-            catch (PlatformNotSupportedException)
-            {
-            }
-
-            try { File.Copy(path, backup, overwrite: true); }
-            catch (IOException) { }
-
-            File.Delete(path);
-        }
-
-        File.Move(temporary, path);
     }
 }

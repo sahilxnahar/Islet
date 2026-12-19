@@ -1,6 +1,7 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using Islet.Core;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -69,7 +70,7 @@ internal sealed class AlertOptions
             var dir = Path.GetDirectoryName(FilePath);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, Json));
+            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(this, Json));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

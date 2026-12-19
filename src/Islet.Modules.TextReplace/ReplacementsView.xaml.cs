@@ -1,6 +1,7 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using System.Text;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -483,7 +484,7 @@ public partial class ReplacementsView : UserControl, IRetainsWork
         try
         {
             var text = asPlist ? ApplePlist.Write(_store.Items) : CsvFile.Write(_store.Items);
-            AtomicFile.WriteAllText(dialog.FileName, text);
+            AtomicFile.WriteAllText(dialog.FileName, text, new UTF8Encoding(true));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

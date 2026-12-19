@@ -155,7 +155,10 @@ public static partial class GameMode
                 PowerScheme: _previousPowerScheme?.ToString(),
                 ToastsEnabled: _previousToasts ?? true);
 
-            File.WriteAllText(RestoreFile,
+            // Atomic, because this file exists only to be read after a crash: a
+            // truncated one would strand the machine on a changed power plan with
+            // no record of what changed it.
+            AtomicFile.WriteAllText(RestoreFile,
                 JsonSerializer.Serialize(point, GameModeJson.Default.RestorePoint));
         }
         catch (Exception ex)
