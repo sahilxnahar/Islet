@@ -26,6 +26,7 @@
     <ProjectReference Include="..\Islet.Modules.Alerts\Islet.Modules.Alerts.csproj" />
     <ProjectReference Include="..\Islet.Modules.Clipboard\Islet.Modules.Clipboard.csproj" />
     <ProjectReference Include="..\Islet.Modules.Convert\Islet.Modules.Convert.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Display\Islet.Modules.Display.csproj" />
     <ProjectReference Include="..\Islet.Modules.DynamicIsland\Islet.Modules.DynamicIsland.csproj" />
     <ProjectReference Include="..\Islet.Modules.MenuBar\Islet.Modules.MenuBar.csproj" />
     <ProjectReference Include="..\Islet.Modules.Mixer\Islet.Modules.Mixer.csproj" />

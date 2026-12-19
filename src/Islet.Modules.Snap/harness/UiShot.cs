@@ -26,6 +26,7 @@ internal static class UiShot
         try
         {
             Directory.CreateDirectory(directory);
+            MergeTheme();
 
             if (module.CreateSettingsView() is not UserControl view)
             {
@@ -62,6 +63,26 @@ internal static class UiShot
         catch (Exception ex)
         {
             fail("settings page", $"threw {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Merges Islet's real theme into this process before the page is built.
+    ///
+    /// Without it the render comes out unstyled: colours are DynamicResource now,
+    /// and a DynamicResource whose key is absent simply falls back instead of
+    /// throwing, so the screenshot silently stopped resembling what a user sees.
+    /// The shapes live in Theme.xaml and the colours in a palette beside it; both
+    /// are needed, and the dark one is what the picture is reviewed against.
+    /// </summary>
+    private static void MergeTheme()
+    {
+        if (Application.Current is not { } app) return;
+
+        foreach (var source in new[] { "Theme.xaml", "Theme.Dark.xaml" })
+        {
+            var uri = new Uri($"pack://application:,,,/Islet;component/{source}", UriKind.Absolute);
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = uri });
         }
     }
 

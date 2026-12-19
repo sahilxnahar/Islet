@@ -21,6 +21,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Islet.Modules.Snap.csproj" />
+
+    <!-- For the theme dictionaries only. Since the colours became DynamicResource,
+         a page rendered without them comes out unstyled, which made this harness's
+         screenshot useless as a review of what a user sees. -->
+    <ProjectReference Include="..\..\Islet.App\Islet.App.csproj" />
   </ItemGroup>
 
 </Project>

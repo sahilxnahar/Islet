@@ -5,6 +5,7 @@
     <Project Path="src/Islet.Modules.Alerts/Islet.Modules.Alerts.csproj" />
     <Project Path="src/Islet.Modules.Clipboard/Islet.Modules.Clipboard.csproj" />
     <Project Path="src/Islet.Modules.Convert/Islet.Modules.Convert.csproj" />
+    <Project Path="src/Islet.Modules.Display/Islet.Modules.Display.csproj" />
     <Project Path="src/Islet.Modules.DynamicIsland/Islet.Modules.DynamicIsland.csproj" />
     <Project Path="src/Islet.FanProbe/Islet.FanProbe.csproj" />
     <Project Path="src/Islet.Modules.MenuBar/Islet.Modules.MenuBar.csproj" />

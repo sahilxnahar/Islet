@@ -8,6 +8,7 @@ using Islet.Core;
 using Islet.Modules.Alerts;
 using Islet.Modules.Clipboard;
 using Islet.Modules.Convert;
+using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
 using Islet.Modules.MenuBar;
 using Islet.Modules.Mixer;
@@ -152,6 +153,12 @@ public partial class App : System.Windows.Application
         // one module that can interrupt you.
         _host.Register(new AlertsModule());
 
+        // Brightness for every screen, including the external monitors Windows'
+        // own slider cannot reach. On by default because it only reads until a
+        // slider is moved; putting screens back at sign-in is the part that acts
+        // unasked, and that stays off until somebody switches it on.
+        _host.Register(new DisplayModule());
+
         _tray = new TrayIcon(_host, _settings, () => ShowSettings(), () => Shutdown());
 
         // First run explains what Islet does and what it touches before any module
@@ -198,11 +205,21 @@ public partial class App : System.Windows.Application
 
         Log.Write($"Islet started on {WindowsVersion.Describe()}");
 
-        // `Islet.exe --open` (or --settings, which people will try) brings up the
-        // app window. Useful for a Start-menu entry and for a desktop shortcut.
-        if (e.Args.Any(a => string.Equals(a, "--open", StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase)))
-            ShowSettings();
+        // Plain `Islet.exe` opens the app window, as does --open (or --settings,
+        // which people will try). --tray is what the sign-in shortcut passes, and
+        // the switches that open one panel speak for themselves.
+        //
+        // The no-argument case is the one that matters: double-clicking the exe
+        // while Islet is already running brings its window up, because the second
+        // copy signals the first. Double-clicking it when Islet is NOT running used
+        // to add a tray icon and show nothing at all, which looks like a program
+        // that failed to start.
+        var openWindow =
+            e.Args.Length == 0 ||
+            e.Args.Any(a => string.Equals(a, "--open", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase));
+
+        if (openWindow) ShowSettings();
     }
 
     /// <summary>

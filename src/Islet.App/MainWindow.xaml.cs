@@ -229,6 +229,7 @@ public sealed partial class MainWindow : Window
         "tray-tidy" => "\uE712",
         "game-mode" => "\uE7FC",
         "alerts" => "\uE7BA",
+        "display" => "\uE706",
         _ => "\uE700",
     };
 }

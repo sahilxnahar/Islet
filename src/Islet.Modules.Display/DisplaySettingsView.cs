@@ -162,6 +162,13 @@ internal sealed class DisplaySettingsView : UserControl
             VerticalAlignment = VerticalAlignment.Center,
             IsSnapToTickEnabled = true,
             TickFrequency = 1,
+
+            // Click anywhere on the track and the thumb goes there. WPF defaults
+            // this off, which on a brightness slider means clicking the track
+            // nudges by a single per cent and feels broken.
+            IsMoveToPointEnabled = true,
+            SmallChange = 1,
+            LargeChange = 10,
         };
         Grid.SetColumn(slider, 1);
 
