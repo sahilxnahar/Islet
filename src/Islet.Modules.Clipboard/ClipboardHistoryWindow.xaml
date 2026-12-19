@@ -1,3 +1,7 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+-->
 <Window x:Class="Islet.Modules.Clipboard.ClipboardHistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

@@ -239,3 +239,7 @@ alongside, started once with one UAC prompt, feeding readings back to Islet over
 named pipe. That is a real design — it is how several Windows monitoring tools do
 it — but it is a background process with administrator rights, and it should not
 be built without the user understanding that.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

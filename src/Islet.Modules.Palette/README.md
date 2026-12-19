@@ -149,3 +149,7 @@ routes a person's:
   underneath.
 - Registering `Ctrl+Space` twice reported `TakenByIslet` naming `palette.open`;
   registering it from a second service instance reported `TakenByAnotherApp`.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

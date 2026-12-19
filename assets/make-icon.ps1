@@ -1,3 +1,6 @@
+# Islet — a Dynamic Island and utility suite for Windows.
+# Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
 # Draws the Islet mark at every size Windows asks for, and packs an .ico.
 #
 # Done with System.Drawing rather than an SVG rasteriser so the repository needs

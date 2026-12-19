@@ -1,3 +1,6 @@
+// Islet — a Dynamic Island and utility suite for Windows.
+// Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
 using System.Runtime.CompilerServices;
 
 // The layout arithmetic and the window-eligibility rules are internal because

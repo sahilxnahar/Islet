@@ -3,8 +3,8 @@
 The macOS Text Replacement feature, as an Islet module. You type a short trigger,
 it becomes the long text, in any application.
 
-Ported from the standalone .NET Framework 4.8 WinForms app at
-`C:\Users\sahil\Projects\TextReplacements`. That app was not modified in any way —
+Ported from a standalone .NET Framework 4.8 WinForms app of the same purpose.
+That app was not modified in any way —
 it is still installed, still running, and still owns its own data folder.
 
 ---
@@ -58,7 +58,7 @@ The standalone TextReplacements app has been retired in favour of this module:
 - `text-replace` is **enabled** in `%APPDATA%\Islet\settings.json`.
 - `TextReplacements.lnk` was removed from the Startup folder, and the running
   process stopped. Nothing was uninstalled and no project file was touched — the
-  app still exists at `C:\Users\sahil\Projects\TextReplacements` and its own
+  app still exists in its own folder, and its own
   settings screen will recreate the shortcut if you ever want it back.
 
 Islet repoints its own startup shortcut at whichever copy of itself you launch.
@@ -529,7 +529,7 @@ Where things stand on disk:
 | `%APPDATA%\Islet\settings.json` | `text-replace: true` |
 | `%APPDATA%\Islet\text-replace-settings.json` | **absent** — the module is on its defaults, so `IgnoreSyntheticInput` is on |
 | `%APPDATA%\TextReplacements\` | untouched, byte-for-byte, still a complete backup |
-| `C:\Users\sahil\Projects\TextReplacements` | untouched; no file in it was modified at any point |
+| the old app’s own project folder | untouched; no file in it was modified at any point |
 
 The guard that makes dictated text not fire triggers is **on**, which is the
 default. It was turned off twice to let the test driver's injected keystrokes be
@@ -608,3 +608,7 @@ immediately before every destructive keystroke, not once at startup**, and abort
 rather than continue — `TargetIsFocused()` and `TargetLost()` in
 `harness\Program.cs`. The tell in the results file was a case whose "got" value
 was the text of a Windows dialog rather than Notepad's contents.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

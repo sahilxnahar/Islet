@@ -380,3 +380,7 @@ hundred a year and still has to build SmartScreen reputation, and an EV one is m
 Until then, the honest position is that winget is the safest way to install Islet,
 because the hash in `microsoft/winget-pkgs` was reviewed by someone other than the
 author.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

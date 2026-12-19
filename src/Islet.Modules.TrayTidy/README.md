@@ -193,3 +193,7 @@ dotnet build src\Islet.Modules.TrayTidy\harness\Islet.Modules.TrayTidy.Harness.c
 | `--pintest` | Pins an icon, stops the module, and checks the registry went back. |
 | `--render <path.png>` | Renders the settings page to a file. |
 | `--settings` | Opens the settings page in a window. |
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

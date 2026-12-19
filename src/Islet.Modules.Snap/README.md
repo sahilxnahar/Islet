@@ -166,3 +166,7 @@ Two things it does not cover, and cannot here:
   cross-monitor behaviour has not been watched happening.
 - **The settings page being clicked.** It is constructed, laid out and rendered,
   so the XAML is real, but the recorder's key capture has not been driven by hand.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

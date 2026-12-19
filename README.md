@@ -90,6 +90,24 @@ Islet is inspired by [Vorssaint](https://github.com/vorssaint/vorssaint-utils),
 which does this kind of thing beautifully on macOS. No code is shared between
 them — Islet is written from scratch for Windows, and is MIT rather than GPL.
 
+## Author
+
+Islet is written and published by **Sahil Nahar**.
+
+Every binary in a release carries that name in its file metadata — right-click
+`Islet.exe`, Properties, Details — and so does every source file in this repository.
+
+One honest caveat about what that does and does not mean. `Company` in file metadata
+is a label, not proof: Windows will still say *"Unknown publisher"* on an elevation
+prompt until a binary is signed with an Authenticode code-signing certificate from a
+certificate authority. Islet is unsigned today. The only part of it that ever asks for
+administrator is the optional fan-speed reader, so that is the only place the yellow
+prompt appears.
+
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Sahil Nahar.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

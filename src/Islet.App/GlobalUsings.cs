@@ -1,3 +1,6 @@
+// Islet — a Dynamic Island and utility suite for Windows.
+// Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
 // Islet.App references both WPF and WinForms — WPF for everything the user sees,
 // WinForms purely for NotifyIcon, which WPF still does not provide. The two share a
 // dozen type names, so the ambiguous ones are pinned here, once, instead of being

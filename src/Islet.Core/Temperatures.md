@@ -298,3 +298,7 @@ in; nothing else changes.
 
 No value is ever substituted with zero. `Islet.FanProbe` was not touched — nothing
 discovered here needs elevation that the helper does not already provide.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

@@ -134,3 +134,7 @@ all passing. Each output was reopened with WIC **and** independently probed with
   finished faster than it could be stopped.
 - **Multi-frame files.** An animated GIF converts its first frame and the row says
   so; no animated GIF was tested.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

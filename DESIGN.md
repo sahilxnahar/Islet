@@ -71,3 +71,7 @@ The media row itself is still unverified end to end: no application on the devel
 machine publishes to the Windows media transport controls — VLC 3.x does not — so the
 row has never been seen with a real track in it. `Now playing ready` in the log
 confirms Windows hands back a session manager; it does not confirm the row renders.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

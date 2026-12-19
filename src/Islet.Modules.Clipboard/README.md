@@ -139,3 +139,7 @@ Build: `0 Warning(s), 0 Error(s)` with `TreatWarningsAsErrors` and
 | `ClipboardSettingsView.xaml` | the settings page |
 | `Paster.cs` | puts an entry back and synthesises Ctrl+V |
 | `NativeMethods.cs` | the Win32 surface |
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.
