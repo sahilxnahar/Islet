@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Upkeep</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      The checks are their own program. The first two matter for the same reason
+      they matter in TrayTidy: without them the WPF XAML compiler's generated
+      _wpftmp project globs the generated AssemblyInfo under obj\ and the build
+      dies with a pile of CS0579 duplicate-attribute errors as soon as the tests
+      project has made obj\ warm.
+    -->
+    <Compile Remove="obj\**" />
+    <Compile Remove="bin\**" />
+    <Compile Remove="tests\**" />
+    <Compile Remove="harness\**" />
+    <None Remove="tests\**" />
+    <None Remove="harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>

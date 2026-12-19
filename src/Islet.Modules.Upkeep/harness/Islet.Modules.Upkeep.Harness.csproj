@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Hosts the module's two pages outside the Islet host, so they can be looked at
+    and photographed before the module is registered in App.xaml.cs.
+
+    It does not reference Islet.App. It loads Theme.Dark.xaml and Theme.xaml from
+    the repository with XamlReader instead — partly because neither has any
+    code-behind, and partly because building Islet.App fails outright while
+    Islet.exe is running, which on this machine it usually is.
+
+    Not part of the solution, and excluded from the module's own compile items.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Upkeep.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Upkeep.Harness</AssemblyName>
+    <StartupObject>Islet.Modules.Upkeep.Harness.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Upkeep.csproj" />
+  </ItemGroup>
+
+</Project>

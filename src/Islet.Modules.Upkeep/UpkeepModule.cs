@@ -1,0 +1,133 @@
+// Islet — a Dynamic Island and utility suite for Windows.
+// Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+using System.Windows;
+using System.Windows.Controls;
+using Islet.Core;
+
+namespace Islet.Modules.Upkeep;
+
+/// <summary>
+/// Disk cleanup that does not lie, and a face for winget.
+///
+/// Two jobs that have nothing in common except when you do them: once in a while,
+/// when the disk is full or the apps are old. They share a page because they share
+/// an occasion.
+///
+/// Off until switched on. It deletes files when asked to, and nothing that deletes
+/// files should arrive switched on — but note that it is off for a weaker reason
+/// than most: even running, this module does nothing at all until somebody presses
+/// a button, twice.
+/// </summary>
+public sealed class UpkeepModule : IModule, IWorkspaceModule, IConfigurableModule
+{
+    private bool _running;
+
+    public string Id => "upkeep";
+
+    public string Name => "Upkeep";
+
+    public string Description =>
+        "Find what is safe to delete, see the real sizes, and keep your apps up to date.";
+
+    /// <summary>
+    /// Always available. The cleanup half works on any Windows this suite supports,
+    /// and the updates half explains winget's absence on its own page rather than
+    /// greying out a module that is half useful without it.
+    /// </summary>
+    public bool IsAvailable => true;
+
+    public string? UnavailableReason => null;
+
+    /// <summary>
+    /// Off on a fresh install. It is a module that deletes things, and a first run
+    /// should offer nothing of the sort unasked.
+    /// </summary>
+    public bool EnabledByDefault => false;
+
+    public void Start()
+    {
+        if (_running) return;
+        _running = true;
+
+        // Nothing is built here. The pages cost their whole visual tree and the
+        // cleanup page a runner, and most sessions never open either.
+        Log.Write(WingetRunner.IsAvailable
+            ? "upkeep: started, winget found"
+            : "upkeep: started, no winget");
+    }
+
+    public void Stop() => _running = false;
+
+    /// <summary>A broom.</summary>
+    public string Glyph => "\uE74D";
+
+    public object CreateWorkspaceView() =>
+        _running
+            ? new UpkeepWorkspaceView()
+            : new TextBlock
+            {
+                Text = "Switch Upkeep on to use it.",
+                Margin = new Thickness(2, 4, 0, 0),
+            };
+
+    public object CreateSettingsView() => new UpkeepSettingsView();
+}
+
+/// <summary>
+/// The settings page, which has no settings.
+///
+/// That is deliberate and it is worth a page of its own to say so. Everything this
+/// module does is decided at the moment it is done, on a page that has measured
+/// what it is about to touch — there is no schedule, no "clean at startup", no
+/// remembered selection and no automatic anything. A cleaner with a schedule is a
+/// cleaner that deletes something while you are not looking at the list.
+/// </summary>
+internal sealed class UpkeepSettingsView : UserControl
+{
+    internal UpkeepSettingsView()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "NOTHING TO SET", Style = Find("Heading") });
+        panel.Children.Add(Hint(
+            "Upkeep has no options, no schedule and nothing that runs by itself. It acts " +
+            "only when you are looking at the list, after it has measured what it is " +
+            "about to touch, and it forgets what you ticked as soon as you leave."));
+
+        var what = new StackPanel();
+        what.Children.Add(new TextBlock { Text = "WHAT IT WILL NOT DO", Style = Find("Heading") });
+        what.Children.Add(Hint(
+            "No memory cleaner. Emptying a program's working set pushes its pages out to " +
+            "disk and they fault straight back in — the graph falls and the machine gets " +
+            "slower. It is the headline feature of most tools like this one."));
+        what.Children.Add(Hint(
+            "No registry cleaning, no \"system junk\", no deleting by age, and no looking " +
+            "through your folders for things that seem temporary. Only a written-down " +
+            "list of cache folders, each one checked before it is touched."));
+        what.Children.Add(Hint(
+            "No administrator rights. Some of the list needs them — the shared temporary " +
+            "folder and finished Windows Update downloads — and those are shown as out " +
+            "of reach rather than quietly skipped."));
+
+        var root = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
+        root.Children.Add(new Border { Style = Find("Card"), Child = panel });
+        root.Children.Add(new Border { Style = Find("Card"), Child = what });
+
+        Content = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = root,
+        };
+    }
+
+    private static TextBlock Hint(string text) => new()
+    {
+        Text = text,
+        Style = Find("Hint"),
+        TextWrapping = TextWrapping.Wrap,
+        Margin = new Thickness(0, 4, 0, 0),
+    };
+
+    private static System.Windows.Style? Find(string key) =>
+        Application.Current?.TryFindResource(key) as System.Windows.Style;
+}
