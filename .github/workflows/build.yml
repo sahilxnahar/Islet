@@ -9,9 +9,16 @@ name: Build
 
 on:
   push:
-    # Tags are deliberately excluded. Pushing v0.2.0 is a release, and release.yml
-    # builds that tag from scratch; without this every release would be built twice.
-    tags-ignore:
+    # Every branch, and no tags. It has to be spelled this way round: a push
+    # filter that names only tags-ignore does not run on branch pushes at all,
+    # which is how this workflow sat in the repository through its first push
+    # and its first fix without ever once firing on a push. Three runs existed
+    # and all three came from Dependabot's pull requests.
+    #
+    # Tags still have to be excluded, because pushing v0.2.0 is a release and
+    # release.yml builds that tag from scratch; a tag is not a branch, so
+    # matching branches alone is enough to keep it from being built twice.
+    branches:
       - '**'
   pull_request:
   # So a run can be started from the Actions tab after changing something about the
