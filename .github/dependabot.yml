@@ -1,0 +1,33 @@
+# Islet — a Dynamic Island and utility suite for Windows.
+# Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+version: 2
+
+updates:
+  # The workflows in this folder are pinned to major version tags (actions/checkout@v4
+  # and so on), which float across patches by design. What they do not do is move to
+  # v5 — and an action left on a major version eventually stops working on current
+  # runners, usually with a deprecation notice nobody reads. This is the thing that
+  # reads it.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    labels:
+      - dependencies
+
+  # Islet has exactly one NuGet dependency in the whole solution:
+  # System.Management, in Islet.FanProbe, for the WMI call that reads fan speeds.
+  # Everything else comes from the targeting pack. One package a week is not noise,
+  # and that package is in the one executable that asks for administrator, so a
+  # security advisory against it is worth hearing about the day it lands.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    labels:
+      - dependencies

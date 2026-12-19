@@ -1,0 +1,85 @@
+# Islet — a Dynamic Island and utility suite for Windows.
+# Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+name: Feature request
+description: Something Islet could do and does not.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Islet is one process that idles at about 55 MB and asks for no
+        administrator, no account and no network. Those are the constraints every
+        feature is weighed against — not because they are sacred, but because they
+        are the whole reason to run a utility suite instead of five separate
+        programs. A request that fits inside them is far more likely to happen.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: >
+        The thing you want to get done, rather than the feature you have in mind
+        for it. Often Windows or Islet can already do it another way, and when it
+        cannot, knowing the actual task usually changes the design.
+      placeholder: >
+        I move the same three windows into the same layout every morning and I
+        would like to do it in one keystroke.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like Islet to do
+      description: As concretely as you can — where it would live, what it would look like, what it would be called.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Which part of Islet
+      options:
+        - A new module
+        - App window and settings
+        - Dynamic Island
+        - Menu bar
+        - Volume mixer
+        - Text replacement
+        - Clipboard history
+        - Convert
+        - Snap
+        - Command palette
+        - Quick panel
+        - Ports
+        - Tray tidy
+        - Game mode
+        - Fans and temperature
+        - Installer, update or startup
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Does it fit the constraints
+      description: >
+        If you are not sure, leave them unticked and say so — this is a prompt to
+        think about, not a test to pass. If a feature genuinely needs one of these,
+        say which and why; it is a conversation, not an automatic no.
+      options:
+        - label: It works for a user with no administrator rights
+        - label: It needs no network connection
+        - label: It would not noticeably add to the memory a tray app holds all day
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do about it today
+      description: >
+        The other program you use, the script you wrote, or the four clicks through
+        Settings. It says a lot about how much the feature is worth.
+    validations:
+      required: false

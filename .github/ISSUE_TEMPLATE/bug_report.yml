@@ -1,0 +1,121 @@
+# Islet — a Dynamic Island and utility suite for Windows.
+# Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+# A form rather than a markdown template, for one reason: the Windows build number
+# and the log can be made required fields. Almost every bug in a program that talks
+# to the shell, DWM and WinRT is a bug on one build of Windows and not another, and
+# a report without the build number costs a round trip before anything can start.
+
+name: Bug report
+description: Something in Islet does not work, or works differently than it says it does.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. Two things make a report actionable here:
+        **which Windows** and **the log**. Both are asked for below.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what Islet did instead.
+      placeholder: |
+        I pressed Ctrl+Shift+V expecting the clipboard history.
+        Nothing appeared, and the tray icon stopped responding until I restarted Islet.
+    validations:
+      required: true
+
+  - type: input
+    id: windows-build
+    attributes:
+      label: Windows build number
+      description: >
+        Islet writes this to its own log on every start — the first line of
+        %APPDATA%\Islet\log.txt reads "Islet started on Windows 11 24H2 or newer
+        (build 26100)". Paste that line, or run `winver` and copy the build from
+        there.
+      placeholder: Windows 11 24H2 or newer (build 26100)
+    validations:
+      required: true
+
+  - type: input
+    id: islet-version
+    attributes:
+      label: Islet version
+      description: Settings → General shows it, and so does Properties → Details on Islet.exe.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: The log
+      description: >
+        The contents of %APPDATA%\Islet\log.txt — paste the whole thing if it is
+        short, or the lines around the moment it went wrong. Open it with
+        `notepad %APPDATA%\Islet\log.txt`.
+
+
+        Islet writes module names, Windows version information and error messages
+        to this file. It does not write what you type, what you copy, or your text
+        replacements — but read it before you paste it, because an error message
+        can contain the name of a file you were converting.
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Which part of Islet
+      description: Leave it on "Not sure" if it is not obvious; that is a useful answer too.
+      options:
+        - Not sure
+        - App window and settings
+        - Dynamic Island
+        - Menu bar
+        - Volume mixer
+        - Text replacement
+        - Clipboard history
+        - Convert
+        - Snap
+        - Command palette
+        - Quick panel
+        - Ports
+        - Tray tidy
+        - Game mode
+        - Fans and temperature
+        - Installer, update or startup
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: >
+        If you can reproduce it, the exact steps. If you cannot, say so — an
+        intermittent bug is still a bug, and knowing it is intermittent is itself
+        information.
+      placeholder: |
+        1. Start Islet.
+        2. Copy three things.
+        3. Press Ctrl+Shift+V.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: hardware
+    attributes:
+      label: Anything unusual about the machine
+      description: Tick whatever applies. These are the setups that break assumptions most often.
+      options:
+        - label: More than one monitor
+        - label: Display scaling other than 100%
+        - label: A laptop with a hybrid or discrete GPU
+        - label: A managed or work machine (group policy, a locked-down profile)
+        - label: Windows 10 rather than Windows 11

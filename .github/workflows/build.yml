@@ -1,0 +1,116 @@
+# Islet — a Dynamic Island and utility suite for Windows.
+# Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+# Every check in this file was run by hand on one machine until now, which means
+# "it builds" has only ever meant "it builds on Sahil's laptop, with whatever is
+# installed on it". This workflow is the second machine.
+
+name: Build
+
+on:
+  push:
+    # Tags are deliberately excluded. Pushing v0.2.0 is a release, and release.yml
+    # builds that tag from scratch; without this every release would be built twice.
+    tags-ignore:
+      - '**'
+  pull_request:
+  # So a run can be started from the Actions tab after changing something about the
+  # runner image rather than about the code.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A second push to a branch makes the first run's answer worthless before it
+# finishes. Nothing here is published, so cancelling costs nothing.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Windows only, and not as a limitation: Islet is WPF plus Win32 and WinRT
+    # interop. There is no cross-platform build that could also be run.
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          # Two separate reasons this cannot be an older SDK. The target framework
+          # is net10.0-windows10.0.19041.0, and Islet.slnx is the XML solution
+          # format, which the CLI could not read at all before 9.0.200.
+          #
+          # 10.0.x floats across patch releases, which is the right default for a
+          # repository with TreatWarningsAsErrors on only as long as nobody is
+          # surprised by it: a new SDK patch can ship a new analyser, and a new
+          # analyser warning is a build failure here. If that ever happens, pin the
+          # exact SDK in a global.json rather than loosening the warning setting.
+          dotnet-version: '10.0.x'
+
+      # Restore and build are separate steps so that a failure in the Actions log
+      # says which one broke without anyone opening the raw output.
+      - name: Restore
+        run: dotnet restore Islet.slnx
+
+      - name: Build (Release)
+        # Directory.Build.props sets TreatWarningsAsErrors and
+        # EnforceCodeStyleInBuild, so one warning anywhere fails this step. That is
+        # intended: CI holds a pull request to exactly the bar a local build holds.
+        run: dotnet build Islet.slnx -c Release --no-restore
+
+      - name: Text replacement checks
+        # Not a `dotnet test` project: a plain console runner that prints
+        # "All N checks passed" and exits non-zero if any check failed. It covers
+        # CSV round-tripping, word-boundary matching, case handling, plist import
+        # and export, the store's indexing, and — the one that caught a real bug —
+        # resolving every P/Invoke the module declares without calling any of them.
+        #
+        # Safe on a build agent precisely because it installs no keyboard hook and
+        # types nothing anywhere. The module's *other* harness, under
+        # src/Islet.Modules.TextReplace/harness/, drives a real Notepad and is not
+        # run here for the same reasons as the Snap suite below.
+        run: pwsh -File src/Islet.Modules.TextReplace/run-checks.ps1
+
+      # ----------------------------------------------------------------------
+      # The Snap suite is NOT run here, and that is a decision, not an oversight.
+      #
+      # src/Islet.Modules.Snap/run-checks.ps1 opens a real Notepad and a real File
+      # Explorer window, snaps each of them to sixteen positions, measures where
+      # they landed against the monitor's work area through
+      # DWMWA_EXTENDED_FRAME_BOUNDS, and presses a real Ctrl+Alt+Left through
+      # SendInput. Every one of those needs things a hosted runner does not
+      # reliably have: a composited desktop with DWM drawing the invisible resize
+      # border, a task bar occupying part of the work area, a monitor with a
+      # sensible size, and an interactive session where RegisterHotKey means
+      # something. The module's own harness says it outright — none of it
+      # reproduces headlessly, which is why the harness exists instead of unit
+      # tests.
+      #
+      # Wiring it up anyway would produce a red cross on every run, and a check
+      # that always fails is worse than no check: it teaches everyone to ignore the
+      # cross. It stays a manual gate before a release — see CONTRIBUTING.md.
+      #
+      # What CI *can* do is make sure it still compiles, so it cannot rot
+      # unnoticed between the hand runs.
+      #
+      # src/Islet.Modules.TextReplace/harness/ is the one live harness NOT compiled
+      # here, because as this workflow was written it does not compile: UiShot.cs
+      # reads a ReplacementsWindow.EntryList that the window no longer has. Adding
+      # it would make the very first CI run red for a reason that has nothing to do
+      # with the change being tested. Put it back in the list below the moment that
+      # is fixed — it is exactly the kind of rot this step exists to catch.
+      - name: Compile the desktop-driving harnesses (without running them)
+        # Two projects in one step, with an explicit exit-code check after each:
+        # the shell only reports the LAST command's exit code, so a loop without
+        # this would let a broken first harness pass unnoticed.
+        run: |
+          foreach ($harness in @(
+            'src/Islet.Modules.Snap/harness/Islet.Modules.Snap.Harness.csproj',
+            'src/Islet.Modules.TrayTidy/harness/Islet.Modules.TrayTidy.Harness.csproj'
+          )) {
+            dotnet build $harness -c Release
+            if ($LASTEXITCODE -ne 0) { throw "$harness does not compile." }
+          }

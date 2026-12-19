@@ -1,0 +1,309 @@
+# Contributing to Islet
+
+Thank you for looking. Islet is a one-person project with an open licence, which
+means a pull request is genuinely welcome and also that there is no team here to
+absorb a change that does not fit. This file is an attempt to make "does it fit"
+answerable before you write the code rather than after.
+
+The short version: **per-user, light, and offline.** Those three are below under
+[The house rules](#the-house-rules), and they are the reason a change gets refused.
+
+---
+
+## Getting it building
+
+### 1. The SDK
+
+Islet targets `net10.0-windows10.0.19041.0`, so you need the **.NET 10 SDK**. Not
+the runtime — the SDK.
+
+**It does not have to be on your PATH, and it does not need administrator.** The
+scripts in this repository assume a per-user install, because that is what Islet
+itself promises its users and it would be odd to demand more from the people
+building it:
+
+```powershell
+Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1
+.\dotnet-install.ps1 -Channel 10.0
+```
+
+That installs to `%LOCALAPPDATA%\Microsoft\dotnet`, writes nothing outside your own
+profile, and — this is the part that trips people up — **does not add itself to
+PATH**. So `dotnet build` in a fresh terminal will say `dotnet: command not found`,
+or worse, will find a *different* dotnet: a machine can have the runtime in
+`C:\Program Files\dotnet` (on PATH, no SDK) and the SDK in `%LOCALAPPDATA%` (off
+PATH), and the first one answers `build` with "No .NET SDKs were found".
+
+Three ways to deal with that, in order of how much they commit you to:
+
+```powershell
+# Per command — what every script in this repository does internally
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" build Islet.slnx -c Release
+
+# Per terminal session
+$env:PATH = "$env:LOCALAPPDATA\Microsoft\dotnet;$env:PATH"
+
+# Permanently, for your user only, no administrator
+[Environment]::SetEnvironmentVariable(
+    'PATH',
+    "$env:LOCALAPPDATA\Microsoft\dotnet;" + [Environment]::GetEnvironmentVariable('PATH', 'User'),
+    'User')
+```
+
+If you would rather use winget: `winget install Microsoft.DotNet.SDK.10`. Check
+with `dotnet --list-sdks` that you ended up with 10.x, and note that the version
+**must be 9.0.200 or newer whatever you do** — `Islet.slnx` is the XML solution
+format and older CLIs cannot read the file at all.
+
+### 2. Build it
+
+```powershell
+dotnet build Islet.slnx -c Release
+```
+
+Thirteen projects, a few seconds. Two things about this build that surprise people:
+
+- **Warnings are errors.** `Directory.Build.props` sets `TreatWarningsAsErrors` and
+  `EnforceCodeStyleInBuild`, so an unused variable fails the build. This is not
+  strictness for its own sake — it is how a codebase full of P/Invoke and nullable
+  reference types stays honest. If an analyser rule is genuinely wrong for Islet,
+  turn it off in `.editorconfig` **with a comment saying why**, which is what every
+  rule already disabled there does.
+- **`Islet.Sensors.exe` is built too.** `Islet.FanProbe` is a second executable that
+  reads fan speeds and is the only part of Islet that asks for administrator. It has
+  to sit beside `Islet.exe`, and the build copies it there.
+
+### 3. Run it
+
+```powershell
+dotnet run --project src/Islet.App
+```
+
+> **One warning before you run a build of Islet on a machine where you also use
+> Islet.** If you have "start at sign-in" switched on, that setting is a shortcut in
+> your Startup folder, and a freshly started Islet repoints that shortcut at
+> wherever it was started from. Launch a build from `bin\Release\…` and your next
+> sign-in may start that build rather than your installed copy. It has happened. If
+> you develop on your daily machine, either switch start-at-sign-in off while you
+> work or check the shortcut afterwards.
+
+---
+
+## Running the checks
+
+There are two suites. Neither is a `dotnet test` project — both are console
+programs, deliberately, because the things worth checking here are either pure
+functions with no dependencies or live windows that no test framework helps with.
+
+### Text replacement — headless, safe, fast
+
+```powershell
+pwsh -File src\Islet.Modules.TextReplace\run-checks.ps1
+```
+
+Prints `All N checks passed.` and exits non-zero if anything failed. A few seconds.
+It covers CSV round-tripping, word-boundary matching, case handling, Apple `.plist`
+import and export, the store's indexing, and — the check that earned its keep —
+resolving every P/Invoke the module declares without calling any of them. (A real
+bug: `LibraryImport` generates imports with `ExactSpelling`, `MapVirtualKeyEx` is
+not an export, only `MapVirtualKeyExW` is, and nothing caught it until expansion
+silently stopped working on a live keyboard.)
+
+**It installs no keyboard hook and types nothing anywhere**, so it is safe to run
+while Islet itself is running. That is why it is the suite CI runs.
+
+You can also point it at a real replacement list, which is checked for round-tripping
+and reachability. Only counts and trigger names are printed, never expansions:
+
+```powershell
+pwsh -File src\Islet.Modules.TextReplace\run-checks.ps1 -DataFile "$env:APPDATA\Islet\replacements.csv"
+```
+
+### Snap — moves real windows, about a minute
+
+```powershell
+pwsh -File src\Islet.Modules.Snap\run-checks.ps1
+```
+
+**This one takes over your desktop.** It opens a real Notepad and a real File
+Explorer window, snaps each of them to every position, measures where they landed
+against the monitor's work area, presses a real `Ctrl+Alt+Left` through `SendInput`,
+and closes them again. Do not type while it runs. It prints `N passed, M failed`.
+
+None of that can be done headlessly, which is the whole reason it exists as a
+harness rather than as unit tests: the invisible resize border only has a size when
+DWM is composing one, the work area only shrinks when there is a task bar in it, and
+a window only refuses to move when it is maximised.
+
+Two smaller harnesses under `src\Islet.Modules.TextReplace\harness\` and
+`src\Islet.Modules.TrayTidy\harness\` drive the desktop in the same way. CI compiles
+the harnesses it can and runs none of them. The text replacement one is currently
+excluded because it does not compile — `UiShot.cs` reads a
+`ReplacementsWindow.EntryList` the window no longer has — which is precisely the rot
+that compile-only step exists to catch, and worth fixing.
+
+> **If you write a harness that sends keystrokes, read this.** During development,
+> one of these harnesses once deleted twenty-three items out of the developer's own
+> profile — Desktop, Downloads, Pictures — because it checked that Notepad was in
+> the foreground *once, at startup*, then sent `Ctrl+A` and `Delete` before each
+> case. A Windows error dialog stole the foreground mid-run, and every keystroke
+> after that went to a File Explorer window showing the home folder. Everything
+> was recovered, and the lesson is cheap to apply: **re-check the foreground
+> window immediately before every destructive keystroke, and abort the run rather
+> than continue when it is not yours.** `TargetIsFocused()` and `TargetLost()` in
+> `src\Islet.Modules.TextReplace\harness\Program.cs` are the pattern to copy.
+
+---
+
+## What CI does, and what it cannot
+
+`.github/workflows/build.yml` runs on every push and pull request, on
+`windows-latest`: restore, `dotnet build Islet.slnx -c Release` with warnings as
+errors, the text replacement suite, and a compile-only pass over the
+desktop-driving harnesses.
+
+It does **not** run the Snap suite, or either of the other live harnesses. A hosted
+runner has no composited desktop to speak of, no task bar in a meaningful work area,
+and no interactive session where `RegisterHotKey` means anything, so wiring them up
+would produce a red cross on every single run — and a check that always fails is
+worse than no check, because it teaches everyone to ignore the cross.
+
+**So: if your change touches window placement, the keyboard hook, the tray, or
+anything else that only exists on a real desktop, run the relevant suite yourself
+and say so in the pull request.** CI cannot do it for you and will not pretend to.
+
+---
+
+## The house rules
+
+These three are the ones a change gets refused over, rather than reviewed. None of
+them is arbitrary; each is a promise the README already makes to the people running
+Islet.
+
+### 1. Per-user. No administrator, ever.
+
+Islet's manifest is `asInvoker`, its installer is `PrivilegesRequired=lowest`, and it
+writes to `%APPDATA%\Islet` and `%LOCALAPPDATA%\Programs\Islet` and nowhere else. No
+`HKEY_LOCAL_MACHINE`, no `Program Files`, no service, no scheduled task running as
+SYSTEM, no "just once, to set it up" elevation prompt.
+
+The single exception is `Islet.Sensors.exe`, the fan-speed reader, which is a
+*separate* executable, is marked `requireAdministrator`, only ever reads — the
+command allowlist makes writing to the BIOS unrepresentable in the code — and never
+starts unless the user switches fan readings on. It is deliberately not referenced by
+the main app's assembly. If a feature you want needs administrator, the shape to
+propose is "another thing like the fan probe", not "Islet asks for elevation now".
+
+### 2. Light. It idles at about 55 MB.
+
+That is measured, not aspirational, and it took real work to get there: 98.5 MB down
+to 55 MB, 37 threads down to 15, software rendering instead of loading the Intel
+driver stack for a pill that draws nothing. The floor — WPF, a tray icon, no modules
+— is 20 MB, so most of what is left is unavoidable.
+
+The point of the number is that Islet replaces half a dozen separate tray utilities
+and has to cost less than they did, on the 8 GB laptop it was built for. What that
+means in practice:
+
+- **Build windows on first use, not at startup**, and let them go when they close.
+  A visited-every-page session used to hold 45 MB of visual tree.
+- **Reach for a heavy subsystem when it is first needed**, not eagerly. The WinRT
+  media session is loaded on the first hover over the island, not at launch.
+- **Do not add a timer, a thread or a file watcher without saying in the pull
+  request what it costs.** Fifteen threads is a number someone fought for.
+
+If you add a window, a timer or a background thread, look at private bytes in Task
+Manager with Islet idle before and after. `DESIGN.md` has the full accounting and is
+worth reading before any change that allocates.
+
+### 3. Offline. One network call, and it is opt-in.
+
+Islet makes **exactly one** network call in the entire codebase: `Updater.cs` asks
+GitHub whether a newer release exists. It is off until the user switches it on, and
+when it is off the method returns immediately without touching a socket.
+
+**A pull request that adds telemetry will be refused.** So will analytics, crash
+reporting, a "usage ping", an A/B flag service, a remote configuration fetch, a font
+or icon loaded from a CDN, and an error dialog that offers to send a report. This is
+not a negotiation about anonymisation or opt-out defaults. The README's claim is "No
+telemetry of any kind", a user can verify it by watching the process, and a single
+exception would make the sentence false.
+
+A feature that genuinely needs the network — fetching an exchange rate for the
+converter, say — is a different conversation, and the answer is likely "off by
+default, visible in settings, and it says exactly what it talks to". Open an issue
+before you write it.
+
+---
+
+## Style, roughly
+
+- **Comments say why, not what.** The codebase is full of comments explaining why
+  something odd-looking is correct — why `WS_DISABLED` cannot be used to filter
+  windows on Windows 11, why the manifest and not the WinForms bootstrap sets DPI
+  awareness. A reviewer will ask about anything surprising that has no comment, so
+  it is cheaper to write it than to be asked.
+- **Every source file starts with the two-line licence header** the rest of them
+  have. Copy it from any neighbouring file.
+- **Four spaces, CRLF, UTF-8.** `.editorconfig` has the rest and the build enforces
+  it.
+- **Nullable reference types are on everywhere.** Do not silence a nullable warning
+  with `!` unless you can say in a comment why the compiler is wrong.
+- **A new NuGet package needs a justification in the pull request.** Islet has
+  exactly one dependency outside the targeting pack — `System.Management`, in the fan
+  probe. Every megabyte of package is a megabyte in a 211 MB self-contained release
+  and a thing that can break on someone else's machine.
+- **Keep a module inside its own folder.** Modules implement `IModule` and are
+  registered in `App.xaml.cs`; nothing else in the app should know they exist.
+
+---
+
+## Pull requests
+
+Small and single-purpose beats large and comprehensive, mostly because a large
+change cannot be reviewed against "does it still idle at 55 MB" in any honest way.
+
+The template asks you to confirm the build is clean, which suite you ran, and the
+three house rules. If something there does not apply, delete the line rather than
+ticking it untruthfully — an unticked box with a sentence next to it is a perfectly
+good answer.
+
+For anything substantial, **open an issue first**. The bug report form asks for the
+Windows build number and `%APPDATA%\Islet\log.txt` because nearly every bug in a
+program that talks to the shell, DWM and WinRT is a bug on one build of Windows and
+not another.
+
+---
+
+## Releases
+
+Maintainer-only, and documented properly in
+[`packaging/README.md`](packaging/README.md) — including why the release is
+self-contained and ReadyToRun but not single-file, trimmed or compressed, with the
+sizes and start times measured rather than guessed.
+
+The short version, now that CI exists: set `<Version>` in `Directory.Build.props`
+(it is the only place a version is written), commit, then push an annotated tag.
+
+```powershell
+git tag -a v0.2.0 -m "What changed, in the words that will appear on the release page."
+git push origin v0.2.0
+```
+
+`.github/workflows/release.yml` takes it from there: it checks the tag against
+`Directory.Build.props`, runs the checks, runs `packaging\publish.ps1`, and creates
+the GitHub release with the zip, the installer and a `.sha256` beside each — using
+the tag's own message as the notes. The winget manifest is still updated by hand
+afterwards, because its hash has to be the hash of the installer that ended up on
+the release page; the run summary prints exactly what to paste.
+
+---
+
+## Licence
+
+MIT, Copyright (c) 2026 Sahil Nahar. By contributing you agree your contribution is
+licensed under the same terms. There is no CLA.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

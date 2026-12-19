@@ -1,0 +1,30 @@
+# Islet — a Dynamic Island and utility suite for Windows.
+# Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+# .editorconfig says end_of_line = crlf for every file in this repository, and
+# until now nothing enforced it: the tree was consistent only because every clone
+# of it was on one Windows machine with core.autocrlf=true. A public repository is
+# cloned by people whose Git is configured differently, and the first commit from
+# a clone with autocrlf=false puts CRLF into the index and makes every later diff
+# unreadable.
+#
+# text=auto eol=crlf: store LF in the repository, check out CRLF everywhere. That
+# is what is in the index today, so this changes no file and produces no
+# renormalisation diff — it just stops the next contributor's settings from
+# deciding the question.
+* text=auto eol=crlf
+
+# Shell scripts are the one exception: a .sh with CRLF fails on any Unix with
+# "bad interpreter: no such file or directory". There are none in the repository
+# today; this is here so that adding one does not have to come with this lesson.
+*.sh text eol=lf
+
+# Binary, so Git never tries to translate line endings inside them and never
+# offers a meaningless textual diff.
+*.ico binary
+*.png binary
+*.jpg binary
+*.exe binary
+*.dll binary
+*.pfx binary
+*.zip binary

@@ -1,0 +1,195 @@
+# Islet — a Dynamic Island and utility suite for Windows.
+# Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+# Cutting a release used to be packaging/README.md's checklist, run by hand at the
+# end of a long day. This workflow is steps 2 to 5 of that checklist, run by a
+# machine that has nothing left over from yesterday's build on it.
+#
+# What it does NOT do is steps 6 and 7 — stamping and submitting the winget
+# manifest — because those need the hash of the installer that ends up on the
+# release page, and that file does not exist until this run finishes. The hash is
+# printed to the run summary for exactly that reason; see the last step.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  # Creating a release and uploading assets to it. Nothing else here writes.
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The release notes are the tag's own message, so the annotated tag
+          # object has to be present, not just the commit it points at.
+          fetch-depth: 0
+
+      - name: Install the .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Check the tag against Directory.Build.props
+        # publish.ps1 reads <Version> from Directory.Build.props and never looks at
+        # the tag. Tagging v0.2.0 while the props file still says 0.1.0 therefore
+        # produces a release called v0.2.0 containing Islet-0.1.0-win-x64.zip, and
+        # a winget manifest whose InstallerUrl points at a file that is not there.
+        # Catching it here costs a second; catching it afterwards means deleting a
+        # published release.
+        run: |
+          $tag = $env:GITHUB_REF_NAME -replace '^v', ''
+          $props = Get-Content Directory.Build.props -Raw
+          if ($props -notmatch '<Version>\s*([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)\s*</Version>') {
+            throw 'Could not read <Version> from Directory.Build.props.'
+          }
+          $version = $Matches[1]
+          if ($tag -ne $version) {
+            throw "Tag $env:GITHUB_REF_NAME does not match <Version>$version</Version> in Directory.Build.props. Set the version, commit, then tag."
+          }
+          Write-Host "Releasing $version."
+
+      - name: Text replacement checks
+        # The same suite build.yml runs. A tag can be pushed at a commit that was
+        # never built on a branch, so this is not redundant: it is the only thing
+        # standing between a bad commit and a published download.
+        run: pwsh -File src/Islet.Modules.TextReplace/run-checks.ps1
+
+      - name: Make sure Inno Setup is available
+        # The windows-latest image ships Inno Setup 6 preinstalled, which is one of
+        # the reasons packaging/README.md chose Inno over WiX. publish.ps1 finds
+        # ISCC.exe there by itself. The fallback exists because "preinstalled on the
+        # runner image" is a fact about today's image and not a promise: without it,
+        # a future image without Inno would not fail — publish.ps1 would quietly
+        # skip the installer and the release would silently ship zip-only.
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (Test-Path $iscc) {
+            Write-Host "Inno Setup is already installed at $iscc."
+          } else {
+            Write-Host 'Inno Setup is not on this image; installing it.'
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Build Islet.FanProbe without a runtime identifier
+        # A workaround for a known bug in src/Islet.App/Islet.App.csproj, kept here
+        # rather than fixed there because that file belongs to the app, not to CI.
+        #
+        # Islet.App's PublishFanProbe target globs the probe's
+        # bin\$(Configuration)\$(TargetFramework)\ and excludes win-*\. On a
+        # RID-specific publish — which every release is — the probe builds *into*
+        # win-x64\, so on a clean checkout the item list is empty and the target's
+        # own <Error> fires:
+        #
+        #   error : Islet.Sensors.exe was not found, so this publish would ship with
+        #   no fan or temperature support. Build Islet.FanProbe first.
+        #
+        # It passes on a developer machine only because an earlier non-RID build
+        # left files in the folder the glob does look at. This step leaves exactly
+        # those files, which is why a release can be cut here at all. Verified: the
+        # publish fails without this step and succeeds with it.
+        #
+        # Delete this step once PublishFanProbe calls <MSBuild Targets="Publish">
+        # on Islet.FanProbe.csproj instead of globbing bin\.
+        run: dotnet build src/Islet.FanProbe/Islet.FanProbe.csproj -c Release
+
+      - name: Publish, package and checksum
+        # One script, the same one a release has always been cut with: self-contained
+        # + ReadyToRun into packaging\out\, then the portable zip, the Inno
+        # installer, a .sha256 beside each and release.md. Why those publish settings
+        # and not others is in packaging/README.md, measured rather than guessed.
+        run: pwsh -File packaging/publish.ps1
+
+      - name: Check the release is complete
+        # publish.ps1 skips the installer rather than failing when Inno Setup is
+        # missing, which is right for a developer and wrong for a release. A
+        # half-release is the one outcome that must not reach the releases page.
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $expected = @(
+            "Islet-$version-win-x64.zip",
+            "Islet-$version-win-x64.zip.sha256",
+            "Islet-Setup-$version.exe",
+            "Islet-Setup-$version.exe.sha256"
+          )
+          foreach ($name in $expected) {
+            $path = Join-Path 'packaging/dist' $name
+            if (-not (Test-Path $path)) { throw "publish.ps1 produced no $name." }
+            Write-Host ("{0,-40} {1,10:N0} bytes" -f $name, (Get-Item $path).Length)
+          }
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The body is the tag's own message, so the notes are written where the
+        # decision to release was made:
+        #
+        #   git tag -a v0.2.0 -m "Snap learns thirds. Clipboard stops..."
+        #
+        # A lightweight tag (plain `git tag v0.2.0`) has no message; the release
+        # still goes out, with the file table as its whole body. publish.ps1 wrote
+        # that table into release.md, hashes included, so the checksums a careful
+        # person wants are on the page rather than only in a file beside the
+        # download.
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag -replace '^v', ''
+
+          $message = (git tag -l --format='%(contents)' $tag | Out-String).Trim()
+
+          # release.md opens with its own "# Islet <version>" heading, which would
+          # be a second title under the one GitHub already shows.
+          $table = (Get-Content 'packaging/dist/release.md' -Raw) -replace '(?m)\A#\s*Islet[^\r\n]*\r?\n', ''
+
+          $body = (($message, $table.Trim()) -join "`n`n").Trim()
+
+          $notes = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          Set-Content -Path $notes -Value $body -Encoding utf8
+
+          # Everything publish.ps1 produced except release.md, which is now the body
+          # rather than an attachment.
+          $assets = Get-ChildItem 'packaging/dist' -File |
+                    Where-Object { $_.Name -ne 'release.md' } |
+                    ForEach-Object { $_.FullName }
+
+          gh release create $tag $assets --title "Islet $version" --notes-file $notes
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed (exit $LASTEXITCODE)." }
+
+      - name: What is left to do by hand
+        # The winget manifest cannot be filled in before this point and cannot be
+        # filled in from a local rebuild either: two builds of the same commit do
+        # not produce byte-identical installers, so a hash computed locally would
+        # not match the file that is now on the release page. Printing it here is
+        # what makes step 6 of packaging/README.md's checklist possible without
+        # downloading the installer back again.
+        run: |
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $setup = "packaging/dist/Islet-Setup-$version.exe"
+          $hash = (Get-FileHash -Algorithm SHA256 $setup).Hash.ToUpperInvariant()
+
+          $summary = @(
+            "## Islet $version is published"
+            ""
+            "The winget manifest still has to be updated by hand, because its hash"
+            "must be the hash of the installer that is on the release page — not of"
+            "a rebuild, which would differ byte for byte."
+            ""
+            "In ``packaging/winget/SahilNahar.Islet.installer.yaml``:"
+            ""
+            '```yaml'
+            "PackageVersion: $version"
+            "InstallerUrl: https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$version/Islet-Setup-$version.exe"
+            "InstallerSha256: $hash"
+            '```'
+            ""
+            "Then ``winget validate --manifest packaging\winget`` and open the pull"
+            "request against microsoft/winget-pkgs."
+          )
+          $summary -join "`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
