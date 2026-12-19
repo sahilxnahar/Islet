@@ -234,6 +234,8 @@ public sealed partial class MainWindow : Window
         "upkeep" => "\uE74D",
         "shelf" => "\uE74C",
         "watch" => "\uE890",
+        "radial" => "\uE91B",
+        "agents" => "\uE756",
         _ => "\uE700",
     };
 }

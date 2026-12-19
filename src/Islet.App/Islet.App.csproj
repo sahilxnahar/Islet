@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
     <ProjectReference Include="..\Islet.Modules.Alerts\Islet.Modules.Alerts.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Agents\Islet.Modules.Agents.csproj" />
     <ProjectReference Include="..\Islet.Modules.Clipboard\Islet.Modules.Clipboard.csproj" />
     <ProjectReference Include="..\Islet.Modules.Convert\Islet.Modules.Convert.csproj" />
     <ProjectReference Include="..\Islet.Modules.Display\Islet.Modules.Display.csproj" />
@@ -33,6 +34,7 @@
     <ProjectReference Include="..\Islet.Modules.Mixer\Islet.Modules.Mixer.csproj" />
     <ProjectReference Include="..\Islet.Modules.Palette\Islet.Modules.Palette.csproj" />
     <ProjectReference Include="..\Islet.Modules.Shelf\Islet.Modules.Shelf.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Radial\Islet.Modules.Radial.csproj" />
     <ProjectReference Include="..\Islet.Modules.Quick\Islet.Modules.Quick.csproj" />
     <ProjectReference Include="..\Islet.Modules.Snap\Islet.Modules.Snap.csproj" />
     <ProjectReference Include="..\Islet.Modules.TextReplace\Islet.Modules.TextReplace.csproj" />

@@ -3,6 +3,7 @@
     <Project Path="src/Islet.App/Islet.App.csproj" />
     <Project Path="src/Islet.Core/Islet.Core.csproj" />
     <Project Path="src/Islet.Modules.Alerts/Islet.Modules.Alerts.csproj" />
+    <Project Path="src/Islet.Modules.Agents/Islet.Modules.Agents.csproj" />
     <Project Path="src/Islet.Modules.Clipboard/Islet.Modules.Clipboard.csproj" />
     <Project Path="src/Islet.Modules.Convert/Islet.Modules.Convert.csproj" />
     <Project Path="src/Islet.Modules.Display/Islet.Modules.Display.csproj" />
@@ -13,6 +14,7 @@
     <Project Path="src/Islet.Modules.Mixer/Islet.Modules.Mixer.csproj" />
     <Project Path="src/Islet.Modules.Palette/Islet.Modules.Palette.csproj" />
     <Project Path="src/Islet.Modules.Shelf/Islet.Modules.Shelf.csproj" />
+    <Project Path="src/Islet.Modules.Radial/Islet.Modules.Radial.csproj" />
     <Project Path="src/Islet.Modules.Quick/Islet.Modules.Quick.csproj" />
     <Project Path="src/Islet.Modules.Snap/Islet.Modules.Snap.csproj" />
     <Project Path="src/Islet.Modules.TextReplace/Islet.Modules.TextReplace.csproj" />

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Windows;
 using Islet.Core;
 using Islet.Modules.Alerts;
+using Islet.Modules.Agents;
 using Islet.Modules.Clipboard;
 using Islet.Modules.Convert;
 using Islet.Modules.Display;
@@ -15,6 +16,7 @@ using Islet.Modules.MenuBar;
 using Islet.Modules.Mixer;
 using Islet.Modules.Palette;
 using Islet.Modules.Shelf;
+using Islet.Modules.Radial;
 using Islet.Modules.Quick;
 using Islet.Modules.Snap;
 using Islet.Modules.TextReplace;
@@ -198,6 +200,15 @@ public partial class App : System.Windows.Application
         // starts no capture, makes no Direct3D device, and reads nothing. It is a
         // facility until you point it at a window.
         _host.Register(new WatchModule());
+
+        // A ring of actions at the cursor, drawn from the palette's command list so
+        // the two cannot drift apart. Off by default: it takes a chord.
+        _host.Register(new RadialModule());
+
+        // What your coding agents are doing. On by default, and it costs one object
+        // until you open its page — the scan belongs to the view and runs only while
+        // the view is on screen.
+        _host.Register(new AgentsModule());
 
         _tray = new TrayIcon(_host, _settings, () => ShowSettings(), () => Shutdown());
 
