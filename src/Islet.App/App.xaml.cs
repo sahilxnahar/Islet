@@ -38,10 +38,8 @@ public partial class App : System.Windows.Application
     /// other and two tray icons, which looks like a bug and is one.
     /// </summary>
     private static Mutex? _singleInstance;
-    private static EventWaitHandle? _showWindow;
 
     /// <summary>Named so a second copy of Islet can ask this one to show itself.</summary>
-    private const string ShowWindowSignal = @"Local\Islet.ShowWindow";
 
     private ModuleHost? _host;
     private TrayIcon? _tray;
@@ -77,14 +75,11 @@ public partial class App : System.Windows.Application
             // in the tray means "show me Islet" — so ask the running copy to come to
             // the front and leave quietly. It used to answer with a box telling the
             // user to go and find it themselves, which is work the app can do.
-            try
+            // Relay what this copy was actually asked for. Sending "show the window"
+            // regardless is what made --mixer and --quick open the wrong thing.
+            if (!SecondInstance.TrySend(SecondInstance.Read(e.Args)))
             {
-                using var show = EventWaitHandle.OpenExisting(ShowWindowSignal);
-                show.Set();
-            }
-            catch (WaitHandleCannotBeOpenedException)
-            {
-                // A copy from before this signal existed, or one on its way out.
+                // A copy from before this existed, or one on its way out.
                 System.Windows.MessageBox.Show("Islet is already running. Look for it in the notification area.",
                     "Islet", MessageBoxButton.OK, MessageBoxImage.Information);
             }
@@ -280,30 +275,43 @@ public partial class App : System.Windows.Application
     /// </summary>
 
     /// <summary>
-    /// Waits for a second copy of Islet to ask for the window.
+    /// Acts on what a second copy of Islet was asked to do.
     ///
-    /// A plain background thread rather than a timer or a pipe: it blocks on the
-    /// handle and costs nothing until something sets it, and it dies with the
-    /// process, so there is no shutdown path to get wrong.
+    /// Islet lives in the tray, so a second copy is the ordinary case: it is what
+    /// every shortcut and every hotkey bound in another launcher starts. The
+    /// request is read here rather than at startup, because the startup path in
+    /// this method's caller only ever runs in the FIRST copy — which is why
+    /// --mixer and --quick quietly did nothing useful for as long as they existed.
     /// </summary>
     private void StartShowWindowListener()
     {
-        _showWindow = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowSignal);
-
-        var listener = new Thread(() =>
+        SecondInstance.Listen(request => Dispatcher.BeginInvoke(() =>
         {
-            while (true)
+            switch (request)
             {
-                _showWindow.WaitOne();
-                Dispatcher.BeginInvoke(() => ShowSettings());
-            }
-        })
-        {
-            IsBackground = true,
-            Name = "Islet show-window listener",
-        };
+                case SecondInstance.Request.QuickPanel:
+                    if (_host?.Modules.OfType<QuickModule>().FirstOrDefault() is { } quick &&
+                        _host.IsRunning(quick.Id))
+                    {
+                        quick.Toggle();
+                    }
 
-        listener.Start();
+                    break;
+
+                case SecondInstance.Request.Mixer:
+                    if (_host?.Modules.OfType<MixerModule>().FirstOrDefault() is { } mixer &&
+                        _host.IsRunning(mixer.Id))
+                    {
+                        mixer.Toggle();
+                    }
+
+                    break;
+
+                default:
+                    ShowSettings();
+                    break;
+            }
+        }));
     }
 
     /// <summary>
