@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Input</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks, the device probe and the live harness are their own programs. -->
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Compile Remove="probe\**" />
+    <None Remove="probe\**" />
+    <Compile Remove="harness\**" />
+    <None Remove="harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>

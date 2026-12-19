@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A console program for finding out what this machine actually reports, rather
+    than what the documentation says it reports. It touches nothing: it installs a
+    low-level mouse hook that always calls the next one, registers for raw input as
+    a sink, prints what arrives and exits.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Input.Probe</RootNamespace>
+    <AssemblyName>Islet.Modules.Input.Probe</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Input.csproj" />
+  </ItemGroup>
+
+</Project>
