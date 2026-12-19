@@ -127,7 +127,7 @@ public sealed partial class MainWindow : Window
             Title = "Settings",
             Subtitle = "How Islet itself behaves.",
             Glyph = "\uE713",
-            Build = () => new GeneralSettingsView(_settings, _host),
+            Build = () => new GeneralSettingsView(_settings),
         });
 
         if (_pages.Count > 0 && _pages[0].Button is not null)

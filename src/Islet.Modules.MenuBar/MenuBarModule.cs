@@ -6,7 +6,7 @@ namespace Islet.Modules.MenuBar;
 /// A strip across the top of the screen with the time and the machine's vitals,
 /// in the spirit of the macOS menu bar.
 /// </summary>
-public sealed class MenuBarModule : IModule
+public sealed class MenuBarModule : IModule, IConfigurableModule
 {
     private readonly Settings _settings;
     private MenuBarWindow? _window;
@@ -41,6 +41,8 @@ public sealed class MenuBarModule : IModule
     }
 
     /// <summary>Picks up a changed tick rate without restarting the module.</summary>
+    public object CreateSettingsView() => new MenuBarSettingsView(_settings, ApplySettings);
+
     public void ApplySettings() => _window?.ApplySettings();
 
     public void Stop()

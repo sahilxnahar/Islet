@@ -1,10 +1,12 @@
-namespace Islet.Core;
+using Islet.Core;
+
+namespace Islet.App;
 
 /// <summary>
 /// Game mode as a module, so the tray menu's tick is the switch: on enters it, off
 /// puts everything back.
 /// </summary>
-public sealed class GameModeModule(Settings settings) : IModule
+public sealed class GameModeModule(Settings settings) : IModule, IConfigurableModule
 {
     private readonly Settings _settings = settings;
 
@@ -26,6 +28,8 @@ public sealed class GameModeModule(Settings settings) : IModule
     /// first time would be indefensible.
     /// </summary>
     public bool EnabledByDefault => false;
+
+    public object CreateSettingsView() => new GameModeSettingsView(_settings);
 
     public void Start()
     {

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Islet.Core;
@@ -16,19 +17,20 @@ namespace Islet.App;
 public sealed class GeneralSettingsView : UserControl
 {
     private readonly Settings _settings;
-    private readonly ModuleHost _host;
     private readonly CheckBox _startAtLogin;
     private readonly CheckBox _checkUpdates;
     private readonly CheckBox _showFans;
     private readonly TextBlock _fanNote;
+    private readonly Button _probeButton;
+    private readonly Border _probeResultBox;
+    private readonly TextBlock _probeResult;
+    private readonly Button _openReportButton;
     private bool _loading = true;
 
-    public GeneralSettingsView(Settings settings, ModuleHost host)
+    public GeneralSettingsView(Settings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(host);
         _settings = settings;
-        _host = host;
 
         var stack = new StackPanel();
 
@@ -53,7 +55,46 @@ public sealed class GeneralSettingsView : UserControl
             Style = (Style)Application.Current.FindResource("Hint"),
             Margin = new Thickness(0, 10, 0, 0),
         };
-        stack.Children.Add(Card("SENSORS", _showFans, _fanNote));
+
+        _probeButton = new Button
+        {
+            Content = "Run the one-off probe (asks for administrator)",
+            Style = (Style)Application.Current.FindResource("GhostButton"),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 16, 0, 0),
+        };
+        _probeButton.Click += (_, _) => RunFanProbe();
+
+        _probeResult = new TextBlock
+        {
+            Style = (Style)Application.Current.FindResource("Hint"),
+            Margin = new Thickness(0),
+            FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas"),
+        };
+        _probeResultBox = new Border
+        {
+            Background = (Brush)Application.Current.FindResource("Sunken"),
+            CornerRadius = new CornerRadius(7),
+            BorderBrush = (Brush)Application.Current.FindResource("Line"),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(12, 10, 12, 10),
+            Margin = new Thickness(0, 12, 0, 0),
+            Visibility = Visibility.Collapsed,
+            Child = _probeResult,
+        };
+
+        _openReportButton = new Button
+        {
+            Content = "Open the full report",
+            Style = (Style)Application.Current.FindResource("GhostButton"),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 10, 0, 0),
+            Visibility = Visibility.Collapsed,
+        };
+        _openReportButton.Click += (_, _) => OpenFanReport();
+
+        stack.Children.Add(Card("SENSORS", _showFans, _fanNote,
+            _probeButton, _probeResultBox, _openReportButton));
 
         var logButton = new Button
         {
@@ -63,19 +104,17 @@ public sealed class GeneralSettingsView : UserControl
         };
         logButton.Click += (_, _) => Shell.Open(Log.Directory);
 
-        var advancedButton = new Button
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
+        var updateButton = new Button
         {
-            Content = "Advanced settings…",
+            Content = "Check for updates now",
             Style = (Style)Application.Current.FindResource("GhostButton"),
         };
-        advancedButton.Click += (_, _) => new SettingsWindow(_host, _settings)
-        {
-            Owner = Window.GetWindow(this),
-        }.Show();
+        updateButton.Click += async (_, _) =>
+            await UpdateCheck.RunAsync(Window.GetWindow(this)!).ConfigureAwait(true);
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
         buttons.Children.Add(logButton);
-        buttons.Children.Add(advancedButton);
+        buttons.Children.Add(updateButton);
 
         stack.Children.Add(Card("ABOUT",
             new TextBlock
@@ -108,6 +147,12 @@ public sealed class GeneralSettingsView : UserControl
         _showFans.IsChecked = Sensors.IsRunning;
         _loading = false;
         UpdateFanNote();
+
+        if (FanProbe.HasReport)
+        {
+            ShowProbeResult(Summarise(FanProbe.ReadReport()));
+            _openReportButton.Visibility = Visibility.Visible;
+        }
     }
 
     private void OnStartAtLoginChanged()
@@ -144,6 +189,90 @@ public sealed class GeneralSettingsView : UserControl
             : Sensors.Declined
                 ? "Left unelevated, so fan speeds stay unavailable."
                 : Sensors.LastError ?? "";
+
+    /// <summary>
+    /// Runs the one-off probe, which asks for administrator, reads what the board
+    /// offers, writes a report and exits. It never writes to the BIOS.
+    /// </summary>
+    private async void RunFanProbe()
+    {
+        var before = File.Exists(FanProbe.ReportPath)
+            ? File.GetLastWriteTimeUtc(FanProbe.ReportPath)
+            : DateTime.MinValue;
+
+        var (started, error) = FanProbe.Run();
+        if (!started)
+        {
+            ShowProbeResult(error ?? "The probe did not start.");
+            return;
+        }
+
+        _probeButton.IsEnabled = false;
+        ShowProbeResult("Reading…");
+
+        try
+        {
+            for (var i = 0; i < 40; i++)
+            {
+                await Task.Delay(500).ConfigureAwait(true);
+                if (File.Exists(FanProbe.ReportPath) &&
+                    File.GetLastWriteTimeUtc(FanProbe.ReportPath) > before)
+                {
+                    ShowProbeResult(Summarise(FanProbe.ReadReport()));
+                    _openReportButton.Visibility = Visibility.Visible;
+                    return;
+                }
+            }
+
+            ShowProbeResult("No report appeared. The administrator prompt may have been declined.");
+        }
+        finally
+        {
+            _probeButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>
+    /// The report is long and written for a human reading a file. This pulls out
+    /// the few lines worth putting on a settings page.
+    /// </summary>
+    private static string Summarise(string? report)
+    {
+        if (string.IsNullOrWhiteSpace(report)) return "The report could not be read.";
+
+        var interesting = report.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Where(l => l.Contains("Product", StringComparison.Ordinal)
+                        || l.Contains("°C", StringComparison.Ordinal)
+                        || l.Contains("revolutions per minute", StringComparison.Ordinal)
+                        || l.Contains("no instances", StringComparison.Ordinal)
+                        || l.Contains("refused", StringComparison.Ordinal))
+            .Select(l => l.Trim())
+            .Take(8)
+            .ToList();
+
+        return interesting.Count > 0
+            ? string.Join(Environment.NewLine, interesting)
+            : "The probe ran. Open the full report to see what it found.";
+    }
+
+    private void ShowProbeResult(string text)
+    {
+        _probeResult.Text = text;
+        _probeResultBox.Visibility = Visibility.Visible;
+    }
+
+    private static void OpenFanReport()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(
+                new System.Diagnostics.ProcessStartInfo(FanProbe.ReportPath) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Could not open the fan report: {ex.Message}");
+        }
+    }
 
     private void Save()
     {

@@ -18,3 +18,4 @@ global using UserControl = System.Windows.Controls.UserControl;
 global using Application = System.Windows.Application;
 global using Brush = System.Windows.Media.Brush;
 global using FontStyle = System.Drawing.FontStyle;
+global using HorizontalAlignment = System.Windows.HorizontalAlignment;

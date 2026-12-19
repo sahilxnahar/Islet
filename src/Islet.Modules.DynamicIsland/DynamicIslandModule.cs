@@ -9,7 +9,7 @@ namespace Islet.Modules.DynamicIsland;
 /// form, which is why it is first. It also needs no administrator rights, no kernel
 /// driver and no hardware poking — unlike fan control, which needs all three.
 /// </summary>
-public sealed class DynamicIslandModule : IModule
+public sealed class DynamicIslandModule : IModule, IConfigurableModule
 {
     private readonly Settings _settings;
     private IslandWindow? _window;
@@ -49,6 +49,8 @@ public sealed class DynamicIslandModule : IModule
     }
 
     /// <summary>Re-reads the settings that affect placement and content, without a restart.</summary>
+    public object CreateSettingsView() => new IslandSettingsView(_settings, ApplySettings);
+
     public void ApplySettings()
     {
         if (_window is null) return;
