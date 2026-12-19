@@ -41,7 +41,20 @@ public static class AtomicFile
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
 
         var temporary = path + ".tmp";
-        File.WriteAllText(temporary, contents, encoding ?? new UTF8Encoding(false));
+
+        // Flushed all the way to the device before the rename. File.WriteAllText does
+        // not do this, and without it the rename can be ordered ahead of the data on
+        // some file systems — which turns a crash into exactly the empty file this
+        // whole dance exists to avoid. Found in the shelf module, which had worked it
+        // out independently and written its own; this is the stronger version, so it
+        // is the one that belongs here.
+        using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        using (var writer = new StreamWriter(stream, encoding ?? new UTF8Encoding(false)))
+        {
+            writer.Write(contents);
+            writer.Flush();
+            stream.Flush(flushToDisk: true);
+        }
 
         if (!File.Exists(path))
         {
