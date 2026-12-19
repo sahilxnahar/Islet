@@ -11,14 +11,11 @@
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
         Background="Transparent" ShowInTaskbar="False" Topmost="True"
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
-        FontFamily="Segoe UI Variable Text, Segoe UI">
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        TextElement.Foreground="{DynamicResource InkSoft}">
 
     <Window.Resources>
         <local:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
-
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#D8DEE9" />
-        </Style>
 
         <!-- The stock WPF scrollbar is a wide light-grey Windows-95 affair with
              arrow buttons at both ends. On a dark popup it reads as a rendering
@@ -34,7 +31,7 @@
                                 <Thumb>
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border Background="#3A3745" CornerRadius="3.5"
+                                            <Border Background="{DynamicResource ScrollThumb}" CornerRadius="3.5"
                                                     Margin="1,0" />
                                         </ControlTemplate>
                                     </Thumb.Template>
@@ -77,17 +74,17 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome" Background="{TemplateBinding Background}"
                                 CornerRadius="7" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Stretch" />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Stretch" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#262430" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#2E2B3A" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Press}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#343040" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Press}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -96,19 +93,19 @@
         </Style>
     </Window.Resources>
 
-    <Border x:Name="Root" Background="#15141A" CornerRadius="12" BorderBrush="#2A2833"
+    <Border x:Name="Root" Background="{DynamicResource Bg}" CornerRadius="12" BorderBrush="{DynamicResource Line}"
             BorderThickness="1" Padding="8">
         <DockPanel>
             <Grid DockPanel.Dock="Top" Margin="8,4,6,8">
                 <TextBlock x:Name="HeaderText" Text="Hidden icons"
-                           Foreground="#7A8396" FontSize="11" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Faint}" FontSize="11" FontWeight="SemiBold"
                            VerticalAlignment="Center" />
                 <TextBlock x:Name="CountText" HorizontalAlignment="Right"
-                           Foreground="#7A8396" FontSize="11" VerticalAlignment="Center" />
+                           Foreground="{DynamicResource Faint}" FontSize="11" VerticalAlignment="Center" />
             </Grid>
 
             <TextBlock x:Name="EmptyText" DockPanel.Dock="Top"
-                       Margin="10,6,10,14" FontSize="12" Foreground="#7A8396"
+                       Margin="10,6,10,14" FontSize="12" Foreground="{DynamicResource Faint}"
                        TextWrapping="Wrap" Visibility="Collapsed" />
 
             <!-- The cap belongs on the scroller, not the window: with SizeToContent
@@ -135,7 +132,7 @@
                                         <Grid>
                                             <!-- Shown when the registry had no usable
                                                  snapshot to decode for this icon. -->
-                                            <Border Background="#2A2833" CornerRadius="5" />
+                                            <Border Background="{DynamicResource Filled}" CornerRadius="5" />
                                             <Image Source="{Binding Icon}" Stretch="Uniform"
                                                    RenderOptions.BitmapScalingMode="HighQuality" />
                                         </Grid>
@@ -145,7 +142,7 @@
                                         <TextBlock Text="{Binding Title}" FontSize="12.5"
                                                    TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding Detail}" FontSize="10.5"
-                                                   Foreground="#7A8396"
+                                                   Foreground="{DynamicResource Faint}"
                                                    TextTrimming="CharacterEllipsis"
                                                    Visibility="{Binding Detail, Converter={StaticResource EmptyToCollapsed}}" />
                                     </StackPanel>

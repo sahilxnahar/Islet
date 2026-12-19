@@ -29,7 +29,7 @@
         <!-- Flat round glyph buttons for the transport controls. Nothing stock looks
              right inside a floating dark pill. -->
         <Style x:Key="Transport" TargetType="Button">
-            <Setter Property="Foreground" Value="#E8E6F0" />
+            <Setter Property="Foreground" Value="{DynamicResource GlassInk}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
             <Setter Property="Cursor" Value="Hand" />
@@ -39,14 +39,14 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome" CornerRadius="15" Background="Transparent">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#2A2833" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#3A3747" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassPress}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -61,8 +61,8 @@
                 HorizontalAlignment="Center"
                 Width="196" Height="34"
                 CornerRadius="17"
-                Background="#F0101014"
-                BorderBrush="#1AFFFFFF"
+                Background="{DynamicResource Glass}"
+                BorderBrush="{DynamicResource GlassLine}"
                 BorderThickness="1"
                 SnapsToDevicePixels="True"
                 RenderTransformOrigin="0.5,0">
@@ -76,7 +76,7 @@
 
             <Border.Effect>
                 <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270"
-                                  Opacity="0.45" Color="#000000" />
+                                  Opacity="{DynamicResource ShadowOpacity}" Color="{DynamicResource ShadowColor}" />
             </Border.Effect>
 
             <Grid>
@@ -84,18 +84,18 @@
                 <Grid x:Name="Collapsed" Margin="16,0">
                     <TextBlock x:Name="PillClock"
                                HorizontalAlignment="Left" VerticalAlignment="Center"
-                               Foreground="#FFFFFF" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock x:Name="PillPlaying" Text="&#x266A;" Foreground="#7DD3FC"
+                               Foreground="{DynamicResource GlassInk}" FontSize="13" FontWeight="SemiBold" />
+                    <TextBlock x:Name="PillPlaying" Text="&#x266A;" Foreground="{DynamicResource Accent}"
                                FontSize="13" HorizontalAlignment="Center"
                                VerticalAlignment="Center" Visibility="Collapsed"
                                ToolTip="Something is playing" />
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right" VerticalAlignment="Center">
                         <TextBlock x:Name="PillBatteryIcon"
-                                   Foreground="#9BE89B" FontSize="12" Margin="0,0,5,0"
+                                   Foreground="{DynamicResource Good}" FontSize="12" Margin="0,0,5,0"
                                    VerticalAlignment="Center" />
                         <TextBlock x:Name="PillBattery"
-                                   Foreground="#D8D6E4" FontSize="12.5"
+                                   Foreground="{DynamicResource GlassInkSoft}" FontSize="12.5"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Grid>
@@ -114,18 +114,18 @@
 
                     <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock x:Name="BigClock"
-                                   Foreground="#FFFFFF" FontSize="34" FontWeight="Light" />
+                                   Foreground="{DynamicResource GlassInk}" FontSize="34" FontWeight="Light" />
                         <TextBlock x:Name="BigDate"
-                                   Foreground="#A5A2B8" FontSize="13" Margin="2,2,0,0" />
+                                   Foreground="{DynamicResource GlassMuted}" FontSize="13" Margin="2,2,0,0" />
                     </StackPanel>
 
                     <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center"
                                 HorizontalAlignment="Right">
                         <TextBlock x:Name="BigBattery"
-                                   Foreground="#FFFFFF" FontSize="26" FontWeight="Light"
+                                   Foreground="{DynamicResource GlassInk}" FontSize="26" FontWeight="Light"
                                    HorizontalAlignment="Right" />
                         <TextBlock x:Name="BigBatteryDetail"
-                                   Foreground="#A5A2B8" FontSize="12" Margin="0,2,2,0"
+                                   Foreground="{DynamicResource GlassMuted}" FontSize="12" Margin="0,2,2,0"
                                    HorizontalAlignment="Right" />
                     </StackPanel>
 
@@ -141,29 +141,29 @@
 
                         <StackPanel Grid.Column="0">
                             <Grid>
-                                <TextBlock Text="CPU" Foreground="#8F8CA3" FontSize="11"
+                                <TextBlock Text="CPU" Foreground="{DynamicResource GlassMuted}" FontSize="11"
                                            HorizontalAlignment="Left" />
-                                <TextBlock x:Name="CpuValue" Foreground="#D8D6E4" FontSize="11"
+                                <TextBlock x:Name="CpuValue" Foreground="{DynamicResource GlassInkSoft}" FontSize="11"
                                            HorizontalAlignment="Right" />
                             </Grid>
                             <Border x:Name="CpuTrack" Height="4" CornerRadius="2"
-                                    Background="#26FFFFFF" Margin="0,5,0,0">
+                                    Background="{DynamicResource GlassTrack}" Margin="0,5,0,0">
                                 <Border x:Name="CpuBar" HorizontalAlignment="Left" Width="0"
-                                        CornerRadius="2" Background="#7DD3FC" />
+                                        CornerRadius="2" Background="{DynamicResource Accent}" />
                             </Border>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2">
                             <Grid>
-                                <TextBlock Text="Memory" Foreground="#8F8CA3" FontSize="11"
+                                <TextBlock Text="Memory" Foreground="{DynamicResource GlassMuted}" FontSize="11"
                                            HorizontalAlignment="Left" />
-                                <TextBlock x:Name="MemoryValue" Foreground="#D8D6E4" FontSize="11"
+                                <TextBlock x:Name="MemoryValue" Foreground="{DynamicResource GlassInkSoft}" FontSize="11"
                                            HorizontalAlignment="Right" />
                             </Grid>
                             <Border x:Name="MemoryTrack" Height="4" CornerRadius="2"
-                                    Background="#26FFFFFF" Margin="0,5,0,0">
+                                    Background="{DynamicResource GlassTrack}" Margin="0,5,0,0">
                                 <Border x:Name="MemoryBar" HorizontalAlignment="Left" Width="0"
-                                        CornerRadius="2" Background="#A78BFA" />
+                                        CornerRadius="2" Background="{DynamicResource AccentAlt}" />
                             </Border>
                         </StackPanel>
 
@@ -172,7 +172,7 @@
                              percentage to fill a bar with. -->
                         <TextBlock x:Name="FanLine" Grid.ColumnSpan="3"
                                    VerticalAlignment="Bottom" HorizontalAlignment="Left"
-                                   Margin="0,30,0,0" FontSize="11" Foreground="#8F8CA3"
+                                   Margin="0,30,0,0" FontSize="11" Foreground="{DynamicResource GlassMuted}"
                                    Visibility="Collapsed" />
                     </Grid>
 
@@ -185,13 +185,13 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.ColumnSpan="2" Height="1" Background="#1FFFFFFF"
+                        <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource GlassDivider}"
                                 VerticalAlignment="Top" Margin="0,-8,0,0" />
 
                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,4,12,0">
-                            <TextBlock x:Name="TrackTitle" Foreground="#FFFFFF" FontSize="13"
+                            <TextBlock x:Name="TrackTitle" Foreground="{DynamicResource GlassInk}" FontSize="13"
                                        TextTrimming="CharacterEllipsis" />
-                            <TextBlock x:Name="TrackArtist" Foreground="#8F8CA3" FontSize="11.5"
+                            <TextBlock x:Name="TrackArtist" Foreground="{DynamicResource GlassMuted}" FontSize="11.5"
                                        TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                         </StackPanel>
 

@@ -22,20 +22,7 @@ public partial class MixerWindow : Window
 {
     private readonly DispatcherTimer _tick;
 
-    // Frozen and shared: the old code built two new brushes on every tick, and an
-    // unfrozen brush makes WPF watch it for changes it will never get.
-    private static readonly SolidColorBrush MutedBrush =
-        CreateFrozen(Color.FromRgb(0xF8, 0x71, 0x71));
 
-    private static readonly SolidColorBrush NormalBrush =
-        CreateFrozen(Color.FromRgb(0xB9, 0xC1, 0xD1));
-
-    private static SolidColorBrush CreateFrozen(Color colour)
-    {
-        var brush = new SolidColorBrush(colour);
-        brush.Freeze();
-        return brush;
-    }
     private readonly Dictionary<uint, SessionRow> _rows = [];
     private bool _dragging;
     private bool _updating;
@@ -154,7 +141,7 @@ public partial class MixerWindow : Window
             // per tick, and each ask costs about 0.4 ms.
             var muted = AudioMixer.MasterMuted();
             MasterMute.Content = muted ? "" : "";
-            MasterMute.Foreground = muted ? MutedBrush : NormalBrush;
+            MasterMute.SetResourceReference(Control.ForegroundProperty, muted ? "Bad" : "GlassInkSoft");
             var sessions = AudioMixer.Sessions();
             var seen = new HashSet<uint>();
 
@@ -218,12 +205,15 @@ public partial class MixerWindow : Window
 
             _name = new TextBlock
             {
-                Foreground = new SolidColorBrush(Color.FromRgb(0xD8, 0xDE, 0xE9)),
                 FontSize = 12,
                 FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
                 Margin = new Thickness(2, 0, 0, 3),
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
+            // A resource reference rather than a brush of its own: the mixer floats
+            // over the desktop, so it takes the glass colours, and those are swapped
+            // out from under it when Windows changes between light and dark.
+            _name.SetResourceReference(TextBlock.ForegroundProperty, "GlassInkSoft");
             Grid.SetColumn(_name, 1);
             Root.Children.Add(_name);
 
@@ -234,11 +224,11 @@ public partial class MixerWindow : Window
                 Height = 2,
                 Width = 0,
                 CornerRadius = new CornerRadius(1),
-                Background = new SolidColorBrush(Color.FromRgb(0xA7, 0x8B, 0xFA)),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Bottom,
                 Margin = new Thickness(2, 0, 0, 1),
             };
+            _peak.SetResourceReference(Border.BackgroundProperty, "AccentAlt");
             Grid.SetColumn(_peak, 1);
             Root.Children.Add(_peak);
 
@@ -268,11 +258,11 @@ public partial class MixerWindow : Window
             {
                 Width = 38,
                 TextAlignment = TextAlignment.Right,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x9A, 0xA3, 0xB5)),
                 FontSize = 11.5,
                 FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
                 VerticalAlignment = VerticalAlignment.Center,
             };
+            _value.SetResourceReference(TextBlock.ForegroundProperty, "GlassMuted");
             Grid.SetColumn(_value, 2);
             Grid.SetRow(_value, 1);
             Root.Children.Add(_value);
@@ -321,9 +311,7 @@ public partial class MixerWindow : Window
         private void ApplyMuteLook()
         {
             _mute.Content = _muted ? "" : "";
-            _mute.Foreground = _muted
-                ? new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71))
-                : new SolidColorBrush(Color.FromRgb(0xB9, 0xC1, 0xD1));
+            _mute.SetResourceReference(Control.ForegroundProperty, _muted ? "Bad" : "GlassInkSoft");
             _name.Opacity = _muted ? 0.5 : 1.0;
         }
     }

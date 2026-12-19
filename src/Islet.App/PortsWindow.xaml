@@ -9,33 +9,30 @@
         Width="560" Height="620"
         MinWidth="440" MinHeight="360"
         WindowStartupLocation="CenterScreen"
-        Background="#15141A"
+        Background="{DynamicResource Bg}"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True"
-        FontFamily="Segoe UI Variable Text, Segoe UI">
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        TextElement.Foreground="{DynamicResource Ink}">
 
     <Window.Resources>
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#E8E6F0" />
-        </Style>
-
         <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#8F8CA3" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
 
         <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#7C7A8C" />
+            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
         <Style TargetType="Button">
-            <Setter Property="Foreground" Value="#E8E6F0" />
-            <Setter Property="Background" Value="#272632" />
-            <Setter Property="BorderBrush" Value="#38364A" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Background" Value="{DynamicResource Filled}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="12,5" />
             <Setter Property="FontSize" Value="12" />
@@ -48,11 +45,11 @@
                                 BorderBrush="{TemplateBinding Border.BorderBrush}"
                                 BorderThickness="{TemplateBinding Border.BorderThickness}"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#32303F" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
@@ -64,10 +61,10 @@
         </Style>
 
         <Style TargetType="TextBox">
-            <Setter Property="Foreground" Value="#E8E6F0" />
-            <Setter Property="CaretBrush" Value="#7DD3FC" />
-            <Setter Property="Background" Value="#15141A" />
-            <Setter Property="BorderBrush" Value="#38364A" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
+            <Setter Property="Background" Value="{DynamicResource Bg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="8,6" />
             <Setter Property="FontSize" Value="13" />
@@ -93,8 +90,8 @@
             <Button x:Name="RefreshButton" Grid.Column="1" Content="Refresh" Margin="8,0,0,0" />
         </Grid>
 
-        <Border Grid.Row="2" Background="#1D1C24" CornerRadius="10"
-                BorderBrush="#2A2833" BorderThickness="1" Padding="6">
+        <Border Grid.Row="2" Background="{DynamicResource Surface}" CornerRadius="10"
+                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="6">
             <ListBox x:Name="Rows" Background="Transparent" BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      HorizontalContentAlignment="Stretch">
@@ -106,11 +103,11 @@
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
                                     <Border Background="{TemplateBinding Background}" CornerRadius="6">
-                                        <ContentPresenter />
+                                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="#24222E" />
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceHi}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -126,7 +123,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding Port}" Foreground="#7DD3FC"
+                            <TextBlock Grid.Column="0" Text="{Binding Port}" Foreground="{DynamicResource Accent}"
                                        FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Who}" FontSize="13" />

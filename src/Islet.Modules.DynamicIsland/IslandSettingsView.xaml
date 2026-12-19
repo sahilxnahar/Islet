@@ -23,7 +23,7 @@
         <Border Style="{StaticResource Card}">
             <StackPanel>
                 <TextBlock Text="POSITION" Style="{StaticResource Heading}" />
-                <Border Background="#191820" CornerRadius="8" Padding="3"
+                <Border Background="{DynamicResource Sunken}" CornerRadius="8" Padding="3"
                         HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="AnchorTopCentre" Style="{StaticResource Segment}"

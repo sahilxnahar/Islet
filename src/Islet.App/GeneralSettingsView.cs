@@ -29,6 +29,9 @@ public sealed class GeneralSettingsView : UserControl
     private readonly Border _probeResultBox;
     private readonly TextBlock _probeResult;
     private readonly Button _openReportButton;
+    private readonly RadioButton _themeSystem;
+    private readonly RadioButton _themeDark;
+    private readonly RadioButton _themeLight;
     private bool _loading = true;
 
     public GeneralSettingsView(Settings settings)
@@ -77,15 +80,17 @@ public sealed class GeneralSettingsView : UserControl
         };
         _probeResultBox = new Border
         {
-            Background = (Brush)Application.Current.FindResource("Sunken"),
             CornerRadius = new CornerRadius(7),
-            BorderBrush = (Brush)Application.Current.FindResource("Line"),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(12, 10, 12, 10),
             Margin = new Thickness(0, 12, 0, 0),
             Visibility = Visibility.Collapsed,
             Child = _probeResult,
         };
+        // Resource references, not brushes: the palette is exchanged under the app
+        // when the theme changes, and a brush read once would not hear about it.
+        _probeResultBox.SetResourceReference(Border.BackgroundProperty, "Sunken");
+        _probeResultBox.SetResourceReference(Border.BorderBrushProperty, "Line");
 
         _openReportButton = new Button
         {
@@ -110,6 +115,40 @@ public sealed class GeneralSettingsView : UserControl
             _settings.Save();
         };
         stack.Children.Add(Card("DRAWING", _hardwareRendering));
+
+        // Three states rather than a switch: "follow Windows" is a different thing
+        // from "dark", and a two-position control cannot say which of the two you
+        // meant when the two happen to agree.
+        _themeSystem = Segment("Follow Windows");
+        _themeDark = Segment("Always dark");
+        _themeLight = Segment("Always light");
+        _themeSystem.Checked += (_, _) => OnThemeChosen(ThemeMode.System);
+        _themeDark.Checked += (_, _) => OnThemeChosen(ThemeMode.Dark);
+        _themeLight.Checked += (_, _) => OnThemeChosen(ThemeMode.Light);
+
+        var themeRow = new StackPanel { Orientation = Orientation.Horizontal };
+        themeRow.Children.Add(_themeSystem);
+        themeRow.Children.Add(_themeDark);
+        themeRow.Children.Add(_themeLight);
+
+        var themeTrack = new Border
+        {
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(3),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = themeRow,
+        };
+        themeTrack.SetResourceReference(Border.BackgroundProperty, "Sunken");
+
+        stack.Children.Add(Card("APPEARANCE", themeTrack,
+            new TextBlock
+            {
+                Text = "Islet repaints as soon as you choose, and following Windows means "
+                     + "following it live \u2014 switch the system theme and the island, the "
+                     + "panels and this window all change without a restart.",
+                Style = (Style)Application.Current.FindResource("Hint"),
+                Margin = new Thickness(0, 10, 0, 0),
+            }));
 
         stack.Children.Add(Card("SENSORS", _showFans, _fanNote,
             _probeButton, _probeResultBox, _openReportButton));
@@ -155,6 +194,19 @@ public sealed class GeneralSettingsView : UserControl
         Load();
     }
 
+    private void OnThemeChosen(ThemeMode mode)
+    {
+        if (_loading) return;
+        Theme.Mode = mode;
+    }
+
+    private static RadioButton Segment(string text) => new()
+    {
+        Content = text,
+        GroupName = "Appearance",
+        Style = (Style)Application.Current.FindResource("Segment"),
+    };
+
     private void Load()
     {
         _loading = true;
@@ -163,6 +215,9 @@ public sealed class GeneralSettingsView : UserControl
         _startAtLogin.IsChecked = StartupShortcut.IsEnabled;
         _checkUpdates.IsChecked = _settings.CheckForUpdates;
         _showFans.IsChecked = Sensors.IsRunning;
+        _themeSystem.IsChecked = Theme.Mode == ThemeMode.System;
+        _themeDark.IsChecked = Theme.Mode == ThemeMode.Dark;
+        _themeLight.IsChecked = Theme.Mode == ThemeMode.Light;
         _loading = false;
         UpdateFanNote();
 

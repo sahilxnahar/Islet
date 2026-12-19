@@ -1,0 +1,98 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+-->
+<!--
+  The light palette. Theme.Dark.xaml explains the keys; this file is the other
+  half of the pair and must define every one of them.
+
+  It is not the dark palette inverted. The accent especially: #7DD3FC is a pale
+  sky blue that reads beautifully on #15141A and is all but invisible on white, so
+  here the accent is darkened until text drawn in it clears 4.5:1 against a card,
+  and OnAccent flips from near-black to white to follow it. The same goes for the
+  three status colours — a pastel mint, amber and pink are legible on charcoal and
+  nothing of the sort on paper.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- ===================== Surfaces ===================== -->
+    <!-- The card is the white one, not the page. Inverting the dark stack
+         literally would make the page white and the card grey, which turns every
+         card into a hole rather than something lying on top. -->
+    <SolidColorBrush x:Key="Bg"        Color="#F2F2F6" />
+    <SolidColorBrush x:Key="Surface"   Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SurfaceHi" Color="#F1F1F6" />
+    <SolidColorBrush x:Key="Sunken"    Color="#ECECF2" />
+    <SolidColorBrush x:Key="Filled"      Color="#E6E6EE" />
+
+    <SolidColorBrush x:Key="Line"      Color="#DCDCE6" />
+    <SolidColorBrush x:Key="LineHi"    Color="#C2C1CF" />
+    <SolidColorBrush x:Key="LineHover" Color="#9D9BAB" />
+
+    <SolidColorBrush x:Key="Hover"     Color="#E8E8F1" />
+    <SolidColorBrush x:Key="Press"     Color="#D9D9E4" />
+
+    <SolidColorBrush x:Key="NavBg"     Color="#EAEAF1" />
+    <SolidColorBrush x:Key="NavHover"  Color="#E0E0EA" />
+    <SolidColorBrush x:Key="NavActive" Color="#D5D5E2" />
+    <SolidColorBrush x:Key="NavInk"    Color="#6B6980" />
+
+    <!-- ===================== Text ===================== -->
+    <!-- Against Surface (#FFFFFF): Ink 16.6:1, InkSoft 13.6:1, Muted 7.6:1,
+         Faint 5.9:1. Dimmer is 4.1:1 and is placeholder text only. -->
+    <SolidColorBrush x:Key="Ink"       Color="#17161D" />
+    <SolidColorBrush x:Key="InkSoft"   Color="#2B2A36" />
+    <SolidColorBrush x:Key="Muted"     Color="#55536A" />
+    <SolidColorBrush x:Key="Faint"     Color="#63617A" />
+    <SolidColorBrush x:Key="Dimmer"    Color="#7E7C92" />
+
+    <!-- ===================== Accent ===================== -->
+    <!-- #0A6FAB is 5.3:1 on white, and white on it is the same 5.3:1 — so the
+         accent works both as ink and as a fill without a second colour. -->
+    <Color x:Key="AccentColor">#0A6FAB</Color>
+    <Color x:Key="AccentAltColor">#6E3FD6</Color>
+
+    <SolidColorBrush x:Key="Accent"      Color="#0A6FAB" />
+    <SolidColorBrush x:Key="AccentAlt"   Color="#6E3FD6" />
+    <SolidColorBrush x:Key="AccentHover" Color="#0D82C7" />
+    <SolidColorBrush x:Key="AccentPress" Color="#075A8C" />
+    <SolidColorBrush x:Key="AccentSoft"  Color="#DCEDFA" />
+    <SolidColorBrush x:Key="OnAccent"    Color="#FFFFFF" />
+
+    <LinearGradientBrush x:Key="AccentSweep" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0A6FAB" Offset="0" />
+        <GradientStop Color="#6E3FD6" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- ===================== Status ===================== -->
+    <SolidColorBrush x:Key="Good"    Color="#0B6B47" />
+    <SolidColorBrush x:Key="Warn"    Color="#8A5A00" />
+    <SolidColorBrush x:Key="Bad"     Color="#B42318" />
+    <SolidColorBrush x:Key="BadSoft" Color="#FDECEA" />
+    <SolidColorBrush x:Key="BadLine" Color="#F3C3BE" />
+    <SolidColorBrush x:Key="BadInk"  Color="#A62019" />
+
+    <!-- ===================== Glass ===================== -->
+    <SolidColorBrush x:Key="Glass"        Color="#F2FAFAFD" />
+    <SolidColorBrush x:Key="GlassHi"      Color="#FFFFFF" />
+    <SolidColorBrush x:Key="GlassLine"    Color="#22000000" />
+    <SolidColorBrush x:Key="GlassLineHi"  Color="#D6D6E0" />
+    <SolidColorBrush x:Key="GlassBorder"  Color="#2A000000" />
+    <SolidColorBrush x:Key="GlassInk"     Color="#17161D" />
+    <SolidColorBrush x:Key="GlassInkSoft" Color="#2B2A36" />
+    <SolidColorBrush x:Key="GlassMuted"   Color="#55536A" />
+    <SolidColorBrush x:Key="GlassFaint"   Color="#63617A" />
+    <SolidColorBrush x:Key="GlassTrack"   Color="#22000000" />
+    <SolidColorBrush x:Key="GlassDivider" Color="#18000000" />
+    <SolidColorBrush x:Key="GlassHover"   Color="#16000000" />
+    <SolidColorBrush x:Key="GlassPress"   Color="#24000000" />
+
+    <!-- ===================== Odds and ends ===================== -->
+    <SolidColorBrush x:Key="ScrollThumb" Color="#BFBECC" />
+
+    <Color x:Key="ShadowColor">#000000</Color>
+    <sys:Double x:Key="ShadowOpacity">0.22</sys:Double>
+
+</ResourceDictionary>

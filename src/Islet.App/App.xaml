@@ -10,6 +10,11 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <!-- The palette first, so the styles merged after it can refer to
+                     keys that live in it. Which of the two palettes this slot
+                     holds is decided in its constructor and exchanged there again
+                     whenever the setting or Windows changes; see Theme.cs. -->
+                <local:ThemeResources />
                 <ResourceDictionary Source="Theme.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

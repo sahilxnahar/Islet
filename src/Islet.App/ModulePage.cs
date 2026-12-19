@@ -109,7 +109,7 @@ public sealed class ModulePage : UserControl
         if (!_module.IsAvailable)
         {
             _state.Text = _module.UnavailableReason ?? "This machine cannot run it.";
-            _state.Foreground = (Brush)Application.Current.FindResource("Faint");
+            _state.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
             return;
         }
 
@@ -120,7 +120,7 @@ public sealed class ModulePage : UserControl
             ModuleState.Failed => "It failed to start — the log says why.",
             _ => "Switched off.",
         };
-        _state.Foreground = (Brush)Application.Current.FindResource(
+        _state.SetResourceReference(TextBlock.ForegroundProperty,
             state == ModuleState.Failed ? "Bad" : "Faint");
     }
 }

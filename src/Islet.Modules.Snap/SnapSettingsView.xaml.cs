@@ -152,8 +152,8 @@ public partial class SnapSettingsView : UserControl
         _module.SuspendShortcuts();
 
         button.Content = "Press keys…";
-        button.Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x3A, 0x47));
-        button.BorderBrush = new SolidColorBrush(Color.FromRgb(0x7D, 0xD3, 0xFC));
+        button.SetResourceReference(Control.BackgroundProperty, "AccentSoft");
+        button.SetResourceReference(Control.BorderBrushProperty, "Accent");
         button.Focus();
 
         Say("Press the keys for " + SnapPositions.Label(position).ToLowerInvariant() + ".");

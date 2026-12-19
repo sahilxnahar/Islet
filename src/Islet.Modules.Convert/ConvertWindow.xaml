@@ -10,7 +10,7 @@
         Width="600" Height="780"
         MinWidth="520" MinHeight="520"
         WindowStartupLocation="CenterScreen"
-        Background="#15141A"
+        Background="{DynamicResource Bg}"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True"
         FontFamily="Segoe UI Variable Text, Segoe UI">

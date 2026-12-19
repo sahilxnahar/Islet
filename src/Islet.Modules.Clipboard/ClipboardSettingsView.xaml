@@ -6,34 +6,31 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent"
-             FontFamily="Segoe UI Variable Text, Segoe UI">
+             FontFamily="Segoe UI Variable Text, Segoe UI"
+             TextElement.Foreground="{DynamicResource Ink}">
 
     <UserControl.Resources>
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#E8E6F0" />
-        </Style>
-
         <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#7C7A8C" />
+            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,3,0,0" />
         </Style>
 
         <Style x:Key="Field" TargetType="TextBox">
-            <Setter Property="Background" Value="#17161D" />
-            <Setter Property="Foreground" Value="#E8E6F0" />
-            <Setter Property="CaretBrush" Value="#7DD3FC" />
-            <Setter Property="BorderBrush" Value="#2A2833" />
+            <Setter Property="Background" Value="{DynamicResource Sunken}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="8,6" />
             <Setter Property="FontSize" Value="12.5" />
         </Style>
 
         <Style TargetType="Button">
-            <Setter Property="Foreground" Value="#E8E6F0" />
-            <Setter Property="Background" Value="#2A2833" />
-            <Setter Property="BorderBrush" Value="#403D4D" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Background" Value="{DynamicResource Filled}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Cursor" Value="Hand" />
@@ -46,14 +43,14 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#35323F" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#211F29" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Press}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -70,24 +67,24 @@
         <TextBlock Style="{StaticResource Hint}"
                    Text="Click the box and press the keys. Windows keeps Win+V for its own history, so Islet cannot use it — anything with Ctrl, Alt or Shift in it is fair game." />
 
-        <TextBlock x:Name="HotkeyWarning" Style="{StaticResource Hint}" Foreground="#FBBF24"
+        <TextBlock x:Name="HotkeyWarning" Style="{StaticResource Hint}" Foreground="{DynamicResource Warn}"
                    Visibility="Collapsed" />
 
-        <Border Height="1" Background="#2A2833" Margin="0,16,0,14" />
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,14" />
 
         <TextBlock Text="Keep at most" FontSize="12.5" Margin="0,0,0,6" />
         <StackPanel Orientation="Horizontal">
             <TextBox x:Name="MaxEntriesBox" Style="{StaticResource Field}" Width="78" />
             <TextBlock Text="entries" VerticalAlignment="Center" Margin="9,0,18,0"
-                       Foreground="#9A97AC" FontSize="12.5" />
+                       Foreground="{DynamicResource Muted}" FontSize="12.5" />
             <TextBox x:Name="MaxImagesBox" Style="{StaticResource Field}" Width="78" />
             <TextBlock Text="of them images" VerticalAlignment="Center" Margin="9,0,0,0"
-                       Foreground="#9A97AC" FontSize="12.5" />
+                       Foreground="{DynamicResource Muted}" FontSize="12.5" />
         </StackPanel>
         <TextBlock Style="{StaticResource Hint}"
                    Text="Images are counted separately because one screenshot costs about as much as a thousand lines of text. Pinned entries are never trimmed and are not counted against either number." />
 
-        <Border Height="1" Background="#2A2833" Margin="0,16,0,14" />
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,14" />
 
         <TextBlock Text="Never record copies from" FontSize="12.5" Margin="0,0,0,6" />
         <TextBox x:Name="IgnoredAppsBox" Style="{StaticResource Field}"
@@ -96,13 +93,13 @@
         <TextBlock Style="{StaticResource Hint}"
                    Text="One app per line, by process name and without .exe — KeePass, 1Password, Bitwarden. Empty by default: Islet does not guess what you consider private. This is on top of the standard markers, which Islet always honours whether an app is listed here or not." />
 
-        <Border Height="1" Background="#2A2833" Margin="0,16,0,14" />
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,14" />
 
         <StackPanel Orientation="Horizontal">
             <Button x:Name="SaveButton" Content="Save" Margin="0,0,8,0" />
             <Button x:Name="ClearButton" Content="Forget everything" />
             <TextBlock x:Name="SavedNote" Style="{StaticResource Hint}" Margin="12,0,0,0"
-                       VerticalAlignment="Center" Foreground="#7DD3FC" />
+                       VerticalAlignment="Center" Foreground="{DynamicResource Accent}" />
         </StackPanel>
         <TextBlock Style="{StaticResource Hint}"
                    Text="Forgetting empties the history and deletes every stored image from disk straight away. There is no undo and nothing is kept anywhere else." />

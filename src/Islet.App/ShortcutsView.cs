@@ -103,26 +103,28 @@ public sealed class ShortcutsView : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        label.Children.Add(new TextBlock
+        var actionName = new TextBlock
         {
             Text = binding.Action.Name,
-            Foreground = (Brush)Application.Current.FindResource("Ink"),
             TextWrapping = TextWrapping.Wrap,
-        });
+        };
+        actionName.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+        label.Children.Add(actionName);
 
         // Only say something when there is something to say. A row that reads
         // "working" under every shortcut is noise; a row that explains why a key
         // did nothing is the whole point.
         if (binding.IsBroken)
         {
-            label.Children.Add(new TextBlock
+            var why = new TextBlock
             {
                 Text = binding.Message,
                 Style = (Style)Application.Current.FindResource("Hint"),
-                Foreground = (Brush)Application.Current.FindResource("Warn"),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 2, 0, 0),
-            });
+            };
+            why.SetResourceReference(TextBlock.ForegroundProperty, "Warn");
+            label.Children.Add(why);
         }
 
         Grid.SetColumn(label, 0);
@@ -263,7 +265,7 @@ public sealed class ShortcutsView : UserControl
         private void Show()
         {
             Content = Binding.Current.IsEmpty ? "Not set" : Binding.Current.ToString();
-            Foreground = (Brush)Application.Current.FindResource(
+            SetResourceReference(ForegroundProperty,
                 Binding.IsBroken ? "Warn" : Binding.Current.IsEmpty ? "Muted" : "Ink");
         }
 
@@ -272,7 +274,7 @@ public sealed class ShortcutsView : UserControl
             _armed = true;
             _owner._recording = this;
             Content = "Press keys\u2026";
-            Foreground = (Brush)Application.Current.FindResource("Accent");
+            SetResourceReference(ForegroundProperty, "Accent");
             Keyboard.Focus(this);
         }
 

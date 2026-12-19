@@ -15,17 +15,14 @@
         Background="Transparent"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True"
-        FontFamily="Segoe UI Variable Text, Segoe UI">
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        TextElement.Foreground="{DynamicResource Ink}">
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#E8E6F0" />
-        </Style>
-
         <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#7C7A8C" />
+            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
             <Setter Property="FontSize" Value="11.5" />
         </Style>
 
@@ -38,17 +35,17 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Chrome" CornerRadius="8" Background="#1D1C24"
-                                BorderBrush="#2A2833" BorderThickness="1" Padding="12,9">
-                            <ContentPresenter />
+                        <Border x:Name="Chrome" CornerRadius="8" Background="{DynamicResource Surface}"
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="12,9">
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#24222C" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#242B33" />
-                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#7DD3FC" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -57,13 +54,13 @@
         </Style>
 
         <Style x:Key="Chip" TargetType="Border">
-            <Setter Property="Background" Value="#17161D" />
+            <Setter Property="Background" Value="{DynamicResource Sunken}" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Padding" Value="6,2" />
         </Style>
     </Window.Resources>
 
-    <Border Background="#15141A" CornerRadius="12" BorderBrush="#2F2C3A" BorderThickness="1">
+    <Border Background="{DynamicResource Bg}" CornerRadius="12" BorderBrush="{DynamicResource Line}" BorderThickness="1">
         <Grid Margin="14">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -73,7 +70,7 @@
 
             <!-- Search. It takes focus on open and keeps it: arrow keys are
                  forwarded to the list so the user never has to Tab away to move. -->
-            <Border Grid.Row="0" Background="#1D1C24" CornerRadius="8" BorderBrush="#2A2833"
+            <Border Grid.Row="0" Background="{DynamicResource Surface}" CornerRadius="8" BorderBrush="{DynamicResource Line}"
                     BorderThickness="1" Padding="12,0" Height="38">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -82,13 +79,13 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock x:Name="SearchPlaceholder" Grid.Column="0" Text="Search your clipboard"
-                               Foreground="#6B687C" FontSize="13.5" VerticalAlignment="Center"
+                               Foreground="{DynamicResource Dimmer}" FontSize="13.5" VerticalAlignment="Center"
                                IsHitTestVisible="False" />
 
                     <TextBox x:Name="SearchBox" Grid.Column="0" Background="Transparent"
-                             BorderThickness="0" Foreground="#E8E6F0" CaretBrush="#7DD3FC"
+                             BorderThickness="0" Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
                              FontSize="13.5" VerticalContentAlignment="Center"
-                             SelectionBrush="#7DD3FC" />
+                             SelectionBrush="{DynamicResource Accent}" />
 
                     <TextBlock x:Name="CountText" Grid.Column="1" Style="{StaticResource Hint}"
                                VerticalAlignment="Center" Margin="10,0,0,0" />
@@ -96,7 +93,7 @@
             </Border>
 
             <ListBox x:Name="HistoryList" Grid.Row="1" Margin="0,10,0,0"
-                     Background="Transparent" BorderThickness="0" Foreground="#E8E6F0"
+                     Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Ink}"
                      ItemContainerStyle="{StaticResource Row}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      VirtualizingPanel.IsVirtualizing="True"
@@ -112,7 +109,7 @@
                             </Grid.ColumnDefinitions>
 
                             <Border Grid.Column="0" Width="54" Height="38" CornerRadius="5"
-                                    Background="#17161D" Margin="0,0,10,0"
+                                    Background="{DynamicResource Sunken}" Margin="0,0,10,0"
                                     Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}}">
                                 <Image Source="{Binding Thumbnail}" Stretch="Uniform" Margin="2" />
                             </Border>
@@ -125,7 +122,7 @@
                             </StackPanel>
 
                             <TextBlock Grid.Column="2" Text="{Binding PinGlyph}"
-                                       Opacity="{Binding PinOpacity}" Foreground="#7DD3FC"
+                                       Opacity="{Binding PinOpacity}" Foreground="{DynamicResource Accent}"
                                        FontSize="15" VerticalAlignment="Center" Margin="10,0,0,0"
                                        ToolTip="Pinned entries are never trimmed away (Ctrl+P)" />
                         </Grid>

@@ -122,19 +122,19 @@ public partial class PaletteSettingsView : UserControl
     {
         if (result.Outcome == HotKeyOutcome.Registered)
         {
-            ShortcutStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x7D, 0xD3, 0xFC));
+            ShortcutStatus.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
             ShortcutStatus.Text = "Click the box and press a combination to change it.";
             return;
         }
 
         if (string.IsNullOrEmpty(result.Message))
         {
-            ShortcutStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x7A, 0x83, 0x96));
+            ShortcutStatus.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
             ShortcutStatus.Text = "Click the box and press a combination to change it.";
             return;
         }
 
-        ShortcutStatus.Foreground = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
+        ShortcutStatus.SetResourceReference(TextBlock.ForegroundProperty, "Warn");
         ShortcutStatus.Text = result.Message;
     }
 

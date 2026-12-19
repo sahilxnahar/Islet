@@ -11,11 +11,11 @@
         <Style x:Key="Meter" TargetType="Border">
             <Setter Property="Height" Value="5" />
             <Setter Property="CornerRadius" Value="3" />
-            <Setter Property="Background" Value="#2A2833" />
+            <Setter Property="Background" Value="{DynamicResource Filled}" />
             <Setter Property="Margin" Value="0,12,0,0" />
         </Style>
         <Style x:Key="StatLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
@@ -34,7 +34,7 @@
                         <TextBlock x:Name="CpuNote" Style="{StaticResource Hint}" Margin="0,1,0,0" />
                         <Border Style="{StaticResource Meter}">
                             <Border x:Name="CpuBar" HorizontalAlignment="Left" Width="0"
-                                    CornerRadius="3" Background="{StaticResource AccentSweep}" />
+                                    CornerRadius="3" Background="{DynamicResource AccentSweep}" />
                         </Border>
                     </StackPanel>
                 </Border>
@@ -46,7 +46,7 @@
                         <TextBlock x:Name="MemNote" Style="{StaticResource Hint}" Margin="0,1,0,0" />
                         <Border Style="{StaticResource Meter}">
                             <Border x:Name="MemBar" HorizontalAlignment="Left" Width="0"
-                                    CornerRadius="3" Background="{StaticResource AccentSweep}" />
+                                    CornerRadius="3" Background="{DynamicResource AccentSweep}" />
                         </Border>
                     </StackPanel>
                 </Border>
@@ -58,7 +58,7 @@
                         <TextBlock x:Name="DiskNote" Style="{StaticResource Hint}" Margin="0,1,0,0" />
                         <Border Style="{StaticResource Meter}">
                             <Border x:Name="DiskBar" HorizontalAlignment="Left" Width="0"
-                                    CornerRadius="3" Background="{StaticResource AccentSweep}" />
+                                    CornerRadius="3" Background="{DynamicResource AccentSweep}" />
                         </Border>
                     </StackPanel>
                 </Border>
@@ -85,7 +85,7 @@
                         <Grid Margin="0,0,0,12">
                             <TextBlock Text="TEMPERATURE" Style="{StaticResource StatLabel}" />
                             <TextBlock x:Name="FanReadout" Style="{StaticResource StatLabel}"
-                                       HorizontalAlignment="Right" Foreground="{StaticResource Faint}" />
+                                       HorizontalAlignment="Right" Foreground="{DynamicResource Faint}" />
                         </Grid>
                         <StackPanel x:Name="TempList" />
                         <Button x:Name="EnableFansButton" Style="{StaticResource GhostButton}"
@@ -102,7 +102,7 @@
                         <TextBlock x:Name="BatteryNote" Style="{StaticResource Hint}" />
                         <Border Style="{StaticResource Meter}">
                             <Border x:Name="BatteryBar" HorizontalAlignment="Left" Width="0"
-                                    CornerRadius="3" Background="{StaticResource Good}" />
+                                    CornerRadius="3" Background="{DynamicResource Good}" />
                         </Border>
                         <TextBlock x:Name="UptimeValue" Style="{StaticResource Hint}" Margin="0,14,0,0" />
                     </StackPanel>

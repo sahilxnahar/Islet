@@ -262,7 +262,7 @@ public partial class PaletteWindow : Window
         if (command.Confirm is { } question && _settings.ConfirmRiskyCommands)
         {
             _awaitingConfirmation = command;
-            Footer.Foreground = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
+            Footer.SetResourceReference(TextBlock.ForegroundProperty, "Warn");
             Footer.Text = question + "    Enter to confirm · Esc to back out";
             return;
         }
@@ -299,7 +299,7 @@ public partial class PaletteWindow : Window
         if (outcome.Message is { } message)
         {
             _showingMessage = true;
-            Footer.Foreground = new SolidColorBrush(Color.FromRgb(0x7D, 0xD3, 0xFC));
+            Footer.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
             Footer.Text = message;
             _closeAfterMessage.Start();
             return;
@@ -310,7 +310,7 @@ public partial class PaletteWindow : Window
 
     private void ResetFooter()
     {
-        Footer.Foreground = new SolidColorBrush(Color.FromRgb(0x7A, 0x83, 0x96));
+        Footer.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
         Footer.Text = "↑ ↓ to move    Enter to run    Esc to close";
     }
 

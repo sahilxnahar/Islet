@@ -26,16 +26,16 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Height="20" VerticalAlignment="Center">
-                            <Border Height="4" CornerRadius="2" Background="#26FFFFFF"
+                            <Border Height="4" CornerRadius="2" Background="{DynamicResource GlassTrack}"
                                     VerticalAlignment="Center" />
-                            <Border x:Name="Fill" Height="4" CornerRadius="2" Background="#7DD3FC"
+                            <Border x:Name="Fill" Height="4" CornerRadius="2" Background="{DynamicResource Accent}"
                                     HorizontalAlignment="Left" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track">
                                 <Track.Thumb>
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Ellipse Width="13" Height="13" Fill="#FFFFFF" />
+                                                <Ellipse Width="13" Height="13" Fill="{DynamicResource GlassInk}" />
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -56,7 +56,7 @@
         <Style x:Key="IconButton" TargetType="Button">
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="26" />
-            <Setter Property="Foreground" Value="#B9C1D1" />
+            <Setter Property="Foreground" Value="{DynamicResource GlassInkSoft}" />
             <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Cursor" Value="Hand" />
@@ -64,11 +64,11 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome" CornerRadius="6" Background="Transparent">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#1FFFFFFF" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassDivider}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -77,19 +77,19 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#F2121218" CornerRadius="12" BorderBrush="#24FFFFFF" BorderThickness="1"
+    <Border Background="{DynamicResource Glass}" CornerRadius="12" BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1"
             Padding="16,14">
         <Border.Effect>
             <DropShadowEffect BlurRadius="26" ShadowDepth="5" Direction="270"
-                              Opacity="0.5" Color="#000000" />
+                              Opacity="{DynamicResource ShadowOpacity}" Color="{DynamicResource ShadowColor}" />
         </Border.Effect>
 
         <StackPanel>
             <Grid Margin="0,0,0,10">
-                <TextBlock Text="Volume" Foreground="#FFFFFF" FontSize="15" FontWeight="SemiBold"
+                <TextBlock Text="Volume" Foreground="{DynamicResource GlassInk}" FontSize="15" FontWeight="SemiBold"
                            FontFamily="Segoe UI Variable Text, Segoe UI" VerticalAlignment="Center" />
                 <TextBlock x:Name="DeviceName" HorizontalAlignment="Right" VerticalAlignment="Center"
-                           Foreground="#7A8396" FontSize="11"
+                           Foreground="{DynamicResource GlassFaint}" FontSize="11"
                            FontFamily="Segoe UI Variable Text, Segoe UI" />
             </Grid>
 
@@ -105,22 +105,22 @@
                 <Slider x:Name="MasterSlider" Grid.Column="1" Style="{StaticResource Slim}"
                         Margin="8,0" />
                 <TextBlock x:Name="MasterValue" Grid.Column="2" Width="38"
-                           TextAlignment="Right" Foreground="#D8DEE9" FontSize="12"
+                           TextAlignment="Right" Foreground="{DynamicResource GlassInkSoft}" FontSize="12"
                            VerticalAlignment="Center"
                            FontFamily="Segoe UI Variable Text, Segoe UI" />
             </Grid>
 
-            <Border Height="1" Background="#1AFFFFFF" Margin="0,0,0,10" />
+            <Border Height="1" Background="{DynamicResource GlassLine}" Margin="0,0,0,10" />
 
             <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="SessionList" />
             </ScrollViewer>
 
-            <TextBlock x:Name="EmptyNote" Foreground="#6C7487" FontSize="12" Margin="2,6,0,2"
+            <TextBlock x:Name="EmptyNote" Foreground="{DynamicResource GlassFaint}" FontSize="12" Margin="2,6,0,2"
                        FontFamily="Segoe UI Variable Text, Segoe UI"
                        Text="Nothing is playing audio." Visibility="Collapsed" />
 
-            <TextBlock Foreground="#5C6476" FontSize="10.5" Margin="2,12,0,0" TextWrapping="Wrap"
+            <TextBlock Foreground="{DynamicResource GlassFaint}" FontSize="10.5" Margin="2,12,0,0" TextWrapping="Wrap"
                        FontFamily="Segoe UI Variable Text, Segoe UI"
                        Text="Windows caps per-app volume at 100%. Going louder than the source needs an audio driver, which Islet will not install." />
         </StackPanel>

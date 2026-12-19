@@ -37,14 +37,14 @@
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Row" Background="Transparent" CornerRadius="8"
                                 Padding="12,9">
-                            <ContentPresenter />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="#22232C" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Row" Property="Background" Value="#2A2C38" />
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentSoft}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -56,11 +56,11 @@
     <!-- The margin is room for the shadow to fall into; the window itself is
          transparent, so without it the shadow would be clipped at the edge. -->
     <Grid Margin="26,22,26,30">
-        <Border CornerRadius="14" Background="#1D1C24"
-                BorderBrush="#33323E" BorderThickness="1">
+        <Border CornerRadius="14" Background="{DynamicResource Surface}"
+                BorderBrush="{DynamicResource Line}" BorderThickness="1">
             <Border.Effect>
                 <DropShadowEffect BlurRadius="34" ShadowDepth="10" Direction="270"
-                                  Opacity="0.55" Color="#000000" />
+                                  Opacity="{DynamicResource ShadowOpacity}" Color="{DynamicResource ShadowColor}" />
             </Border.Effect>
 
             <Grid>
@@ -79,21 +79,21 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0" Text="&#xE721;" Style="{StaticResource Glyph}"
-                               FontSize="18" Foreground="#7DD3FC" Margin="0,0,14,0" />
+                               FontSize="18" Foreground="{DynamicResource Accent}" Margin="0,0,14,0" />
 
                     <Grid Grid.Column="1">
                         <TextBlock x:Name="Placeholder" Text="Search Islet…"
-                                   Foreground="#5E6577" FontSize="19"
+                                   Foreground="{DynamicResource Dimmer}" FontSize="19"
                                    VerticalAlignment="Center" IsHitTestVisible="False" />
                         <TextBox x:Name="Query" Background="Transparent" BorderThickness="0"
-                                 Foreground="#E8ECF4" CaretBrush="#7DD3FC"
-                                 SelectionBrush="#7DD3FC" FontSize="19" Padding="0"
+                                 Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
+                                 SelectionBrush="{DynamicResource Accent}" FontSize="19" Padding="0"
                                  VerticalContentAlignment="Center"
                                  TextOptions.TextFormattingMode="Ideal" />
                     </Grid>
                 </Grid>
 
-                <Border Grid.Row="1" x:Name="Divider" Height="1" Background="#2A2833" />
+                <Border Grid.Row="1" x:Name="Divider" Height="1" Background="{DynamicResource Line}" />
 
                 <!-- The results. Capped so a long list scrolls rather than growing the
                      window past the bottom of the screen. -->
@@ -114,12 +114,12 @@
 
                                 <TextBlock Grid.Column="0" Text="{Binding Glyph}"
                                            Style="{StaticResource Glyph}"
-                                           Foreground="#7DD3FC" Margin="0,0,14,0" />
+                                           Foreground="{DynamicResource Accent}" Margin="0,0,14,0" />
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Title}" Foreground="#D8DEE9"
+                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource InkSoft}"
                                                FontSize="14" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Subtitle}" Foreground="#7A8396"
+                                    <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource Faint}"
                                                FontSize="11.5" Margin="0,2,0,0"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
@@ -129,15 +129,15 @@
                 </ListBox>
 
                 <TextBlock x:Name="Empty" Grid.Row="2" Text="Nothing matches that."
-                           Foreground="#5E6577" FontSize="13"
+                           Foreground="{DynamicResource Dimmer}" FontSize="13"
                            HorizontalAlignment="Center" Margin="0,28,0,30"
                            Visibility="Collapsed" />
 
                 <!-- The footer carries three different things at different moments:
                      the key hints, a confirmation question, or what just happened. -->
-                <Border Grid.Row="3" Background="#191820" CornerRadius="0,0,13,13"
-                        Padding="20,9" BorderBrush="#2A2833" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="Footer" FontSize="11.5" Foreground="#7A8396"
+                <Border Grid.Row="3" Background="{DynamicResource Sunken}" CornerRadius="0,0,13,13"
+                        Padding="20,9" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+                    <TextBlock x:Name="Footer" FontSize="11.5" Foreground="{DynamicResource Faint}"
                                TextTrimming="CharacterEllipsis" />
                 </Border>
             </Grid>

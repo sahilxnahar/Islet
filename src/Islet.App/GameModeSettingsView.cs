@@ -67,11 +67,9 @@ public sealed class GameModeSettingsView : UserControl
 
         var appsCard = new StackPanel();
         appsCard.Children.Add(Heading("APPS TO CLOSE"));
-        appsCard.Children.Add(new Border
+        var appsBox = new Border
         {
-            Background = (Brush)Application.Current.FindResource("Sunken"),
             CornerRadius = new CornerRadius(7),
-            BorderBrush = (Brush)Application.Current.FindResource("Line"),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(10, 8, 10, 8),
             Child = new ScrollViewer
@@ -80,7 +78,10 @@ public sealed class GameModeSettingsView : UserControl
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Content = _apps,
             },
-        });
+        };
+        appsBox.SetResourceReference(Border.BackgroundProperty, "Sunken");
+        appsBox.SetResourceReference(Border.BorderBrushProperty, "Line");
+        appsCard.Children.Add(appsBox);
         appsCard.Children.Add(Hint(
             "Nothing is ticked to begin with. Islet asks each app to close the way "
             + "clicking its X does, so anything with unsaved work can still stop and ask you."));
@@ -117,12 +118,13 @@ public sealed class GameModeSettingsView : UserControl
 
         if (names.Count == 0)
         {
-            _apps.Children.Add(new TextBlock
+            var none = new TextBlock
             {
                 Text = "Nothing with a window is running.",
-                Foreground = (Brush)Application.Current.FindResource("Faint"),
                 FontSize = 11.5,
-            });
+            };
+            none.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
+            _apps.Children.Add(none);
             return;
         }
 

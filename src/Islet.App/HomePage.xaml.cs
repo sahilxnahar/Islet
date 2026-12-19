@@ -83,12 +83,15 @@ public sealed partial class HomePage : UserControl
         {
             BatteryValue.Text = battery.PercentRemaining + "%";
             SetBar(BatteryBar, battery.PercentRemaining);
-            BatteryBar.Background = battery.PercentRemaining switch
+            // A resource reference rather than the brush itself: the palette is
+            // exchanged when the theme changes, and a brush fetched once would stay
+            // the colour it was when this row was last built.
+            BatteryBar.SetResourceReference(Border.BackgroundProperty, battery.PercentRemaining switch
             {
-                <= 15 => (Brush)FindResource("Bad"),
-                <= 35 => (Brush)FindResource("Warn"),
-                _ => (Brush)FindResource("Good"),
-            };
+                <= 15 => "Bad",
+                <= 35 => "Warn",
+                _ => "Good",
+            });
             // A full laptop on mains reports neither charging nor a time remaining,
             // so asking only those two questions labelled a plugged-in machine
             // "On battery". The power source is the thing actually being asked.
@@ -144,7 +147,7 @@ public sealed partial class HomePage : UserControl
         }
     }
 
-    private Grid TemperatureRow(TemperatureReading reading)
+    private static Grid TemperatureRow(TemperatureReading reading)
     {
         var row = new Grid { Margin = new Thickness(0, 0, 0, 7) };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -154,9 +157,9 @@ public sealed partial class HomePage : UserControl
         {
             Text = reading.Name,
             FontSize = 12.5,
-            Foreground = (Brush)FindResource("Ink"),
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
+        name.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
 
         var hot = reading.CriticalCelsius is { } crit && reading.Celsius >= crit;
         var warm = reading.WarningCelsius is { } warn && reading.Celsius >= warn;
@@ -166,8 +169,8 @@ public sealed partial class HomePage : UserControl
             Text = reading.Celsius!.Value.ToString("0", CultureInfo.CurrentCulture) + "\u00B0",
             FontSize = 12.5,
             FontWeight = FontWeights.SemiBold,
-            Foreground = (Brush)FindResource(hot ? "Bad" : warm ? "Warn" : "Ink"),
         };
+        value.SetResourceReference(TextBlock.ForegroundProperty, hot ? "Bad" : warm ? "Warn" : "Ink");
 
         Grid.SetColumn(value, 1);
         row.Children.Add(name);

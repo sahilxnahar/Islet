@@ -16,13 +16,8 @@ namespace Islet.Modules.Convert;
 /// </summary>
 public sealed class FileRow : INotifyPropertyChanged
 {
-    private static readonly Brush Waiting = Frozen("#7C7A8C");
-    private static readonly Brush Working = Frozen("#7DD3FC");
-    private static readonly Brush Done = Frozen("#86E6A8");
-    private static readonly Brush Broken = Frozen("#F0908A");
-
     private string _status = "waiting";
-    private Brush _statusColour = Waiting;
+    private string _statusKey = "Faint";
 
     public FileRow(string path)
     {
@@ -45,14 +40,23 @@ public sealed class FileRow : INotifyPropertyChanged
         }
     }
 
-    public Brush StatusColour
+    /// <summary>
+    /// The palette key the status is drawn in, not the brush itself.
+    ///
+    /// A row used to hold a frozen brush, which was fine while there was one
+    /// palette: a pastel green on charcoal. With two, the row would have gone on
+    /// holding the dark theme's colours after Windows went light. The template
+    /// turns this key into a DynamicResource, so the lookup happens where the
+    /// swap is noticed and a row carries no colour of its own.
+    /// </summary>
+    public string StatusKey
     {
-        get => _statusColour;
+        get => _statusKey;
         private set
         {
-            if (ReferenceEquals(_statusColour, value)) return;
-            _statusColour = value;
-            Changed(nameof(StatusColour));
+            if (_statusKey == value) return;
+            _statusKey = value;
+            Changed(nameof(StatusKey));
         }
     }
 
@@ -61,38 +65,27 @@ public sealed class FileRow : INotifyPropertyChanged
     public void MarkWaiting()
     {
         Status = "waiting";
-        StatusColour = Waiting;
+        StatusKey = "Faint";
     }
 
     public void MarkWorking()
     {
         Status = "converting…";
-        StatusColour = Working;
+        StatusKey = "Accent";
     }
 
     public void MarkDone(string detail)
     {
         Status = string.IsNullOrEmpty(detail) ? "done" : detail;
-        StatusColour = Done;
+        StatusKey = "Good";
     }
 
     public void MarkFailed(string reason)
     {
         Status = reason;
-        StatusColour = Broken;
+        StatusKey = "Bad";
     }
 
     private void Changed(string property) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
-
-    /// <summary>
-    /// Frozen brushes can be touched from any thread and are not re-created per row.
-    /// A folder of three hundred photos is three hundred rows.
-    /// </summary>
-    private static SolidColorBrush Frozen(string colour)
-    {
-        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colour));
-        brush.Freeze();
-        return brush;
-    }
 }

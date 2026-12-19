@@ -712,12 +712,15 @@ public partial class IslandWindow : Window
             _ => "On battery",
         };
 
-        PillBatteryIcon.Foreground = battery.PercentRemaining switch
+        // Keys, not brushes: the palette underneath is exchanged when Windows
+        // changes between light and dark, and a pastel green that reads well on a
+        // dark pill disappears on a light one.
+        PillBatteryIcon.SetResourceReference(TextBlock.ForegroundProperty, battery.PercentRemaining switch
         {
-            <= 10 => Brushes.Salmon,
-            <= 25 => Brushes.Khaki,
-            _ => Brushes.PaleGreen,
-        };
+            <= 10 => "Bad",
+            <= 25 => "Warn",
+            _ => "Good",
+        });
     }
 
     private void RefreshStats()
@@ -731,10 +734,10 @@ public partial class IslandWindow : Window
         SetBar(CpuBar, CpuTrack, stats.CpuPercent);
         SetBar(MemoryBar, MemoryTrack, stats.MemoryPercent);
 
-        // Orange above 85%, so a pegged CPU is noticeable without reading the number.
-        CpuBar.Background = stats.CpuPercent >= 85
-            ? new SolidColorBrush(Color.FromRgb(0xFB, 0x92, 0x3C))
-            : new SolidColorBrush(Color.FromRgb(0x7D, 0xD3, 0xFC));
+        // Warning colour above 85%, so a pegged CPU is noticeable without reading
+        // the number.
+        CpuBar.SetResourceReference(Border.BackgroundProperty,
+            stats.CpuPercent >= 85 ? "Warn" : "Accent");
     }
 
     /// <summary>

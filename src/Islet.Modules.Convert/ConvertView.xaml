@@ -8,51 +8,48 @@
         AllowDrop="True"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True"
-        FontFamily="Segoe UI Variable Text, Segoe UI">
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+             TextElement.Foreground="{DynamicResource Ink}">
 
     <UserControl.Resources>
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#E8E6F0" />
-        </Style>
-
         <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#8F8CA3" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
 
         <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#7C7A8C" />
+            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,3,0,0" />
         </Style>
 
         <Style x:Key="SubHeading" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#9A97AC" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="Margin" Value="0,2,0,7" />
         </Style>
 
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="#1D1C24" />
+            <Setter Property="Background" Value="{DynamicResource Surface}" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="18" />
             <Setter Property="Margin" Value="0,0,0,14" />
-            <Setter Property="BorderBrush" Value="#2A2833" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
 
         <Style TargetType="Hyperlink">
-            <Setter Property="Foreground" Value="#7DD3FC" />
+            <Setter Property="Foreground" Value="{DynamicResource Accent}" />
             <Setter Property="TextDecorations" Value="Underline" />
         </Style>
 
         <!-- Same checkbox as the settings window: the stock one is a white square
              with a black tick, which on a dark card reads as a rendering fault. -->
         <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#E8E6F0" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -60,24 +57,24 @@
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" Background="Transparent">
                             <Border x:Name="Box" Width="17" Height="17" CornerRadius="4"
-                                    Background="#2A2833" BorderBrush="#403D4D" BorderThickness="1"
+                                    Background="{DynamicResource Filled}" BorderBrush="{DynamicResource LineHi}" BorderThickness="1"
                                     VerticalAlignment="Center">
                                 <Path x:Name="Tick" Stretch="Uniform" Margin="3.5"
-                                      Data="M 0,5 L 4,9 L 11,1" Stroke="#15141A"
+                                      Data="M 0,5 L 4,9 L 11,1" Stroke="{DynamicResource OnAccent}"
                                       StrokeThickness="2.2" Visibility="Collapsed"
                                       StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
                             </Border>
-                            <ContentPresenter Margin="9,0,0,0" VerticalAlignment="Center"
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" Margin="9,0,0,0" VerticalAlignment="Center"
                                               RecognizesAccessKey="True" />
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Box" Property="Background" Value="#7DD3FC" />
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#7DD3FC" />
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
                                 <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#6B6880" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource LineHover}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
@@ -91,22 +88,22 @@
 
         <Style x:Key="Segment" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Foreground" Value="#A5A2B8" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Chrome" CornerRadius="6" Background="Transparent"
                                 Padding="12,7" Margin="2,0">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#2A2833" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Filled}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#7DD3FC" />
-                                <Setter Property="Foreground" Value="#15141A" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Accent}" />
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -122,9 +119,9 @@
         </Style>
 
         <Style TargetType="Button">
-            <Setter Property="Foreground" Value="#E8E6F0" />
-            <Setter Property="Background" Value="#2A2833" />
-            <Setter Property="BorderBrush" Value="#403D4D" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="Background" Value="{DynamicResource Filled}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="Cursor" Value="Hand" />
@@ -137,14 +134,14 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#35323F" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#211F29" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Press}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.4" />
@@ -157,7 +154,7 @@
         </Style>
 
         <Style x:Key="AccentButton" TargetType="Button">
-            <Setter Property="Foreground" Value="#15141A" />
+            <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
@@ -165,20 +162,20 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome" CornerRadius="6" Background="#7DD3FC"
+                        <Border x:Name="Chrome" CornerRadius="6" Background="{DynamicResource Accent}"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#9BDEFD" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentHover}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="#5FC2F0" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource AccentPress}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Chrome" Property="Background" Value="#2A2833" />
-                                <Setter Property="Foreground" Value="#6B6880" />
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Filled}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Dimmer}" />
                                 <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -188,10 +185,10 @@
         </Style>
 
         <Style TargetType="TextBox">
-            <Setter Property="Background" Value="#17161D" />
-            <Setter Property="Foreground" Value="#E8E6F0" />
-            <Setter Property="CaretBrush" Value="#7DD3FC" />
-            <Setter Property="BorderBrush" Value="#2A2833" />
+            <Setter Property="Background" Value="{DynamicResource Sunken}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="8,5" />
             <Setter Property="FontSize" Value="12.5" />
@@ -214,7 +211,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="RepeatButton">
                         <Grid Background="Transparent" Height="20">
-                            <Border Height="4" CornerRadius="2" Background="#7DD3FC"
+                            <Border Height="4" CornerRadius="2" Background="{DynamicResource Accent}"
                                     VerticalAlignment="Center" />
                         </Grid>
                     </ControlTemplate>
@@ -227,7 +224,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Thumb">
-                        <Ellipse Width="14" Height="14" Fill="#7DD3FC" />
+                        <Ellipse Width="14" Height="14" Fill="{DynamicResource Accent}" />
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -244,7 +241,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Height="20">
-                            <Border Height="4" CornerRadius="2" Background="#2A2833"
+                            <Border Height="4" CornerRadius="2" Background="{DynamicResource Filled}"
                                     VerticalAlignment="Center" />
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
@@ -273,8 +270,27 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Name}" FontSize="12.5"
                            TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                <!-- The row carries a palette key, not a brush, so the status text
+                     follows the theme the way everything else does. -->
                 <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="11.5"
-                           Margin="14,0,0,0" Foreground="{Binding StatusColour}" />
+                           Margin="14,0,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding StatusKey}" Value="Accent">
+                                    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding StatusKey}" Value="Good">
+                                    <Setter Property="Foreground" Value="{DynamicResource Good}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding StatusKey}" Value="Bad">
+                                    <Setter Property="Foreground" Value="{DynamicResource Bad}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
@@ -298,20 +314,20 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <Grid Height="92" Margin="0,0,0,2">
-                            <Rectangle RadiusX="9" RadiusY="9" Stroke="#403D4D" StrokeThickness="1.4"
-                                       StrokeDashArray="5 4" Fill="#17161D" />
+                            <Rectangle RadiusX="9" RadiusY="9" Stroke="{DynamicResource LineHi}" StrokeThickness="1.4"
+                                       StrokeDashArray="5 4" Fill="{DynamicResource Sunken}" />
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                 <TextBlock x:Name="DropHint" Text="Drop files here"
                                            HorizontalAlignment="Center" FontSize="13.5"
-                                           Foreground="#A5A2B8" />
+                                           Foreground="{DynamicResource Muted}" />
                                 <Button x:Name="ChooseFilesButton" Content="Choose files…"
                                         HorizontalAlignment="Center" Margin="0,10,0,0"
                                         Padding="14,5" />
                             </StackPanel>
                         </Grid>
 
-                        <Border x:Name="FileListBox" Background="#17161D" CornerRadius="7"
-                                BorderBrush="#2A2833" BorderThickness="1" Padding="12,8"
+                        <Border x:Name="FileListBox" Background="{DynamicResource Sunken}" CornerRadius="7"
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="12,8"
                                 Margin="0,14,0,0" Visibility="Collapsed">
                             <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl x:Name="FileList"
@@ -344,10 +360,10 @@
 
                         <TextBlock x:Name="FfmpegNote" Style="{StaticResource Hint}" Margin="0,8,0,0" />
 
-                        <Border x:Name="HeicNoticeBox" Background="#17161D" CornerRadius="7"
-                                BorderBrush="#2A2833" BorderThickness="1" Padding="12,10"
+                        <Border x:Name="HeicNoticeBox" Background="{DynamicResource Sunken}" CornerRadius="7"
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="12,10"
                                 Margin="0,12,0,0" Visibility="Collapsed">
-                            <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="#7C7A8C">
+                            <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource Faint}">
                                 This machine cannot read HEIC. Windows leaves that codec out of the
                                 box; the free<Run Text=" " /><Hyperlink x:Name="HeifLink">HEIF Image
                                 Extensions</Hyperlink><Run Text=" " />from the Microsoft Store add
@@ -362,7 +378,7 @@
                         <Grid Margin="0,0,0,10">
                             <TextBlock Text="QUALITY" Style="{StaticResource Heading}" Margin="0" />
                             <TextBlock x:Name="QualityValue" HorizontalAlignment="Right"
-                                       FontSize="12" Foreground="#7DD3FC" />
+                                       FontSize="12" Foreground="{DynamicResource Accent}" />
                         </Grid>
                         <Slider x:Name="Quality" Style="{StaticResource QualitySlider}" Value="90" />
                         <TextBlock Style="{StaticResource Hint}"
@@ -378,10 +394,10 @@
                                     IsEnabled="False">
                             <TextBox x:Name="MaxWidthBox" Text="1920" Width="72" />
                             <TextBlock Text="×" Margin="8,0,8,0" VerticalAlignment="Center"
-                                       Foreground="#7C7A8C" />
+                                       Foreground="{DynamicResource Faint}" />
                             <TextBox x:Name="MaxHeightBox" Text="1080" Width="72" />
                             <TextBlock Text="pixels" Margin="10,0,0,0" VerticalAlignment="Center"
-                                       Foreground="#7C7A8C" FontSize="11.5" />
+                                       Foreground="{DynamicResource Faint}" FontSize="11.5" />
                         </StackPanel>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                                    Text="The shape is kept, so a picture fits inside that box rather than being squashed into it. Anything already smaller is left alone." />
@@ -391,7 +407,7 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="WHERE THEY GO" Style="{StaticResource Heading}" />
-                        <Border Background="#191820" CornerRadius="8" Padding="3"
+                        <Border Background="{DynamicResource Sunken}" CornerRadius="8" Padding="3"
                                 HorizontalAlignment="Left">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton x:Name="SameFolder" Style="{StaticResource Segment}"
@@ -418,7 +434,7 @@
 
         <StackPanel Grid.Row="2" Margin="0,14,0,0">
             <ProgressBar x:Name="ProgressBand" Height="4" Minimum="0" Maximum="1"
-                         Background="#2A2833" Foreground="#7DD3FC" BorderThickness="0"
+                         Background="{DynamicResource Filled}" Foreground="{DynamicResource Accent}" BorderThickness="0"
                          Visibility="Collapsed" Margin="0,0,0,12" />
             <Grid>
                 <TextBlock x:Name="Status" Style="{StaticResource Hint}" Margin="0,9,0,0"
