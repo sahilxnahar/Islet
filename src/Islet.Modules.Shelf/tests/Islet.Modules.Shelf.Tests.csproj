@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Checks.cs in Islet.Core and in
+    the Display module: no test framework, no packages, one `dotnet run`.
+
+    It re-runs itself as a child process for one of the checks — the one that kills
+    a scratchpad write half way through — which is why it is an exe and not a
+    library with a harness around it.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Shelf.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Shelf.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Shelf.csproj" />
+  </ItemGroup>
+
+</Project>

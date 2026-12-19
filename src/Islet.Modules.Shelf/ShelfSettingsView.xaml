@@ -1,0 +1,112 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+    Colours come from theme keys through DynamicResource, never literals, so the
+    page follows light and dark without knowing which one it is in.
+-->
+<UserControl x:Class="Islet.Modules.Shelf.ShelfSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI Variable Text, Segoe UI"
+             TextElement.Foreground="{DynamicResource Ink}">
+
+    <UserControl.Resources>
+        <Style x:Key="PageHeading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+
+        <Style x:Key="PageHint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="PageCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+
+        <Style x:Key="PageButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource InkSoft}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="11,5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" CornerRadius="6" Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,6,0">
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageHeading}" Text="The shelf" />
+                    <TextBlock Style="{StaticResource PageHint}"
+                               Text="Drag files onto it from anywhere, then drag them out together into wherever they belong. It holds references, not copies: putting a 4 GB video on the shelf writes one line of text and reads nothing." />
+
+                    <CheckBox x:Name="ShelfOnTop" Margin="0,12,0,0" Foreground="{DynamicResource Ink}"
+                              Content="Keep the shelf above other windows" />
+                    <TextBlock Style="{StaticResource PageHint}" Margin="0,4,0,0"
+                               Text="On by default, because the shelf is dragged onto from Explorer and a window that went behind Explorer when you clicked it would be useless for that." />
+
+                    <TextBlock x:Name="ShelfCount" Style="{StaticResource PageHint}" Margin="0,12,0,0" />
+
+                    <Button x:Name="ClearButton" Style="{StaticResource PageButton}" Margin="0,8,0,0"
+                            Content="Empty the shelf" />
+                    <TextBlock Style="{StaticResource PageHint}" Margin="0,6,0,0"
+                               Text="Takes everything off the list. No file is deleted, moved or changed." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageHeading}" Text="The scratchpad" />
+                    <TextBlock Style="{StaticResource PageHint}"
+                               Text="One buffer of plain text that saves itself a moment after you stop typing, and again when it closes. There is nothing to name and nothing to save." />
+
+                    <CheckBox x:Name="PadOnTop" Margin="0,12,0,0" Foreground="{DynamicResource Ink}"
+                              Content="Keep the scratchpad above other windows" />
+
+                    <TextBlock x:Name="PadPath" Style="{StaticResource PageHint}" Margin="0,12,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PageCard}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageHeading}" Text="Shortcuts" />
+                    <TextBlock x:Name="ShortcutText" Style="{StaticResource PageHint}" />
+                    <TextBlock Style="{StaticResource PageHint}" Margin="0,6,0,0"
+                               Text="Both are listed on the Shortcuts page, where they can be changed or cleared. If another program already holds one, that page says so rather than leaving a dead key." />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

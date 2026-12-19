@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A window to drive the shelf and the scratchpad by hand without registering the
+    module in Islet.App, which four other sessions are editing at the same time.
+
+    It is the real module, the real windows and the real %APPDATA%\Islet files — the
+    only thing it stands in for is the host: it makes an Application, loads the
+    app's two theme dictionaries off disk so DynamicResource colours resolve, and
+    calls Start().
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Shelf.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Shelf.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Shelf.csproj" />
+  </ItemGroup>
+
+</Project>
