@@ -126,17 +126,25 @@ public sealed partial class MainWindow : Window
             Build = () => new HomePage(_settings, _host),
         });
 
-        // Tools: the modules you open and use, as opposed to configure.
+        // Tools: the modules you open and use, as opposed to configure. Each gets
+        // ONE row here, not two. All five also appeared under MODULES below, so
+        // the sidebar listed "Text replacements" and "Convert" verbatim twice in
+        // the same list. The switch and the settings now sit behind a segment on
+        // the tool's own page, which is where someone looks for them anyway.
         var tools = _host.Modules.OfType<IWorkspaceModule>().ToList();
         var first = true;
         foreach (var tool in tools)
         {
+            var t = tool;
             Add(first ? "TOOLS" : null, new Page
             {
-                Title = tool.Name,
-                Subtitle = tool.Description,
-                Glyph = tool.Glyph,
-                Build = tool.CreateWorkspaceView,
+                Title = t.Name,
+                Subtitle = t.Description,
+                Glyph = t.Glyph,
+                Build = () => new ToolPage(
+                    t.Name,
+                    t.CreateWorkspaceView,
+                    () => new ModulePage(_settings, _host, (IModule)t)),
             });
             first = false;
         }
@@ -147,6 +155,10 @@ public sealed partial class MainWindow : Window
         first = true;
         foreach (var module in _host.Modules)
         {
+            // The five tools above already have a row. Listing them again here is
+            // what put the same name twice in one sidebar.
+            if (module is IWorkspaceModule) continue;
+
             var m = module;
             Add(first ? "MODULES" : null, new Page
             {
