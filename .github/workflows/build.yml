@@ -96,20 +96,20 @@ jobs:
       # What CI *can* do is make sure it still compiles, so it cannot rot
       # unnoticed between the hand runs.
       #
-      # src/Islet.Modules.TextReplace/harness/ is the one live harness NOT compiled
-      # here, because as this workflow was written it does not compile: UiShot.cs
-      # reads a ReplacementsWindow.EntryList that the window no longer has. Adding
-      # it would make the very first CI run red for a reason that has nothing to do
-      # with the change being tested. Put it back in the list below the moment that
-      # is fixed — it is exactly the kind of rot this step exists to catch.
+      # Every live harness is compiled. TextReplace/harness was excluded when this
+      # workflow was written because it did not compile: UiShot.cs read a
+      # ReplacementsWindow.EntryList the window had stopped owning when the editor
+      # became a view. That is fixed, so it is back in the list below. This rot is
+      # exactly what the step exists to catch.
       - name: Compile the desktop-driving harnesses (without running them)
-        # Two projects in one step, with an explicit exit-code check after each:
+        # Three projects in one step, with an explicit exit-code check after each:
         # the shell only reports the LAST command's exit code, so a loop without
         # this would let a broken first harness pass unnoticed.
         run: |
           foreach ($harness in @(
             'src/Islet.Modules.Snap/harness/Islet.Modules.Snap.Harness.csproj',
-            'src/Islet.Modules.TrayTidy/harness/Islet.Modules.TrayTidy.Harness.csproj'
+            'src/Islet.Modules.TrayTidy/harness/Islet.Modules.TrayTidy.Harness.csproj',
+            'src/Islet.Modules.TextReplace/harness/Islet.Modules.TextReplace.Harness.csproj'
           )) {
             dotnet build $harness -c Release
             if ($LASTEXITCODE -ne 0) { throw "$harness does not compile." }
