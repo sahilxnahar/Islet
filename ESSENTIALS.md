@@ -39,7 +39,7 @@ These are not features. They are the reasons a stranger would stop using it.
 | ~~2~~ | ~~**A light theme**~~ | ✅ Built. Two palettes in one swappable slot, about 400 references converted to DynamicResource, following Windows live through both the broadcast and a registry watch. |
 | 3 | **Accessibility** | Not one `AutomationProperties` in twenty-four XAML files. A screen reader finds unlabelled buttons; the island cannot be reached from the keyboard. A suite whose premise is that everyone gets the most from their machine cannot lock out the people who need it most. |
 | 4 | **Continuous integration** | No `.github` at all. Ten of thirteen projects have no tests. Every check so far has been one person on one machine. |
-| 5 | **Updates that update** | `Updater` asks GitHub whether a newer release exists and stops. No download, no verification, no install. **Being built now** — download, checksum, installer-or-portable install, restart. |
+| ~~5~~ | ~~**Updates that update**~~ | ✅ Built. Download, checksum, installer-or-portable install, a swap that keeps the old version until the new one starts, and a rollback that was watched working. Off by default. Never run against the real GitHub, because nothing is published. |
 | 6 | **A release that exists** | Nothing is published. The Inno Setup script has never been compiled. |
 | 7 | **A signing certificate** | Unsigned, so SmartScreen warns on first run and the sensor helper raises an unknown-publisher prompt. Costs money; nothing in the code substitutes. |
 
