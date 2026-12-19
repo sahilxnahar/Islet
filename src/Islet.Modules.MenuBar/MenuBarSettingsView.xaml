@@ -12,6 +12,16 @@
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
+                <TextBlock Text="DISPLAY" Style="{StaticResource Heading}" />
+                <ComboBox x:Name="DisplayPicker" Width="300" HorizontalAlignment="Left"
+                          DisplayMemberPath="Label" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                           Text="Which monitor the bar spans and takes its strip from. Primary display means it follows whichever screen Windows treats as the main one. If a monitor you picked is unplugged the bar moves to the primary screen, and moves back when it returns." />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
                 <TextBlock Text="WHAT IS ON THE BAR" Style="{StaticResource Heading}" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
                            Text="Everything on the strip is yours to switch off, so it can be a full dashboard or a bare clock." />
@@ -41,7 +51,7 @@
                                VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                           Text="This is screen space taken from every other window, so smaller is kinder. Changes apply when the menu bar next starts." />
+                           Text="This is screen space taken from every other window, so smaller is kinder. The strip is re-claimed as you drag, so the change shows straight away." />
 
                 <TextBlock Text="UPDATE RATE" Style="{StaticResource Heading}" Margin="0,20,0,10" />
                 <StackPanel Orientation="Horizontal">

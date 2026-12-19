@@ -46,6 +46,17 @@ public sealed class Settings
 
     public IslandAnchor IslandAnchor { get; set; } = IslandAnchor.TopCentre;
 
+    /// <summary>
+    /// Which monitor the island lives on: a <see cref="ScreenInfo.Id"/>, or empty for
+    /// "wherever the primary monitor is", which is the default.
+    ///
+    /// A monitor that is named here and not attached is not an error and must never
+    /// be cleared: the island falls back to the primary screen and goes back to this
+    /// one the moment it is plugged in again. Clearing it would turn one unplugged
+    /// dock into a setting the user has to find and set a second time.
+    /// </summary>
+    public string IslandDisplay { get; set; } = string.Empty;
+
     /// <summary>Gap in device-independent pixels between the island and the screen edge.</summary>
     public double IslandMargin { get; set; }
 
@@ -88,6 +99,14 @@ public sealed class Settings
     // bar can be anything from a full dashboard to a bare clock. The defaults are
     // the four most people want; disk, network and GPU are off because they are
     // noise on a machine that is not doing anything.
+
+    /// <summary>
+    /// Which monitor the bar spans, and reserves its strip from: a
+    /// <see cref="ScreenInfo.Id"/>, or empty for the primary monitor. Same rule as
+    /// <see cref="IslandDisplay"/> — an absent monitor falls back without being
+    /// forgotten.
+    /// </summary>
+    public string MenuBarDisplay { get; set; } = string.Empty;
 
     public bool MenuBarShowLogo { get; set; } = true;
 

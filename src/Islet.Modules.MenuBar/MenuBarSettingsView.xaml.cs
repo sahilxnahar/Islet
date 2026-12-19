@@ -2,8 +2,10 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using System.Globalization;
+using System.Windows;
 using System.Windows.Controls;
 using Islet.Core;
+using Microsoft.Win32;
 
 namespace Islet.Modules.MenuBar;
 
@@ -16,6 +18,7 @@ public partial class MenuBarSettingsView : UserControl
     private readonly Settings _settings;
     private readonly Action _apply;
     private bool _loading = true;
+    private bool _watchingDisplays;
 
     internal MenuBarSettingsView(Settings settings, Action apply)
     {
@@ -25,6 +28,12 @@ public partial class MenuBarSettingsView : UserControl
         InitializeComponent();
 
         Load();
+
+        DisplayPicker.SelectionChanged += OnDisplayChanged;
+
+        // A monitor plugged in with this page open should turn up in the list.
+        Loaded += OnViewLoaded;
+        Unloaded += OnViewUnloaded;
 
         foreach (var box in new[] { BarLogo, BarCpu, BarMemory, BarGpu, BarDisk, BarNetwork,
                                     BarFans, BarBattery, BarDate, BarClock, Bar24Hour })
@@ -45,9 +54,67 @@ public partial class MenuBarSettingsView : UserControl
         };
     }
 
+    private void OnViewLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_watchingDisplays) return;
+
+        SystemEvents.DisplaySettingsChanged += OnDisplaysChanged;
+        _watchingDisplays = true;
+    }
+
+    private void OnViewUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (!_watchingDisplays) return;
+
+        SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
+        _watchingDisplays = false;
+    }
+
+    /// <summary>SystemEvents raises this off the UI thread; the list lives on it.</summary>
+    private void OnDisplaysChanged(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(new Action(LoadDisplays));
+
+    /// <summary>
+    /// Fills the picker, keeping the saved monitor selected even while it is
+    /// unplugged, so that opening this page cannot change what it says.
+    /// </summary>
+    private void LoadDisplays()
+    {
+        var wasLoading = _loading;
+        _loading = true;
+
+        DisplayPicker.Items.Clear();
+        object? selected = null;
+
+        foreach (var choice in Screens.Choices(_settings.MenuBarDisplay))
+        {
+            DisplayPicker.Items.Add(choice);
+
+            if (string.Equals(choice.Id, _settings.MenuBarDisplay, StringComparison.OrdinalIgnoreCase))
+                selected = choice;
+        }
+
+        DisplayPicker.SelectedItem = selected ?? DisplayPicker.Items[0];
+
+        _loading = wasLoading;
+    }
+
+    private void OnDisplayChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (DisplayPicker.SelectedItem is not DisplayChoice choice) return;
+        if (string.Equals(choice.Id, _settings.MenuBarDisplay, StringComparison.Ordinal)) return;
+
+        _settings.MenuBarDisplay = choice.Id;
+        _settings.Save();
+        _apply();
+    }
+
     private void Load()
     {
         _loading = true;
+
+        LoadDisplays();
 
         BarLogo.IsChecked = _settings.MenuBarShowLogo;
         BarCpu.IsChecked = _settings.MenuBarShowCpu;

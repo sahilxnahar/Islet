@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Islet.Core;
+using Microsoft.Win32;
 
 namespace Islet.Modules.DynamicIsland;
 
@@ -22,11 +23,14 @@ public partial class IslandWindow : Window
 
     private readonly DispatcherTimer _tick;
     private readonly DispatcherTimer? _hideWatch;
+    private readonly DispatcherTimer _displaySettle;
     private readonly Settings _settings;
     private bool _isExpanded;
     private bool _mediaReady;
     private bool _mediaAsked;
     private bool _isHidden;
+    private bool _watchingDisplays;
+    private bool _onFallbackScreen;
     private DateTime _pointerLeftAt = DateTime.MaxValue;
 
     public IslandWindow(Settings settings)
@@ -48,12 +52,22 @@ public partial class IslandWindow : Window
         };
         _tick.Tick += (_, _) => Refresh();
 
-        Loaded += OnLoaded;
-        Closed += (_, _) =>
+        // Plugging a monitor in is not one event, it is a burst of them, and the work
+        // areas are wrong in the middle of it — the taskbar has not finished moving
+        // and an appbar's strip has not been handed back yet. Waiting for the noise to
+        // stop and placing once is both calmer and more likely to be right.
+        _displaySettle = new DispatcherTimer(DispatcherPriority.Background)
         {
-            _tick.Stop();
-            _hideWatch?.Stop();
+            Interval = TimeSpan.FromMilliseconds(300),
         };
+        _displaySettle.Tick += (_, _) =>
+        {
+            _displaySettle.Stop();
+            Reposition();
+        };
+
+        Loaded += OnLoaded;
+        Closed += OnClosed;
 
         Shell.MouseEnter += (_, _) => SetExpanded(true);
         Shell.MouseLeave += (_, _) => SetExpanded(false);
@@ -97,6 +111,7 @@ public partial class IslandWindow : Window
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ApplyWindowStyles();
+        WatchDisplays();
         Reposition();
         Refresh();
         _tick.Start();
@@ -140,47 +155,190 @@ public partial class IslandWindow : Window
     }
 
     /// <summary>
-    /// Places the window against the chosen screen edge. SystemParameters works in
-    /// device-independent units, which is what Left and Top want, so this lands
-    /// correctly on a scaled display without any arithmetic of our own.
+    /// Listens for the display configuration changing, by both of the routes Windows
+    /// offers, because neither one covers the other.
+    ///
+    /// WM_DISPLAYCHANGE is broadcast to top-level windows when a monitor arrives,
+    /// leaves or changes resolution. DisplaySettingsChanged also fires for changes
+    /// that move no pixels around — a scale factor edited in Settings, monitors
+    /// swapped in the arrangement — which a window can otherwise sleep through.
+    /// WM_DPICHANGED is the third: the island's own monitor being rescaled under it.
+    ///
+    /// Both are cheap and the handler is debounced, so hearing one twice costs
+    /// nothing. Missing one leaves the island on the wrong screen until something
+    /// else happens to move it.
+    /// </summary>
+    private void WatchDisplays()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero) return;
+
+        HwndSource.FromHwnd(handle)?.AddHook(WndProc);
+
+        // SystemEvents is a static event: a window that subscribes and never lets go
+        // is a window that is never collected. The island is rebuilt every time its
+        // settings are applied, so that would be a leak with a counter on it.
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        _watchingDisplays = true;
+    }
+
+    private void OnClosed(object? sender, EventArgs e)
+    {
+        _tick.Stop();
+        _hideWatch?.Stop();
+        _displaySettle.Stop();
+
+        if (!_watchingDisplays) return;
+
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        _watchingDisplays = false;
+    }
+
+    /// <summary>
+    /// SystemEvents raises this on its own thread, not the one the window lives on,
+    /// so everything it leads to has to be marshalled back.
+    /// </summary>
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(DisplaysChanged));
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WmDisplayChange = 0x007E;
+        const int WmDpiChanged = 0x02E0;
+
+        if (msg is WmDisplayChange or WmDpiChanged)
+        {
+            // Not handled: WPF needs WM_DPICHANGED itself to re-scale the content.
+            DisplaysChanged();
+        }
+
+        return IntPtr.Zero;
+    }
+
+    private void DisplaysChanged()
+    {
+        _displaySettle.Stop();
+        _displaySettle.Start();
+    }
+
+    /// <summary>
+    /// Places the window against the chosen edge of the chosen monitor.
+    ///
+    /// This used to read SystemParameters, which only ever describes the primary
+    /// screen: correct on a laptop on its own, and stubbornly wrong on a docked one,
+    /// where the island would sit on the laptop panel whatever the user picked.
     /// </summary>
     public void Reposition()
     {
-        var screenWidth = SystemParameters.PrimaryScreenWidth;
-        var workingHeight = SystemParameters.WorkArea.Height;
+        var screen = Screens.Resolve(_settings.IslandDisplay);
+
+        // Windows knows about no monitors at all — a locked or disconnected session.
+        // Leaving the window where it is beats moving it to a guess.
+        if (screen is null) return;
+
+        NoteWhichScreen(screen);
+
+        var before = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        PlaceOn(screen);
+
+        // Crossing between monitors of different scales changes this window's DPI
+        // part-way through PlaceOn, and the arithmetic in there ran with the old one.
+        // One repeat is enough and cannot go round again: by now the window is on the
+        // target monitor, so the second pass moves nothing and the DPI holds still.
+        if (Math.Abs(VisualTreeHelper.GetDpi(this).DpiScaleX - before) > 0.001)
+            PlaceOn(screen);
+    }
+
+    private void PlaceOn(ScreenInfo screen)
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+
+        // WPF converts Left and Top to physical pixels using the DPI of the monitor
+        // the window is on at that moment — not the one being aimed at. On a 125%
+        // laptop next to a 150% external screen that is a fifth of the way across the
+        // display out. So move the window onto the monitor first, in physical pixels,
+        // and let Windows deliver WM_DPICHANGED before anything is worked out in DIUs.
+        if (handle != IntPtr.Zero && !Screens.WindowIsOn(handle, screen))
+            Screens.MoveWindowTo(handle, screen);
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        var scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+
+        var screenLeft = screen.Bounds.Left / scaleX;
+        var screenTop = screen.Bounds.Top / scaleY;
+        var screenWidth = screen.Bounds.Width / scaleX;
+        var screenHeight = screen.Bounds.Height / scaleY;
+
+        // The bottom of the work area, not its height: with Islet's own menu bar
+        // reserving a strip the work area no longer starts at the top of the screen.
+        var workBottom = screen.WorkArea.Bottom / scaleY;
+
         var margin = Math.Max(0, _settings.IslandMargin);
+        double left;
+        double top;
 
         switch (_settings.IslandAnchor)
         {
             case IslandAnchor.TopLeft:
                 Shell.HorizontalAlignment = HorizontalAlignment.Left;
                 Shell.VerticalAlignment = VerticalAlignment.Top;
-                Left = margin;
-                Top = 0;
+                left = screenLeft + margin;
+                top = screenTop;
                 break;
 
             case IslandAnchor.TopRight:
                 Shell.HorizontalAlignment = HorizontalAlignment.Right;
                 Shell.VerticalAlignment = VerticalAlignment.Top;
-                Left = screenWidth - Width - margin;
-                Top = 0;
+                left = screenLeft + screenWidth - Width - margin;
+                top = screenTop;
                 break;
 
             case IslandAnchor.BottomCentre:
                 Shell.HorizontalAlignment = HorizontalAlignment.Center;
                 Shell.VerticalAlignment = VerticalAlignment.Bottom;
-                Left = (screenWidth - Width) / 2;
-                Top = workingHeight - Height - margin;
+                left = screenLeft + (screenWidth - Width) / 2;
+                top = workBottom - Height - margin;
                 break;
 
             case IslandAnchor.TopCentre:
             default:
                 Shell.HorizontalAlignment = HorizontalAlignment.Center;
                 Shell.VerticalAlignment = VerticalAlignment.Top;
-                Left = (screenWidth - Width) / 2;
-                Top = margin;
+                left = screenLeft + (screenWidth - Width) / 2;
+                top = screenTop + margin;
                 break;
         }
+
+        // A margin large enough to push the island off the edge is the user's choice
+        // to make badly, but a window nobody can reach is not something to ship.
+        Left = Clamp(left, screenLeft, screenLeft + screenWidth - Width);
+        Top = Clamp(top, screenTop, screenTop + screenHeight - Height);
+    }
+
+    /// <summary>Math.Clamp throws when the window is larger than the screen; here that
+    /// is a small monitor, not a programming error, so the low edge wins.</summary>
+    private static double Clamp(double value, double low, double high) =>
+        high <= low ? low : Math.Clamp(value, low, high);
+
+    /// <summary>
+    /// Says so in the log the first time the chosen monitor turns out to be missing,
+    /// and again when it comes back. The setting itself is never touched: it is the
+    /// only record of where the user wants the island, and an unplugged dock must not
+    /// be able to erase it.
+    /// </summary>
+    private void NoteWhichScreen(ScreenInfo screen)
+    {
+        var wanted = _settings.IslandDisplay;
+        var fallback = !string.IsNullOrEmpty(wanted) &&
+                       !string.Equals(screen.Id, wanted, StringComparison.OrdinalIgnoreCase);
+
+        if (fallback == _onFallbackScreen) return;
+        _onFallbackScreen = fallback;
+
+        Log.Write(fallback
+            ? "Island: the chosen display is not attached, falling back to " + screen.Label
+            : "Island: the chosen display is back, moving to " + screen.Label);
     }
 
     private void SetExpanded(bool expand)
@@ -423,12 +581,22 @@ public partial class IslandWindow : Window
     {
         if (!NativeMethods.GetCursorPos(out var point)) return;
 
+        var screen = Screens.Resolve(_settings.IslandDisplay);
+        if (screen is null) return;
+
         // GetCursorPos is in physical pixels; everything in WPF here is in DIUs, so
         // the comparison has to happen in one of them. Converting the island's
         // rectangle is cheaper than converting the pointer every tick.
         var source = PresentationSource.FromVisual(this);
         var scale = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
         if (scale <= 0) scale = 1.0;
+
+        // The pointer's coordinates span the whole virtual desktop; this window's do
+        // not, and the two only mean the same thing on the monitor the island is on.
+        // Dividing a pointer position on another screen by this screen's scale gives
+        // a number that can land inside the reveal strip by arithmetic alone, so the
+        // other screens are ruled out in physical pixels before anything is divided.
+        var onThisScreen = screen.Bounds.Contains(point.X, point.Y);
 
         var cursorX = point.X / scale;
         var cursorY = point.Y / scale;
@@ -442,12 +610,15 @@ public partial class IslandWindow : Window
         const double RevealDepth = 6;
         var atTop = _settings.IslandAnchor != IslandAnchor.BottomCentre;
 
+        var screenTop = screen.Bounds.Top / scale;
+        var screenBottom = screen.Bounds.Bottom / scale;
+
         var inX = cursorX >= shellLeft - 20 && cursorX <= shellRight + 20;
         var inY = _isHidden
-            ? (atTop ? cursorY <= RevealDepth : cursorY >= SystemParameters.PrimaryScreenHeight - RevealDepth)
+            ? (atTop ? cursorY <= screenTop + RevealDepth : cursorY >= screenBottom - RevealDepth)
             : cursorY >= Top && cursorY <= Top + Shell.ActualHeight + 4;
 
-        var pointerIsHere = inX && inY;
+        var pointerIsHere = onThisScreen && inX && inY;
 
         if (pointerIsHere)
         {

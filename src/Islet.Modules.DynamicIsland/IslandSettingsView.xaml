@@ -12,6 +12,16 @@
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
+                <TextBlock Text="DISPLAY" Style="{StaticResource Heading}" />
+                <ComboBox x:Name="DisplayPicker" Width="300" HorizontalAlignment="Left"
+                          DisplayMemberPath="Label" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                           Text="Primary display means the island follows whichever screen Windows treats as the main one. Pick a monitor by name to keep it there instead — if that monitor is unplugged the island waits on the primary screen and goes back on its own when it returns." />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
                 <TextBlock Text="POSITION" Style="{StaticResource Heading}" />
                 <Border Background="#191820" CornerRadius="8" Padding="3"
                         HorizontalAlignment="Left">

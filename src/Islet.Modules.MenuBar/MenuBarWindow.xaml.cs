@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Islet.Core;
+using Microsoft.Win32;
 
 namespace Islet.Modules.MenuBar;
 
@@ -24,9 +25,14 @@ public partial class MenuBarWindow : Window
 {
     private readonly Settings _settings;
     private readonly DispatcherTimer _tick;
+    private readonly DispatcherTimer _displaySettle;
     private IntPtr _handle = IntPtr.Zero;
     private bool _registered;
+    private bool _watchingDisplays;
+    private bool _onFallbackScreen;
     private uint _callbackMessage;
+    private int _reservedHeight;
+    private string _reservedDisplay = string.Empty;
 
     private int BarHeight => (int)Math.Clamp(_settings.MenuBarHeight, 20, 60);
 
@@ -50,6 +56,18 @@ public partial class MenuBarWindow : Window
         };
         _tick.Tick += (_, _) => Refresh();
 
+        // A monitor arriving or leaving is a burst of events, and the work areas are
+        // half-rearranged in the middle of it. Claim the strip once, after the noise.
+        _displaySettle = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(300),
+        };
+        _displaySettle.Tick += (_, _) =>
+        {
+            _displaySettle.Stop();
+            Reserve();
+        };
+
         Loaded += OnLoaded;
         Closing += OnClosing;
     }
@@ -64,6 +82,13 @@ public partial class MenuBarWindow : Window
 
         HwndSource.FromHwnd(_handle)?.AddHook(WndProc);
 
+        // WM_DISPLAYCHANGE, below, covers monitors arriving and leaving. This covers
+        // the changes that move no pixels: a scale factor edited in Settings, or the
+        // monitors reordered in the arrangement, either of which can leave the strip
+        // claimed on the wrong screen. Static event, so it is given back on close.
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        _watchingDisplays = true;
+
         Register();
         Refresh();
         _tick.Start();
@@ -72,7 +97,25 @@ public partial class MenuBarWindow : Window
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         _tick.Stop();
+        _displaySettle.Stop();
+
+        if (_watchingDisplays)
+        {
+            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            _watchingDisplays = false;
+        }
+
         Unregister();
+    }
+
+    /// <summary>Raised on SystemEvents' own thread, so it has to come back to this one.</summary>
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(DisplaysChanged));
+
+    private void DisplaysChanged()
+    {
+        _displaySettle.Stop();
+        _displaySettle.Start();
     }
 
     private void Register()
@@ -100,16 +143,32 @@ public partial class MenuBarWindow : Window
     }
 
     /// <summary>
-    /// Claims the strip. Windows may hand back a different rectangle than the one
-    /// asked for — another appbar may already hold the top edge — so the window is
-    /// placed where Windows says, not where we wanted.
+    /// Claims the strip across the top of the chosen monitor. Windows may hand back a
+    /// different rectangle than the one asked for — another appbar may already hold
+    /// that edge — so the window is placed where Windows says, not where we wanted.
+    ///
+    /// Safe to call again at any time: re-reserving is how the bar follows a monitor
+    /// being unplugged, a resolution change and a new choice on the settings page.
     /// </summary>
     private void Reserve()
     {
         if (!_registered) return;
 
-        var dpi = VisualTreeHelper.GetDpi(this);
-        var height = (int)Math.Round(BarHeight * dpi.DpiScaleY);
+        var screen = Screens.Resolve(_settings.MenuBarDisplay);
+        if (screen is null) return;
+
+        NoteWhichScreen(screen);
+
+        // The height is in device-independent units and the appbar rectangle is in
+        // physical pixels, so the scale that converts between them has to be the one
+        // belonging to the monitor being claimed — not the one this window happens to
+        // be sitting on while the claim is made. On a 150% external screen beside a
+        // 125% laptop panel, the window's own scale makes the strip a fifth too short
+        // and leaves a gap that maximised windows never cover.
+        var height = (int)Math.Round(BarHeight * screen.Scale);
+
+        _reservedHeight = BarHeight;
+        _reservedDisplay = _settings.MenuBarDisplay;
 
         var data = new NativeMethods.AppBarData
         {
@@ -118,21 +177,71 @@ public partial class MenuBarWindow : Window
             uEdge = NativeMethods.AbeTop,
             rc = new NativeMethods.Rect
             {
-                left = 0,
-                top = 0,
-                right = NativeMethods.GetSystemMetrics(NativeMethods.SmCxscreen),
-                bottom = height,
+                left = screen.Bounds.Left,
+                top = screen.Bounds.Top,
+                right = screen.Bounds.Right,
+                bottom = screen.Bounds.Top + height,
             },
         };
 
+        // The rectangle is what tells Windows which monitor the strip is being taken
+        // from; there is no separate monitor argument. A rectangle on the secondary
+        // screen reserves space on the secondary screen.
         _ = NativeMethods.SHAppBarMessage(NativeMethods.AbmQuerypos, ref data);
         data.rc.bottom = data.rc.top + height;
         _ = NativeMethods.SHAppBarMessage(NativeMethods.AbmSetpos, ref data);
 
-        Left = data.rc.left / dpi.DpiScaleX;
-        Top = data.rc.top / dpi.DpiScaleY;
-        Width = (data.rc.right - data.rc.left) / dpi.DpiScaleX;
-        Height = (data.rc.bottom - data.rc.top) / dpi.DpiScaleY;
+        var before = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        PlaceOn(screen, data.rc);
+
+        // Crossing to a monitor with a different scale changes this window's DPI
+        // inside PlaceOn, after the arithmetic in there has already run with the old
+        // one. Once is enough: the second pass moves nothing.
+        if (Math.Abs(VisualTreeHelper.GetDpi(this).DpiScaleX - before) > 0.001)
+            PlaceOn(screen, data.rc);
+    }
+
+    /// <summary>
+    /// Puts the window over the rectangle Windows accepted.
+    ///
+    /// The move has to happen in physical pixels first. WPF converts Left and Top with
+    /// the DPI of the monitor the window is on at that moment, so setting them to
+    /// figures worked out for another monitor's scale lands the bar in the wrong
+    /// place — and a menu bar that does not cover the space it reserved is worse than
+    /// one that was never there.
+    /// </summary>
+    private void PlaceOn(ScreenInfo screen, NativeMethods.Rect rect)
+    {
+        if (_handle != IntPtr.Zero && !Screens.WindowIsOn(_handle, screen))
+            Screens.MoveWindowTo(_handle, screen);
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        var scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+
+        Left = rect.left / scaleX;
+        Top = rect.top / scaleY;
+        Width = (rect.right - rect.left) / scaleX;
+        Height = (rect.bottom - rect.top) / scaleY;
+    }
+
+    /// <summary>
+    /// A line in the log when the chosen monitor goes missing, and another when it
+    /// comes back. The setting is left alone either way: it is the only record of
+    /// where the user wanted the bar, and unplugging a dock must not erase it.
+    /// </summary>
+    private void NoteWhichScreen(ScreenInfo screen)
+    {
+        var wanted = _settings.MenuBarDisplay;
+        var fallback = !string.IsNullOrEmpty(wanted) &&
+                       !string.Equals(screen.Id, wanted, StringComparison.OrdinalIgnoreCase);
+
+        if (fallback == _onFallbackScreen) return;
+        _onFallbackScreen = fallback;
+
+        Log.Write(fallback
+            ? "Menu bar: the chosen display is not attached, falling back to " + screen.Label
+            : "Menu bar: the chosen display is back, moving to " + screen.Label);
     }
 
     private void Unregister()
@@ -152,6 +261,9 @@ public partial class MenuBarWindow : Window
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        const int WmDisplayChange = 0x007E;
+        const int WmDpiChanged = 0x02E0;
+
         // Windows tells appbars when the taskbar moves, the resolution changes or a
         // full-screen app takes over. Re-reserving is the only way to stay correct.
         if (msg == (int)_callbackMessage &&
@@ -160,7 +272,12 @@ public partial class MenuBarWindow : Window
         {
             Reserve();
             handled = true;
+            return IntPtr.Zero;
         }
+
+        // A monitor arriving or leaving, or this one being rescaled. Left unhandled on
+        // purpose: WPF needs WM_DPICHANGED itself to re-scale what is on the bar.
+        if (msg is WmDisplayChange or WmDpiChanged) DisplaysChanged();
 
         return IntPtr.Zero;
     }
@@ -169,13 +286,23 @@ public partial class MenuBarWindow : Window
 
 
     /// <summary>
-    /// Called when the settings window saves. Only the tick rate needs acting on:
-    /// every other readout is read from settings inside Refresh, so it follows on
-    /// its own at the next tick.
+    /// Called when the settings window saves. The readouts are read from settings
+    /// inside Refresh and follow on their own, but the tick rate, the height and the
+    /// monitor are all decided outside it, so they are applied here.
     /// </summary>
     public void ApplySettings()
     {
         _tick.Interval = TickInterval;
+
+        // Only when the strip itself would be different. Re-reserving makes every
+        // top-level window on the desktop re-lay-out, so doing it because somebody
+        // ticked "show the battery" would be an expensive way to change nothing.
+        if (BarHeight != _reservedHeight ||
+            !string.Equals(_settings.MenuBarDisplay, _reservedDisplay, StringComparison.Ordinal))
+        {
+            Reserve();
+        }
+
         Refresh();
     }
     private void Refresh()
@@ -264,8 +391,6 @@ internal static partial class NativeMethods
     internal const int WsExToolwindow = 0x00000080;
     internal const int WsExNoactivate = 0x08000000;
 
-    internal const int SmCxscreen = 0;
-
     internal const uint AbmNew = 0x00000000;
     internal const uint AbmRemove = 0x00000001;
     internal const uint AbmQuerypos = 0x00000002;
@@ -300,9 +425,6 @@ internal static partial class NativeMethods
 
     [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial uint RegisterWindowMessage(string lpString);
-
-    [LibraryImport("user32.dll")]
-    internal static partial int GetSystemMetrics(int nIndex);
 
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
     internal static partial int GetWindowLong(IntPtr hWnd, int nIndex);
