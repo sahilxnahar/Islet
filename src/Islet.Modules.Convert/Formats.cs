@@ -180,7 +180,9 @@ public static class Formats
     /// </summary>
     private static string Clean(string friendlyName)
     {
-        var text = friendlyName;
+        // Trim first: WIC hands back names with trailing space often enough, and
+        // EndsWith(" Decoder") then misses, leaving the word on the button.
+        var text = friendlyName.Trim();
         foreach (var suffix in new[] { " Decoder", " Encoder" })
         {
             if (text.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
@@ -189,12 +191,15 @@ public static class Formats
             }
         }
 
-        foreach (var vendor in new[] { "Microsoft ", "Windows " })
+        // Matched as a whole word rather than as "Microsoft " with its space, so a
+        // name that is nothing but the vendor still comes back empty once the string
+        // has been trimmed — and "Microsoftish" keeps its name.
+        foreach (var vendor in new[] { "Microsoft", "Windows" })
         {
-            if (text.StartsWith(vendor, StringComparison.OrdinalIgnoreCase))
-            {
-                text = text[vendor.Length..];
-            }
+            if (!text.StartsWith(vendor, StringComparison.OrdinalIgnoreCase)) continue;
+
+            var rest = text[vendor.Length..];
+            if (rest.Length == 0 || rest[0] == ' ') text = rest.TrimStart();
         }
 
         return text.Trim();

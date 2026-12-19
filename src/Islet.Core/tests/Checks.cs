@@ -529,7 +529,7 @@ internal static class Checks
         Eq("1.4 MB rounds down", "1 MB", SystemStats.FormatBytes((ulong)(1.4 * Mb)));
         Eq("1.6 MB rounds up", "2 MB", SystemStats.FormatBytes((ulong)(1.6 * Mb)));
         Eq("812 MB, the figure in the doc comment", "812 MB", SystemStats.FormatBytes(812 * Mb));
-        Eq("one byte under a gigabyte stays in megabytes", "1024 MB", SystemStats.FormatBytes(Gb - 1));
+        Eq("one byte under a gigabyte reads as a gigabyte", "1.0 GB", SystemStats.FormatBytes(Gb - 1));
         Eq("exactly a gigabyte switches units", "1.0 GB", SystemStats.FormatBytes(Gb));
         Eq("one byte over", "1.0 GB", SystemStats.FormatBytes(Gb + 1));
         Eq("7.4 GB, the figure in the doc comment", "7.4 GB", SystemStats.FormatBytes((ulong)(7.4 * Gb)));
@@ -537,8 +537,11 @@ internal static class Checks
         Eq("a terabyte stays in gigabytes", "1024.0 GB", SystemStats.FormatBytes(1024 * Gb));
         Eq("the largest value there is does not overflow", "17179869184.0 GB", SystemStats.FormatBytes(ulong.MaxValue));
 
-        Check("the unit boundary is never crossed early",
-              !SystemStats.FormatBytes(Gb - 1).Contains("GB", StringComparison.Ordinal));
+        // The unit is chosen by what the number will round to, so nothing ever prints
+        // "1024 MB". A megabyte figure therefore always stays under 1024.
+        Check("no megabyte figure reaches four digits",
+              !SystemStats.FormatBytes(Gb - 1).StartsWith("1024", StringComparison.Ordinal)
+              && !SystemStats.FormatBytes(Gb - Mb).StartsWith("1024", StringComparison.Ordinal));
         Check("every answer carries a unit",
               SystemStats.FormatBytes(0).EndsWith("MB", StringComparison.Ordinal)
               && SystemStats.FormatBytes(Gb).EndsWith("GB", StringComparison.Ordinal));
@@ -564,7 +567,7 @@ internal static class Checks
         Eq("1.4 KB/s rounds down", "1 KB/s", DiskAndNetwork.FormatRate(1.4 * Kb));
         Eq("1.7 KB/s rounds up", "2 KB/s", DiskAndNetwork.FormatRate(1.7 * Kb));
         Eq("840 KB/s, the figure in the doc comment", "840 KB/s", DiskAndNetwork.FormatRate(840 * Kb));
-        Eq("one byte under a megabyte stays in kilobytes", "1024 KB/s", DiskAndNetwork.FormatRate(Mb - 1));
+        Eq("one byte under a megabyte reads as a megabyte", "1.0 MB/s", DiskAndNetwork.FormatRate(Mb - 1));
         Eq("exactly a megabyte", "1.0 MB/s", DiskAndNetwork.FormatRate(Mb));
         Eq("1.2 MB/s, the figure in the doc comment", "1.2 MB/s", DiskAndNetwork.FormatRate(1.2 * Mb));
         Eq("120 MB/s, a sustained SSD read", "120.0 MB/s", DiskAndNetwork.FormatRate(120 * Mb));
@@ -877,14 +880,16 @@ internal static class Checks
               !live.IsCharging || live.Source != PowerSource.Battery,
               "charging on battery power would be the old bug, the other way round");
 
-        // BATTERY_FLAG 255 means "unknown", and 255 has bit 8 set, which this code
-        // reads as charging. A machine whose firmware answers 255 therefore reports
-        // no battery and charging at once, and the island shows "Charging".
-        Known("a battery flag of 255 (unknown) reads as charging",
-              (255 & 8) != 0,
-              "Power.Read takes IsCharging from (BatteryFlag & 8) without first ruling " +
-              "out the 255 \"unknown\" value, so a machine that cannot answer shows " +
-              "\"Charging\" with no battery");
+        // BATTERY_FLAG 255 means "the firmware cannot say", and 255 happens to have
+        // bit 3 set. Reading it as flags reports no battery and charging at once.
+        // Tested through Power.ChargingFrom because Read() asks Windows about this
+        // machine, and this machine has a battery that answers.
+        Check("an unknown battery flag is not charging", !Power.ChargingFrom(255));
+        Check("no battery is not charging", !Power.ChargingFrom(128));
+        Check("bit 3 on a real flag is charging", Power.ChargingFrom(8));
+        Check("charging while low", Power.ChargingFrom(8 | 2));
+        Check("high and not charging", !Power.ChargingFrom(1));
+        Check("no flags at all is not charging", !Power.ChargingFrom(0));
     }
 
     // ------------------------------------------------------------------

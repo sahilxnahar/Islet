@@ -189,7 +189,10 @@ internal static class KeyNames
         ("CapsLock", 0x14),
         ("NumLock", 0x90),
         ("ScrollLock", 0x91),
-        ("Menu", 0x5D), ("Apps", 0x5D),
+        // "Apps" has to be the canonical spelling: TryParse reads "Menu" as a name
+        // for Alt (as Win32 does), so formatting this key as "Menu" produced text that
+        // could not be read back, and the shortcut was silently lost on reload.
+        ("Apps", 0x5D), ("Menu", 0x5D),
 
         // The punctuation keys. Windows names these VK_OEM_*, which tells nobody
         // anything, so they are spelled as the character they carry on a UK or US

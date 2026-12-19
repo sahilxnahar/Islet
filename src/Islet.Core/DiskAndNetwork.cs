@@ -215,6 +215,11 @@ public static class DiskAndNetwork
 
         if (bytesPerSecond >= Mb)
             return (bytesPerSecond / Mb).ToString("0.0", CultureInfo.CurrentCulture) + " MB/s";
+
+        // As in FormatBytes: round before choosing the unit, or a rate just under a
+        // megabyte prints as "1024 KB/s".
+        if (Math.Round(bytesPerSecond / Kb) >= 1024)
+            return (bytesPerSecond / Mb).ToString("0.0", CultureInfo.CurrentCulture) + " MB/s";
         if (bytesPerSecond >= Kb)
             return (bytesPerSecond / Kb).ToString("0", CultureInfo.CurrentCulture) + " KB/s";
 

@@ -129,7 +129,9 @@ public static partial class SystemStats
         const double Gb = 1024d * 1024 * 1024;
         const double Mb = 1024d * 1024;
 
-        if (bytes >= Gb) return $"{bytes / Gb:0.0} GB";
+        // Rounding decides the unit, not the raw comparison: a value a byte under a
+        // gigabyte divides to 1023.99 MB, which "0" renders as "1024 MB".
+        if (Math.Round(bytes / Mb) >= 1024) return $"{bytes / Gb:0.0} GB";
         return $"{bytes / Mb:0} MB";
     }
 }

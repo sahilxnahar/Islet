@@ -97,30 +97,18 @@ public sealed class ClipboardOptions
         modifiers = 0;
         virtualKey = 0;
 
-        if (string.IsNullOrWhiteSpace(text)) return false;
+        // Core already reads this format, and reads it correctly. The copy that lived
+        // here sent anything it did not recognise to Enum.TryParse<Key>, which happily
+        // accepts a number: "Ctrl+Alt+5" came back as Key.Clear rather than the digit,
+        // so the shortcut someone set was not the one they got. Two parsers for one
+        // format was the real defect; this was the weaker one.
+        //
+        // The MOD_* values in NativeMethods are the same numbers as HotKeyModifiers,
+        // because both are what RegisterHotKey itself expects, so the cast is exact.
+        if (!HotKey.TryParse(text, out var key)) return false;
 
-        foreach (var raw in text.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            switch (raw.ToUpperInvariant())
-            {
-                case "CTRL" or "CONTROL":
-                    modifiers |= NativeMethods.ModControl;
-                    break;
-                case "SHIFT":
-                    modifiers |= NativeMethods.ModShift;
-                    break;
-                case "ALT":
-                    modifiers |= NativeMethods.ModAlt;
-                    break;
-                case "WIN" or "WINDOWS":
-                    modifiers |= NativeMethods.ModWin;
-                    break;
-                default:
-                    if (!Enum.TryParse<Key>(raw, ignoreCase: true, out var key)) return false;
-                    virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
-                    break;
-            }
-        }
+        modifiers = (uint)key.Modifiers;
+        virtualKey = key.VirtualKey;
 
         // A bare letter is not a global hotkey: it would swallow that key everywhere.
         return virtualKey != 0 && modifiers != 0;
