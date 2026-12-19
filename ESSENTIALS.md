@@ -36,10 +36,10 @@ These are not features. They are the reasons a stranger would stop using it.
 | # | What | Why it is first |
 |---|---|---|
 | 1 | **Any monitor, not just the primary** | The island is pinned to `SystemParameters.PrimaryScreenWidth`. Plug in an external display and it stays on the laptop panel with no way to move it. Laptop-plus-monitor is the normal setup. |
-| 2 | **A light theme** | Sixteen hard-coded colours. Islet can switch Windows between light and dark and still renders itself dark, which looks broken on a light desktop. |
+| ~~2~~ | ~~**A light theme**~~ | ✅ Built. Two palettes in one swappable slot, about 400 references converted to DynamicResource, following Windows live through both the broadcast and a registry watch. |
 | 3 | **Accessibility** | Not one `AutomationProperties` in twenty-four XAML files. A screen reader finds unlabelled buttons; the island cannot be reached from the keyboard. A suite whose premise is that everyone gets the most from their machine cannot lock out the people who need it most. |
 | 4 | **Continuous integration** | No `.github` at all. Ten of thirteen projects have no tests. Every check so far has been one person on one machine. |
-| 5 | **Updates that update** | `Updater` asks GitHub whether a newer release exists and stops. No download, no verification, no install. |
+| 5 | **Updates that update** | `Updater` asks GitHub whether a newer release exists and stops. No download, no verification, no install. **Being built now** — download, checksum, installer-or-portable install, restart. |
 | 6 | **A release that exists** | Nothing is published. The Inno Setup script has never been compiled. |
 | 7 | **A signing certificate** | Unsigned, so SmartScreen warns on first run and the sensor helper raises an unknown-publisher prompt. Costs money; nothing in the code substitutes. |
 
@@ -49,8 +49,8 @@ Ranked by what Windows cannot already do.
 
 | # | Feature | Why |
 |---|---|---|
-| 1 | **Per-display brightness** | Windows cannot dim an external monitor at all. The clearest gap on the platform. |
-| 2 | **Alerts** | Sustained CPU, high temperature, low disk, low battery. The sensors are already read every second; this is mostly a rules engine and a notification. |
+| ~~1~~ | ~~**Per-display brightness**~~ | ✅ Built. WMI for the panel, DDC/CI for external monitors, a capped software sheet below both. Verified on the built-in panel; no second monitor here to try DDC/CI on. |
+| ~~2~~ | ~~**Alerts**~~ | ✅ Built. Sustained-breach rules that latch and re-arm only past a margin, so a reading sitting on the threshold cannot re-fire on its own noise. Off by default. |
 | 3 | **Scroll direction** | Invert the mouse wheel without inverting the trackpad. Windows cannot do this at all. |
 | 4 | **Smooth and linear scrolling** | Each notch the same distance regardless of spin speed. |
 | 5 | **Shelf** | Park files and text near the cursor mid-drag. Nothing on Windows does this. |

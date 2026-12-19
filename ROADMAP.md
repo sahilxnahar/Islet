@@ -120,7 +120,7 @@ already in Windows, and a handful are the real opportunities.
 | Feature | What it does | Islet |
 |---|---|---|
 | Keep awake | Timer, lid closed, or while apps or power present | ✅ **Built.** Tray → Keep awake |
-| Displays | Per-display brightness, software dimming | 🔨 **Real gap** — Windows cannot dim an external monitor |
+| Displays | Per-display brightness, software dimming | ✅ **Built** — WMI for the built-in panel, DDC/CI for external monitors, a capped software sheet for what neither can do |
 | Extra brightness | Use XDR headroom | 🚫 No XDR displays on Windows |
 | Bluetooth on sleep | Disconnect on sleep, restore on wake | 🔨 Small |
 
