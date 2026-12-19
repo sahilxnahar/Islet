@@ -1,0 +1,4 @@
+# Build output from publish.ps1. The inputs are in this folder and in version
+# control; the outputs are hundreds of megabytes and belong on a release page.
+out/
+dist/

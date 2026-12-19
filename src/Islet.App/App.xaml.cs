@@ -1,0 +1,205 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Threading;
+using System.Windows;
+using Islet.Core;
+using Islet.Modules.Clipboard;
+using Islet.Modules.Convert;
+using Islet.Modules.DynamicIsland;
+using Islet.Modules.MenuBar;
+using Islet.Modules.Mixer;
+using Islet.Modules.Palette;
+using Islet.Modules.Quick;
+using Islet.Modules.Snap;
+using Islet.Modules.TextReplace;
+using Islet.Modules.TrayTidy;
+
+namespace Islet.App;
+
+/// <summary>
+/// The host. One process, one tray icon, modules switched on inside it.
+///
+/// There is no main window: the suite lives in the notification area, and the
+/// settings window is created on demand. ShutdownMode is OnExplicitShutdown so that
+/// closing a module's window does not take the whole app down with it.
+/// </summary>
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
+    Justification = "Nothing ever disposes a WPF Application object. OnExit is the real teardown " +
+                    "hook and it disposes the tray icon; making App IDisposable would add a method " +
+                    "no caller exists to call.")]
+public partial class App : System.Windows.Application
+{
+    /// <summary>
+    /// One Islet at a time. Two copies would mean two islands stacked on top of each
+    /// other and two tray icons, which looks like a bug and is one.
+    /// </summary>
+    private static Mutex? _singleInstance;
+
+    private ModuleHost? _host;
+    private TrayIcon? _tray;
+    private Settings? _settings;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // Without this, a crash on a background path — a bad XAML resource, a module
+        // throwing on a timer — closes the app with nothing written anywhere, and the
+        // user has a tray icon that silently vanished.
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Log.Write($"Unhandled: {args.Exception}");
+            System.Windows.MessageBox.Show(
+                $"Islet hit an error and has to close.\n\n{args.Exception.Message}\n\nThe log has the details:\n{Log.FilePath}",
+                "Islet", MessageBoxButton.OK, MessageBoxImage.Error);
+            args.Handled = true;
+            Shutdown(1);
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Log.Write($"Fatal: {args.ExceptionObject}");
+
+        _singleInstance = new Mutex(initiallyOwned: true, @"Local\Islet.SingleInstance", out var isFirst);
+        if (!isFirst)
+        {
+            System.Windows.MessageBox.Show("Islet is already running. Look for it in the notification area.",
+                "Islet", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown();
+            return;
+        }
+
+        if (!WindowsVersion.IsSupported)
+        {
+            System.Windows.MessageBox.Show(
+                $"Islet needs Windows 10 version 1809 or newer.\n\nThis is {WindowsVersion.Describe()}.",
+                "Islet", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown(1);
+            return;
+        }
+
+        _settings = Settings.Load();
+
+        // If game mode was on when Islet last stopped — a crash, a kill, a power cut
+        // — the power plan and notification setting are still changed. Put them back
+        // before anything else happens.
+        GameMode.RecoverIfInterrupted();
+
+        // The shortcut on disk is the truth, not the flag in settings.json. If the
+        // user deleted it by hand, or the app was moved so the shortcut points
+        // nowhere, the setting follows the file rather than arguing with it.
+        if (StartupShortcut.IsStale())
+        {
+            Log.Write("Startup shortcut points elsewhere; repointing it at this copy");
+            StartupShortcut.Enable();
+        }
+        _settings.StartAtLogin = StartupShortcut.IsEnabled;
+
+        _host = new ModuleHost();
+        var expanded = e.Args.Any(a => string.Equals(a, "--expanded", StringComparison.OrdinalIgnoreCase));
+        _host.Register(new DynamicIslandModule(_settings) { StartExpanded = expanded });
+        _host.Register(new MenuBarModule(_settings));
+        _host.Register(new MixerModule());
+        _host.Register(new GameModeModule(_settings));
+
+        // Off until asked for, like every module that watches something: this one
+        // installs a system-wide keyboard hook.
+        _host.Register(new TextReplaceModule());
+
+        // Both watch something too: the clipboard module hooks the clipboard chain
+        // and keeps a history on disk, and conversion shells out to ffmpeg when asked.
+        _host.Register(new ClipboardModule());
+        _host.Register(new ConvertModule());
+
+        // Tier 1 and 2: a command palette on a global hotkey, keyboard window
+        // snapping, and a way to see the tray icons Windows hides.
+        _host.Register(new QuickModule());
+        _host.Register(new PaletteModule());
+        _host.Register(new SnapModule());
+        _host.Register(new TrayTidyModule());
+
+        _tray = new TrayIcon(_host, _settings, ShowSettings, () => Shutdown());
+
+        // First run explains what Islet does and what it touches before any module
+        // starts. Nothing here needs administrator, but saying so is the point.
+        if (!_settings.HasSeenWelcome)
+        {
+            var welcome = new WelcomeWindow(_settings);
+            if (welcome.ShowDialog() != true)
+            {
+                Log.Write("Welcome declined; exiting without starting anything");
+                Shutdown();
+                return;
+            }
+
+            _settings.HasSeenWelcome = true;
+            _settings.Save();
+        }
+
+        foreach (var module in _host.Modules)
+        {
+            if (_settings.IsModuleEnabled(module)) _host.Start(module);
+        }
+
+        // --quick opens the quick panel. Same idea as --mixer: it makes the
+        // panel bindable to a hotkey by any launcher the user already has.
+        if (e.Args.Any(a => string.Equals(a, "--quick", StringComparison.OrdinalIgnoreCase)) &&
+            _host.Modules.OfType<QuickModule>().FirstOrDefault() is { } quickPanel &&
+            _host.IsRunning(quickPanel.Id))
+        {
+            quickPanel.Toggle();
+        }
+
+        // --mixer opens the volume mixer straight away. Handy for a shortcut or a
+        // hotkey app, and the only way to reach it without the tray.
+        if (e.Args.Any(a => string.Equals(a, "--mixer", StringComparison.OrdinalIgnoreCase)) &&
+            _host.Modules.OfType<MixerModule>().FirstOrDefault() is { } mixer &&
+            _host.IsRunning(mixer.Id))
+        {
+            mixer.Toggle();
+        }
+
+        Log.Write($"Islet started on {WindowsVersion.Describe()}");
+
+        // `Islet.exe --settings` opens straight to the settings window. Useful for a
+        // Start-menu entry, and for checking the window without hunting the tray.
+        if (e.Args.Any(a => string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase)))
+            ShowSettings();
+    }
+
+    private void ShowSettings()
+    {
+        if (_host is null || _settings is null) return;
+
+        var existing = Windows.OfType<SettingsWindow>().FirstOrDefault();
+        if (existing is not null)
+        {
+            existing.Activate();
+            return;
+        }
+
+        new SettingsWindow(_host, _settings).Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        _host?.StopAll();
+
+        // The hotkey service outlives any one module by design: it owns a thread
+        // and a message-only window, and a module Stop() only hands back its own
+        // registration.
+        HotKeys.Shared.Dispose();
+
+        // The helper watches our process id and would exit on its own within a
+        // couple of seconds, but an elevated process outliving the app that
+        // started it — even briefly — is not a thing to leave to a timer.
+        Sensors.Stop();
+
+        _settings?.Save();
+
+        try { _singleInstance?.ReleaseMutex(); } catch (ApplicationException) { }
+        _singleInstance?.Dispose();
+
+        Log.Write("Islet exited");
+        base.OnExit(e);
+    }
+}

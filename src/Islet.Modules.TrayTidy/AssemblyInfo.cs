@@ -1,0 +1,8 @@
+using System.Runtime.CompilerServices;
+
+// The registry reader, the UI Automation scanner and the module's own state are
+// internal because nothing outside this module should depend on them. They are
+// also the only parts whose behaviour is a claim about Windows rather than about
+// this code, so the harness under harness\ — which measures those claims against
+// the real notification area — is given access to them.
+[assembly: InternalsVisibleTo("Islet.Modules.TrayTidy.Harness")]

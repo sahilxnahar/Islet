@@ -1,0 +1,128 @@
+<Window x:Class="Islet.App.WelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Welcome to Islet"
+        Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Background="#0D0D11"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+
+    <Window.Resources>
+        <Style x:Key="Body" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#B9C1D1" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="LineHeight" Value="19" />
+        </Style>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="#15161C" />
+            <Setter Property="BorderBrush" Value="#23252E" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,13" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="#0B0C10" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="20,9" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="#7DD3FC" CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#A5E0FD" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Quiet" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="#9AA3B5" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" Background="#1A1C24" CornerRadius="7"
+                                BorderBrush="#2A2D38" BorderThickness="1"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#22242E" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="26,24,26,22">
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+            <Border Width="38" Height="22" CornerRadius="11" Margin="0,0,13,0">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#7DD3FC" Offset="0" />
+                        <GradientStop Color="#A78BFA" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Islet" Foreground="#FFFFFF" FontSize="21" FontWeight="SemiBold" />
+                <TextBlock Text="Small tools for Windows, in one tray icon"
+                           Foreground="#7A8396" FontSize="12" />
+            </StackPanel>
+        </StackPanel>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="What it needs" Foreground="#E8ECF4" FontSize="13"
+                           FontWeight="SemiBold" Margin="0,0,0,7" />
+                <TextBlock Style="{StaticResource Body}">
+                    <Run Text="No administrator rights." Foreground="#7DD3FC" FontWeight="SemiBold" />
+                    <Run Text="Islet runs as you, and will never ask for elevation. Nothing is installed: it is one folder you can delete." />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0">
+                    <Run Text="Reads:" Foreground="#9AA3B5" FontWeight="SemiBold" />
+                    <Run Text="CPU and memory use, battery state, and — if you leave the media row on — the title and artist of whatever is playing, through the same system service your volume keys use." />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0">
+                    <Run Text="Writes:" Foreground="#9AA3B5" FontWeight="SemiBold" />
+                    <Run Text="its settings and a small log, both in your AppData folder. Game mode also changes your power plan and the notification-banner setting, and puts both back when you switch it off." />
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="What it does not do" Foreground="#E8ECF4" FontSize="13"
+                           FontWeight="SemiBold" Margin="0,0,0,7" />
+                <TextBlock Style="{StaticResource Body}"
+                           Text="No account, no sign-up, no telemetry, no analytics, no ads. It does not read your files, your keystrokes or your browsing. The only thing it ever sends over the network is an optional check against the GitHub releases page for a newer version — and that is off until you switch it on." />
+            </StackPanel>
+        </Border>
+
+        <CheckBox x:Name="StartWithWindows" Margin="2,4,0,0" Foreground="#B9C1D1"
+                  FontSize="13" Content="Start Islet when I sign in" IsChecked="True" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="QuitButton" Content="No thanks" Style="{StaticResource Quiet}"
+                    Margin="0,0,10,0" />
+            <Button x:Name="StartButton" Content="Get started" />
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Islet.App/Islet.App.csproj" />
+    <Project Path="src/Islet.Core/Islet.Core.csproj" />
+    <Project Path="src/Islet.Modules.Clipboard/Islet.Modules.Clipboard.csproj" />
+    <Project Path="src/Islet.Modules.Convert/Islet.Modules.Convert.csproj" />
+    <Project Path="src/Islet.Modules.DynamicIsland/Islet.Modules.DynamicIsland.csproj" />
+    <Project Path="src/Islet.FanProbe/Islet.FanProbe.csproj" />
+    <Project Path="src/Islet.Modules.MenuBar/Islet.Modules.MenuBar.csproj" />
+    <Project Path="src/Islet.Modules.Mixer/Islet.Modules.Mixer.csproj" />
+    <Project Path="src/Islet.Modules.Palette/Islet.Modules.Palette.csproj" />
+    <Project Path="src/Islet.Modules.Quick/Islet.Modules.Quick.csproj" />
+    <Project Path="src/Islet.Modules.Snap/Islet.Modules.Snap.csproj" />
+    <Project Path="src/Islet.Modules.TextReplace/Islet.Modules.TextReplace.csproj" />
+    <Project Path="src/Islet.Modules.TrayTidy/Islet.Modules.TrayTidy.csproj" />
+  </Folder>
+</Solution>

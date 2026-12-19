@@ -1,0 +1,83 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+
+    <!-- Only for NotifyIcon: WPF still has no tray icon of its own after twenty
+         years, and the alternative is a NuGet package or 300 lines of Shell_NotifyIcon
+         interop. The WinForms reference costs nothing we are not already paying. -->
+    <UseWindowsForms>true</UseWindowsForms>
+
+    <AssemblyName>Islet</AssemblyName>
+    <RootNamespace>Islet.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\icon.ico</ApplicationIcon>
+
+    <!-- WFO0003 tells WinForms apps to set DPI awareness through the WinForms
+         bootstrap instead of the manifest. Islet is a WPF app that only borrows
+         NotifyIcon, and WPF reads PerMonitorV2 from the manifest before any WinForms
+         code runs, so the manifest is the correct place for it here. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Clipboard\Islet.Modules.Clipboard.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Convert\Islet.Modules.Convert.csproj" />
+    <ProjectReference Include="..\Islet.Modules.DynamicIsland\Islet.Modules.DynamicIsland.csproj" />
+    <ProjectReference Include="..\Islet.Modules.MenuBar\Islet.Modules.MenuBar.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Mixer\Islet.Modules.Mixer.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Palette\Islet.Modules.Palette.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Quick\Islet.Modules.Quick.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Snap\Islet.Modules.Snap.csproj" />
+    <ProjectReference Include="..\Islet.Modules.TextReplace\Islet.Modules.TextReplace.csproj" />
+    <ProjectReference Include="..\Islet.Modules.TrayTidy\Islet.Modules.TrayTidy.csproj" />
+
+    <!-- Build order only. Islet must NOT link against the probe: the probe is
+         marked requireAdministrator, and referencing its assembly would drag
+         System.Management into the main app for a feature most people never use. -->
+    <ProjectReference Include="..\Islet.FanProbe\Islet.FanProbe.csproj"
+                      ReferenceOutputAssembly="false"
+                      Private="false" />
+  </ItemGroup>
+
+  <!-- The probe has to sit beside Islet.exe, in a build and in a release zip
+       alike, because that is the first place Islet looks for it. -->
+  <Target Name="CopyFanProbe" AfterTargets="Build">
+    <ItemGroup>
+      <!-- The exclude matters. A `dotnet publish -r win-x64` of the probe leaves
+           a self-contained copy of itself under <tfm>\win-x64\, and without this
+           the recursive glob drags all of it into Islet's own output: a 26 MB app
+           sitting in a 309 MB folder, most of it a second copy of the runtime. -->
+      <FanProbeOutput Include="$(MSBuildThisFileDirectory)..\Islet.FanProbe\bin\$(Configuration)\$(TargetFramework)\**\*"
+                      Exclude="$(MSBuildThisFileDirectory)..\Islet.FanProbe\bin\$(Configuration)\$(TargetFramework)\win-*\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(FanProbeOutput)"
+          DestinationFolder="$(OutDir)%(RecursiveDir)"
+          SkipUnchangedFiles="true"
+          Condition="'@(FanProbeOutput)' != ''" />
+  </Target>
+
+  <!-- Publish carries only the items it knows about, so a file that CopyFanProbe
+       dropped into bin\ never reaches the publish folder. The effect was a
+       published release containing no Islet.Sensors.exe at all — with no warning
+       and no error. The app started, looked perfectly healthy, and fans and
+       temperatures silently never worked.
+       So the probe is copied into the publish output too, and a publish that
+       cannot find it fails instead of shipping without it. -->
+  <Target Name="PublishFanProbe" AfterTargets="Publish">
+    <ItemGroup>
+      <FanProbePublish Include="$(MSBuildThisFileDirectory)..\Islet.FanProbe\bin\$(Configuration)\$(TargetFramework)\**\*"
+                       Exclude="$(MSBuildThisFileDirectory)..\Islet.FanProbe\bin\$(Configuration)\$(TargetFramework)\win-*\**\*" />
+    </ItemGroup>
+
+    <Error Condition="'@(FanProbePublish)' == ''"
+           Text="Islet.Sensors.exe was not found, so this publish would ship with no fan or temperature support. Build Islet.FanProbe first." />
+
+    <Copy SourceFiles="@(FanProbePublish)"
+          DestinationFolder="$(PublishDir)%(RecursiveDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

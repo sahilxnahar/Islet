@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+
+PackageIdentifier: SahilNahar.Islet
+PackageVersion: 0.1.0
+
+MinimumOSVersion: 10.0.17763.0
+
+# Inno Setup. winget knows this type's silent switches without being told
+# (/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER), which is one of the
+# reasons packaging\README.md picks Inno over a per-user MSI.
+InstallerType: inno
+
+# The installer is PrivilegesRequired=lowest and writes only under the user's
+# profile, so there is no machine scope to offer. Declaring it means winget never
+# tries to elevate, and `winget install` works from an unelevated prompt.
+Scope: user
+
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+
+# "install" — run the new installer over the old one. Inno upgrades in place using
+# AppId, keeps the install folder and the tasks the user chose, and leaves
+# %APPDATA%\Islet untouched. "uninstallPrevious" would throw the install folder
+# away for nothing.
+UpgradeBehavior: install
+
+ReleaseDate: 2026-12-19
+
+AppsAndFeaturesEntries:
+  # How winget recognises an already-installed Islet, including one installed from
+  # the GitHub release rather than through winget. "_is1" is the suffix Inno adds
+  # to AppId when it writes the uninstall key; the GUID is AppId in
+  # packaging\installer\Islet.iss and must match it exactly.
+  - ProductCode: '{4D4EBC71-D8C5-4753-ACBF-1A7D95C98783}_is1'
+    DisplayName: Islet
+    Publisher: Sahil Nahar
+    InstallerType: inno
+
+Installers:
+  - Architecture: x64
+    # Filled at release time. publish.ps1 -StampManifests writes both of these
+    # from the installer it just built; see packaging\README.md, "Cutting a release".
+    InstallerUrl: https://github.com/SahilNahar/Islet/releases/download/v0.1.0/Islet-Setup-0.1.0.exe
+    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+
+ManifestType: installer
+ManifestVersion: 1.10.0

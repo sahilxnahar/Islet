@@ -1,0 +1,41 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{xml,xaml,csproj,props,targets,manifest}]
+indent_size = 2
+
+[*.{json,yml,yaml,md}]
+indent_size = 2
+
+[*.cs]
+# Warnings are errors in this repository, so a rule that is wrong for us has to be
+# turned off deliberately rather than ignored. Each one below says why.
+
+# CA1716: a member named Start/Stop/Error clashes with a Visual Basic keyword.
+# Islet is not a library and will never be consumed from VB. Start/Stop is the
+# clearest possible name for what a module does.
+dotnet_diagnostic.CA1716.severity = none
+
+# CA1031: catching Exception. The module host does this on purpose — one module
+# throwing must not take down the tray icon and every other feature with it.
+dotnet_diagnostic.CA1031.severity = none
+
+# CA1303: literal strings should come from a resource table. True once Islet is
+# localised; today it would mean a .resx for a dozen menu items and nothing gained.
+dotnet_diagnostic.CA1303.severity = none
+
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = when_multiline:suggestion
+dotnet_sort_system_directives_first = true
+
+# WFO0003: WinForms wants DPI configured through its own bootstrap rather than the
+# manifest. Islet is a WPF app that merely references WinForms for NotifyIcon, and
+# WPF reads PerMonitorV2 from the manifest at startup, before any WinForms code runs.
+dotnet_diagnostic.WFO0003.severity = none

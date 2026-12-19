@@ -1,0 +1,63 @@
+<Project>
+
+  <!--
+    Shared settings for every project in the solution.
+
+    The memory target is the reason for most of what is here. The whole point of this
+    suite is that it runs well on an 8 GB laptop, so: one process, workstation GC,
+    no invariant-globalisation surprises, and trimming left ON for publish.
+  -->
+
+  <PropertyGroup>
+    <!--
+      19041 (Windows 10 2004) is the *projection* level: it is what makes the WinRT
+      media-session APIs visible to the compiler. SupportedOSPlatformVersion below
+      keeps the actual floor at 1809, so the analyser still flags anything newer and
+      those calls stay behind a runtime check instead of crashing on an older PC.
+    -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+
+    <!-- Required by the LibraryImport source generator, which writes the marshalling
+         code for every P/Invoke. Nothing hand-written in this repository uses an
+         unsafe block; this is the generator's requirement, not ours. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Server GC allocates a heap per core and would cost tens of megabytes for
+         nothing: this is a tray app, not a web server. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+
+    <!-- The suite is one process; satellite assemblies for languages nobody asked
+         for are dead weight until the app is actually localised. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!--
+      Company is what Windows shows as the publisher in a file's Details tab and in
+      an elevation prompt. It is metadata, not an identity: a UAC prompt will still
+      say "Unknown publisher" until the binary carries an Authenticode signature
+      from a code-signing certificate. That matters here because the fan probe asks
+      for administrator, and an unsigned elevated binary gets the yellow prompt.
+    -->
+    <Authors>Sahil Nahar</Authors>
+    <Company>Sahil Nahar</Company>
+    <Copyright>Copyright © 2026 Sahil Nahar</Copyright>
+    <Product>Islet</Product>
+    <Version>0.1.0</Version>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>embedded</DebugType>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+</Project>

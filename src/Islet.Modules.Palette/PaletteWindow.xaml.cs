@@ -1,0 +1,417 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Islet.Core;
+
+namespace Islet.Modules.Palette;
+
+/// <summary>
+/// The palette itself: a search box and a list, over whatever you were doing.
+///
+/// Built once and then shown and hidden rather than created each time. Creating a
+/// WPF window costs tens of milliseconds, which is exactly the delay that makes a
+/// launcher feel slow, and it would also mean a new window handle every time —
+/// so the shortcut's target would keep moving.
+/// </summary>
+public partial class PaletteWindow : Window
+{
+    private readonly PaletteSettings _settings;
+    private readonly DispatcherTimer _closeAfterMessage;
+
+    private List<PaletteCommand> _catalogue = [];
+
+    /// <summary>Set while a command is waiting for its confirmation.</summary>
+    private PaletteCommand? _awaitingConfirmation;
+
+    /// <summary>
+    /// Set between Show() and the window really having focus, so the Deactivated
+    /// that sometimes arrives during that handover does not close it again.
+    /// </summary>
+    private bool _opening;
+
+    private bool _showingMessage;
+
+    public PaletteWindow(PaletteSettings settings)
+    {
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+
+        InitializeComponent();
+
+        _closeAfterMessage = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1600) };
+        _closeAfterMessage.Tick += (_, _) => HidePalette();
+
+        Query.TextChanged += (_, _) => OnQueryChanged();
+        Results.PreviewMouseLeftButtonUp += OnResultClicked;
+        Deactivated += (_, _) =>
+        {
+            if (!_opening) HidePalette();
+        };
+    }
+
+    public bool IsOpen => IsVisible;
+
+    public void Toggle()
+    {
+        if (IsVisible) HidePalette();
+        else ShowPalette();
+    }
+
+    public void ShowPalette()
+    {
+        _opening = true;
+        _showingMessage = false;
+        _awaitingConfirmation = null;
+        _closeAfterMessage.Stop();
+
+        // Rebuilt every time: half of these commands are toggles whose wording
+        // depends on how the machine is set right now.
+        _catalogue = Commands.Build();
+
+        Query.Text = string.Empty;
+        ResetFooter();
+        Filter();
+
+        // Shown invisibly first so that the layout pass has run and the height is
+        // known before it is placed — otherwise it appears in one spot and jumps.
+        Opacity = 0;
+        Show();
+        UpdateLayout();
+        PlaceOnTheScreenInUse();
+        Opacity = 1;
+
+        Activate();
+        TakeForeground();
+        Query.Focus();
+        Keyboard.Focus(Query);
+
+        // Clear the guard once this message has been dealt with, by which point
+        // the activation handover is over.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => _opening = false);
+    }
+
+    public void HidePalette()
+    {
+        _closeAfterMessage.Stop();
+        _awaitingConfirmation = null;
+        _showingMessage = false;
+        if (IsVisible) Hide();
+    }
+
+    // ---- searching ----
+
+    private void OnQueryChanged()
+    {
+        Placeholder.Visibility = Query.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // Typing is an answer to the confirmation question, and the answer is no.
+        if (_awaitingConfirmation is not null)
+        {
+            _awaitingConfirmation = null;
+            ResetFooter();
+        }
+
+        Filter();
+    }
+
+    private void Filter()
+    {
+        var query = Query.Text.Trim();
+        var scored = new List<(PaletteCommand Command, int Score)>();
+
+        // Anything the query itself produced — the live port readings — is already
+        // specific to what was typed, so it goes above the fixed list.
+        foreach (var command in Commands.ForQuery(query, _settings.ConfirmRiskyCommands))
+            scored.Add((command, 1000));
+
+        foreach (var command in _catalogue)
+        {
+            int score;
+
+            if (Matcher.TryScore(command.Title, query, out var titleScore))
+            {
+                score = titleScore;
+            }
+            else if (Matcher.TryScore(command.Keywords, query, out var keywordScore))
+            {
+                // A keyword hit is a real hit, but a name hit is a better one.
+                score = keywordScore - 25;
+            }
+            else
+            {
+                continue;
+            }
+
+            // What you used last is what you are most likely to want next, and with
+            // an empty box that ordering is the whole of the ranking.
+            var recency = _settings.RecencyOf(command.Id);
+            if (recency >= 0) score += Math.Max(0, 14 - recency);
+
+            scored.Add((command, score));
+        }
+
+        var results = scored
+            .OrderByDescending(entry => entry.Score)
+            .ThenBy(entry => entry.Command.Title, StringComparer.CurrentCulture)
+            .Take(Math.Max(1, _settings.MaxResults))
+            .Select(entry => entry.Command)
+            .ToList();
+
+        Results.ItemsSource = results;
+        Results.SelectedIndex = results.Count > 0 ? 0 : -1;
+
+        var any = results.Count > 0;
+        Results.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        Empty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+        Divider.Visibility = Visibility.Visible;
+    }
+
+    // ---- keys ----
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        base.OnPreviewKeyDown(e);
+
+        switch (e.Key)
+        {
+            case Key.Escape:
+                if (_awaitingConfirmation is not null)
+                {
+                    _awaitingConfirmation = null;
+                    ResetFooter();
+                }
+                else
+                {
+                    HidePalette();
+                }
+
+                e.Handled = true;
+                return;
+
+            case Key.Down:
+                Move(1);
+                e.Handled = true;
+                return;
+
+            case Key.Up:
+                Move(-1);
+                e.Handled = true;
+                return;
+
+            case Key.PageDown:
+                Move(5);
+                e.Handled = true;
+                return;
+
+            case Key.PageUp:
+                Move(-5);
+                e.Handled = true;
+                return;
+
+            case Key.Enter:
+                Accept();
+                e.Handled = true;
+                return;
+
+            default:
+                return;
+        }
+    }
+
+    private void Move(int by)
+    {
+        if (Results.Items.Count == 0) return;
+
+        // Deliberately clamped rather than wrapped: wrapping from the last result
+        // back to the first means holding Down never tells you that you have run out.
+        var next = Math.Clamp(Results.SelectedIndex + by, 0, Results.Items.Count - 1);
+        Results.SelectedIndex = next;
+        Results.ScrollIntoView(Results.Items[next]);
+    }
+
+    private void OnResultClicked(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source) return;
+        if (Results.ContainerFromElement(source) is not ListBoxItem container) return;
+
+        Results.SelectedItem = container.DataContext;
+        Accept();
+        e.Handled = true;
+    }
+
+    private void Accept()
+    {
+        if (_showingMessage) return;
+
+        if (_awaitingConfirmation is { } pending)
+        {
+            _awaitingConfirmation = null;
+            Execute(pending);
+            return;
+        }
+
+        if (Results.SelectedItem is not PaletteCommand command) return;
+
+        if (command.Confirm is { } question && _settings.ConfirmRiskyCommands)
+        {
+            _awaitingConfirmation = command;
+            Footer.Foreground = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
+            Footer.Text = question + "    Enter to confirm · Esc to back out";
+            return;
+        }
+
+        Execute(command);
+    }
+
+    private void Execute(PaletteCommand command)
+    {
+        _settings.Remember(command.Id);
+        _settings.Save();
+
+        CommandOutcome outcome;
+        try
+        {
+            outcome = command.Run();
+        }
+        catch (Exception ex)
+        {
+            // A command that throws should say so in the palette rather than take
+            // the whole tray process down with it.
+            Log.Write($"Palette: '{command.Id}' threw — {ex}");
+            outcome = CommandOutcome.Say("That did not work: " + ex.Message);
+        }
+
+        if (outcome.FillQuery is { } fill)
+        {
+            Query.Text = fill;
+            Query.CaretIndex = fill.Length;
+            Query.Focus();
+            return;
+        }
+
+        if (outcome.Message is { } message)
+        {
+            _showingMessage = true;
+            Footer.Foreground = new SolidColorBrush(Color.FromRgb(0x7D, 0xD3, 0xFC));
+            Footer.Text = message;
+            _closeAfterMessage.Start();
+            return;
+        }
+
+        HidePalette();
+    }
+
+    private void ResetFooter()
+    {
+        Footer.Foreground = new SolidColorBrush(Color.FromRgb(0x7A, 0x83, 0x96));
+        Footer.Text = "↑ ↓ to move    Enter to run    Esc to close";
+    }
+
+    // ---- where it appears ----
+
+    /// <summary>
+    /// Centres on whichever screen the pointer is on, not on the primary one. On a
+    /// laptop with an external monitor the primary screen is often the one you are
+    /// not looking at, and a launcher that opens behind you is useless.
+    /// </summary>
+    private void PlaceOnTheScreenInUse()
+    {
+        var work = WorkAreaUnderCursor();
+        var scale = VisualTreeHelper.GetDpi(this);
+
+        var left = work.Left / scale.DpiScaleX;
+        var top = work.Top / scale.DpiScaleY;
+        var width = (work.Right - work.Left) / scale.DpiScaleX;
+        var height = (work.Bottom - work.Top) / scale.DpiScaleY;
+
+        // Vertically centred on a nominal height rather than the real one, so that
+        // the window does not creep up the screen as results are typed away.
+        const double NominalHeight = 430;
+
+        Left = left + ((width - Width) / 2);
+        Top = top + ((height - NominalHeight) / 2);
+    }
+
+    private static NativeRect WorkAreaUnderCursor()
+    {
+        const uint MonitorDefaultToNearest = 2;
+
+        if (GetCursorPos(out var cursor))
+        {
+            var monitor = MonitorFromPoint(cursor, MonitorDefaultToNearest);
+            if (monitor != IntPtr.Zero)
+            {
+                var info = new MonitorInfo { cbSize = Marshal.SizeOf<MonitorInfo>() };
+                if (GetMonitorInfoW(monitor, ref info)) return info.rcWork;
+            }
+        }
+
+        // No cursor position means no monitor to pick; the primary screen's work
+        // area is the only sensible fallback and WPF already knows it.
+        var fallback = SystemParameters.WorkArea;
+        return new NativeRect
+        {
+            Left = (int)fallback.Left,
+            Top = (int)fallback.Top,
+            Right = (int)fallback.Right,
+            Bottom = (int)fallback.Bottom,
+        };
+    }
+
+    /// <summary>
+    /// WPF's Activate() is a request, and Windows refuses it when the foreground
+    /// window belongs to another process. It allows this one because the user just
+    /// pressed a hot key that this process owns.
+    /// </summary>
+    private void TakeForeground()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle != IntPtr.Zero) SetForegroundWindow(handle);
+    }
+
+    // ---- interop ----
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int cbSize;
+        public NativeRect rcMonitor;
+        public NativeRect rcWork;
+        public uint dwFlags;
+    }
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out NativePoint point);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr MonitorFromPoint(NativePoint point, uint flags);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetForegroundWindow(IntPtr hWnd);
+}

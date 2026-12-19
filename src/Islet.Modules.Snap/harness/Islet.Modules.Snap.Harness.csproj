@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Starts the module outside the Islet host and snaps real windows with it,
+    because the parts that matter most here cannot be tested headlessly: the
+    invisible resize border, the work area, and what a window does when it is
+    told to move are all properties of a live window on a live desktop.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Snap.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Snap.Harness</AssemblyName>
+    <StartupObject>Islet.Modules.Snap.Harness.Program</StartupObject>
+
+    <!-- The same per-monitor v2 awareness Islet.exe declares. Without it Windows
+         virtualises every coordinate this process reads and writes, and the
+         measurements below would be of a scaled fiction rather than the desktop. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Snap.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Starts the module outside the Islet host and drives a real application with
+    it, because the parts that matter most here cannot be tested headlessly: a
+    keyboard hook, SendInput, and the clipboard only behave like themselves
+    against a live window.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.TextReplace.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.TextReplace.Harness</AssemblyName>
+    <StartupObject>Islet.Modules.TextReplace.Harness.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.TextReplace.csproj" />
+  </ItemGroup>
+
+</Project>

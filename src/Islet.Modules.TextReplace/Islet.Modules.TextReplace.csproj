@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.TextReplace</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    tests\ and harness\ hold runnable programs that reference this project.
+    Without this the SDK default glob would pull their sources into the module
+    assembly and give it a second entry point.
+  -->
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Compile Remove="harness\**" />
+    <None Remove="harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>

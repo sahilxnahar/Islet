@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+
+PackageIdentifier: SahilNahar.Islet
+PackageVersion: 0.1.0
+PackageLocale: en-US
+
+Publisher: Sahil Nahar
+PublisherUrl: https://github.com/SahilNahar
+PublisherSupportUrl: https://github.com/SahilNahar/Islet/issues
+
+PackageName: Islet
+PackageUrl: https://github.com/SahilNahar/Islet
+
+License: MIT
+LicenseUrl: https://github.com/SahilNahar/Islet/blob/main/LICENSE
+Copyright: Copyright (c) 2026 Sahil Nahar
+CopyrightUrl: https://github.com/SahilNahar/Islet/blob/main/LICENSE
+
+# What `winget search islet` shows. One line, under 256 characters.
+ShortDescription: Small, free utilities for Windows, in one tray icon.
+
+Description: |-
+  Islet is a suite of small Windows utilities that live in a single tray icon,
+  in the spirit of the menu-bar tools Mac users take for granted. It is one
+  process hosting modules you switch on and off individually.
+
+  Dynamic Island puts a pill at the top of the screen showing the time, battery,
+  CPU and memory, and whatever is playing in any app, with transport controls.
+  Menu bar is a strip across the top of the screen that reserves its own height,
+  so maximised windows stop below it instead of hiding behind it. Volume mixer
+  gives per-application volume without opening Settings. Game mode switches the
+  power plan, silences notification banners and closes apps you nominate, then
+  puts all of it back afterwards. Text replacements expands abbreviations as you
+  type, anywhere in Windows.
+
+  It asks for no account, sends no telemetry, costs nothing, and never requests
+  administrator rights. Settings, the replacement list and the log live in
+  %APPDATA%\Islet as plain files you can read, edit and back up yourself, and
+  uninstalling Islet leaves them alone.
+
+Moniker: islet
+
+Tags:
+  - tray
+  - menu-bar
+  - utilities
+  - system-monitor
+  - volume-mixer
+  - text-expansion
+  - productivity
+  - dotnet
+  - open-source
+
+ReleaseNotesUrl: https://github.com/SahilNahar/Islet/releases/tag/v0.1.0
+Documentations:
+  - DocumentLabel: Read me
+    DocumentUrl: https://github.com/SahilNahar/Islet/blob/main/README.md
+  - DocumentLabel: Roadmap
+    DocumentUrl: https://github.com/SahilNahar/Islet/blob/main/ROADMAP.md
+
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

@@ -1,0 +1,94 @@
+<p align="center">
+  <img src="assets/logo-256.png" width="128" height="128" alt="Islet">
+</p>
+
+<h1 align="center">Islet</h1>
+
+<p align="center">
+  <strong>A Dynamic Island for Windows — and the utilities Windows forgot.</strong><br>
+  One small app. No account, no telemetry, no administrator.
+</p>
+
+---
+
+Windows gives you a clock in the corner and a volume slider that stops at 100%.
+Islet is what the rest of it could look like: a Dynamic Island at the top of the
+screen, a macOS-style menu bar, a per-app volume mixer, text expansion, clipboard
+history, file conversion, window snapping, and the settings Windows buries four
+clicks deep — in one process that stays out of your way.
+
+It is free, open source under the MIT licence, and runs entirely on your machine.
+
+## What it does
+
+| | |
+|---|---|
+| **Dynamic Island** | A pill at the top of the screen. Point at it for the time, battery, CPU and memory meters, fan speed, and what is playing with transport controls. Auto-hides if you want it to. |
+| **Menu bar** | A strip across the top with the readouts you choose — CPU, memory, GPU, free disk, network throughput, fans, battery, date, clock. It reserves its own height, so maximised windows stop below it. |
+| **Volume mixer** | Per-app volume and mute from the tray, with live level meters. Honest about the one thing it cannot do: Windows caps per-app volume at 100%. |
+| **Text replacement** | Type `omw`, get "On my way!". The macOS feature, on Windows — with case matching, multi-line expansions, and an importer for an Apple `.plist` list. |
+| **Clipboard history** | Searchable history on `Ctrl+Shift+V`, with pinning. Honours the standard markers that password managers use to keep secrets out of clipboard tools. |
+| **Convert** | Drop files in, pick a format. Images go through Windows' own codecs — HEIC, JPEG, PNG, WEBP, TIFF and whatever else your machine has. Audio and video if `ffmpeg` is on PATH. |
+| **Snap** | Window layouts beyond what Windows offers: halves, quarters, thirds, two-thirds, centre — on keyboard shortcuts. |
+| **Command palette** | `Ctrl+Space` for everything Islet can do. |
+| **Quick panel** | Dark mode, desktop icons, hidden files, file extensions, taskbar auto-hide, keep awake, and the Recycle Bin — without the trip through Settings. |
+| **Ports** | What is listening on which port, and whose it is. For when something already has 3000. |
+| **Tray tidy** | Take charge of which icons are in the tray and which are hidden. |
+| **Game mode** | High performance power plan, notifications silenced, chosen apps closed — and put back exactly as it found them, even if Islet is killed mid-session. |
+| **Fans and temperature** | GPU, CPU zone and NVMe temperatures with no prompt at all. Fan speeds through a separate read-only helper, which is the one part that asks for administrator. |
+
+## Install
+
+Download the latest release, unzip it anywhere, and run `Islet.exe`. There is no
+installer and nothing is written outside your own user folder.
+
+- **Windows 11** — everything works.
+- **Windows 10, 1809 and later** — everything works except the Windows 11 window
+  effects, which are detected rather than assumed.
+- **Windows 8.1 and earlier** — not supported.
+
+The app needs the .NET 10 desktop runtime. Release builds are self-contained, so
+there is nothing to install first.
+
+## What it does not do
+
+No account. No sign-up. No telemetry of any kind — there is exactly one network
+call in the whole codebase, it asks GitHub whether a newer release exists, and it
+is off until you switch it on.
+
+Islet does not require administrator. The one exception is `Islet.Sensors.exe`,
+a separate executable that reads fan speeds from your laptop's firmware. It only
+ever reads — the command allowlist makes writing to the BIOS unrepresentable in
+the code — and it exits when Islet exits. If you never switch fan readings on, it
+never runs.
+
+## Building it
+
+You need the .NET 10 SDK. It does not have to be on your PATH.
+
+```
+dotnet build Islet.slnx -c Release
+```
+
+Checks:
+
+```
+powershell -File src/Islet.Modules.TextReplace/run-checks.ps1
+powershell -File src/Islet.Modules.Snap/run-checks.ps1
+```
+
+The icon is generated rather than committed as a binary blob you cannot audit:
+
+```
+powershell -File assets/make-icon.ps1
+```
+
+## Credits
+
+Islet is inspired by [Vorssaint](https://github.com/vorssaint/vorssaint-utils),
+which does this kind of thing beautifully on macOS. No code is shared between
+them — Islet is written from scratch for Windows, and is MIT rather than GPL.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

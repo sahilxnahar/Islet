@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+
+# The version manifest: the index entry that ties the other two files together.
+# All three must carry the same PackageIdentifier, PackageVersion and
+# ManifestVersion, or `winget validate` rejects the folder.
+#
+# At release time this folder is copied into a fork of microsoft/winget-pkgs as
+#   manifests/s/SahilNahar/Islet/<PackageVersion>/
+# and opened as a pull request. packaging\README.md has the full procedure.
+
+PackageIdentifier: SahilNahar.Islet
+PackageVersion: 0.1.0
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.10.0

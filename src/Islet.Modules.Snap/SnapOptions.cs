@@ -1,0 +1,160 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Windows.Input;
+using Islet.Core;
+
+namespace Islet.Modules.Snap;
+
+/// <summary>
+/// This module's own preferences, in its own file under %APPDATA%\Islet.
+///
+/// Deliberately separate from <c>Islet.Core.Settings</c>: a module's shortcuts are
+/// the module's business, and keeping them here means the file can be deleted to
+/// get the defaults back without losing anything else.
+/// </summary>
+public sealed class SnapOptions
+{
+    /// <summary>
+    /// Shortcuts active. Separate from the module being started, so the settings
+    /// page stays usable with nothing listening.
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// Pixels pulled in from every edge of a snapped window, outer edges included.
+    /// Zero by default: windows meeting exactly is what snapping is for.
+    /// </summary>
+    public int Gap { get; set; }
+
+    /// <summary>
+    /// Position name to shortcut text. A position missing from the file gets its
+    /// default; a position present with an empty string is deliberately unbound,
+    /// which is the only way to say "leave Ctrl+Alt+Left alone".
+    /// </summary>
+    public Dictionary<string, string> Shortcuts { get; set; } = [];
+
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// The shipped shortcuts. All in the Ctrl+Alt range: Win+arrow belongs to
+    /// Windows' own snapping, and a bare Alt combination would collide with menu
+    /// access keys in every application.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<SnapPosition, SnapShortcut> Defaults =
+        new Dictionary<SnapPosition, SnapShortcut>
+        {
+            // Arrows for the halves: the only four that need no thinking about.
+            [SnapPosition.LeftHalf] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Left),
+            [SnapPosition.RightHalf] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Right),
+            [SnapPosition.TopHalf] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Up),
+            [SnapPosition.BottomHalf] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Down),
+
+            // The numpad corners sit where the corners are.
+            [SnapPosition.TopLeftQuarter] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.NumPad7),
+            [SnapPosition.TopRightQuarter] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.NumPad9),
+            [SnapPosition.BottomLeftQuarter] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.NumPad1),
+            [SnapPosition.BottomRightQuarter] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.NumPad3),
+
+            // The number row for the thirds: 1-2-3 across, 4 and 6 for the wide ones.
+            [SnapPosition.LeftThird] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.D1),
+            [SnapPosition.CentreThird] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.D2),
+            [SnapPosition.RightThird] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.D3),
+            [SnapPosition.LeftTwoThirds] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.D4),
+            [SnapPosition.RightTwoThirds] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.D6),
+
+            [SnapPosition.Maximise] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Return),
+            [SnapPosition.Centre] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.NumPad5),
+            [SnapPosition.Restore] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Back),
+        };
+
+    /// <summary>
+    /// The shortcut in force for a position: what the file says, or the default
+    /// where the file is silent.
+    /// </summary>
+    public SnapShortcut ShortcutFor(SnapPosition position)
+    {
+        if (!Shortcuts.TryGetValue(position.ToString(), out var text))
+        {
+            return Defaults.TryGetValue(position, out var fallback) ? fallback : SnapShortcut.None;
+        }
+
+        // Present but empty: unbound on purpose.
+        if (string.IsNullOrWhiteSpace(text)) return SnapShortcut.None;
+
+        if (SnapShortcut.TryParse(text, out var parsed)) return parsed;
+
+        Log.Write($"snap: '{text}' is not a shortcut this understands; {position} is unbound");
+        return SnapShortcut.None;
+    }
+
+    /// <summary>
+    /// Records a shortcut, writing the entry even when it matches the default so
+    /// that a later change of default cannot silently move somebody's keys.
+    /// </summary>
+    public void SetShortcut(SnapPosition position, SnapShortcut shortcut) =>
+        Shortcuts[position.ToString()] = shortcut.IsBound ? shortcut.ToString() : string.Empty;
+
+    /// <summary>Forgets the user's choice for a position, so the default applies again.</summary>
+    public void ClearShortcut(SnapPosition position) => Shortcuts.Remove(position.ToString());
+
+    /// <summary>
+    /// The position already using a shortcut, if any. Two positions on one key
+    /// means whichever registered first wins and the other silently never fires,
+    /// so the settings page refuses the clash instead.
+    /// </summary>
+    public SnapPosition? PositionUsing(SnapShortcut shortcut, SnapPosition except)
+    {
+        if (!shortcut.IsBound) return null;
+
+        foreach (var position in SnapPositions.All)
+        {
+            if (position == except) continue;
+            if (ShortcutFor(position) == shortcut) return position;
+        }
+
+        return null;
+    }
+
+    // ------------------------------------------------------------------
+
+    internal static string FilePath => Path.Combine(Log.Directory, "snap-settings.json");
+
+    public static SnapOptions Load()
+    {
+        try
+        {
+            if (!File.Exists(FilePath)) return new SnapOptions();
+
+            var json = File.ReadAllText(FilePath);
+            return JsonSerializer.Deserialize(json, SnapOptionsJson.Default.SnapOptions) ?? new SnapOptions();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Log.Write($"snap: could not read settings, using defaults: {ex.Message}");
+            return new SnapOptions();
+        }
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Log.Directory);
+
+            // Written beside the real file and moved over it, so a crash halfway
+            // through leaves the previous settings rather than half of these.
+            var temp = FilePath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(this, SnapOptionsJson.Default.SnapOptions));
+            File.Move(temp, FilePath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write($"snap: could not save settings: {ex.Message}");
+        }
+    }
+}
+
+[JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(SnapOptions))]
+internal sealed partial class SnapOptionsJson : JsonSerializerContext;

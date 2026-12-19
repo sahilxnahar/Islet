@@ -1,0 +1,228 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
+using System.Windows.Media.Imaging;
+using Islet.Core;
+
+namespace Islet.Modules.Clipboard;
+
+public enum ClipboardEntryKind
+{
+    Text = 0,
+    Image = 1,
+}
+
+/// <summary>
+/// One thing the user copied.
+///
+/// The same object is both the persisted record and what the list binds to, which
+/// keeps the module small. The one rule it has to keep is that an image's pixels
+/// never live here: <see cref="ImageFile"/> names a PNG beside clipboard.json and
+/// the bitmap is decoded small, on demand, and dropped when the window closes. A
+/// history of thirty full-size screenshots held in memory would cost more than the
+/// rest of the suite put together.
+/// </summary>
+public sealed class ClipboardEntry : INotifyPropertyChanged
+{
+    private bool _isPinned;
+    private BitmapSource? _thumbnail;
+
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+    public ClipboardEntryKind Kind { get; set; }
+
+    /// <summary>The copied text, verbatim. Null for an image entry.</summary>
+    public string? Text { get; set; }
+
+    /// <summary>File name — not a path — of the PNG in the images folder.</summary>
+    public string? ImageFile { get; set; }
+
+    /// <summary>
+    /// SHA-256 of the PNG bytes, so copying the same screenshot twice moves the
+    /// existing entry up the list instead of filling the history with duplicates.
+    /// </summary>
+    public string? ImageHash { get; set; }
+
+    public int ImageWidth { get; set; }
+
+    public int ImageHeight { get; set; }
+
+    /// <summary>
+    /// Process name of the app that owned the clipboard, where Windows would say.
+    /// Null when it would not — a copy from an elevated app, for one, since an
+    /// ordinary process cannot open an elevated one to ask its name.
+    /// </summary>
+    public string? SourceApp { get; set; }
+
+    public DateTimeOffset CapturedUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>A pinned entry is never trimmed away and sorts above the rest.</summary>
+    public bool IsPinned
+    {
+        get => _isPinned;
+        set
+        {
+            if (_isPinned == value) return;
+            _isPinned = value;
+            Notify();
+            Notify(nameof(PinGlyph));
+            Notify(nameof(PinOpacity));
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Presentation. These are computed, never stored.
+
+    [JsonIgnore]
+    public string Preview => Kind == ClipboardEntryKind.Image
+        ? string.Create(CultureInfo.CurrentCulture, $"Image · {ImageWidth} × {ImageHeight}")
+        : Summarise(Text);
+
+    [JsonIgnore]
+    public string Detail
+    {
+        get
+        {
+            var app = string.IsNullOrEmpty(SourceApp) ? "Unknown app" : SourceApp;
+            var when = Ago(CapturedUtc);
+
+            if (Kind == ClipboardEntryKind.Image) return $"{app} · {when}";
+
+            var length = Text?.Length ?? 0;
+            var lines = Text is null ? 0 : Text.AsSpan().Count('\n') + 1;
+            var size = lines > 1
+                ? string.Create(CultureInfo.CurrentCulture, $"{lines} lines")
+                : string.Create(CultureInfo.CurrentCulture, $"{length} characters");
+
+            return $"{app} · {when} · {size}";
+        }
+    }
+
+    [JsonIgnore]
+    public string PinGlyph => IsPinned ? "★" : "☆";
+
+    [JsonIgnore]
+    public double PinOpacity => IsPinned ? 1.0 : 0.25;
+
+    [JsonIgnore]
+    public bool IsImage => Kind == ClipboardEntryKind.Image;
+
+    /// <summary>
+    /// Decoded at 96 pixels wide the first time the row scrolls into view, so a long
+    /// history that is never looked at costs nothing.
+    /// </summary>
+    [JsonIgnore]
+    public BitmapSource? Thumbnail
+    {
+        get
+        {
+            if (_thumbnail is not null || Kind != ClipboardEntryKind.Image) return _thumbnail;
+
+            var path = FullImagePath;
+            if (path is null || !File.Exists(path)) return null;
+
+            try
+            {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.UriSource = new Uri(path);
+                bitmap.DecodePixelWidth = 96;
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+                bitmap.EndInit();
+                bitmap.Freeze();
+                _thumbnail = bitmap;
+            }
+            catch (Exception ex)
+            {
+                // A thumbnail that will not decode is a missing picture, not a crash.
+                Log.Write($"clipboard: thumbnail failed to decode: {ex.Message}");
+            }
+
+            return _thumbnail;
+        }
+    }
+
+    [JsonIgnore]
+    public string? FullImagePath =>
+        ImageFile is null ? null : Path.Combine(ClipboardStore.ImageDirectory, ImageFile);
+
+    /// <summary>Lets the window hand the decoded bitmaps back when it closes.</summary>
+    internal void ReleaseThumbnail() => _thumbnail = null;
+
+    /// <summary>
+    /// Whether the search box matches. Ordinal and case-insensitive: this runs on
+    /// every keystroke over the whole history, and culture-aware comparison is an
+    /// order of magnitude slower for a difference nobody is searching for.
+    /// </summary>
+    internal bool Matches(string query)
+    {
+        if (query.Length == 0) return true;
+
+        if (Text is not null && Text.Contains(query, StringComparison.OrdinalIgnoreCase)) return true;
+        if (SourceApp is not null && SourceApp.Contains(query, StringComparison.OrdinalIgnoreCase)) return true;
+
+        return Kind == ClipboardEntryKind.Image
+            && "image".Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal void RefreshTimestampText() => Notify(nameof(Detail));
+
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// One line for the list: leading space dropped, every run of whitespace — tabs
+    /// and newlines included — squeezed to a single space, and cut short. Pasting a
+    /// hundred-kilobyte file into a 40-pixel row is how a list gets slow.
+    /// </summary>
+    private static string Summarise(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "(blank)";
+
+        const int Limit = 220;
+        var builder = new System.Text.StringBuilder(Math.Min(text.Length, Limit));
+        var lastWasSpace = true;
+
+        foreach (var ch in text)
+        {
+            if (char.IsWhiteSpace(ch))
+            {
+                if (!lastWasSpace) builder.Append(' ');
+                lastWasSpace = true;
+            }
+            else
+            {
+                builder.Append(ch);
+                lastWasSpace = false;
+            }
+
+            if (builder.Length >= Limit) return builder.ToString().TrimEnd() + "…";
+        }
+
+        return builder.ToString().TrimEnd();
+    }
+
+    private static string Ago(DateTimeOffset utc)
+    {
+        var span = DateTimeOffset.UtcNow - utc;
+
+        return span switch
+        {
+            { TotalSeconds: < 45 } => "just now",
+            { TotalMinutes: < 2 } => "a minute ago",
+            { TotalMinutes: < 60 } => string.Create(CultureInfo.CurrentCulture, $"{(int)span.TotalMinutes} min ago"),
+            { TotalHours: < 2 } => "an hour ago",
+            { TotalHours: < 24 } => string.Create(CultureInfo.CurrentCulture, $"{(int)span.TotalHours} hours ago"),
+            { TotalDays: < 2 } => "yesterday",
+            { TotalDays: < 30 } => string.Create(CultureInfo.CurrentCulture, $"{(int)span.TotalDays} days ago"),
+            _ => utc.ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentCulture),
+        };
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void Notify([CallerMemberName] string? name = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}

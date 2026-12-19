@@ -1,0 +1,483 @@
+using System.Globalization;
+using Islet.Core;
+
+namespace Islet.Modules.Palette;
+
+/// <summary>
+/// What running a command left behind.
+///
+/// Most commands just happen and the palette gets out of the way. Some have an
+/// answer worth reading — how big the Recycle Bin was, which process was told to
+/// stop — and a couple are really a way of starting a second search rather than an
+/// action at all.
+/// </summary>
+public sealed record CommandOutcome
+{
+    /// <summary>Shown along the bottom of the palette for a moment before it closes.</summary>
+    public string? Message { get; init; }
+
+    /// <summary>Put this in the search box and stay open instead of closing.</summary>
+    public string? FillQuery { get; init; }
+
+    public static CommandOutcome Done { get; } = new();
+
+    public static CommandOutcome Say(string message) => new() { Message = message };
+
+    public static CommandOutcome Search(string query) => new() { FillQuery = query };
+}
+
+/// <summary>One line in the palette.</summary>
+public sealed record PaletteCommand
+{
+    public required string Id { get; init; }
+
+    public required string Title { get; init; }
+
+    public string Subtitle { get; init; } = string.Empty;
+
+    /// <summary>A Segoe Fluent Icons glyph.</summary>
+    public string Glyph { get; init; } = "";
+
+    /// <summary>
+    /// Extra words to match on. "What is on port 3000" should be findable by typing
+    /// "listening", and the dark theme by typing "night".
+    /// </summary>
+    public string Keywords { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Asked before the command runs, when confirmation is switched on. Null for
+    /// anything that can simply be done again to undo it.
+    /// </summary>
+    public string? Confirm { get; init; }
+
+    public required Func<CommandOutcome> Run { get; init; }
+}
+
+/// <summary>
+/// Everything the palette can do.
+///
+/// Built fresh each time the palette opens rather than held in a static list, so
+/// that a toggle reads the way the machine is right now: there is no point offering
+/// "Switch to dark theme" to someone already in dark mode.
+/// </summary>
+internal static class Commands
+{
+    private const string GlyphSun = "";
+    private const string GlyphMoon = "";
+    private const string GlyphSettings = "";
+    private const string GlyphFolder = "";
+    private const string GlyphPage = "";
+    private const string GlyphDelete = "";
+    private const string GlyphLock = "";
+    private const string GlyphBolt = "";
+    private const string GlyphNetwork = "";
+    private const string GlyphSearch = "";
+    private const string GlyphTaskbar = "";
+
+    /// <summary>The commands that are always there.</summary>
+    public static List<PaletteCommand> Build()
+    {
+        var dark = QuickActions.IsDarkMode();
+        var hidden = QuickActions.HiddenFilesShown();
+        var extensions = QuickActions.FileExtensionsShown();
+        var autoHide = QuickActions.TaskbarAutoHides();
+        var icons = QuickActions.DesktopIconsVisible();
+        var awake = KeepAwake.IsOn;
+
+        var commands = new List<PaletteCommand>
+        {
+            new()
+            {
+                Id = "theme",
+                Title = dark ? "Switch to the light theme" : "Switch to the dark theme",
+                Subtitle = dark ? "Apps and the shell go light" : "Apps and the shell go dark",
+                Glyph = dark ? GlyphSun : GlyphMoon,
+                Keywords = "appearance colour color night day mode personalise",
+                Run = () => QuickActions.SetDarkMode(!dark)
+                    ? CommandOutcome.Say(dark ? "Light theme." : "Dark theme.")
+                    : CommandOutcome.Say("Windows would not change the theme."),
+            },
+            new()
+            {
+                Id = "desktop-icons",
+                Title = icons ? "Hide the desktop icons" : "Show the desktop icons",
+                Subtitle = "Clears the desktop without moving anything",
+                Glyph = GlyphFolder,
+                Keywords = "desktop clean tidy screen share presentation",
+                Run = () => QuickActions.ToggleDesktopIcons()
+                    ? CommandOutcome.Say(icons ? "Desktop icons hidden." : "Desktop icons shown.")
+                    : CommandOutcome.Say("Could not find the desktop."),
+            },
+            new()
+            {
+                Id = "hidden-files",
+                Title = hidden ? "Hide hidden files" : "Show hidden files",
+                Subtitle = "File Explorer, everywhere",
+                Glyph = GlyphFolder,
+                Keywords = "explorer dotfiles system invisible appdata",
+                Run = () => QuickActions.SetHiddenFilesShown(!hidden)
+                    ? CommandOutcome.Say(hidden ? "Hidden files are hidden again." : "Hidden files are showing.")
+                    : CommandOutcome.Say("Windows would not change that setting."),
+            },
+            new()
+            {
+                Id = "file-extensions",
+                Title = extensions ? "Hide file extensions" : "Show file extensions",
+                Subtitle = "The .txt and .exe on the end of every name",
+                Glyph = GlyphPage,
+                Keywords = "explorer suffix type exe txt rename",
+                Run = () => QuickActions.SetFileExtensionsShown(!extensions)
+                    ? CommandOutcome.Say(extensions ? "Extensions hidden." : "Extensions showing.")
+                    : CommandOutcome.Say("Windows would not change that setting."),
+            },
+            new()
+            {
+                Id = "taskbar-autohide",
+                Title = autoHide ? "Stop the taskbar hiding" : "Hide the taskbar automatically",
+                Subtitle = autoHide ? "The taskbar stays put" : "The taskbar slides away until you reach for it",
+                Glyph = GlyphTaskbar,
+                Keywords = "taskbar auto hide fullscreen space",
+                Run = () =>
+                {
+                    QuickActions.SetTaskbarAutoHide(!autoHide);
+                    return CommandOutcome.Say(autoHide ? "The taskbar stays put." : "The taskbar hides itself.");
+                },
+            },
+
+            // ---- keeping the machine awake ----
+
+            new()
+            {
+                Id = "keep-awake",
+                Title = awake ? "Stop keeping this PC awake" : "Keep this PC awake",
+                Subtitle = awake
+                    ? Describe(KeepAwake.Until)
+                    : "No sleep, no screensaver, until you say otherwise",
+                Glyph = GlyphBolt,
+                Keywords = "caffeine insomnia sleep screensaver presentation download awake",
+                Run = () =>
+                {
+                    if (awake)
+                    {
+                        KeepAwake.Off();
+                        return CommandOutcome.Say("This PC can sleep again.");
+                    }
+
+                    KeepAwake.On(keepScreenOn: true, duration: null);
+                    return CommandOutcome.Say("Keeping this PC awake.");
+                },
+            },
+            new()
+            {
+                Id = "keep-awake-30",
+                Title = "Keep this PC awake for 30 minutes",
+                Subtitle = "Then it goes back to normal on its own",
+                Glyph = GlyphBolt,
+                Keywords = "caffeine timer half hour sleep screensaver",
+                Run = () =>
+                {
+                    KeepAwake.On(keepScreenOn: true, duration: TimeSpan.FromMinutes(30));
+                    return CommandOutcome.Say("Awake until " + Clock(DateTime.Now.AddMinutes(30)) + ".");
+                },
+            },
+            new()
+            {
+                Id = "keep-awake-2h",
+                Title = "Keep this PC awake for 2 hours",
+                Subtitle = "Then it goes back to normal on its own",
+                Glyph = GlyphBolt,
+                Keywords = "caffeine timer two hours sleep screensaver",
+                Run = () =>
+                {
+                    KeepAwake.On(keepScreenOn: true, duration: TimeSpan.FromHours(2));
+                    return CommandOutcome.Say("Awake until " + Clock(DateTime.Now.AddHours(2)) + ".");
+                },
+            },
+
+            // ---- ports ----
+
+            new()
+            {
+                Id = "ports",
+                Title = "What is listening on a port",
+                Subtitle = "Type a number — port 3000 — to find what has it",
+                Glyph = GlyphNetwork,
+                Keywords = "port 3000 8080 address in use listening server node dev localhost tcp",
+                Run = () => CommandOutcome.Search("port "),
+            },
+            new()
+            {
+                Id = "ports-all",
+                Title = "List everything listening",
+                Subtitle = PortSummary(),
+                Glyph = GlyphSearch,
+                Keywords = "ports netstat tcp open sockets listening",
+                Run = () => CommandOutcome.Search("port"),
+            },
+
+            // ---- one-shot ----
+
+            new()
+            {
+                Id = "lock",
+                Title = "Lock the screen",
+                Subtitle = "Same as Win+L",
+                Glyph = GlyphLock,
+                Keywords = "lock away sign out secure screen",
+                Run = () =>
+                {
+                    QuickActions.LockScreen();
+                    return CommandOutcome.Done;
+                },
+            },
+            new()
+            {
+                Id = "sleep",
+                Title = "Sleep",
+                Subtitle = "Suspends the machine now",
+                Glyph = GlyphMoon,
+                Keywords = "suspend standby shut power off",
+                Confirm = "Put this PC to sleep?",
+                Run = () =>
+                {
+                    QuickActions.Sleep();
+                    return CommandOutcome.Done;
+                },
+            },
+            new()
+            {
+                Id = "recycle-bin",
+                Title = "Empty the Recycle Bin",
+                Subtitle = RecycleBinSubtitle(),
+                Glyph = GlyphDelete,
+                Keywords = "trash bin delete space disk clean",
+                Confirm = "Empty the Recycle Bin? Windows will ask as well.",
+                Run = () => QuickActions.EmptyRecycleBin()
+                    ? CommandOutcome.Say("Recycle Bin emptied.")
+                    : CommandOutcome.Say("The Recycle Bin was not emptied."),
+            },
+
+            // ---- places in Windows people hunt for ----
+
+            new()
+            {
+                Id = "settings-display",
+                Title = "Open display settings",
+                Subtitle = "Resolution, scaling, night light",
+                Glyph = GlyphSettings,
+                Keywords = "monitor screen resolution scale hdr brightness",
+                Run = () => Open("ms-settings:display", "Display settings"),
+            },
+            new()
+            {
+                Id = "settings-sound",
+                Title = "Open sound settings",
+                Subtitle = "Output device, volume, app volumes",
+                Glyph = GlyphSettings,
+                Keywords = "audio speakers headphones microphone volume",
+                Run = () => Open("ms-settings:sound", "Sound settings"),
+            },
+            new()
+            {
+                Id = "settings-bluetooth",
+                Title = "Open Bluetooth and devices",
+                Subtitle = "Pair, unpair, find a device",
+                Glyph = GlyphSettings,
+                Keywords = "bluetooth pair mouse keyboard headphones devices",
+                Run = () => Open("ms-settings:bluetooth", "Bluetooth settings"),
+            },
+            new()
+            {
+                Id = "settings-apps",
+                Title = "Open installed apps",
+                Subtitle = "Uninstall or repair something",
+                Glyph = GlyphSettings,
+                Keywords = "uninstall programs remove software add",
+                Run = () => Open("ms-settings:appsfeatures", "Installed apps"),
+            },
+            new()
+            {
+                Id = "settings-startup",
+                Title = "Open startup apps",
+                Subtitle = "What launches when you sign in",
+                Glyph = GlyphSettings,
+                Keywords = "startup boot login launch slow autostart",
+                Run = () => Open("ms-settings:startupapps", "Startup apps"),
+            },
+            new()
+            {
+                Id = "settings-update",
+                Title = "Open Windows Update",
+                Subtitle = "Check for updates",
+                Glyph = GlyphSettings,
+                Keywords = "update patch upgrade windows version",
+                Run = () => Open("ms-settings:windowsupdate", "Windows Update"),
+            },
+            new()
+            {
+                Id = "settings-power",
+                Title = "Open power and battery",
+                Subtitle = "Power mode, screen and sleep timeouts",
+                Glyph = GlyphBolt,
+                Keywords = "battery power plan performance sleep timeout",
+                Run = () => Open("ms-settings:powersleep", "Power and battery"),
+            },
+            new()
+            {
+                Id = "islet-log",
+                Title = "Open Islet's folder",
+                Subtitle = Log.Directory,
+                Glyph = GlyphFolder,
+                Keywords = "log settings json appdata diagnostics bug report",
+                Run = () => Open(Log.Directory, "Islet's folder"),
+            },
+        };
+
+        return commands;
+    }
+
+    /// <summary>
+    /// Commands that only exist because of what has been typed.
+    ///
+    /// "port 3000" is the one that earns its keep: the answer to "something is
+    /// already using port 3000" is a live reading of the machine, not an entry in a
+    /// fixed list, and the thing you want to do next is almost always to stop it.
+    /// </summary>
+    public static List<PaletteCommand> ForQuery(string query, bool confirmRisky)
+    {
+        var found = new List<PaletteCommand>();
+        var text = query.Trim();
+        if (text.Length == 0) return found;
+
+        var looksLikePorts =
+            text.StartsWith("port", StringComparison.OrdinalIgnoreCase) ||
+            text.StartsWith(':') ||
+            IsAllDigits(text);
+
+        if (!looksLikePorts) return found;
+
+        var wanted = DigitsIn(text);
+
+        IReadOnlyList<ListeningPort> listening;
+        try
+        {
+            listening = Ports.Listening();
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Palette: could not read the port table — " + ex.Message);
+            return found;
+        }
+
+        foreach (var port in listening)
+        {
+            var number = port.Port.ToString(CultureInfo.InvariantCulture);
+            if (wanted.Length > 0 && !number.StartsWith(wanted, StringComparison.Ordinal)) continue;
+
+            var pid = port.ProcessId.ToString(CultureInfo.InvariantCulture);
+            found.Add(new PaletteCommand
+            {
+                Id = "port-" + number,
+                Title = $"Port {number} — {port.ProcessName}",
+                Subtitle = $"pid {pid}, listening on {port.Address}. Enter stops it.",
+                Glyph = GlyphNetwork,
+                Keywords = "port listening " + number + " " + port.ProcessName + " " + pid,
+                Confirm = confirmRisky
+                    ? $"Stop {port.ProcessName} (pid {pid}) and free port {number}?"
+                    : null,
+                Run = () =>
+                {
+                    var (ok, message) = Ports.Free(port.ProcessId);
+                    return CommandOutcome.Say(ok ? $"Port {number} is free. {message}" : message);
+                },
+            });
+
+            if (found.Count >= 12) break;
+        }
+
+        if (found.Count == 0 && wanted.Length > 0)
+        {
+            found.Add(new PaletteCommand
+            {
+                Id = "port-free-" + wanted,
+                Title = $"Nothing is listening on port {wanted}",
+                Subtitle = "That port is free",
+                Glyph = GlyphNetwork,
+                Keywords = "port " + wanted,
+                Run = () => CommandOutcome.Say($"Port {wanted} is free."),
+            });
+        }
+
+        return found;
+    }
+
+    // ---- small helpers ----
+
+    private static CommandOutcome Open(string target, string what)
+    {
+        QuickActions.OpenSettingsPage(target);
+        return CommandOutcome.Say(what + " opened.");
+    }
+
+    private static bool IsAllDigits(string text)
+    {
+        foreach (var c in text)
+        {
+            if (!char.IsDigit(c)) return false;
+        }
+
+        return text.Length > 0;
+    }
+
+    private static string DigitsIn(string text)
+    {
+        var digits = new System.Text.StringBuilder();
+        foreach (var c in text)
+        {
+            if (char.IsDigit(c)) digits.Append(c);
+        }
+
+        return digits.ToString();
+    }
+
+    private static string Clock(DateTime when) =>
+        when.ToString("HH:mm", CultureInfo.CurrentCulture);
+
+    private static string Describe(DateTime? until) =>
+        until is { } when ? "Awake until " + Clock(when) : "Awake until you switch it off";
+
+    private static string RecycleBinSubtitle()
+    {
+        var bytes = QuickActions.RecycleBinSize();
+        return bytes == 0 ? "It is already empty" : Size(bytes) + " to reclaim";
+    }
+
+    private static string PortSummary()
+    {
+        try
+        {
+            var count = Ports.Listening().Count;
+            return count.ToString(CultureInfo.CurrentCulture) + " TCP ports are being listened on";
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Palette: could not count ports — " + ex.Message);
+            return "Everything with a TCP port open";
+        }
+    }
+
+    private static string Size(ulong bytes)
+    {
+        string[] units = ["bytes", "KB", "MB", "GB", "TB"];
+        double value = bytes;
+        var unit = 0;
+
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+
+        return value.ToString(unit == 0 ? "0" : "0.#", CultureInfo.CurrentCulture) + " " + units[unit];
+    }
+}

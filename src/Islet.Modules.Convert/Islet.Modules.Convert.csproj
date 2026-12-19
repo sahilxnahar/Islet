@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Convert</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The WPF SDK drops System.IO from the implicit usings, because
+         System.IO.Path and System.Windows.Shapes.Path collide in XAML-heavy code.
+         This module is mostly about files, so it is added back here rather than
+         repeated at the top of every source file. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>

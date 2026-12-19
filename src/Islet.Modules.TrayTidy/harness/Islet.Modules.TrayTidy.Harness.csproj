@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Starts the module outside the Islet host, because everything this module does
+    is about a real shell: the notification area only has hidden icons in it when
+    Explorer says so, and UI Automation only sees the flyout while it is open.
+    None of that can be checked headlessly.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.TrayTidy.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.TrayTidy.Harness</AssemblyName>
+    <StartupObject>Islet.Modules.TrayTidy.Harness.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.TrayTidy.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,20 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+artifacts/
+publish/
+
+# Secrets never belong here. Nothing in Islet needs one today; this is a guard
+# against the day something does.
+.env
+.env.*
+!.env.example
+*.pfx
+*.snk
+
+Thumbs.db
+desktop.ini
+.DS_Store

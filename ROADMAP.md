@@ -1,0 +1,241 @@
+# What Vorssaint does, and what Islet should do about it
+
+Vorssaint is the macOS menu-bar toolkit this project takes its ambition from. Its
+README lists **66 features** in nine groups, as of 19 December 2026 (39.2k stars,
+GPL-3.0-or-later, Apple Silicon and macOS 14+ only).
+
+Islet shares **no code** with it. This is a list of what it does, so we can decide
+what is worth building on Windows — several items make no sense here, several are
+already in Windows, and a handful are the real opportunities.
+
+**Status key:** ✅ built · 🔨 worth building · 🪟 Windows already does this ·
+🚫 not applicable to Windows · ⚠️ possible but costly
+
+---
+
+## Sound (5)
+
+| Feature | What it does | Islet |
+|---|---|---|
+| Volume mixer | Per-app volume, boost past 100%, pinned favourites, no driver | 🔨 **The single clearest gap.** Windows has per-app volume but no boost and no pinning |
+| Per-app output | Music to speakers while a call uses the headset | 🔨 Windows 11 can do this in Settings, but buried |
+| Output switcher | Switch outputs by shortcut; duck volume on unplug | 🔨 |
+| Microphone tools | Preferred input, level, one-key mute with an indicator | 🔨 Good small win |
+| Music app blocker | Stops Music launching on media-key presses | 🚫 macOS-specific annoyance |
+
+## Know what your Mac is doing (5)
+
+| Feature | What it does | Islet |
+|---|---|---|
+| System monitor | CPU, GPU, memory, temps, battery health, history | ✅ CPU and memory · 🔨 GPU, temps, history |
+| Fan control (beta) | Manual speeds or curves, live RPM | ⚠️ See the fan control note below |
+| Menu bar readouts | Chosen readings in the menu bar | ✅ in the island · 🔨 in the tray |
+| Network | Live traffic, totals, local IP, speed test | 🔨 |
+| Alerts | Sustained load, heat, memory pressure, low disk, low battery | 🔨 Cheap and genuinely useful |
+
+## Windows and the Dock (8)
+
+| Feature | What it does | Islet |
+|---|---|---|
+| App switcher | Previews, search, display filters | 🪟 Alt+Tab |
+| Window layout | Snap, move between displays, restore | 🪟 Snap Layouts and FancyZones |
+| Dock preview | Hover to preview windows | 🪟 Taskbar thumbnails |
+| Dock clicks | Click an active icon to minimise or cycle | 🪟 |
+| Maximize windows | Green button fills the screen | 🚫 |
+| Fixed Space order | Keep Spaces in order | 🚫 No Spaces on Windows |
+| Quit on close | Quit an app when its last window closes | 🚫 Windows already works this way |
+| Quit/close protection | Guards against accidental ⌘Q/⌘W | 🔨 Minor; Alt+F4 guard |
+
+## Keyboard and mouse (15)
+
+| Feature | What it does | Islet |
+|---|---|---|
+| Text snippets | Expand triggers into text, with variables | ✅ **Text Replacements**, to be folded in as a module |
+| Smooth scrolling | Fluid wheel glide | 🔨 Real gap on Windows |
+| Pointer acceleration | Turn mouse acceleration off | 🪟 Settings, one checkbox |
+| Linear scrolling | Same lines per notch | 🪟 Settings |
+| Focus follows mouse | Raise the window under the pointer | 🔨 Registry tweak; nice toggle |
+| Scroll direction | Invert mouse independently of trackpad | 🔨 Windows cannot do this separately |
+| Horizontal scroll with a key | Vertical wheel to horizontal | 🔨 |
+| Side buttons | Back/Forward in more apps | 🪟 Mostly works already |
+| Mouse button shortcuts | Bind extra buttons | 🔨 |
+| Middle click | Three-finger press as middle click | 🔨 |
+| Apps to leave alone | Exclusions for mouse features | 🔨 Needed by the above |
+| Extra click filter | Ignore accidental double clicks | 🔨 Helps a dying mouse |
+| Key debounce | Filter repeats from a worn keyboard | 🔨 Helps a dying keyboard |
+| Super key | Caps Lock as a modifier combo | 🪟 PowerToys Keyboard Manager |
+| Keyboard shortcuts | One place to manage them | 🔨 Needed once there are several |
+
+## Clipboard, files and links (7)
+
+| Feature | What it does | Islet |
+|---|---|---|
+| Clipboard history | Search text, images, files; pin | 🪟 Win+V, and Ditto is better |
+| Auto clear clipboard | Clear after a delay, sleep or lock | 🔨 Small, genuinely private |
+| Paste as plain text | | 🪟 Win+V, or PowerToys |
+| Shelf | Park files near the cursor while dragging | 🔨 Nothing on Windows does this |
+| Finder shortcuts | Cut/paste to move, F2 rename | 🪟 Explorer already does |
+| Clean URL | Strip tracking parameters | 🔨 Tiny and nice |
+| Disk image installer | Install from a mounted image | 🚫 No .dmg on Windows |
+
+## Everyday tools (9)
+
+| Feature | What it does | Islet |
+|---|---|---|
+| Dynamic Island | Music, notifications, timers around the camera cutout | ✅ **Built** |
+| AI agents | Follow Claude, Codex, Copilot, Cursor in the island | 🔨 Fun, and nothing like it on Windows |
+| Command bar | Search apps, files, clipboard; calculate; convert | 🪟 Flow Launcher, already installed |
+| Quick panel | Floating palette of favourite tools | 🔨 |
+| Quick toggles | Appearance, desktop icons, eject, empty Trash, lock | 🔨 Cheap, high use |
+| Quit apps | List open apps and quit them | 🔨 Feeds **gaming mode** |
+| Radial menu | Wheel of apps and shortcuts at the pointer | 🔨 |
+| Scratchpad | Autosaved tabbed notes with Markdown | 🔨 |
+| Cleaning mode | Lock the keyboard while wiping the screen | 🔨 Twenty lines, oddly delightful |
+
+## Capture and create (7)
+
+| Feature | What it does | Islet |
+|---|---|---|
+| Screen capture | Screenshot, record, OCR, QR, colour picker in one | 🪟 ShareX, already installed |
+| Screenshot | Area, scrolling, annotate, redact, share link | 🪟 ShareX |
+| Screen recording | System audio, mic, trim, GIF | 🪟 ShareX |
+| Camera preview | Floating mirror | 🔨 Small |
+| Copy text from screen | Offline OCR | 🪟 PowerToys Text Extractor |
+| Colour picker | HEX, RGB, HSL | 🪟 PowerToys |
+| Media tools | Compress video, batch images, watermarks | 🔨 Big; probably out of scope |
+
+## App management (6)
+
+| Feature | What it does | Islet |
+|---|---|---|
+| App updates | One list across sources | 🪟 `winget upgrade --all` |
+| Cleaner | Caches, logs, leftovers | 🔨 Honest disk cleanup, not RAM cleaning |
+| Messaging downloads | Organise by retention rules | 🔨 Niche |
+| Uninstaller | App plus its leftovers | 🔨 Windows uninstall leaves plenty behind |
+| Homebrew manager | Install packages without a terminal | 🔨 winget GUI; genuinely useful |
+| Port manager | Find and kill processes on ports | 🔨 Small and loved by developers |
+
+## Energy and display (4)
+
+| Feature | What it does | Islet |
+|---|---|---|
+| Keep awake | Timer, lid closed, or while apps or power present | 🔨 PowerToys Awake exists but is basic |
+| Displays | Per-display brightness, software dimming | 🔨 **Real gap** — Windows cannot dim an external monitor |
+| Extra brightness | Use XDR headroom | 🚫 No XDR displays on Windows |
+| Bluetooth on sleep | Disconnect on sleep, restore on wake | 🔨 Small |
+
+---
+
+## Things you asked for that Vorssaint does **not** have
+
+Worth saying plainly, because they were framed as ports:
+
+- **Gaming mode.** Vorssaint has no gaming, performance or focus mode. The closest
+  is "Cleaning Mode", which locks the keyboard so you can wipe the screen. A gaming
+  mode is your own idea, not a port — which is fine, it just means there is no
+  design to copy.
+- **RAM cleaning.** Not in Vorssaint either, and for good reason: see the README.
+- **A taskbar button.** Windows has blocked programmatic taskbar pinning since
+  Windows 10, deliberately, to stop apps pinning themselves. Islet can ship a
+  shortcut and tell you to right-click → Pin to taskbar; it cannot do it for you.
+  That is a Windows restriction, not a gap in Islet.
+
+---
+
+## Fan control on this machine, specifically
+
+I was wrong in an earlier conversation when I said this needs WinRing0, a
+blocklisted kernel driver. There is a cleaner route: HP exposes a **BIOS WMI
+interface**, and several projects drive Omen and Victus fans through it with no
+driver at all — [victus-ctl](https://github.com/cumalibilgic/victus-ctl) (Rust,
+Victus 16-r1xxx), [OmenFanPlus](https://github.com/C1nderC0ated/OmenFanPlus)
+(.NET, no WinRing0) and [OmenMon-Reborn](https://github.com/seakyy/OmenMon-Reborn).
+
+What is actually on this laptop, checked rather than assumed:
+
+| | |
+|---|---|
+| Model | Victus by HP Gaming Laptop 15-fa1xxx |
+| Board | **8BB2** |
+| BIOS | **F.23**, 30 March 2026 |
+| `hpqBIntM` in `root\wmi` | **Present** — the method interface those projects use |
+| `HPBIOS_BIOSNumericSensor` | **Present** — where fan RPM lives |
+| Reading either without admin | **Refused.** "Access to a CIM resource was not available" |
+
+So three things are true at once. The driver-free path exists. It needs
+administrator even to *read* a fan speed. And board 8BB2 is not one of the boards
+those projects report as working — they target Victus 16-r1xxx and 15-fb0xxx — so
+whether the commands do anything here is unknown until tried.
+
+**The plan that followed from that:** a separate, opt-in `Islet.FanProbe.exe`
+marked `requireAdministrator`, launched only when you ask for it and accept the UAC
+prompt. Islet itself stays `asInvoker` forever. Anyone who never touches fan
+control never sees a prompt, and the no-admin promise holds for them.
+
+### The probe has now been run on this machine
+
+Elevated, read-only, no BIOS method invoked. Verbatim from the report:
+
+| Check | Result |
+|---|---|
+| `HPBIOS_BIOSNumericSensor` | **the class exists but has no instances** |
+| `HPBIOS_BIOSStateSensor` | **none** |
+| `MSAcpi_ThermalZoneTemperature` | `ACPI\ThermalZone\TZ01_0` — **49.1 °C** |
+| `hpqBIntM` methods | `hpqBIOSInt0`, `…Int4`, `…Int128`, `…Int1024`, `…Int4096`, each taking `Object InData` |
+
+So the safe route is exhausted. **On board 8BB2 there is no read-only source of fan
+speed at all** — the sensor class HP publishes is empty. One temperature is
+available, and even that needs administrator.
+
+The opcode interface is present, which is how the projects above do it: they post
+command bytes at `hpqBIOSInt128` and read the reply. That is the only remaining
+route, and it is a different kind of risk. An opcode that means "report the fan
+table" on a Victus 16 is not guaranteed to mean that on an 8BB2, and the component
+on the other end is the embedded controller of a laptop with a discrete GPU.
+
+### The read commands were then tried, and the board answered everything
+
+Run elevated with `--read-opcodes`. Wire format from
+[OmenHwCtl](https://github.com/GeographicCone/OmenHwCtl): class `hpqBDataIn` with
+`Sign` = `53 45 43 55` ("SECU"), `Command` = `0x20008`, a per-operation
+`CommandType`, invoked on `hpqBIntM` via `hpqBIOSInt<size>`.
+
+| Command | Reply | Meaning |
+|---|---|---|
+| `0x10` fan count | `02 00 00 00` | **2 fans** |
+| `0x2C` fan type | `01 00 00 00 …` | type 1 |
+| `0x2D` fan level | `35 33 00 00 …` | **5300 and 5100 rpm** |
+| `0x2F` fan table | `01 0C 18 00 …` | a table is present |
+| `0x26` max fan status | `01 00 00 00` | max-fan flag set |
+| `0x23` temperature | `00 00 00 00` | zero — see below |
+| `0x35` throttling | `00 04 00 00 …` | answered |
+| `0x28` system design | `87 00 00 00 00 D2 00 02 …` | answered |
+
+**8 of 8 succeeded.** So board 8BB2 does speak the published command set, even
+though no project lists it — which could not have been known without asking.
+
+Two caveats on the numbers. `0x23` returns zero where the ACPI thermal zone
+reports a real temperature, matching OmenMon's own note that the BIOS temperature
+reading is unreliable; the thermal zone is the better source. And `0x2D` returning
+`0x35`/`0x33` is being read as hundreds of rpm because that is how OmenMon reads
+it — plausible for a gaming laptop under light load, but unverified against a
+second source on this board.
+
+Writes remain untried and unrepresentable in the code: `BiosCalls.AllowedReads`
+refuses any command type outside the eight above, so set-fan-level (`0x2E`),
+set-fan-table (`0x32`) and set-fan-mode (`0x1A`) cannot be sent even by mistake.
+
+What would make *writing* defensible, in order:
+
+1. ~~Send only documented **read** opcodes, one at a time, logging each reply.~~ Done.
+2. Never write a fan speed without a watchdog that hands control back to the
+   firmware if Islet stops — because the failure mode of a half-finished fan
+   controller is a laptop whose fans are off.
+
+Reading fan speed **works on this board**. Showing it continuously in Islet is a
+separate architectural problem, though: every read needs administrator, and Islet
+itself must stay `asInvoker`. That means a small elevated helper running
+alongside, started once with one UAC prompt, feeding readings back to Islet over a
+named pipe. That is a real design — it is how several Windows monitoring tools do
+it — but it is a background process with administrator rights, and it should not
+be built without the user understanding that.

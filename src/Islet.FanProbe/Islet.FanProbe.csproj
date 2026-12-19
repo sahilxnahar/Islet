@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- WinExe, not Exe: this is launched by Islet, and a console window flashing
+         up behind a UAC prompt looks like something going wrong. -->
+    <OutputType>WinExe</OutputType>
+    <!-- This is the name a person sees in Task Manager and in the UAC prompt, so it
+         says what the thing does: it reads sensors. The project folder keeps its
+         original name only to avoid churning every path that refers to it. -->
+    <AssemblyName>Islet.Sensors</AssemblyName>
+    <RootNamespace>Islet.FanProbe</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>

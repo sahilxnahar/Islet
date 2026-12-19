@@ -1,0 +1,91 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Islet.Core;
+
+namespace Islet.Modules.Palette;
+
+/// <summary>
+/// The palette's own preferences, in its own file.
+///
+/// Deliberately not part of <see cref="Settings"/>: a module that can be left out
+/// of a build should not leave half a dozen orphan keys in the shared settings
+/// file, and a module's settings file can be deleted to reset just that module.
+/// </summary>
+public sealed class PaletteSettings
+{
+    /// <summary>
+    /// Ctrl+Space by default. Alt+Space is the window menu, Win+Space switches the
+    /// keyboard layout and Ctrl+Shift+Space is a parameter hint in most editors, so
+    /// this is the one combination in that family that is usually free.
+    /// </summary>
+    public string Shortcut { get; set; } = "Ctrl+Space";
+
+    /// <summary>How many results to show at once.</summary>
+    public int MaxResults { get; set; } = 9;
+
+    /// <summary>
+    /// Whether commands that are awkward to undo — emptying the Recycle Bin,
+    /// sleeping, stopping somebody's dev server — ask before they go ahead.
+    /// </summary>
+    public bool ConfirmRiskyCommands { get; set; } = true;
+
+    /// <summary>
+    /// Command ids most recently used, newest first. Nudges the things you actually
+    /// use to the top of an otherwise alphabetical list.
+    /// </summary>
+    public List<string> Recent { get; set; } = [];
+
+    private const int RecentKept = 20;
+
+    public void Remember(string commandId)
+    {
+        Recent.Remove(commandId);
+        Recent.Insert(0, commandId);
+        if (Recent.Count > RecentKept) Recent.RemoveRange(RecentKept, Recent.Count - RecentKept);
+    }
+
+    /// <summary>0 for the most recent, -1 for never used.</summary>
+    public int RecencyOf(string commandId) => Recent.IndexOf(commandId);
+
+    private static string FilePath => Path.Combine(Log.Directory, "palette-settings.json");
+
+    public static PaletteSettings Load()
+    {
+        try
+        {
+            if (!File.Exists(FilePath)) return new PaletteSettings();
+
+            var json = File.ReadAllText(FilePath);
+            return JsonSerializer.Deserialize(json, PaletteSettingsJson.Default.PaletteSettings)
+                   ?? new PaletteSettings();
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Palette: could not read settings, using defaults ({ex.Message})");
+            return new PaletteSettings();
+        }
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Log.Directory);
+
+            // Same write-then-move as the shared settings: a crash mid-write leaves
+            // the previous file rather than a truncated one.
+            var temp = FilePath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(this, PaletteSettingsJson.Default.PaletteSettings));
+            File.Move(temp, FilePath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Palette: could not save settings ({ex.Message})");
+        }
+    }
+}
+
+[JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(PaletteSettings))]
+internal sealed partial class PaletteSettingsJson : JsonSerializerContext;

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="Islet.FanProbe" />
+
+  <!--
+    This is the ONLY part of Islet that asks for administrator, and it is a separate
+    executable for exactly that reason: Islet itself stays asInvoker forever, so
+    anyone who never touches fan control never sees a UAC prompt.
+
+    It is needed because HP's BIOS sensor classes refuse even a read to a
+    non-elevated caller: "Access to a CIM resource was not available to the client."
+  -->
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" /><!-- 10 and 11 -->
+    </application>
+  </compatibility>
+</assembly>

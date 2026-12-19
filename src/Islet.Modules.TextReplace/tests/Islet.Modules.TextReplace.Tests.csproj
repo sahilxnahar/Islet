@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, not a test-framework project. The checks have no
+    dependencies beyond the module itself, and `dotnet run` on this is one command
+    with no package restore and no adapter in the way.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.TextReplace.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.TextReplace.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.TextReplace.csproj" />
+  </ItemGroup>
+
+</Project>
