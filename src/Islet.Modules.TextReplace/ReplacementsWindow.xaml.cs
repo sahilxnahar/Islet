@@ -20,6 +20,12 @@ public partial class ReplacementsWindow : Window
 {
     private readonly ReplacementsView _view;
 
+    /// <summary>
+    /// The editor this window wraps. Public so the screenshot harness can drive the
+    /// list without a second copy of the window existing purely to be testable.
+    /// </summary>
+    public ReplacementsView View => _view;
+
     public ReplacementsWindow(ReplacementStore store)
     {
         InitializeComponent();

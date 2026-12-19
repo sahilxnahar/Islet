@@ -67,6 +67,16 @@
        So the probe is copied into the publish output too, and a publish that
        cannot find it fails instead of shipping without it. -->
   <Target Name="PublishFanProbe" AfterTargets="Publish">
+    <!-- Build the probe here rather than hoping a previous build left it behind.
+         It ships as a plain framework-dependent exe beside Islet: it is launched
+         separately and elevated, so it must NOT inherit this publish's
+         RuntimeIdentifier. With one, its output lands in a win-x64 subfolder that
+         the Exclude below deliberately skips, and the copy then found nothing and
+         failed the publish outright on a clean tree. -->
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\Islet.FanProbe\Islet.FanProbe.csproj"
+             Targets="Build"
+             Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=;SelfContained=false;PublishSingleFile=false" />
+
     <ItemGroup>
       <FanProbePublish Include="$(MSBuildThisFileDirectory)..\Islet.FanProbe\bin\$(Configuration)\$(TargetFramework)\**\*"
                        Exclude="$(MSBuildThisFileDirectory)..\Islet.FanProbe\bin\$(Configuration)\$(TargetFramework)\win-*\**\*" />

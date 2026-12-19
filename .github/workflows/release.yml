@@ -78,28 +78,6 @@ jobs:
             choco install innosetup --no-progress -y
           }
 
-      - name: Build Islet.FanProbe without a runtime identifier
-        # A workaround for a known bug in src/Islet.App/Islet.App.csproj, kept here
-        # rather than fixed there because that file belongs to the app, not to CI.
-        #
-        # Islet.App's PublishFanProbe target globs the probe's
-        # bin\$(Configuration)\$(TargetFramework)\ and excludes win-*\. On a
-        # RID-specific publish — which every release is — the probe builds *into*
-        # win-x64\, so on a clean checkout the item list is empty and the target's
-        # own <Error> fires:
-        #
-        #   error : Islet.Sensors.exe was not found, so this publish would ship with
-        #   no fan or temperature support. Build Islet.FanProbe first.
-        #
-        # It passes on a developer machine only because an earlier non-RID build
-        # left files in the folder the glob does look at. This step leaves exactly
-        # those files, which is why a release can be cut here at all. Verified: the
-        # publish fails without this step and succeeds with it.
-        #
-        # Delete this step once PublishFanProbe calls <MSBuild Targets="Publish">
-        # on Islet.FanProbe.csproj instead of globbing bin\.
-        run: dotnet build src/Islet.FanProbe/Islet.FanProbe.csproj -c Release
-
       - name: Publish, package and checksum
         # One script, the same one a release has always been cut with: self-contained
         # + ReadyToRun into packaging\out\, then the portable zip, the Inno

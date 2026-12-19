@@ -44,8 +44,8 @@ internal static class UiShot
         }
         else
         {
-            window.EntryList.SelectedItem = ruled;
-            window.EntryList.ScrollIntoView(ruled);
+            window.View.EntryList.SelectedItem = ruled;
+            window.View.EntryList.ScrollIntoView(ruled);
             window.UpdateLayout();
 
             notes.Add(Save(window, Path.Combine(directory, "list-window-rules.png"),
