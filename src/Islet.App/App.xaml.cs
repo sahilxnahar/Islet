@@ -14,11 +14,13 @@ using Islet.Modules.Input;
 using Islet.Modules.MenuBar;
 using Islet.Modules.Mixer;
 using Islet.Modules.Palette;
+using Islet.Modules.Shelf;
 using Islet.Modules.Quick;
 using Islet.Modules.Snap;
 using Islet.Modules.TextReplace;
 using Islet.Modules.TrayTidy;
 using Islet.Modules.Upkeep;
+using Islet.Modules.Watch;
 
 namespace Islet.App;
 
@@ -186,6 +188,16 @@ public partial class App : System.Windows.Application
         // `winget upgrade`. Off by default because it deletes things, and nothing
         // is ever selected for deletion without being ticked first.
         _host.Register(new UpkeepModule());
+
+        // Somewhere to put a file down between two folders, and a note that saves
+        // itself. Off by default: it takes two hotkeys when it starts.
+        _host.Register(new ShelfModule());
+
+        // Keeps a corner of a window you cannot see in the island. On by default,
+        // which is unusual for something that can act — but with no watch saved it
+        // starts no capture, makes no Direct3D device, and reads nothing. It is a
+        // facility until you point it at a window.
+        _host.Register(new WatchModule());
 
         _tray = new TrayIcon(_host, _settings, () => ShowSettings(), () => Shutdown());
 

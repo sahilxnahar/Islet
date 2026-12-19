@@ -10,6 +10,7 @@ using Islet.Modules.Alerts;
 using Islet.Modules.Convert;
 using Islet.Modules.Mixer;
 using Islet.Modules.Quick;
+using Islet.Modules.Shelf;
 
 namespace Islet.App;
 
@@ -198,6 +199,26 @@ public sealed class TrayIcon : IDisposable
             menu.Items.Add(files);
         }
 
+
+        // The shelf and the scratchpad are things you open rather than merely switch
+        // on, so each wants an action here as well as its tick in the list below.
+        if (_host.Modules.OfType<ShelfModule>().FirstOrDefault() is { } shelf &&
+            _host.IsRunning(shelf.Id))
+        {
+            var panel = new ToolStripMenuItem("Shelf…")
+            {
+                ToolTipText = "Somewhere to drop files on their way somewhere else.",
+            };
+            panel.Click += (_, _) => shelf.ShowShelf();
+            menu.Items.Add(panel);
+
+            var note = new ToolStripMenuItem("Scratchpad…")
+            {
+                ToolTipText = "A plain note that saves itself.",
+            };
+            note.Click += (_, _) => shelf.ShowScratchpad();
+            menu.Items.Add(note);
+        }
         menu.Items.Add(new ToolStripSeparator());
 
         // The app window, which is also what double-clicking the icon does. It is

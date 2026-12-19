@@ -32,11 +32,13 @@
     <ProjectReference Include="..\Islet.Modules.MenuBar\Islet.Modules.MenuBar.csproj" />
     <ProjectReference Include="..\Islet.Modules.Mixer\Islet.Modules.Mixer.csproj" />
     <ProjectReference Include="..\Islet.Modules.Palette\Islet.Modules.Palette.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Shelf\Islet.Modules.Shelf.csproj" />
     <ProjectReference Include="..\Islet.Modules.Quick\Islet.Modules.Quick.csproj" />
     <ProjectReference Include="..\Islet.Modules.Snap\Islet.Modules.Snap.csproj" />
     <ProjectReference Include="..\Islet.Modules.TextReplace\Islet.Modules.TextReplace.csproj" />
     <ProjectReference Include="..\Islet.Modules.TrayTidy\Islet.Modules.TrayTidy.csproj" />
     <ProjectReference Include="..\Islet.Modules.Upkeep\Islet.Modules.Upkeep.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Watch\Islet.Modules.Watch.csproj" />
 
     <!-- Build order only. Islet must NOT link against the probe: the probe is
          marked requireAdministrator, and referencing its assembly would drag
