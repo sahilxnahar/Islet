@@ -105,4 +105,30 @@
           SkipUnchangedFiles="true" />
   </Target>
 
+
+  <!-- System.Management ships twice: a portable stub whose every entry point throws
+       "System.Management currently is only supported for Windows desktop
+       applications", and the real Windows implementation under runtimes\win\lib.
+       A framework-dependent run reads deps.json and loads the right one, so this
+       is invisible in development. A self-contained publish is supposed to flatten
+       the RID-specific asset over the root and does not: the 74 KB stub stays and
+       the 313 KB implementation sits unused in a subfolder nobody probes.
+
+       The effect was that brightness control threw on startup in every published
+       build while working perfectly from bin\Release — the display module simply
+       logged "failed to start" and vanished from the app. Raising the package from
+       9.0.0 to 10.0.0 did not change it.
+
+       So the right assembly is copied over the wrong one, and a publish that cannot
+       find it fails rather than shipping a module that is dead on arrival. -->
+  <Target Name="UseWindowsSystemManagement" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' != ''">
+    <ItemGroup>
+      <WindowsSystemManagement Include="$(PublishDir)runtimes\win\lib\**\System.Management.dll" />
+    </ItemGroup>
+
+    <Error Condition="'@(WindowsSystemManagement)' == ''"
+           Text="The Windows build of System.Management was not published, so brightness control would throw PlatformNotSupportedException on startup." />
+
+    <Copy SourceFiles="@(WindowsSystemManagement)" DestinationFolder="$(PublishDir)" />
+  </Target>
 </Project>

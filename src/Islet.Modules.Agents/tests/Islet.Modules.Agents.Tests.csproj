@@ -22,7 +22,7 @@
       reference System.Management and must not start to: the whole point of the
       measurement was to decide not to.
     -->
-    <PackageReference Include="System.Management" Version="9.0.0" />
+    <PackageReference Include="System.Management" Version="10.0.0" />
   </ItemGroup>
 
 </Project>
