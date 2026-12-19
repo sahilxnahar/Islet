@@ -12,7 +12,7 @@ namespace Islet.Modules.Convert;
 /// is measured rather than assumed, so the window never offers a conversion that
 /// cannot work.
 /// </summary>
-public sealed class ConvertModule : IModule
+public sealed class ConvertModule : IModule, IWorkspaceModule
 {
     private ConvertWindow? _window;
 
@@ -65,6 +65,15 @@ public sealed class ConvertModule : IModule
         _window.Show();
         _window.Activate();
     }
+
+    public string Glyph => "\uE8B5";
+
+    /// <summary>
+    /// A fresh view for the app window, separate from the one in the standalone
+    /// window: two live conversions with one queue between them would be a bug
+    /// waiting to happen, and the view is cheap.
+    /// </summary>
+    public object CreateWorkspaceView() => new ConvertView();
 
     public void Stop()
     {

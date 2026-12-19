@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using Islet.Core;
 
@@ -13,7 +14,7 @@ namespace Islet.Modules.TextReplace;
 /// is installed until <see cref="Start"/>, and after <see cref="Stop"/> the only
 /// thing left is the CSV file, which is the user's to delete.
 /// </summary>
-public sealed class TextReplaceModule : IModule, IConfigurableModule, IDisposable
+public sealed class TextReplaceModule : IModule, IConfigurableModule, IWorkspaceModule, IDisposable
 {
     private TextReplaceOptions _options = new();
     private ReplacementStore? _store;
@@ -93,6 +94,23 @@ public sealed class TextReplaceModule : IModule, IConfigurableModule, IDisposabl
     /// <see cref="Stop"/>, never by disposing them.
     /// </summary>
     public void Dispose() => Stop();
+
+    public string Glyph => "\uE8D2";
+
+    /// <summary>
+    /// The editor, as a page. It needs the store, which only exists once the module
+    /// has started — before that there is no list to edit and saying so beats
+    /// showing an empty one.
+    /// </summary>
+    public object CreateWorkspaceView() =>
+        _store is null
+            ? new TextBlock
+            {
+                Text = "Switch text replacement on to edit your list.",
+                Foreground = System.Windows.Media.Brushes.Gray,
+                Margin = new Thickness(2, 4, 0, 0),
+            }
+            : new ReplacementsView(_store);
 
     public object CreateSettingsView()
     {

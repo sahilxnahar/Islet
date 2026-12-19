@@ -158,9 +158,12 @@ public sealed class TrayIcon : IDisposable
 
         menu.Items.Add(new ToolStripSeparator());
 
-        var settings = new ToolStripMenuItem("Settings…");
-        settings.Click += (_, _) => _showSettings();
-        menu.Items.Add(settings);
+        // The app window, which is also what double-clicking the icon does. It is
+        // first in this group and named for the app, not for "settings", because it
+        // is the whole of Islet rather than a preferences sheet.
+        var open = new ToolStripMenuItem("Open Islet") { Font = new Font(menu.Font, FontStyle.Bold) };
+        open.Click += (_, _) => _showSettings();
+        menu.Items.Add(open);
 
         var update = new ToolStripMenuItem("Check for updates…")
         {

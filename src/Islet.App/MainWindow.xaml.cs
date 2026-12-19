@@ -1,0 +1,189 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using Islet.Core;
+
+namespace Islet.App;
+
+/// <summary>
+/// The app window: a sidebar of pages and one content area, the thing you open and
+/// leave open while you work.
+///
+/// Islet began as a tray icon with a scatter of dialogs — a mixer here, a ports list
+/// there, settings somewhere else — which is fine for a utility you poke once a week
+/// and hopeless for one you actually live in. This window is the front door. It does
+/// not replace the tray: the quick things stay one click away, and closing this
+/// window hides it rather than quitting, because the modules are still running.
+/// </summary>
+public sealed partial class MainWindow : Window
+{
+    /// <summary>A sidebar entry and the view it shows, built only when first opened.</summary>
+    private sealed class Page
+    {
+        public required string Title { get; init; }
+        public required string Subtitle { get; init; }
+        public required string Glyph { get; init; }
+        public required Func<object> Build { get; init; }
+        public object? View { get; set; }
+        public RadioButton? Button { get; set; }
+    }
+
+    private readonly Settings _settings;
+    private readonly ModuleHost _host;
+    private readonly List<Page> _pages = [];
+
+    public MainWindow(Settings settings, ModuleHost host)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(host);
+        _settings = settings;
+        _host = host;
+
+        InitializeComponent();
+
+        MinButton.Click += (_, _) => WindowState = WindowState.Minimized;
+        MaxButton.Click += (_, _) => WindowState =
+            WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        CloseButton.Click += (_, _) => Close();
+        StateChanged += (_, _) =>
+            MaxButton.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
+
+        VersionLabel.Text = $"Islet {Updater.Current.ToString(3)}";
+
+        BuildNavigation();
+    }
+
+    /// <summary>
+    /// Closing hides. Every module is still running in this process, and a tray app
+    /// whose tray icon keeps working after its window "quits" is the expected shape
+    /// on Windows. Quit lives in the tray menu, where it says Quit.
+    /// </summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        e.Cancel = true;
+        Hide();
+        base.OnClosing(e);
+    }
+
+    /// <summary>Bring the window up, or back up if it is hidden or minimised.</summary>
+    public void Reveal(string? pageTitle = null)
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+
+        if (pageTitle is null) return;
+
+        var page = _pages.FirstOrDefault(p =>
+            string.Equals(p.Title, pageTitle, StringComparison.OrdinalIgnoreCase));
+        if (page?.Button is not null) page.Button.IsChecked = true;
+    }
+
+    private void BuildNavigation()
+    {
+        Add(null, new Page
+        {
+            Title = "Home",
+            Subtitle = "What this machine is doing, and what Islet is running.",
+            Glyph = "\uE80F",
+            Build = () => new HomePage(_settings, _host),
+        });
+
+        // Tools: the modules you open and use, as opposed to configure.
+        var tools = _host.Modules.OfType<IWorkspaceModule>().ToList();
+        var first = true;
+        foreach (var tool in tools)
+        {
+            Add(first ? "TOOLS" : null, new Page
+            {
+                Title = tool.Name,
+                Subtitle = tool.Description,
+                Glyph = tool.Glyph,
+                Build = tool.CreateWorkspaceView,
+            });
+            first = false;
+        }
+
+        // Every module gets a page, including the ones with nothing to configure:
+        // a feature that is missing from this list looks like a feature that is
+        // missing from the app.
+        first = true;
+        foreach (var module in _host.Modules)
+        {
+            var m = module;
+            Add(first ? "MODULES" : null, new Page
+            {
+                Title = m.Name,
+                Subtitle = m.Description,
+                Glyph = GlyphFor(m.Id),
+                Build = () => new ModulePage(_settings, _host, m),
+            });
+            first = false;
+        }
+
+        Add("ISLET", new Page
+        {
+            Title = "Settings",
+            Subtitle = "How Islet itself behaves.",
+            Glyph = "\uE713",
+            Build = () => new GeneralSettingsView(_settings, _host),
+        });
+
+        if (_pages.Count > 0 && _pages[0].Button is not null)
+            _pages[0].Button!.IsChecked = true;
+    }
+
+    private void Add(string? group, Page page)
+    {
+        if (group is not null)
+        {
+            NavList.Children.Add(new TextBlock
+            {
+                Text = group,
+                Style = (Style)FindResource("NavGroup"),
+            });
+        }
+
+        var button = new RadioButton
+        {
+            Content = page.Title,
+            Tag = page.Glyph,
+            Style = (Style)FindResource("NavItem"),
+            GroupName = "nav",
+        };
+        button.Checked += (_, _) => Open(page);
+
+        page.Button = button;
+        NavList.Children.Add(button);
+        _pages.Add(page);
+    }
+
+    private void Open(Page page)
+    {
+        // Views are kept once built. A page that polls — Home, the mixer — would
+        // otherwise restart its timers on every visit, and a list you had scrolled
+        // would jump back to the top each time you came back to it.
+        page.View ??= page.Build();
+
+        PageTitle.Text = page.Title;
+        PageSubtitle.Text = page.Subtitle;
+        PageHost.Content = page.View;
+    }
+
+    private static string GlyphFor(string moduleId) => moduleId switch
+    {
+        "dynamic-island" => "\uE7C4",
+        "menu-bar" => "\uE7F4",
+        "mixer" => "\uE767",
+        "text-replace" => "\uE8D2",
+        "clipboard" => "\uE8C8",
+        "convert" => "\uE8B5",
+        "quick-panel" => "\uE945",
+        "palette" => "\uE773",
+        "snap" => "\uE744",
+        "tray-tidy" => "\uE712",
+        "game-mode" => "\uE7FC",
+        _ => "\uE700",
+    };
+}

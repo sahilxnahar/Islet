@@ -63,3 +63,21 @@ public enum ModuleState
     Failed = 2,
     Unavailable = 3,
 }
+
+/// <summary>
+/// A module with a working surface — something you use, not just switch on.
+///
+/// Separate from <see cref="IConfigurableModule"/> because the two answer different
+/// questions. A clipboard history has a settings page (how many entries to keep) and
+/// a workspace (the entries themselves), and the app window needs to show them in
+/// different places: tools near the top, where you reach for them, and settings with
+/// the other settings.
+/// </summary>
+public interface IWorkspaceModule : IModule
+{
+    /// <summary>A Segoe Fluent Icons glyph for the sidebar.</summary>
+    string Glyph { get; }
+
+    /// <summary>The view to host in the app window. Built once, then kept.</summary>
+    object CreateWorkspaceView();
+}

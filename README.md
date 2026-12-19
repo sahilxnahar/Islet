@@ -23,6 +23,7 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 
 | | |
 |---|---|
+| **App window** | One window with every tool and every setting in it: a dashboard of what the machine is doing, the tools you use, and a page per module. Opens from the tray or `Islet.exe --open`, and closing it only puts it away. |
 | **Dynamic Island** | A pill at the top of the screen. Point at it for the time, battery, CPU and memory meters, fan speed, and what is playing with transport controls. Auto-hides if you want it to. |
 | **Menu bar** | A strip across the top with the readouts you choose — CPU, memory, GPU, free disk, network throughput, fans, battery, date, clock. It reserves its own height, so maximised windows stop below it. |
 | **Volume mixer** | Per-app volume and mute from the tray, with live level meters. Honest about the one thing it cannot do: Windows caps per-app volume at 100%. |

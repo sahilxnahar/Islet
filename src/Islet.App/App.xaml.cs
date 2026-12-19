@@ -36,6 +36,7 @@ public partial class App : System.Windows.Application
 
     private ModuleHost? _host;
     private TrayIcon? _tray;
+    private MainWindow? _main;
     private Settings? _settings;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -116,7 +117,7 @@ public partial class App : System.Windows.Application
         _host.Register(new SnapModule());
         _host.Register(new TrayTidyModule());
 
-        _tray = new TrayIcon(_host, _settings, ShowSettings, () => Shutdown());
+        _tray = new TrayIcon(_host, _settings, () => ShowSettings(), () => Shutdown());
 
         // First run explains what Islet does and what it touches before any module
         // starts. Nothing here needs administrator, but saying so is the point.
@@ -159,24 +160,25 @@ public partial class App : System.Windows.Application
 
         Log.Write($"Islet started on {WindowsVersion.Describe()}");
 
-        // `Islet.exe --settings` opens straight to the settings window. Useful for a
-        // Start-menu entry, and for checking the window without hunting the tray.
-        if (e.Args.Any(a => string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase)))
+        // `Islet.exe --open` (or --settings, which people will try) brings up the
+        // app window. Useful for a Start-menu entry and for a desktop shortcut.
+        if (e.Args.Any(a => string.Equals(a, "--open", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase)))
             ShowSettings();
     }
 
-    private void ShowSettings()
+    /// <summary>
+    /// Open the app window, building it the first time it is asked for.
+    ///
+    /// It is kept rather than recreated: closing it only hides it, so a page you
+    /// had scrolled and a dashboard you had running come back as you left them.
+    /// </summary>
+    private void ShowSettings(string? page = null)
     {
         if (_host is null || _settings is null) return;
 
-        var existing = Windows.OfType<SettingsWindow>().FirstOrDefault();
-        if (existing is not null)
-        {
-            existing.Activate();
-            return;
-        }
-
-        new SettingsWindow(_host, _settings).Show();
+        _main ??= new MainWindow(_settings, _host);
+        _main.Reveal(page);
     }
 
     protected override void OnExit(ExitEventArgs e)
