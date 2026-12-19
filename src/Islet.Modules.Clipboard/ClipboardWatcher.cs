@@ -63,6 +63,19 @@ internal sealed class ClipboardWatcher : IDisposable
     private bool _hotkeyRegistered;
     private DateTimeOffset _suppressUntil = DateTimeOffset.MinValue;
 
+    /// <summary>
+    /// The clipboard sequence number immediately after this module wrote to the
+    /// clipboard itself — rewriting a cleaned link, or putting an original back.
+    /// The change notification for that write comes back round through
+    /// <see cref="WndProc"/> like any other, and without this it would be cleaned
+    /// again, and the undo would be undone, for ever.
+    ///
+    /// <para>Matching on the sequence number rather than on a time window is exact:
+    /// there is no interval during which a real copy by the user could be mistaken
+    /// for ours.</para>
+    /// </summary>
+    private uint _selfWriteSequence;
+
     public ClipboardWatcher(ClipboardOptions options, ClipboardStore store)
     {
         _options = options;
@@ -74,6 +87,17 @@ internal sealed class ClipboardWatcher : IDisposable
     /// at that instant — the one a paste has to go back to.
     /// </summary>
     public event EventHandler<IntPtr>? HotkeyPressed;
+
+    /// <summary>
+    /// Raised for every clipboard change this watcher saw arrive, with the
+    /// clipboard sequence number at that instant. It fires whether or not the copy
+    /// was kept — a copy from an ignored app or a password box is still a copy we
+    /// watched arrive, and it is the one auto-clear has most reason to remove.
+    ///
+    /// <para>It does not fire for Islet's own writes. "Islet saw it arrive" has to
+    /// mean the user put it there.</para>
+    /// </summary>
+    public event EventHandler<uint>? ClipboardSeen;
 
     /// <summary>True when the hotkey could not be claimed, so the UI can say so.</summary>
     public bool HotkeyUnavailable { get; private set; }
@@ -179,6 +203,10 @@ internal sealed class ClipboardWatcher : IDisposable
 
     // ------------------------------------------------------------------
 
+    /// <summary>
+    /// One clipboard change: decide whether it is ours, record it if it may be
+    /// recorded, and tell auto-clear that we watched it happen.
+    /// </summary>
     private void Capture()
     {
         if (DateTimeOffset.UtcNow < _suppressUntil)
@@ -187,32 +215,128 @@ internal sealed class ClipboardWatcher : IDisposable
             return;
         }
 
+        var arriving = NativeMethods.GetClipboardSequenceNumber();
+
+        // Note what this does NOT do: clear the guard on a match.
+        //
+        // One call to Clipboard.SetText produces more than one WM_CLIPBOARDUPDATE
+        // — OLE sets the clipboard and then flushes it, and the shell notifies for
+        // both — and they all carry the same sequence number. A guard that cleared
+        // itself on the first of them let the second through, and the second one
+        // re-cleaned the link the first had just put back. The undo button undid
+        // itself, which is exactly the bug the live harness was written to catch.
+        //
+        // Keeping the guard until the number actually moves is both simpler and
+        // exact: the counter never goes backwards, so a stale value can only ever
+        // be overtaken, never matched again by a real copy.
+        if (_selfWriteSequence != 0 && arriving == _selfWriteSequence) return;
+
+        _selfWriteSequence = 0;
+
         try
         {
-            var owner = NativeMethods.GetClipboardOwner();
-            if (owner == IntPtr.Zero) owner = NativeMethods.GetForegroundWindow();
-
-            var app = ProcessNameOf(owner);
-
-            if (app is not null && _options.IgnoredApps.Contains(app, StringComparer.OrdinalIgnoreCase))
-                return;
-
-            if (LooksLikeAPasswordField(owner)) return;
-
-            var data = ReadDataObject();
-            if (data is null) return;
-
-            if (!MayBeRecorded(data)) return;
-
-            var entry = BuildEntry(data, app);
-            if (entry is null) return;
-
-            _ = _store.Add(entry);
+            Record();
         }
         catch (Exception ex)
         {
             // Note what failed, never what was on the clipboard.
             Log.Write($"clipboard: could not record a copy: {ex.GetType().Name}");
+        }
+
+        // Read the number again rather than reusing the one above: Record may have
+        // rewritten a link, and what auto-clear has to recognise later is what is
+        // on the clipboard now, not what arrived.
+        ClipboardSeen?.Invoke(this, NativeMethods.GetClipboardSequenceNumber());
+    }
+
+    private void Record()
+    {
+        var owner = NativeMethods.GetClipboardOwner();
+        if (owner == IntPtr.Zero) owner = NativeMethods.GetForegroundWindow();
+
+        var app = ProcessNameOf(owner);
+
+        if (app is not null && _options.IgnoredApps.Contains(app, StringComparer.OrdinalIgnoreCase))
+            return;
+
+        if (LooksLikeAPasswordField(owner)) return;
+
+        var data = ReadDataObject();
+        if (data is null) return;
+
+        if (!MayBeRecorded(data)) return;
+
+        var entry = BuildEntry(data, app);
+        if (entry is null) return;
+
+        // Before the store sees it, so the history holds the cleaned link and
+        // de-duplicates on it rather than on the version nobody will paste.
+        if (_options.CleanLinks) CleanLink(entry);
+
+        _ = _store.Add(entry);
+    }
+
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Rewrites a copied link in place, and on the clipboard, if it carries
+    /// tracking parameters.
+    ///
+    /// <para>The clipboard write comes first and nothing is marked unless it
+    /// succeeded. An entry claiming to have been cleaned, over a clipboard still
+    /// holding the dirty link, would be a lie told by the one feature whose whole
+    /// job is to not quietly change things.</para>
+    /// </summary>
+    private void CleanLink(ClipboardEntry entry)
+    {
+        if (entry.Kind != ClipboardEntryKind.Text || entry.Text is null) return;
+        if (!UrlCleaner.TryClean(entry.Text, out var cleaned, out var removed)) return;
+
+        var original = entry.Text;
+        if (!WriteToClipboard(cleaned)) return;
+
+        entry.Text = cleaned;
+        entry.OriginalText = original;
+        entry.RemovedParameters = removed;
+
+        // The count, not the link and not the names. A host-scoped parameter name
+        // would say which site the user was on.
+        Log.Write($"clipboard: cleaned a copied link, {removed.Count} tracking parameter(s) removed");
+
+        if (_options.AnnounceCleanedLinks)
+            CleanedLinkToast.Show(removed, () => RestoreToClipboard(original));
+    }
+
+    /// <summary>
+    /// Puts a string back on the clipboard as Islet's own write, so it is not
+    /// treated as a fresh copy. Used by the toast's Undo and by the history
+    /// window's "paste the original".
+    ///
+    /// <para>Note what this deliberately does <i>not</i> do: it does not re-arm
+    /// auto-clear. The content is on the clipboard because Islet put it there, not
+    /// because the user copied it, so the next auto-clear will find a sequence
+    /// number it does not recognise and leave it alone. Erring towards not
+    /// destroying things.</para>
+    /// </summary>
+    internal bool RestoreToClipboard(string text) => WriteToClipboard(text);
+
+    private bool WriteToClipboard(string text)
+    {
+        try
+        {
+            WpfClipboard.SetText(text);
+
+            // Read back immediately: SetClipboardData has already bumped the
+            // counter by the time SetText returns, and the change notification for
+            // it has not been dispatched yet, so this is the value WndProc will see.
+            _selfWriteSequence = NativeMethods.GetClipboardSequenceNumber();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            // Another process holding the clipboard open. The copy stands as it is.
+            Log.Write($"clipboard: could not rewrite the clipboard ({ex.GetType().Name})");
+            return false;
         }
     }
 

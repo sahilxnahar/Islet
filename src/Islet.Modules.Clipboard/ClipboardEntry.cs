@@ -39,6 +39,27 @@ public sealed class ClipboardEntry : INotifyPropertyChanged
     /// <summary>The copied text, verbatim. Null for an image entry.</summary>
     public string? Text { get; set; }
 
+    /// <summary>
+    /// What was copied, before Islet removed tracking parameters from it. Null —
+    /// which is the overwhelming majority of entries — means nothing was changed.
+    ///
+    /// <para>This is the undo. It is kept in the history file rather than in memory
+    /// because "I sent someone that link last Tuesday and they say it is missing
+    /// something" is a question that outlives the session, and because an undo that
+    /// expires when the app restarts is not an undo. The cost is that the history
+    /// holds the tracking parameters the clipboard no longer does — acceptable,
+    /// since the history already holds everything else the user copied, under the
+    /// same caps and the same "Forget everything" button.</para>
+    /// </summary>
+    public string? OriginalText { get; set; }
+
+    /// <summary>
+    /// The parameter names that were removed, in the order they appeared. Names
+    /// only — the values are in <see cref="OriginalText"/> if they are needed, and
+    /// this list is the part that is safe to show in a tooltip.
+    /// </summary>
+    public List<string>? RemovedParameters { get; set; }
+
     /// <summary>File name — not a path — of the PNG in the images folder.</summary>
     public string? ImageFile { get; set; }
 
@@ -99,7 +120,11 @@ public sealed class ClipboardEntry : INotifyPropertyChanged
                 ? string.Create(CultureInfo.CurrentCulture, $"{lines} lines")
                 : string.Create(CultureInfo.CurrentCulture, $"{length} characters");
 
-            return $"{app} · {when} · {size}";
+            // Said in the row's own words as well as shown as a badge. The badge is
+            // what catches the eye; this is what the user reads when it does.
+            return WasCleaned
+                ? $"{app} · {when} · {size} · tracking removed"
+                : $"{app} · {when} · {size}";
         }
     }
 
@@ -111,6 +136,30 @@ public sealed class ClipboardEntry : INotifyPropertyChanged
 
     [JsonIgnore]
     public bool IsImage => Kind == ClipboardEntryKind.Image;
+
+    /// <summary>True when this entry's link was rewritten and the original is kept.</summary>
+    [JsonIgnore]
+    public bool WasCleaned => OriginalText is not null;
+
+    /// <summary>
+    /// What the badge says when you hover it. Names the parameters so the claim can
+    /// be checked, and names the key, because an undo nobody can find is not one.
+    /// </summary>
+    [JsonIgnore]
+    public string CleanedTooltip
+    {
+        get
+        {
+            if (!WasCleaned) return string.Empty;
+
+            var names = RemovedParameters is { Count: > 0 }
+                ? string.Join(", ", RemovedParameters)
+                : "tracking parameters";
+
+            return $"Islet removed {names} from this link when you copied it.\n" +
+                   "Ctrl+Enter pastes the original instead.";
+        }
+    }
 
     /// <summary>
     /// Decoded at 96 pixels wide the first time the row scrolls into view, so a long
@@ -166,6 +215,12 @@ public sealed class ClipboardEntry : INotifyPropertyChanged
 
         if (Text is not null && Text.Contains(query, StringComparison.OrdinalIgnoreCase)) return true;
         if (SourceApp is not null && SourceApp.Contains(query, StringComparison.OrdinalIgnoreCase)) return true;
+
+        // Searching the pre-cleaning text too, so a link is still findable by the
+        // part of it Islet took away. Nothing is more annoying than a history that
+        // has the thing you copied but cannot find it by what you copied.
+        if (OriginalText is not null && OriginalText.Contains(query, StringComparison.OrdinalIgnoreCase))
+            return true;
 
         return Kind == ClipboardEntryKind.Image
             && "image".Contains(query, StringComparison.OrdinalIgnoreCase);

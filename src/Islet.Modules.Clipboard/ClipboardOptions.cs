@@ -48,6 +48,44 @@ public sealed class ClipboardOptions
     public string Hotkey { get; set; } = "Ctrl+Shift+V";
 
     // ------------------------------------------------------------------
+    // Cleaning tracking parameters out of copied links.
+
+    /// <summary>
+    /// Whether a copied link has its tracking parameters stripped before it reaches
+    /// the clipboard. Off by default, because rewriting what somebody copied is the
+    /// kind of help that has to be asked for.
+    /// </summary>
+    public bool CleanLinks { get; set; }
+
+    /// <summary>
+    /// Whether a cleaned link raises a brief notice on screen. On by default, but
+    /// only reachable once <see cref="CleanLinks"/> is on — the notice is the part
+    /// that keeps the feature honest, so turning it off is a deliberate second act
+    /// rather than the starting position.
+    /// </summary>
+    public bool AnnounceCleanedLinks { get; set; } = true;
+
+    // ------------------------------------------------------------------
+    // Clearing the clipboard automatically. Three independent triggers, each off
+    // on its own: there is no master switch to leave half-on by accident.
+
+    /// <summary>
+    /// Seconds after a copy before the clipboard is emptied. Zero — the default —
+    /// means no timer at all.
+    /// </summary>
+    public int AutoClearAfterSeconds { get; set; }
+
+    /// <summary>Empty the clipboard when the session is locked.</summary>
+    public bool AutoClearOnLock { get; set; }
+
+    /// <summary>Empty the clipboard when the machine goes to sleep.</summary>
+    public bool AutoClearOnSleep { get; set; }
+
+    /// <summary>True when any auto-clear trigger is armed. Nothing is hooked until it is.</summary>
+    [JsonIgnore]
+    public bool AnyAutoClear => AutoClearAfterSeconds > 0 || AutoClearOnLock || AutoClearOnSleep;
+
+    // ------------------------------------------------------------------
 
     internal static string FilePath =>
         Path.Combine(Log.Directory, "clipboard-settings.json");

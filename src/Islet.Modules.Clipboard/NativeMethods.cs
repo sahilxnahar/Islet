@@ -24,6 +24,18 @@ internal static partial class NativeMethods
     internal const int WmHotkey = 0x0312;
 
     internal const int GwlStyle = -16;
+    internal const int GwlExstyle = -20;
+
+    /// <summary>
+    /// A window with this extended style never takes the foreground, even when it
+    /// is clicked. The toast needs it: it has a button on it, and a notice about
+    /// the clipboard that stole focus from whatever you were typing into would be a
+    /// worse interruption than the thing it is reporting.
+    /// </summary>
+    internal const int WsExNoactivate = 0x08000000;
+
+    /// <summary>Keeps the toast out of Alt+Tab and off the taskbar.</summary>
+    internal const int WsExToolwindow = 0x00000080;
 
     /// <summary>ES_PASSWORD, on an edit control.</summary>
     internal const int EsPassword = 0x0020;
@@ -156,6 +168,49 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     internal static partial IntPtr GetClipboardOwner();
 
+    /// <summary>
+    /// Bumped by Windows every time anything is put on the clipboard, and by
+    /// nothing else — reading does not move it.
+    ///
+    /// <para>That makes it the right answer to "is the clipboard still holding the
+    /// exact thing Islet watched arrive?", which is the question auto-clear has to
+    /// be certain of before it destroys anything. The alternative is to keep a copy
+    /// or a hash of the content and compare, which means holding on to the very
+    /// thing the feature exists to get rid of. A counter holds nothing.</para>
+    /// </summary>
+    [LibraryImport("user32.dll")]
+    internal static partial uint GetClipboardSequenceNumber();
+
+    /// <summary>
+    /// The window that currently has the clipboard open, or zero.
+    ///
+    /// <para>It names a <i>window</i>, which is a narrower question than "is the
+    /// clipboard in use": a caller that opened it with a NULL window handle has no
+    /// window to name, and the live harness confirms this answers zero for one.
+    /// That is why <see cref="OpenClipboard"/> below is used alongside it as a
+    /// probe rather than instead of it — the two are cheap and neither is a
+    /// complete answer on its own.</para>
+    /// </summary>
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr GetOpenClipboardWindow();
+
+    /// <summary>
+    /// Used only as a probe, never to read or write: if this fails, somebody else
+    /// has the clipboard open, whatever window handle they opened it with. It is
+    /// the one test that catches every holder.
+    ///
+    /// <para>Always paired with <see cref="CloseClipboard"/> in a finally. Holding
+    /// the clipboard open is how one process makes every other process' copy and
+    /// paste hang.</para>
+    /// </summary>
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool OpenClipboard(IntPtr hwnd);
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool CloseClipboard();
+
     [LibraryImport("user32.dll")]
     internal static partial IntPtr GetForegroundWindow();
 
@@ -175,6 +230,12 @@ internal static partial class NativeMethods
 
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
     internal static partial int GetWindowLong(IntPtr hwnd, int index);
+
+    // The 32-bit form, deliberately: an extended window style is 32 bits wide on
+    // every architecture, and SetWindowLongPtrW is not exported at all on 32-bit
+    // Windows. SetWindowLongW is, everywhere.
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
+    internal static partial int SetWindowLong(IntPtr hwnd, int index, int value);
 
     [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW", SetLastError = true)]
     internal static partial IntPtr SendMessageTimeout(IntPtr hwnd, int msg, IntPtr wParam,

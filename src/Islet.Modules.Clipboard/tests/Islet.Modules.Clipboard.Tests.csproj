@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Islet.Modules.TextReplace.Tests.
+    No test framework, no adapter, no package restore: `dotnet run` on this is one
+    command, and run-checks.ps1 is that command.
+
+    UseWPF is on because ClipboardEntry holds a BitmapSource. Nothing here opens a
+    window, touches the real clipboard, registers a hot key, hooks a session or
+    power event, or writes outside %TEMP% — it is safe to run while Islet is live.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Clipboard.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Clipboard.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Clipboard.csproj" />
+  </ItemGroup>
+
+</Project>

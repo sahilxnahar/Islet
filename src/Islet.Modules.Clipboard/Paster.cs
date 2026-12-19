@@ -29,10 +29,21 @@ internal static class Paster
     private static readonly TimeSpan ActivationDelay = TimeSpan.FromMilliseconds(90);
 
     /// <summary>Copies the entry to the clipboard. Returns false if that failed.</summary>
-    public static bool PlaceOnClipboard(ClipboardEntry entry)
+    /// <param name="entry">The history entry to put back.</param>
+    /// <param name="useOriginal">
+    /// For an entry whose link Islet cleaned, put back what was copied rather than
+    /// what was kept. Ignored when there is no original to go back to.
+    /// </param>
+    public static bool PlaceOnClipboard(ClipboardEntry entry, bool useOriginal = false)
     {
         try
         {
+            if (useOriginal && entry.OriginalText is { } original)
+            {
+                WpfClipboard.SetText(original);
+                return true;
+            }
+
             if (entry.Kind == ClipboardEntryKind.Image)
             {
                 var path = entry.FullImagePath;

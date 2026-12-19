@@ -28,6 +28,7 @@ public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
     private ClipboardStore? _store;
     private ClipboardWatcher? _watcher;
     private ClipboardHistoryWindow? _window;
+    private ClipboardAutoClear? _autoClear;
     private DispatcherTimer? _save;
 
     public string Id => "clipboard";
@@ -52,8 +53,19 @@ public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
         EnsureLoaded();
         _store!.Changed += OnStoreChanged;
 
+        // Built before the watcher is started, so the very first copy after
+        // start-up is one auto-clear knows about.
+        _autoClear = new ClipboardAutoClear(
+            _options,
+            Dispatcher.CurrentDispatcher,
+            isUserBusy: () => _window?.IsVisible == true,
+            beforeClear: () => _watcher?.SuppressNextCapture());
+
+        _autoClear.Refresh(_options);
+
         _watcher = new ClipboardWatcher(_options, _store);
         _watcher.HotkeyPressed += OnHotkey;
+        _watcher.ClipboardSeen += OnClipboardSeen;
         _watcher.Start();
 
         _save = new DispatcherTimer(DispatcherPriority.Background) { Interval = SaveDelay };
@@ -69,9 +81,18 @@ public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
         if (_watcher is not null)
         {
             _watcher.HotkeyPressed -= OnHotkey;
+            _watcher.ClipboardSeen -= OnClipboardSeen;
             _watcher.Dispose();
             _watcher = null;
         }
+
+        // Detaches the session and power hooks. SystemEvents is static, so a module
+        // that stopped without this would be kept alive by it for the life of the
+        // process and would go on clearing the clipboard after being switched off.
+        _autoClear?.Dispose();
+        _autoClear = null;
+
+        CleanedLinkToast.CloseAny();
 
         _save?.Stop();
         _save = null;
@@ -103,7 +124,13 @@ public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
         // "Forget everything" would empty a history this object had never read.
         EnsureLoaded();
 
-        return new ClipboardSettingsView(_options, ClearHistory, () => _watcher?.RefreshHotkey());
+        return new ClipboardSettingsView(
+            _options,
+            ClearHistory,
+            () => _watcher?.RefreshHotkey(),
+            // Saving is what arms or disarms the session and power hooks. Without
+            // this, turning auto-clear off would leave it running until restart.
+            () => _autoClear?.Refresh(_options));
     }
 
     /// <summary>
@@ -148,6 +175,12 @@ public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
 
         _window.ShowFor(returnTo);
     }
+
+    /// <summary>
+    /// A copy arrived and the watcher saw it. The sequence number is the proof
+    /// auto-clear needs later that the clipboard still holds that same thing.
+    /// </summary>
+    private void OnClipboardSeen(object? sender, uint sequence) => _autoClear?.Arm(sequence);
 
     private void OnStoreChanged(object? sender, EventArgs e)
     {

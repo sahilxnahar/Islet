@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live harness: the module's real watcher and real auto-clear, running
+    outside the Islet host, against the real Windows clipboard.
+
+    Separate from tests\ because this one is NOT safe to run casually. It writes to
+    the clipboard you are using and, with -lock, locks the workstation. tests\ is
+    the one to run by reflex; this is the one to run deliberately.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Clipboard.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Clipboard.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Clipboard.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -16,17 +16,31 @@ namespace Islet.Modules.Clipboard;
 /// </summary>
 public partial class ClipboardSettingsView : UserControl
 {
+    /// <summary>
+    /// What the "after N seconds" box is filled with the first time it is switched
+    /// on. Ninety seconds is roughly what password managers use for the same job:
+    /// long enough to copy something and go and find the field it belongs in, short
+    /// enough to be worth doing.
+    /// </summary>
+    private const int DefaultAutoClearSeconds = 90;
+
     private readonly ClipboardOptions _options;
     private readonly Action _clearHistory;
     private readonly Action _hotkeyChanged;
+    private readonly Action _autoClearChanged;
 
     private string _pendingHotkey;
 
-    internal ClipboardSettingsView(ClipboardOptions options, Action clearHistory, Action hotkeyChanged)
+    internal ClipboardSettingsView(
+        ClipboardOptions options,
+        Action clearHistory,
+        Action hotkeyChanged,
+        Action autoClearChanged)
     {
         _options = options;
         _clearHistory = clearHistory;
         _hotkeyChanged = hotkeyChanged;
+        _autoClearChanged = autoClearChanged;
         _pendingHotkey = options.Hotkey;
 
         InitializeComponent();
@@ -36,9 +50,33 @@ public partial class ClipboardSettingsView : UserControl
         MaxImagesBox.Text = _options.MaxImageEntries.ToString(CultureInfo.CurrentCulture);
         IgnoredAppsBox.Text = string.Join(Environment.NewLine, _options.IgnoredApps);
 
+        CleanLinksBox.IsChecked = _options.CleanLinks;
+        AnnounceCleanedBox.IsChecked = _options.AnnounceCleanedLinks;
+
+        AutoClearTimerBox.IsChecked = _options.AutoClearAfterSeconds > 0;
+        AutoClearSecondsBox.Text = (_options.AutoClearAfterSeconds > 0
+            ? _options.AutoClearAfterSeconds
+            : DefaultAutoClearSeconds).ToString(CultureInfo.CurrentCulture);
+        AutoClearLockBox.IsChecked = _options.AutoClearOnLock;
+        AutoClearSleepBox.IsChecked = _options.AutoClearOnSleep;
+
+        // "Tell me" is meaningless on its own, and a live control that does nothing
+        // is a worse explanation than a greyed-out one.
+        CleanLinksBox.Checked += (_, _) => SyncEnabled();
+        CleanLinksBox.Unchecked += (_, _) => SyncEnabled();
+        AutoClearTimerBox.Checked += (_, _) => SyncEnabled();
+        AutoClearTimerBox.Unchecked += (_, _) => SyncEnabled();
+        SyncEnabled();
+
         HotkeyBox.PreviewKeyDown += OnHotkeyKeyDown;
         SaveButton.Click += (_, _) => Save();
         ClearButton.Click += (_, _) => ClearHistory();
+    }
+
+    private void SyncEnabled()
+    {
+        AnnounceCleanedBox.IsEnabled = CleanLinksBox.IsChecked == true;
+        AutoClearSecondsBox.IsEnabled = AutoClearTimerBox.IsChecked == true;
     }
 
     /// <summary>
@@ -110,8 +148,37 @@ public partial class ClipboardSettingsView : UserControl
 
         IgnoredAppsBox.Text = string.Join(Environment.NewLine, _options.IgnoredApps);
 
+        _options.CleanLinks = CleanLinksBox.IsChecked == true;
+        _options.AnnounceCleanedLinks = AnnounceCleanedBox.IsChecked == true;
+
+        if (AutoClearTimerBox.IsChecked == true &&
+            int.TryParse(AutoClearSecondsBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var seconds))
+        {
+            // Floor of ten seconds. Anything shorter is a clipboard that empties
+            // itself before the user has crossed the screen to paste it, which
+            // reads as a bug rather than as a setting.
+            _options.AutoClearAfterSeconds = Math.Clamp(seconds, 10, 24 * 60 * 60);
+        }
+        else
+        {
+            _options.AutoClearAfterSeconds = 0;
+        }
+
+        AutoClearSecondsBox.Text = (_options.AutoClearAfterSeconds > 0
+            ? _options.AutoClearAfterSeconds
+            : DefaultAutoClearSeconds).ToString(CultureInfo.CurrentCulture);
+        AutoClearTimerBox.IsChecked = _options.AutoClearAfterSeconds > 0;
+
+        _options.AutoClearOnLock = AutoClearLockBox.IsChecked == true;
+        _options.AutoClearOnSleep = AutoClearSleepBox.IsChecked == true;
+
         _options.Save();
         if (hotkeyMoved) _hotkeyChanged();
+
+        // Always, not only when something changed: this is what attaches and
+        // detaches the session and power hooks, and getting it wrong in the "off"
+        // direction leaves a feature running after it was switched off.
+        _autoClearChanged();
 
         SavedNote.Text = "Saved";
     }

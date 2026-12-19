@@ -52,6 +52,7 @@ public partial class ClipboardHistoryWindow : Window
         SearchBox.PreviewKeyDown += OnKeyDown;
         HistoryList.PreviewKeyDown += OnKeyDown;
         HistoryList.MouseDoubleClick += OnDoubleClick;
+        HistoryList.SelectionChanged += (_, _) => UpdateOriginalChip();
 
         Deactivated += (_, _) => HideWindow();
         SourceInitialized += OnSourceInitialized;
@@ -171,7 +172,14 @@ public partial class ClipboardHistoryWindow : Window
 
         if (_watcher.HotkeyUnavailable)
             EmptyText.Text += "\n\nAnother app is holding the hotkey, so Islet could not claim it.";
+
+        UpdateOriginalChip();
     }
+
+    private void UpdateOriginalChip() =>
+        OriginalChip.Visibility = HistoryList.SelectedItem is ClipboardEntry { WasCleaned: true }
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
     // ------------------------------------------------------------------
 
@@ -184,8 +192,11 @@ public partial class ClipboardHistoryWindow : Window
                 e.Handled = true;
                 break;
 
+            // Ctrl+Enter on a cleaned link pastes what was actually copied. On
+            // anything else it is plain Enter, so there is no wrong guess to make
+            // about which entries it applies to.
             case Key.Enter:
-                PasteSelected();
+                PasteSelected(useOriginal: (Keyboard.Modifiers & ModifierKeys.Control) != 0);
                 e.Handled = true;
                 break;
 
@@ -239,9 +250,10 @@ public partial class ClipboardHistoryWindow : Window
         HistoryList.ScrollIntoView(HistoryList.Items[next]);
     }
 
-    private void OnDoubleClick(object sender, MouseButtonEventArgs e) => PasteSelected();
+    private void OnDoubleClick(object sender, MouseButtonEventArgs e) =>
+        PasteSelected(useOriginal: (Keyboard.Modifiers & ModifierKeys.Control) != 0);
 
-    private void PasteSelected()
+    private void PasteSelected(bool useOriginal)
     {
         if (HistoryList.SelectedItem is not ClipboardEntry entry) return;
 
@@ -249,7 +261,7 @@ public partial class ClipboardHistoryWindow : Window
         // and recording it would put "Islet" at the top of the user's history.
         _watcher.SuppressNextCapture();
 
-        if (!Paster.PlaceOnClipboard(entry)) return;
+        if (!Paster.PlaceOnClipboard(entry, useOriginal)) return;
 
         var target = _returnTo;
         HideWindow();

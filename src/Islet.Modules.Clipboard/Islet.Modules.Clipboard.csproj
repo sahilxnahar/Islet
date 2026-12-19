@@ -5,6 +5,22 @@
     <RootNamespace>Islet.Modules.Clipboard</RootNamespace>
   </PropertyGroup>
 
+  <!--
+    tests\ holds a runnable program that references this project. Without this the
+    SDK default glob would pull its sources — and, once it has been built once, its
+    generated obj\ files — into the module assembly, which then fails to compile on
+    duplicate assembly attributes. Same arrangement as Islet.Core and
+    Islet.Modules.TextReplace.
+  -->
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Page Remove="tests\**" />
+    <Compile Remove="harness\**" />
+    <None Remove="harness\**" />
+    <Page Remove="harness\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
   </ItemGroup>

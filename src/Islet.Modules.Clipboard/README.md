@@ -33,10 +33,130 @@ it on, and `Stop()` leaves nothing behind but the JSON file.
   entries are never trimmed and are not counted against either cap.
 - **Its own settings file**, `%APPDATA%\Islet\clipboard-settings.json`. Nothing
   was added to `Islet.Core.Settings`.
+- **Two privacy features**, both off by default: tracking parameters stripped
+  from copied links, and the clipboard emptied automatically. Each has its own
+  section below.
 - **A settings page** via `IConfigurableModule.CreateSettingsView()`: hotkey
-  (press the combination into the box), both caps, the ignore list, and *Forget
-  everything*. Nothing in `Islet.App` calls `CreateSettingsView` yet, so the page
-  exists and renders but is not reachable from the UI until the host wires it up.
+  (press the combination into the box), both caps, the ignore list, link
+  cleaning, auto-clear, and *Forget everything* — one page, not two. Nothing in
+  `Islet.App` calls `CreateSettingsView` yet, so the page exists and renders but
+  is not reachable from the UI until the host wires it up.
+
+## Cleaning tracking parameters out of copied links
+
+Off by default (`cleanLinks`). With it on, copying a link that carries tracking
+puts the clean version on the clipboard instead.
+
+**Removal is by an explicit list of names.** There is no "looks like tracking"
+rule, no entropy test, no inference from the value. A parameter `UrlCleaner` has
+never heard of survives, every time. The only prefix rule is `utm_`, because that
+is a namespace Urchin minted in 1998 and nothing else uses it.
+
+**Names that are load-bearing somewhere are scoped to the hosts that invented
+them.** `si` is a share token on YouTube and a required token on Spotify; `t` is a
+share token on X and a video timestamp on youtu.be. A flat global list cannot tell
+those apart, so there are three tables instead of one: global names, names removed
+only on named hosts, and an exception table of names kept on named hosts even if
+something else would have removed them. The exception table is belt and braces —
+`si` is not global today, so Spotify is already safe; the entry is there so it
+stays safe if a future edit promotes it.
+
+**Anything that redirects is left completely alone.** A known shortener, a path
+segment such as `/redirect`, or any parameter whose value is itself a URL (plain
+or percent-escaped) means the query *is* the destination, and nothing is touched.
+
+**Nothing else about the URL changes.** The rebuild is a string splice on the
+original text, not a round trip through `Uri`, because `Uri` normalises — it will
+re-case a host and decode an escape — and a cleaner that silently normalises is
+changing links it had no business changing. Scheme, host case, port, path,
+fragment, the order of what is left and its exact percent-encoding all survive
+byte for byte. If stripping empties the query the `?` goes too, because a dangling
+`?` makes a working link look broken.
+
+It only acts on text that is *one whole URL*. A link inside a sentence is left
+alone: deciding where a URL ends in prose is a guess, and every guess at it is
+wrong for somebody's punctuation.
+
+### How the user finds out
+
+Both halves, doing different jobs:
+
+- **A toast**, bottom-right, six seconds, naming the parameters that were removed
+  and carrying **Undo**. This is the *alert*. Silently altering what somebody
+  copied is defensible right up to the moment they notice and had not been told,
+  and the whole risk sits in the gap between the substitution and them finding
+  out — so the notice has to reach them when it happens. It names the parameters
+  so the claim is checkable rather than a vague "cleaned", and it never takes the
+  foreground, not even when Undo is clicked (`WS_EX_NOACTIVATE`), because a notice
+  that stole the caret would be a bigger interruption than the thing it reports.
+  Can be turned off; cleaning then still happens and is still marked and still
+  undoable.
+- **A badge on the history entry**, plus "tracking removed" in its detail line and
+  the parameter names in its tooltip. This is the *record*, and it lasts as long
+  as the entry does.
+
+The original is kept in the history entry (`originalText`), so the undo survives a
+restart. **Ctrl+Enter** in the history pastes the original instead of the cleaned
+version, and the footer shows that shortcut only while a cleaned entry is
+selected. Searching matches the original too, so a link is still findable by the
+part that was taken away.
+
+## Emptying the clipboard automatically
+
+Three independent triggers, each off on its own — there is no master switch to
+leave half-on by accident: `autoClearAfterSeconds` (0 means no timer),
+`autoClearOnLock`, `autoClearOnSleep`. Nothing is hooked at all until one is on.
+
+This is the only part of Islet that destroys something the user still has, so it
+is built around one rule: **when in doubt, do not clear.** A clear that does not
+happen costs an account number sitting on the clipboard a little longer; a clear
+at the wrong moment costs the user whatever they were about to paste, with no undo
+anywhere. The two are not symmetrical and neither is the code.
+
+- **Only what Islet watched arrive.** Every clipboard change the watcher sees arms
+  auto-clear with `GetClipboardSequenceNumber()` at that instant. Nothing is
+  cleared unless that number still matches, which means the clipboard holds byte
+  for byte what Islet saw. Copied before Islet started, or arrived from a remote
+  session, or anything else put there behind our back: the number has moved and
+  nothing happens. Note what this buys — it is a *counter*, so the guard holds
+  none of the content it is guarding. Keeping a copy or a hash to compare against
+  would mean holding on to the very thing the feature exists to get rid of.
+- **Not mid-paste.** `GetOpenClipboardWindow()` naming a holder, an `OpenClipboard`
+  probe being refused, Ctrl physically down, or Islet's own history window being
+  open all defer the timer by two seconds rather than cancelling it. After twelve
+  deferrals it gives up on that copy instead of forcing it through at the first
+  quiet instant. Lock and sleep do not defer: nobody is mid-paste behind a locked
+  screen.
+- **A copy that was deliberately not recorded still arms it.** A copy from an
+  ignored app or a password box is still a copy Islet watched arrive, and it is
+  the one auto-clear has most reason to remove.
+- **Pasting out of the history does not re-arm it.** That content is on the
+  clipboard because the user asked for it, so the next clear finds a sequence
+  number it does not recognise and leaves it alone.
+
+Only the clipboard is emptied. The history is not touched; that is what *Forget
+everything* is for.
+
+### Why `SystemEvents.SessionSwitch` and not `WTSRegisterSessionNotification`
+
+The first *is* the second. .NET's `SystemEvents` keeps a hidden window and
+registers it for WTS session notifications; `SessionSwitch` with
+`SessionSwitchReason.SessionLock` is the `WTS_SESSION_LOCK` notification,
+delivered. Calling `WTSRegisterSessionNotification` directly would buy an
+identical event in exchange for another HWND, another P/Invoke pair, and
+unregister bookkeeping to get wrong on shutdown. It would also leave the sleep
+half needing a second, unrelated mechanism (`WM_POWERBROADCAST`), where
+`SystemEvents.PowerModeChanged` sits right beside the one we already have. One
+source, two events, no extra window.
+
+The price, paid explicitly: `SystemEvents` raises on its own thread, so both
+handlers marshal to the UI dispatcher before touching the clipboard (WPF's
+clipboard is STA-only), and both must be detached in `Dispose` — `SystemEvents` is
+static and would otherwise keep a stopped module alive for the life of the
+process and go on clearing the clipboard after the module was switched off. The
+suspend handler blocks on the dispatcher with a 1.5-second budget rather than
+posting, because Windows gives about two seconds' notice and a posted message
+might never run.
 
 ## Privacy
 
@@ -104,8 +224,62 @@ scaling, against `SettingsWindow.xaml`'s palette.
 Build: `0 Warning(s), 0 Error(s)` with `TreatWarningsAsErrors` and
 `AnalysisLevel=latest-recommended`.
 
+### The privacy features, verified live
+
+Run with `harness\`, against the real Windows clipboard, 22 checks green:
+
+- A real tracking link copied to the real clipboard comes back as
+  `https://example.com/article?id=42` — the clipboard itself, not just the
+  computed string.
+- The history entry holds the cleaned link *and* the original, and is marked.
+- A Spotify `si` link survives untouched; a youtu.be link loses `si` and keeps
+  `t`.
+- Undo puts the original back on the clipboard and it is not re-cleaned.
+- The timer empties a clipboard Islet watched arrive, and **refuses** to empty one
+  it did not (text placed before the watcher started survived the timer twice
+  over).
+- The mid-paste signals really fire on this machine: a window holding the
+  clipboard is named by `GetOpenClipboardWindow` and the `OpenClipboard` probe is
+  refused while it holds it.
+- The settings page, the history window and the toast all build and show.
+
+Two real bugs came out of that run and are fixed:
+
+1. **The undo undid itself.** One `Clipboard.SetText` produces more than one
+   `WM_CLIPBOARDUPDATE` — OLE sets and then flushes — all carrying the same
+   sequence number. The self-write guard cleared itself on the first, so the
+   second was treated as a fresh user copy and re-cleaned the link that had just
+   been restored. The guard now holds until the sequence number actually moves,
+   which is also simpler: the counter never goes backwards, so a stale value can
+   only be overtaken, never matched by a real copy.
+2. **The mid-paste guard was narrower than it looked.** It rested on
+   `GetOpenClipboardWindow`, which names a *window* — and the harness showed it
+   answers zero for a holder that opened the clipboard with a NULL handle. An
+   `OpenClipboard` probe now runs alongside it, asking the question that actually
+   matters.
+
 ## What I could not verify
 
+- **Clearing on lock, and clearing on sleep.** The handlers are written, wired and
+  detached correctly, and `harness -lock` exists to prove them, but running it
+  locks this workstation — which would interrupt the user and break the other
+  sessions driving this desktop — so it has not been run. **This is the one thing
+  in these two features that has never executed.** `.\harness` with `-lock` is one
+  command and reports in full.
+- **A paste genuinely in flight.** The *signals* the deferral rests on were
+  confirmed live; a real third-party paste colliding with a timer tick was not
+  staged.
+- **Cross-process clipboard holding.** The probe was confirmed refused across
+  threads. Another *process* holding the clipboard was not staged, and the
+  harness notes that a NULL-handle open does not block other threads in the same
+  process; whether it blocks another process is untested.
+- **The toast on a second monitor, and under a light theme.** It builds and shows
+  on this screen. Its placement uses the same `MonitorFromPoint` path as the
+  history window, which is equally untested on a second display.
+- **The link lists against the real web.** Every name was checked against
+  synthetic URLs. Nobody has clicked a thousand cleaned links to confirm none of
+  them broke, and that is the residual risk the three-table design and the
+  "explicit names only" rule exist to bound rather than eliminate.
 - **Non-Win32 password fields.** A password box in a browser, Electron or a
   modern XAML app is drawn by its own framework and is invisible to
   `GetGUIThreadInfo`, so the `ES_PASSWORD` check cannot see it. Those apps are
@@ -138,7 +312,33 @@ Build: `0 Warning(s), 0 Error(s)` with `TreatWarningsAsErrors` and
 | `ClipboardHistoryWindow.xaml` | the window |
 | `ClipboardSettingsView.xaml` | the settings page |
 | `Paster.cs` | puts an entry back and synthesises Ctrl+V |
+| `UrlCleaner.cs` | the removal, host-scope, exception and redirect tables |
+| `ClipboardAutoClear.cs` | the timer, the lock and sleep hooks, and the guards |
+| `CleanedLinkToast.xaml` | the six-second notice, with Undo |
 | `NativeMethods.cs` | the Win32 surface |
+| `tests\` | the table checks — `run-checks.ps1`, safe to run any time |
+| `harness\` | the live harness — writes to your real clipboard; run deliberately |
+
+## Checking it
+
+`.\run-checks.ps1` — 583 table checks, about two seconds. Every name on the
+removal list, every host-scoped name both on its own host and off it, every
+exception, every redirector, URLs with no query, with a fragment, with a `?`
+inside the fragment, malformed ones, things that are not URLs, and the case where
+stripping empties the query. The three table loops walk the module's *real* lists
+through `…ForChecks()` rather than a copy, so a name added to the module is
+checked the moment it is added and cannot be quietly forgotten. There is also a
+guard asserting that a list of dangerously generic names — `id`, `ref`, `q`, `s`,
+`t`, `si`, `code`, `state`, `token` and the rest — is **not** on the global list,
+because promoting one of those is the single most likely bad edit this file will
+ever receive. Nothing it does touches the clipboard, a window, a hot key or a
+session hook; safe to run while Islet is live.
+
+`dotnet run --project harness` — the live harness. The real watcher and real
+auto-clear, outside the Islet host, against the real Windows clipboard. **It
+changes your clipboard** (it saves and restores text, but a clipboard holding an
+image or a file list cannot be saved). `-lock` additionally locks the
+workstation, which is why that is a switch.
 
 ---
 

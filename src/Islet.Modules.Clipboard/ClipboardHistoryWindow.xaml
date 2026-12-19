@@ -118,8 +118,21 @@
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Preview}" FontSize="13"
                                            TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}"
-                                           Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                    <!-- The record half of "tell the user you
+                                         changed it". The toast is gone in six
+                                         seconds; this stays for as long as the
+                                         entry does. -->
+                                    <Border Background="{DynamicResource AccentSoft}" CornerRadius="3"
+                                            Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center"
+                                            ToolTip="{Binding CleanedTooltip}"
+                                            Visibility="{Binding WasCleaned, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="cleaned" FontSize="10.5"
+                                                   Foreground="{DynamicResource Accent}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
                             </StackPanel>
 
                             <TextBlock Grid.Column="2" Text="{Binding PinGlyph}"
@@ -144,6 +157,14 @@
                 </Border>
                 <Border Style="{StaticResource Chip}" Margin="0,0,6,0">
                     <TextBlock Text="Enter  paste" Style="{StaticResource Hint}" />
+                </Border>
+                <!-- Only up when the selected entry has an original to go back to.
+                     A shortcut advertised on every entry that works on one in fifty
+                     is noise; this one appears exactly when it means something. -->
+                <Border x:Name="OriginalChip" Style="{StaticResource Chip}" Margin="0,0,6,0"
+                        Background="{DynamicResource AccentSoft}" Visibility="Collapsed">
+                    <TextBlock Text="Ctrl+Enter  paste the original"
+                               Foreground="{DynamicResource Accent}" FontSize="11.5" />
                 </Border>
                 <Border Style="{StaticResource Chip}" Margin="0,0,6,0">
                     <TextBlock Text="Ctrl+P  pin" Style="{StaticResource Hint}" />
