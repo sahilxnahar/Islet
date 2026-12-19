@@ -10,3 +10,10 @@ using System.Runtime.CompilerServices;
 //
 // Same arrangement as Islet.Modules.Snap's AssemblyInfo.cs.
 [assembly: InternalsVisibleTo("Islet.Core.Tests")]
+
+// The update path is checked by its own suite, under update-tests\. The parts it
+// reaches for are the ones with no safe way to exercise them from outside: the
+// install-kind decision takes the machine's state as arguments so the checks can walk
+// it through cases this machine is not in, and the swap script's quoting has to be
+// read as text because the only other way to test it is to let it run.
+[assembly: InternalsVisibleTo("Islet.Core.UpdateTests")]

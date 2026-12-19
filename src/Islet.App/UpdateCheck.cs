@@ -2,52 +2,51 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using System.Windows;
-using Islet.Core;
 
 namespace Islet.App;
 
-/// <summary>The user-facing half of <see cref="Updater"/>: ask, then say what happened.</summary>
+/// <summary>
+/// The tray menu's way in. The settings card drives <see cref="UpdateController"/>
+/// directly and shows its progress inline; from the tray there is no window to put
+/// progress in, so this asks, then opens the card to watch it happen.
+/// </summary>
 internal static class UpdateCheck
 {
+    /// <summary>The controller, handed over by App at startup. Null before then.</summary>
+    public static UpdateController? Controller { get; set; }
+
+    /// <summary>Opens the settings window on General, which is where the update card lives.</summary>
+    public static Action? ShowUpdateCard { get; set; }
+
     public static async Task RunAsync(Window? owner)
     {
-        if (string.IsNullOrWhiteSpace(Updater.Repository))
+        if (Controller is not { } updates) return;
+
+        if (updates.State is UpdateState.Ready or UpdateState.Downloading)
         {
-            Show(owner, "Islet has no published releases yet, so there is nothing to check against.",
-                MessageBoxImage.Information);
+            ShowUpdateCard?.Invoke();
             return;
         }
 
-        try
+        await updates.CheckAsync(userAsked: true).ConfigureAwait(true);
+
+        if (updates.State == UpdateState.Available)
         {
-            var update = await Updater.CheckAsync().ConfigureAwait(true);
-
-            if (update is null)
-            {
-                Show(owner, $"Islet {Updater.Current.ToString(3)} is the latest version.",
-                    MessageBoxImage.Information);
-                return;
-            }
-
-            var answer = owner is null
-                ? MessageBox.Show(Message(update), "Islet", MessageBoxButton.YesNo, MessageBoxImage.Information)
-                : MessageBox.Show(owner, Message(update), "Islet", MessageBoxButton.YesNo, MessageBoxImage.Information);
-
-            if (answer == MessageBoxResult.Yes) Shell.Open(update.PageUrl);
+            // The card has the version, the release notes, the progress figure and the
+            // "skip this one" button. Reproducing a third of that in a message box
+            // would mean two places to keep honest.
+            ShowUpdateCard?.Invoke();
+            return;
         }
-        catch (Exception ex)
-        {
-            Log.Write($"Update check failed: {ex.Message}");
-            Show(owner, "Could not reach GitHub to check for updates.", MessageBoxImage.Warning);
-        }
+
+        Show(owner, updates.Status,
+            updates.State == UpdateState.UpToDate ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
-
-    private static string Message(UpdateInfo update) =>
-        $"Islet {update.Version.ToString(3)} is available. You have {Updater.Current.ToString(3)}.\n\n" +
-        "Open the download page?";
 
     private static void Show(Window? owner, string text, MessageBoxImage icon)
     {
+        if (string.IsNullOrWhiteSpace(text)) return;
+
         if (owner is null) MessageBox.Show(text, "Islet", MessageBoxButton.OK, icon);
         else MessageBox.Show(owner, text, "Islet", MessageBoxButton.OK, icon);
     }

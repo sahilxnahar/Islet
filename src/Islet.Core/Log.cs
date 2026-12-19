@@ -17,8 +17,36 @@ public static class Log
     private const long MaxBytes = 512 * 1024;
     private static readonly Lock Gate = new();
 
-    public static string Directory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Islet");
+    /// <summary>
+    /// %APPDATA%\Islet — the settings, the replacement list, the clipboard history
+    /// and this log.
+    ///
+    /// <para>
+    /// The one exception is the test seam described in <see cref="Updater.Feed"/>.
+    /// When an update is being driven end to end against a local release, the copy of
+    /// Islet under test must not read or write the real one: it would start the user's
+    /// modules, install their keyboard hooks and claim their hot keys, on a machine
+    /// where the real Islet may also be running. Setting <c>APPDATA</c> for the child
+    /// process does not do it — <see cref="Environment.GetFolderPath"/> asks Windows
+    /// for the known folder and ignores the variable — so there is a variable of our
+    /// own. It is honoured only when <c>ISLET_UPDATE_FEED</c> is also set, so there is
+    /// exactly one switch to be wrong about rather than two.
+    /// </para>
+    /// </summary>
+    public static string Directory { get; } = ResolveDirectory();
+
+    private static string ResolveDirectory()
+    {
+        var real = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Islet");
+
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ISLET_UPDATE_FEED"))) return real;
+
+        var test = Environment.GetEnvironmentVariable("ISLET_TEST_DATA");
+        if (string.IsNullOrWhiteSpace(test) || !Path.IsPathFullyQualified(test)) return real;
+
+        return test;
+    }
 
     public static string FilePath => System.IO.Path.Combine(Directory, "log.txt");
 

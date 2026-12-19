@@ -74,6 +74,21 @@ jobs:
         # run here for the same reasons as the Snap suite below.
         run: pwsh -File src/Islet.Modules.TextReplace/run-checks.ps1
 
+      - name: Update checks
+        # The same shape: a console runner that prints "All N checks passed". It
+        # covers the parts of self-updating that can be wrong without looking wrong
+        # — whether 1.10.0 beats 1.9.0, whether a pre-release beats the release it
+        # precedes, what happens when one byte of a download is different, and
+        # whether a copy running out of bin\Release is correctly refused.
+        #
+        # Safe on a build agent: it downloads nothing, starts no process and runs
+        # no swap. The swap helper is checked by reading the script it writes,
+        # including the one ordering the rollback depends on. Driving a real update
+        # end to end needs a desktop and a copy of Islet to replace, which is what
+        # update-harness is for; like the other live harnesses it is compiled here
+        # and run by hand.
+        run: pwsh -File src/Islet.Core/run-update-checks.ps1
+
       # ----------------------------------------------------------------------
       # The Snap suite is NOT run here, and that is a decision, not an oversight.
       #
@@ -109,7 +124,8 @@ jobs:
           foreach ($harness in @(
             'src/Islet.Modules.Snap/harness/Islet.Modules.Snap.Harness.csproj',
             'src/Islet.Modules.TrayTidy/harness/Islet.Modules.TrayTidy.Harness.csproj',
-            'src/Islet.Modules.TextReplace/harness/Islet.Modules.TextReplace.Harness.csproj'
+            'src/Islet.Modules.TextReplace/harness/Islet.Modules.TextReplace.Harness.csproj',
+            'src/Islet.Core/update-harness/Islet.Core.UpdateHarness.csproj'
           )) {
             dotnet build $harness -c Release
             if ($LASTEXITCODE -ne 0) { throw "$harness does not compile." }

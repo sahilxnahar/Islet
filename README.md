@@ -51,11 +51,37 @@ installer and nothing is written outside your own user folder.
 The app needs the .NET 10 desktop runtime. Release builds are self-contained, so
 there is nothing to install first.
 
+## Updating
+
+Settings → **Look for new versions** turns on a check that runs at most once a day,
+never on a metered connection, and sends nothing but the word "Islet" as a
+User-Agent. It is off until you switch it on. Either way the button below it checks
+on demand and does the whole thing: download, check, restart.
+
+An update is refusable. **Skip this version** is remembered and that release is
+never offered again; the next one still is.
+
+Two honest limits.
+
+The downloads are **not code-signed** — Islet has no code-signing certificate, so
+Windows warns about an unknown publisher. Islet checks each download against the
+`.sha256` published beside it, which proves the file arrived whole and nothing more:
+the checksum comes from the same server as the file, so it is not evidence that the
+release is genuine. `winget upgrade --id SahilNahar.Islet` is stronger, because
+winget checks a hash recorded in `microsoft/winget-pkgs` — a different origin,
+reviewed by other people.
+
+And Islet only replaces itself where it can tell how it got there. A copy Setup
+installed gets the new installer; a copy you unzipped gets its folder swapped, with
+the old one kept until the new one has started. Anywhere else — a build folder, a
+read-only location, somewhere it cannot work out — it opens the release page and
+writes nothing.
+
 ## What it does not do
 
-No account. No sign-up. No telemetry of any kind — there is exactly one network
-call in the whole codebase, it asks GitHub whether a newer release exists, and it
-is off until you switch it on.
+No account. No sign-up. No telemetry of any kind. The only host Islet ever contacts
+is GitHub, only to ask whether a newer release exists and to fetch it if you say so,
+and the automatic half of that is off until you switch it on.
 
 Islet does not require administrator. The one exception is `Islet.Sensors.exe`,
 a separate executable that reads fan speeds from your laptop's firmware. It only
@@ -76,6 +102,7 @@ Checks:
 ```
 powershell -File src/Islet.Modules.TextReplace/run-checks.ps1
 powershell -File src/Islet.Modules.Snap/run-checks.ps1
+powershell -File src/Islet.Core/run-update-checks.ps1
 ```
 
 The icon is generated rather than committed as a binary blob you cannot audit:

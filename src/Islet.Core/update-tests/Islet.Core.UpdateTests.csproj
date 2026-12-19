@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, not a test-framework project — the same shape as
+    tests\Islet.Core.Tests.csproj. No packages, no adapter, no restore beyond the
+    one project it checks: `dotnet run` on this is one command.
+
+    It is a second suite rather than more cases in the first one because the two
+    want different things of the machine. tests\ promises it touches no network and
+    writes nothing outside a throwaway %TEMP% folder; this one unpacks archives,
+    probes folders for writability and reads what the code decides to log, which is
+    a different set of promises and deserves to be able to make them on its own.
+
+    UseWPF is off. Nothing in the update path draws anything.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Islet.Core.UpdateTests</RootNamespace>
+    <AssemblyName>Islet.Core.UpdateTests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>

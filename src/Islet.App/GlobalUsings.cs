@@ -15,6 +15,7 @@ global using TextBlock = System.Windows.Controls.TextBlock;
 global using Border = System.Windows.Controls.Border;
 global using Label = System.Windows.Controls.Label;
 global using Orientation = System.Windows.Controls.Orientation;
+global using ProgressBar = System.Windows.Controls.ProgressBar;
 global using RadioButton = System.Windows.Controls.RadioButton;
 global using ScrollBar = System.Windows.Controls.Primitives.ScrollBar;
 global using UserControl = System.Windows.Controls.UserControl;

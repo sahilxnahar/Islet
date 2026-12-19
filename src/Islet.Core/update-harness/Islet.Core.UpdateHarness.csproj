@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Drives a real update, on a real copy of Islet, from the button press to the
+    restart. None of that can be tested headlessly: replacing a running executable
+    is a property of a live process holding a live file handle, and whether the new
+    version comes back up is a property of a program actually starting.
+
+    It references Islet.Core for the paths and the log, and nothing else. It does
+    NOT reference Islet.App: the Islet it drives is the one packaging\test-release
+    .ps1 published into a folder, started as a separate process, exactly as a user's
+    would be.
+
+    UseWPF is on only for UIAutomationClient, which is how the buttons are pressed.
+    Nothing here draws anything, and nothing here sends a keystroke: every action is
+    an Invoke on a named element, so there is no way for it to land in a window it
+    did not mean. See the shared note on driving this desktop for why that rule
+    exists.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Core.UpdateHarness</RootNamespace>
+    <AssemblyName>Islet.Core.UpdateHarness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+  </ItemGroup>
+
+</Project>

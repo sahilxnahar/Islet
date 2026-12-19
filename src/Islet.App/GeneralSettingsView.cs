@@ -46,11 +46,23 @@ public sealed class GeneralSettingsView : UserControl
         _startAtLogin.Click += (_, _) => OnStartAtLoginChanged();
 
         _checkUpdates = Check("Look for new versions",
-            "Asks GitHub, once a day, whether a newer release exists. This is the only "
-            + "network request Islet ever makes, and it is off until you switch it on.");
+            "Asks GitHub, once a day, whether a newer release exists — never on a metered "
+            + "connection, and never sending anything about you or this machine. It is the "
+            + "only network request Islet makes on its own, and it is off until you switch "
+            + "it on. Nothing is ever downloaded without you pressing the button below.");
         _checkUpdates.Click += (_, _) => Save();
 
-        stack.Children.Add(Card("STARTUP AND UPDATES", _startAtLogin, _checkUpdates));
+        // The card below the tick-box, rather than a button hidden in ABOUT. An update
+        // is a thing you do, not a thing you configure.
+        var updateCard = UpdateCheck.Controller is { } updates
+            ? (UIElement)new UpdateCardView(updates)
+            : new TextBlock
+            {
+                Text = "The updater is not available in this session.",
+                Style = (Style)Application.Current.FindResource("Hint"),
+            };
+
+        stack.Children.Add(Card("STARTUP AND UPDATES", _startAtLogin, _checkUpdates, updateCard));
 
         _showFans = Check("Read fan speeds",
             "Fan speeds live behind the BIOS, which needs administrator. Islet itself "
@@ -161,23 +173,19 @@ public sealed class GeneralSettingsView : UserControl
         };
         logButton.Click += (_, _) => Shell.Open(Log.Directory);
 
+        // "Check for updates" used to live here as well. It has moved up to the update
+        // card, which is the only place that can show what is happening; two buttons
+        // that start the same thing and disagree about its state is a bug waiting.
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-        var updateButton = new Button
-        {
-            Content = "Check for updates now",
-            Style = (Style)Application.Current.FindResource("GhostButton"),
-        };
-        updateButton.Click += async (_, _) =>
-            await UpdateCheck.RunAsync(Window.GetWindow(this)!).ConfigureAwait(true);
-
         buttons.Children.Add(logButton);
-        buttons.Children.Add(updateButton);
 
         stack.Children.Add(Card("ABOUT",
             new TextBlock
             {
                 Text = $"Islet {Updater.Current.ToString(3)} — free and open source under the MIT "
-                     + $"licence. Running on {WindowsVersion.Describe()}.",
+                     + $"licence. The downloads are not code-signed: Islet has no signing "
+                     + $"certificate, so Windows will warn about an unknown publisher. "
+                     + $"Running on {WindowsVersion.Describe()}.",
                 Style = (Style)Application.Current.FindResource("Hint"),
                 Margin = new Thickness(0, 0, 0, 4),
             },

@@ -349,26 +349,49 @@ file at `InstallerUrl`.
 
 ## Auto-update
 
-`src\Islet.Core\Updater.cs` asks GitHub whether a newer release exists.
-`src\Islet.App\UpdateCheck.cs` shows the answer, and the tray menu and settings
-window both call it — but `Updater.Repository` is never set, and `Updater.CheckAsync`
-returns `null` immediately when it is empty. The whole path is wired and inert.
+Islet updates itself in one click. The pieces:
 
-Making it work needs three things that do not exist yet: somewhere for the check to
-run on its own, a way to tell the user that does not steal focus, and a way to
-actually apply an update to a program that is currently running and holding a
-keyboard hook. The design and the exact code are in the session note at
-`side-session-notes\local_97606788-0c44-450d-8f1c-db0af2c99357\packaging.md`, ready
-to paste; it compiles against this solution with `TreatWarningsAsErrors` on.
+| File | What it does |
+|---|---|
+| `src\Islet.Core\Updater.cs` | Asks GitHub for the newest release and finds its files. Also holds the test seam. |
+| `src\Islet.Core\UpdateSite.cs` | Works out whether this copy was installed, unzipped, or neither. |
+| `src\Islet.Core\UpdateDownload.cs` | Fetches a file and checks it against its `.sha256`. |
+| `src\Islet.Core\UpdateApply.cs` | Downloads, unpacks, and starts the installer or the swap helper. |
+| `src\Islet.Core\UpdateSwap.cs` | The PowerShell helper that swaps a portable folder and rolls back. |
+| `src\Islet.App\UpdateController.cs` | The one place that knows what the update is doing. |
+| `src\Islet.App\UpdateScheduler.cs` | When the background check runs: off by default, daily, not on metered. |
+| `src\Islet.App\UpdateCardView.cs` | The card in Settings, from "Download" to "Restart to finish". |
 
-The short version: the check runs two minutes after start and at most once a day,
-only when the user has switched it on; the user is told with a tray balloon rather
-than a dialog; and an update is applied by downloading the installer, verifying it
-against its published SHA-256, and starting it from `App.OnExit` — after the tray
-icon is disposed and every module is stopped, so the keyboard hook is gone and no
-file is held. `winget upgrade` remains the better route, because winget checks the
-hash recorded in `microsoft/winget-pkgs`, which is a different origin from the
-download.
+**The ordering is the design.** Download, verify and unpack while Islet is running,
+so a failed download changes nothing; then shut down; then start the installer or
+the swap helper from `App.OnExit`, after the tray icon is disposed, every module is
+stopped and the keyboard hook has gone with them. Nothing races a live process for
+its own files.
+
+**Two paths.** A copy Setup installed gets the new Setup, run
+`/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH` — `/RELAUNCH`
+is a switch `Islet.iss` reads itself, gating a `[Run]` entry, rather than hoping the
+Restart Manager restarts what it closed. A copy somebody unzipped gets its folder
+swapped: rename the old folder aside, move the new one in, start it, wait for it to
+report that it started, and only then delete the old one. If it never reports in,
+the old folder goes back under its own name and the broken one is kept as
+`Islet.failed`. Anything else — a build folder, a read-only location, a copy whose
+origin cannot be established — opens the release page and writes nothing.
+
+**Testing it before anything is published.** `packaging\test-release.ps1` builds two
+versions of Islet and a release offering the newer one, on this machine;
+`src\Islet.Core\update-harness` serves it over loopback, drives the buttons with UI
+Automation, and checks what comes back up. `-Break` and `--rollback` do the same
+thing with a deliberately broken payload. Both are read through the
+`ISLET_UPDATE_FEED` test seam, which is restricted to local files and loopback and
+is documented as a seam in `Updater.cs`. Running a real update this way found two
+bugs that nothing else would have: `ProductInfoHeaderValue("Islet")` throws, so
+every check failed before it was sent; and `APPDATA` does not redirect
+`Environment.GetFolderPath`, so the first run started the user's modules.
+
+`winget upgrade` remains the better route for anyone who has it, because winget
+checks the hash recorded in `microsoft/winget-pkgs`, which is a different origin
+from the download.
 
 ## Code signing
 

@@ -47,6 +47,8 @@ public partial class App : System.Windows.Application
     private TrayIcon? _tray;
     private MainWindow? _main;
     private Settings? _settings;
+    private UpdateController? _updates;
+    private UpdateScheduler? _updateSchedule;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -101,6 +103,23 @@ public partial class App : System.Windows.Application
         }
 
         _settings = Settings.Load();
+
+        // Where the update check looks. Empty until now, which is what kept Updater
+        // inert: it refuses to do anything without a repository. Until the repository
+        // actually exists GitHub answers 404, and that is reported as "could not
+        // reach GitHub", never as "you are up to date" — see UpdateOutcome.
+        Updater.Repository = "SahilNahar/Islet";
+
+        _updates = new UpdateController(_settings);
+        _updates.ReadLastOutcome();
+        UpdateCheck.Controller = _updates;
+        // "Settings" is the nav entry GeneralSettingsView sits behind; see
+        // MainWindow.BuildNav. The update card is the first thing on it.
+        UpdateCheck.ShowUpdateCard = () => ShowSettings("Settings");
+
+        // Downloads, swap scripts and the folder the previous version was kept in.
+        // One sweep at startup, then never thought about again.
+        UpdateApply.Tidy();
 
         // Must happen before the first window is created, which is why it sits here
         // rather than with the other settings-driven startup work further down.
@@ -182,6 +201,21 @@ public partial class App : System.Windows.Application
             if (_settings.IsModuleEnabled(module)) _host.Start(module);
         }
 
+        // The handshake the swap helper is waiting for, answered here rather than at
+        // the top of OnStartup on purpose: a process that exists is not the same as a
+        // program that works, and the helper's whole job is to tell those apart. By
+        // this line the tray icon is up and every module the user switched on is
+        // running, which is as close to "it works" as a program can assert about
+        // itself. Anything that throws before here leaves the marker unwritten, the
+        // helper rolls back, and the user keeps the version they had.
+        if (TokenAfter(e.Args, "--updated") is { } token) UpdateApply.ReportStarted(token);
+
+        // Nothing happens for two minutes, nothing happens more than once a day,
+        // nothing happens on a metered connection, and nothing happens at all unless
+        // the user switched it on. UpdateScheduler holds all of those rules.
+        _updateSchedule = new UpdateScheduler(_settings, _updates, update => _tray?.ShowUpdateFound(update));
+        _updateSchedule.Start();
+
         // --quick opens the quick panel. Same idea as --mixer: it makes the
         // panel bindable to a hotkey by any launcher the user already has.
         if (e.Args.Any(a => string.Equals(a, "--quick", StringComparison.OrdinalIgnoreCase)) &&
@@ -214,12 +248,28 @@ public partial class App : System.Windows.Application
         // copy signals the first. Double-clicking it when Islet is NOT running used
         // to add a tray icon and show nothing at all, which looks like a program
         // that failed to start.
+        //
+        // --updated opens it too: the user pressed "Restart to finish" in that window
+        // a few seconds ago, and showing them the new version number is the only
+        // confirmation the update path gives.
         var openWindow =
             e.Args.Length == 0 ||
             e.Args.Any(a => string.Equals(a, "--open", StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase));
+                            string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(a, "--updated", StringComparison.OrdinalIgnoreCase));
 
         if (openWindow) ShowSettings();
+    }
+
+    /// <summary>The argument after <paramref name="flag"/>, or null if there is not one.</summary>
+    private static string? TokenAfter(string[] args, string flag)
+    {
+        for (var i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -314,6 +364,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _updateSchedule?.Dispose();
         _tray?.Dispose();
         _host?.StopAll();
 
@@ -333,6 +384,17 @@ public partial class App : System.Windows.Application
         _singleInstance?.Dispose();
 
         Log.Write("Islet exited");
+
+        // Last of all, and only here. The tray icon is gone, every module has been
+        // stopped, the text-replacement module's keyboard hook went with it and the
+        // single-instance mutex has been released — so Setup can replace these files
+        // without fighting anything, and the swap helper's wait on this process id is
+        // a formality rather than a race. UpdateApply explains why that ordering is
+        // the whole design rather than a detail.
+        var staged = _updates?.Staged;
+        _updates?.Dispose();
+        if (staged is not null) UpdateApply.Start(staged);
+
         base.OnExit(e);
     }
 }

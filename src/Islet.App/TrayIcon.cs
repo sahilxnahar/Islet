@@ -68,6 +68,26 @@ public sealed class TrayIcon : IDisposable
         _icon.BalloonTipClicked += (_, _) => _showSettings();
     }
 
+    /// <summary>
+    /// Says an update exists, without taking focus.
+    ///
+    /// A balloon rather than a message box, deliberately. Islet's one structural
+    /// promise is that it never takes focus from what you are typing into, and a modal
+    /// dialog appearing because a timer fired would break that harder than anything
+    /// else in the app does. Nothing is downloaded until somebody acts on this.
+    /// </summary>
+    public void ShowUpdateFound(UpdateInfo update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        _icon.ShowBalloonTip(10_000,
+            $"Islet {update.Version.ToString(3)} is available",
+            "Open Islet to install it, or to skip this version.",
+            ToolTipIcon.Info);
+
+        Log.Write($"Offered update {update.Version.ToString(3)}");
+    }
+
     private void ShowAlert(AlertEvent alert)
     {
         // The timeout is ignored on Windows 10 and later — the shell decides how
@@ -187,12 +207,33 @@ public sealed class TrayIcon : IDisposable
         open.Click += (_, _) => _showSettings();
         menu.Items.Add(open);
 
-        var update = new ToolStripMenuItem("Check for updates…")
+        // Once there is something to install, the item stops being a question and
+        // becomes the action, with the version in it so nobody has to open a dialog to
+        // find out what they are being offered. The menu is rebuilt every time it
+        // opens, so there is nothing to keep in sync.
+        var updates = UpdateCheck.Controller;
+        var update = updates switch
         {
-            ToolTipText = string.IsNullOrWhiteSpace(Updater.Repository)
-                ? "Available once Islet has a published release."
-                : "Asks GitHub whether a newer version exists. Sends nothing about you.",
+            { State: UpdateState.Ready, Staged: { } ready } => new ToolStripMenuItem(
+                $"Restart to finish updating to {ready.Version.ToString(3)}")
+            {
+                ToolTipText = "The update has been downloaded and checked. Islet will restart.",
+            },
+            { State: UpdateState.Downloading } => new ToolStripMenuItem("Downloading an update…")
+            {
+                ToolTipText = "Open Islet to watch it, or to stop it.",
+            },
+            { HasOffer: true, Found: { } found } => new ToolStripMenuItem(
+                $"Update to {found.Version.ToString(3)}…")
+            {
+                ToolTipText = "Download it, check it against its published checksum, and install it.",
+            },
+            _ => new ToolStripMenuItem("Check for updates…")
+            {
+                ToolTipText = "Asks GitHub whether a newer version exists. Sends nothing about you.",
+            },
         };
+
         update.Click += async (_, _) => await UpdateCheck.RunAsync(null).ConfigureAwait(true);
         menu.Items.Add(update);
 

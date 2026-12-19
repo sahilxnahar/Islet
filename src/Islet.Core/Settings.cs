@@ -34,6 +34,41 @@ public sealed class Settings
     public bool CheckForUpdates { get; set; }
 
     /// <summary>
+    /// When the background check last ran, UTC. Null means never.
+    ///
+    /// Stored so that a laptop opened and closed six times a day asks GitHub once, not
+    /// six times. It is a timestamp and nothing else: no identifier, no count, nothing
+    /// that leaves this machine.
+    /// </summary>
+    public DateTime? LastUpdateCheckUtc { get; set; }
+
+    /// <summary>
+    /// A version the user said no to, as its release tag. Nothing is offered for that
+    /// version again — not a balloon, not a button, not a menu item — until a newer one
+    /// appears.
+    ///
+    /// <para>
+    /// An update has to be refusable, and "refusable" has to mean more than a dialog
+    /// that comes back tomorrow. The version is remembered rather than a date, so a
+    /// release that is skipped stays skipped and the next one is still offered.
+    /// </para>
+    /// </summary>
+    public string SkippedUpdateVersion { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The version an update was being applied to when Islet last exited, if one was.
+    ///
+    /// <para>
+    /// Read once at the next start and cleared. If it matches the version now running,
+    /// the update worked and the settings window says so; if it does not, the update
+    /// did not take — Setup failed, or the swap helper rolled back — and the window
+    /// says that instead, which is better than the user being left to notice that the
+    /// version number never changed.
+    /// </para>
+    /// </summary>
+    public string PendingUpdateVersion { get; set; } = string.Empty;
+
+    /// <summary>
     /// Hand rendering to the GPU instead of the CPU. Off, because it costs Islet more
     /// than it saves: seven of its twelve windows set AllowsTransparency, and WPF draws
     /// a layered window on the CPU whatever this says — including the island and the

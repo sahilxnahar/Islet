@@ -62,6 +62,14 @@ jobs:
         # standing between a bad commit and a published download.
         run: pwsh -File src/Islet.Modules.TextReplace/run-checks.ps1
 
+      - name: Update checks
+        # More important here than anywhere. A bug in the update path does not reach
+        # one person who pulled a bad commit; it reaches everyone who has the
+        # previous release and has switched updating on, and it reaches them by
+        # replacing a program that was working. Version comparison, checksum
+        # verification and install-kind detection all gate on this step.
+        run: pwsh -File src/Islet.Core/run-update-checks.ps1
+
       - name: Make sure Inno Setup is available
         # The windows-latest image ships Inno Setup 6 preinstalled, which is one of
         # the reasons packaging/README.md chose Inno over WiX. publish.ps1 finds

@@ -15,6 +15,10 @@
   <ItemGroup>
     <Compile Remove="tests\**" />
     <None Remove="tests\**" />
+    <Compile Remove="update-tests\**" />
+    <None Remove="update-tests\**" />
+    <Compile Remove="update-harness\**" />
+    <None Remove="update-harness\**" />
   </ItemGroup>
 
 </Project>
