@@ -44,6 +44,7 @@ public sealed class TrayTidyModule : IModule, IConfigurableModule, IDisposable
     private TrayTidyOptions _options = new();
     private HotKey? _hotkey;
     private RevealWindow? _window;
+    private bool _running;
 
     internal TrayTidyOptions Options => _options;
 
@@ -77,11 +78,10 @@ public sealed class TrayTidyModule : IModule, IConfigurableModule, IDisposable
 
     public void Start()
     {
-        if (_window is not null) return;
+        if (_running) return;
+        _running = true;
 
         _options = TrayTidyOptions.Load();
-
-        _window = new RevealWindow();
 
         _hotkey = new HotKey(ShowPanel);
         HotkeyRegistered = _hotkey.Register(_options.Hotkey);
@@ -93,6 +93,8 @@ public sealed class TrayTidyModule : IModule, IConfigurableModule, IDisposable
 
     public void Stop()
     {
+        _running = false;
+
         // Put the machine back before letting go of anything. A module that changed
         // the tray and is now being switched off should leave no trace of it.
         var restored = RestoreAll();
@@ -115,7 +117,11 @@ public sealed class TrayTidyModule : IModule, IConfigurableModule, IDisposable
     /// <summary>Opens the reveal panel, rescanning the tray first.</summary>
     internal void ShowPanel()
     {
-        if (_window is null) return;
+        if (!_running) return;
+
+        // Built on first use: the panel exists to be summoned by a shortcut, and a
+        // session that never presses it should not be carrying the window.
+        _window ??= new RevealWindow();
 
         _window.ShowRefreshed();
     }

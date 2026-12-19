@@ -51,7 +51,6 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     {
         if (_running) return;
 
-        _window ??= new PaletteWindow(_settings);
         _running = true;
 
         ApplyShortcut();
@@ -74,14 +73,16 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     /// </summary>
     public HotKeyResult ApplyShortcut()
     {
-        if (!_running || _window is null)
+        if (!_running)
         {
             LastShortcutResult = new HotKeyResult(
                 HotKeyOutcome.Refused, default, "The palette is not running.");
             return LastShortcutResult;
         }
 
-        var dispatcher = _window.Dispatcher;
+        // The application dispatcher, not the window's: the window is built on first
+        // use now, and the hot key has to be registrable before it exists.
+        var dispatcher = System.Windows.Application.Current.Dispatcher;
 
         // The callback arrives on the hot key service's own thread unless a
         // synchronisation context was captured, and a window may only be touched
@@ -99,7 +100,13 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     public bool IsOpen => _window?.IsOpen ?? false;
 
     /// <summary>Opens the palette, or closes it if it is already up.</summary>
-    public void Toggle() => _window?.Toggle();
+    public void Toggle()
+    {
+        if (!_running) return;
+
+        _window ??= new PaletteWindow(_settings);
+        _window.Toggle();
+    }
 
     public object CreateSettingsView() => new PaletteSettingsView(this);
 }

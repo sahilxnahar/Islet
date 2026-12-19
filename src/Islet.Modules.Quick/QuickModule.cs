@@ -11,6 +11,7 @@ namespace Islet.Modules.Quick;
 public sealed class QuickModule : IModule
 {
     private QuickWindow? _window;
+    private bool _running;
 
     public string Id => "quick-panel";
 
@@ -23,7 +24,7 @@ public sealed class QuickModule : IModule
 
     public string? UnavailableReason => null;
 
-    public void Start() => _window = new QuickWindow();
+    public void Start() => _running = true;
 
     public void Stop()
     {
@@ -31,13 +32,18 @@ public sealed class QuickModule : IModule
         // unable to sleep after the app has gone would be a genuine fault.
         KeepAwake.Off();
 
+        _running = false;
         _window?.Close();
         _window = null;
     }
 
     public void Toggle()
     {
-        if (_window is null) return;
+        if (!_running) return;
+
+        // Built on first use, not at startup: the panel is a few hundred controls
+        // that most sessions never summon.
+        _window ??= new QuickWindow();
 
         if (_window.IsVisible)
         {

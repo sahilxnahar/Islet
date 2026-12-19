@@ -15,6 +15,7 @@ namespace Islet.Modules.Convert;
 public sealed class ConvertModule : IModule, IWorkspaceModule
 {
     private ConvertWindow? _window;
+    private bool _running;
 
     public string Id => "convert";
 
@@ -42,12 +43,8 @@ public sealed class ConvertModule : IModule, IWorkspaceModule
 
     public void Start()
     {
-        if (_window is not null) return;
-
-        // Built but NOT shown. A module that opens a window the moment Islet
-        // starts puts a file-conversion dialog in front of someone who was
-        // signing in to read their email; the tray menu is how you ask for it.
-        _window = new ConvertWindow();
+        if (_running) return;
+        _running = true;
 
         Log.Write(MediaConversion.IsAvailable
             ? "convert: started, ffmpeg found"
@@ -60,7 +57,12 @@ public sealed class ConvertModule : IModule, IWorkspaceModule
     /// </summary>
     public void Show()
     {
-        if (_window is null) return;
+        if (!_running) return;
+
+        // Built here rather than in Start: a conversion window nobody opens still
+        // costs its whole visual tree, and this module is one of several that were
+        // each paying that at sign-in for a window most sessions never use.
+        _window ??= new ConvertWindow();
 
         _window.Show();
         _window.Activate();
@@ -77,6 +79,8 @@ public sealed class ConvertModule : IModule, IWorkspaceModule
 
     public void Stop()
     {
+        _running = false;
+
         if (_window is null) return;
 
         // Without this the window cancels the close and hides itself, which is what

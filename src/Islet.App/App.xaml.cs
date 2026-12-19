@@ -33,6 +33,10 @@ public partial class App : System.Windows.Application
     /// other and two tray icons, which looks like a bug and is one.
     /// </summary>
     private static Mutex? _singleInstance;
+    private static EventWaitHandle? _showWindow;
+
+    /// <summary>Named so a second copy of Islet can ask this one to show itself.</summary>
+    private const string ShowWindowSignal = @"Local\Islet.ShowWindow";
 
     private ModuleHost? _host;
     private TrayIcon? _tray;
@@ -62,8 +66,22 @@ public partial class App : System.Windows.Application
         _singleInstance = new Mutex(initiallyOwned: true, @"Local\Islet.SingleInstance", out var isFirst);
         if (!isFirst)
         {
-            System.Windows.MessageBox.Show("Islet is already running. Look for it in the notification area.",
-                "Islet", MessageBoxButton.OK, MessageBoxImage.Information);
+            // Double-clicking the exe, or the Start-menu entry, while Islet is already
+            // in the tray means "show me Islet" — so ask the running copy to come to
+            // the front and leave quietly. It used to answer with a box telling the
+            // user to go and find it themselves, which is work the app can do.
+            try
+            {
+                using var show = EventWaitHandle.OpenExisting(ShowWindowSignal);
+                show.Set();
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+                // A copy from before this signal existed, or one on its way out.
+                System.Windows.MessageBox.Show("Islet is already running. Look for it in the notification area.",
+                    "Islet", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+
             Shutdown();
             return;
         }
@@ -78,6 +96,14 @@ public partial class App : System.Windows.Application
         }
 
         _settings = Settings.Load();
+
+        // Must happen before the first window is created, which is why it sits here
+        // rather than with the other settings-driven startup work further down.
+        if (!_settings.UseHardwareRendering)
+        {
+            System.Windows.Media.RenderOptions.ProcessRenderMode =
+                System.Windows.Interop.RenderMode.SoftwareOnly;
+        }
 
         // If game mode was on when Islet last stopped — a crash, a kill, a power cut
         // — the power plan and notification setting are still changed. Put them back
@@ -158,6 +184,8 @@ public partial class App : System.Windows.Application
             mixer.Toggle();
         }
 
+        StartShowWindowListener();
+
         Log.Write($"Islet started on {WindowsVersion.Describe()}");
 
         // `Islet.exe --open` (or --settings, which people will try) brings up the
@@ -173,6 +201,33 @@ public partial class App : System.Windows.Application
     /// It is kept rather than recreated: closing it only hides it, so a page you
     /// had scrolled and a dashboard you had running come back as you left them.
     /// </summary>
+
+    /// <summary>
+    /// Waits for a second copy of Islet to ask for the window.
+    ///
+    /// A plain background thread rather than a timer or a pipe: it blocks on the
+    /// handle and costs nothing until something sets it, and it dies with the
+    /// process, so there is no shutdown path to get wrong.
+    /// </summary>
+    private void StartShowWindowListener()
+    {
+        _showWindow = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowSignal);
+
+        var listener = new Thread(() =>
+        {
+            while (true)
+            {
+                _showWindow.WaitOne();
+                Dispatcher.BeginInvoke(() => ShowSettings());
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Islet show-window listener",
+        };
+
+        listener.Start();
+    }
     private void ShowSettings(string? page = null)
     {
         if (_host is null || _settings is null) return;

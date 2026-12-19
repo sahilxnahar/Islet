@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -63,7 +64,39 @@ public sealed partial class MainWindow : Window
         ArgumentNullException.ThrowIfNull(e);
         e.Cancel = true;
         Hide();
+        ReleaseHiddenPages();
         base.OnClosing(e);
+    }
+
+    /// <summary>
+    /// Throws away the views of pages that are not on screen.
+    ///
+    /// Pages are built once and kept, so returning to one finds it where you left it.
+    /// That is right while the window is open and wrong once it is closed: the window
+    /// spends most of its life hidden, and a visited-every-page session was holding
+    /// about 45 MB of visual trees nobody could see. Rebuilding a page costs
+    /// milliseconds. The page you were last on is kept, so reopening is instant, and
+    /// a view holding unfinished work keeps itself.
+    /// </summary>
+    private void ReleaseHiddenPages()
+    {
+        var released = 0;
+
+        foreach (var page in _pages)
+        {
+            if (page.View is null) continue;
+            if (ReferenceEquals(page.View, PageHost.Content)) continue;
+            if (page.View is IRetainsWork { IsHoldingWork: true }) continue;
+
+            (page.View as IDisposable)?.Dispose();
+            page.View = null;
+            released++;
+        }
+
+        // An explicit GC.Collect here was tried and removed: it bought a dip of about
+        // a megabyte that the next minute of menu-bar allocation undid. The ordinary
+        // gen2 collection reclaims these trees within half a minute on its own.
+        if (released > 0) Log.Write($"app window: released {released} hidden page(s)");
     }
 
     /// <summary>Bring the window up, or back up if it is hidden or minimised.</summary>

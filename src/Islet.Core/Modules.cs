@@ -81,3 +81,17 @@ public interface IWorkspaceModule : IModule
     /// <summary>The view to host in the app window. Built once, then kept.</summary>
     object CreateWorkspaceView();
 }
+
+/// <summary>
+/// A view holding work that would be lost if it were thrown away — a conversion
+/// running, edits not yet saved.
+///
+/// The app window drops the views of pages you are not looking at when it closes,
+/// because keeping fifteen visual trees alive for a window that spends most of its
+/// life hidden was costing around 45 MB. A view that implements this can say no.
+/// </summary>
+public interface IRetainsWork
+{
+    /// <summary>True while throwing this view away would lose something.</summary>
+    bool IsHoldingWork { get; }
+}

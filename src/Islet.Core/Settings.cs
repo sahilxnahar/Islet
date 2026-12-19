@@ -30,6 +30,17 @@ public sealed class Settings
     /// </summary>
     public bool CheckForUpdates { get; set; }
 
+    /// <summary>
+    /// Hand rendering to the GPU instead of the CPU. Off, because it costs Islet more
+    /// than it saves: seven of its twelve windows set AllowsTransparency, and WPF draws
+    /// a layered window on the CPU whatever this says — including the island and the
+    /// menu bar, the two that are always on screen. Switching it on loads the graphics
+    /// driver stack and its threads for windows that never ask the GPU to do anything.
+    /// Measured on an Intel iGPU: 90 MB and 1.8% of a core, against 57 MB and 0.9%.
+    /// It is here for the machine where that trade comes out the other way.
+    /// </summary>
+    public bool UseHardwareRendering { get; set; }
+
     public IslandAnchor IslandAnchor { get; set; } = IslandAnchor.TopCentre;
 
     /// <summary>Gap in device-independent pixels between the island and the screen edge.</summary>

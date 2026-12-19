@@ -19,7 +19,7 @@ namespace Islet.Modules.TextReplace;
 /// Nothing is written to disk until Save, and every save goes through the store so
 /// the matcher's index can never drift from what is on screen.
 /// </summary>
-public partial class ReplacementsView : UserControl
+public partial class ReplacementsView : UserControl, IRetainsWork
 {
     private readonly ReplacementStore _store;
 
@@ -216,6 +216,9 @@ public partial class ReplacementsView : UserControl
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     /// <summary>Whether the editor holds text that has not been saved.</summary>
+    /// <summary>Unsaved edits must survive the window being closed.</summary>
+    public bool IsHoldingWork => HasUnsavedChanges();
+
     public bool HasUnsavedChanges()
     {
         if (_editing is null)

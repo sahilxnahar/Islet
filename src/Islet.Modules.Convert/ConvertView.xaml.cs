@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Navigation;
+using Islet.Core;
 
 namespace Islet.Modules.Convert;
 
@@ -15,7 +16,7 @@ namespace Islet.Modules.Convert;
 /// advertising-funded website that wants your photograph. Drop, pick, convert —
 /// nothing is uploaded, and the format list is whatever this machine can honestly do.
 /// </summary>
-public partial class ConvertView : UserControl
+public partial class ConvertView : UserControl, IRetainsWork
 {
     private readonly ObservableCollection<FileRow> _rows = [];
     private readonly Dictionary<string, FileRow> _byPath = new(StringComparer.OrdinalIgnoreCase);
@@ -339,6 +340,9 @@ public partial class ConvertView : UserControl
 
     /// <summary>Stop a conversion in progress. The host decides when that is.</summary>
     public void CancelWork() => _stop?.Invoke();
+
+    /// <summary>A conversion in flight must outlive the window being closed.</summary>
+    public bool IsHoldingWork => _busy;
 
     private void OnHeifLink(object sender, RoutedEventArgs e)
     {

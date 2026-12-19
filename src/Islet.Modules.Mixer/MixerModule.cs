@@ -12,6 +12,7 @@ namespace Islet.Modules.Mixer;
 public sealed class MixerModule : IModule
 {
     private MixerWindow? _window;
+    private bool _running;
 
     public string Id => "mixer";
 
@@ -24,15 +25,12 @@ public sealed class MixerModule : IModule
 
     public string? UnavailableReason => null;
 
-    public void Start()
-    {
-        // The window is built now but not shown: constructing it on first open
-        // would put a visible pause between the click and anything appearing.
-        _window = new MixerWindow();
-    }
+    public void Start() => _running = true;
 
     public void Stop()
     {
+        _running = false;
+
         if (_window is null) return;
 
         _window.Close();
@@ -42,7 +40,12 @@ public sealed class MixerModule : IModule
     /// <summary>Shows the mixer, or hides it if it is already up.</summary>
     public void Toggle()
     {
-        if (_window is null) return;
+        if (!_running) return;
+
+        // Built on first use. The window was once made at startup to save a few
+        // tens of milliseconds on the first open; it cost around 25 MB for every
+        // session that never opened the mixer at all, which is most of them.
+        _window ??= new MixerWindow();
 
         if (_window.IsVisible)
         {
