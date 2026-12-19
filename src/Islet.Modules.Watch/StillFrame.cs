@@ -86,14 +86,23 @@ internal static class StillFrame
             session.IsCursorCaptureEnabled = false;
             session.StartCapture();
 
-            var finished = await Task.WhenAny(waiting.Task, Task.Delay(Patience)).ConfigureAwait(true);
-            if (finished != waiting.Task)
+            try
+            {
+                // WaitAsync, not Task.WhenAny against a Task.Delay. The WhenAny form
+                // leaves the delay's timer running for the rest of Patience after the
+                // frame arrives — which is almost always, since a window that is
+                // drawing answers in milliseconds — so every still left a two-second
+                // timer behind it. Harmless once; this runs on a timer over a live
+                // window. Caught by CA2027 on the CI runner's newer SDK and not by
+                // the 10.0.405 on the machine this was written on, which is the whole
+                // argument for having a second machine build it.
+                return await waiting.Task.WaitAsync(Patience).ConfigureAwait(true);
+            }
+            catch (TimeoutException)
             {
                 Log.Write("watch: the window did not draw anything within two seconds");
                 return null;
             }
-
-            return await waiting.Task.ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is COMException or ArgumentException or ObjectDisposedException)
         {
