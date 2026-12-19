@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Checks.cs in Islet.Core and in
+    Islet.Modules.TextReplace: no test framework, no packages, one `dotnet run`.
+
+    Its own suite rather than an addition to Islet.Core's, because this module's
+    checks arrived while other work held that file.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Display.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Display.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Display.csproj" />
+  </ItemGroup>
+
+</Project>

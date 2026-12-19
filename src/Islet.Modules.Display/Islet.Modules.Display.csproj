@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Display</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks are their own program. -->
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Only the internal panel needs this, and only through a reflection-free but
+         lazily-touched path: see Brightness.cs. An external monitor is driven over
+         DDC/CI with plain P/Invoke and costs nothing. -->
+    <PackageReference Include="System.Management" Version="9.0.0" />
+  </ItemGroup>
+
+</Project>
