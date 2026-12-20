@@ -1279,8 +1279,10 @@ public partial class IslandWindow : Window
             BigBattery.Text = "Mains";
             BigBatteryDetail.Text = "No battery detected";
 
-            // "AC" and the lightning bolt are both unsayable; the icon is not a
-            // readout of its own, so it is kept out of the tree rather than named.
+            // "AC" and the lightning bolt are both unsayable, and WPF has no way to
+            // keep a TextBlock out of the automation tree short of a custom peer —
+            // so the icon is named instead of hidden.
+            AutomationProperties.SetName(PillBatteryIcon, "Mains power");
             AutomationProperties.SetName(PillBattery, "Running on mains power");
             AutomationProperties.SetName(BigBattery, "Running on mains power");
             AutomationProperties.SetName(BigBatteryDetail, "No battery detected");
@@ -1302,6 +1304,13 @@ public partial class IslandWindow : Window
         var level = $"Battery {battery.PercentRemaining} percent";
         AutomationProperties.SetName(PillBattery, level);
         AutomationProperties.SetName(BigBattery, level);
+
+        // The collapsed pill has no room for the detail line, so whether the
+        // machine is charging is a thing only the icon knows. Read aloud, "▮" is
+        // nothing at all; named, it is the one fact the pill was otherwise
+        // keeping to itself.
+        AutomationProperties.SetName(PillBatteryIcon,
+            battery.IsCharging ? "Charging" : "On battery");
 
         // The number and the sentence are two elements, so the sentence has to say
         // what it is about: heard on its own, "2 hours 10 minutes left" of what?
