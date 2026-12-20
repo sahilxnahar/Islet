@@ -12,9 +12,9 @@ PackageName: Islet
 PackageUrl: https://github.com/sahilxnahar/Islet
 
 License: MIT
-LicenseUrl: https://github.com/sahilxnahar/Islet/blob/main/LICENSE
+LicenseUrl: https://github.com/sahilxnahar/Islet/blob/master/LICENSE
 Copyright: Copyright (c) 2026 Sahil Nahar
-CopyrightUrl: https://github.com/sahilxnahar/Islet/blob/main/LICENSE
+CopyrightUrl: https://github.com/sahilxnahar/Islet/blob/master/LICENSE
 
 # What `winget search islet` shows. One line, under 256 characters.
 ShortDescription: Small, free utilities for Windows, in one tray icon.
@@ -54,9 +54,9 @@ Tags:
 ReleaseNotesUrl: https://github.com/sahilxnahar/Islet/releases/tag/v0.1.0
 Documentations:
   - DocumentLabel: Read me
-    DocumentUrl: https://github.com/sahilxnahar/Islet/blob/main/README.md
+    DocumentUrl: https://github.com/sahilxnahar/Islet/blob/master/README.md
   - DocumentLabel: Roadmap
-    DocumentUrl: https://github.com/sahilxnahar/Islet/blob/main/ROADMAP.md
+    DocumentUrl: https://github.com/sahilxnahar/Islet/blob/master/ROADMAP.md
 
 ManifestType: defaultLocale
 ManifestVersion: 1.10.0
