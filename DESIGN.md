@@ -43,6 +43,27 @@ conversion running, replacements edited but not saved — keeps itself, via `IRe
 An explicit `GC.Collect` after that release was tried and removed: it bought a dip of
 about a megabyte that the next minute of menu-bar allocation undid.
 
+What that release does *not* do is hand the memory straight back, and the difference
+matters because it is the number a person looking at Task Manager sees. Measured on
+one build, 20 December: fresh and never opened, 56.5 MB private; after opening the
+window and walking all 28 pages, 105.5 MB; twelve seconds after closing it, 101.6 MB.
+So the trees are dereferenced, and about 4 MB of the 45 comes back promptly. The rest
+is the managed heap keeping pages it has already reclaimed, which it will reuse rather
+than return.
+
+That is ordinary .NET behaviour and not a leak — a later session showed the figure
+going up and down, 72 to 82 to 73 to 77, under continuous load. It is written down
+because "closing the window drops every page" is true of the object graph and not of
+the memory, and stating the first while someone watches the second is how a true
+sentence misleads. The honest claim is that an idle Islet that has never shown its
+window costs about 56 MB, and that opening it costs more for as long as the process
+lives.
+
+Forcing the issue is possible — `GCSettings.LargeObjectHeapCompactionMode` plus a
+blocking collection would return most of it — and is deliberately not done, for the
+reason the paragraph above gives: the measured gain was about a megabyte, paid for
+with a visible pause.
+
 **The WinRT projection, loaded before anyone asked for it.** The now-playing readout
 needs `Microsoft.Windows.SDK.NET.dll`, and the island used to reach for the media
 session the moment it appeared. The row it feeds only exists while the island is
