@@ -10,24 +10,30 @@ answer is to say so and not build it.
 
 ---
 
-## The ten features on the website that the README leaves out
+## The ten features on the website that the README left out
 
-Worth knowing about, because they are where the product is actually going.
+Eight of the ten are now built. This table went stale three times in one day —
+each time it listed as missing something that had shipped hours earlier — so it
+now carries where each one lives, and the date it was last checked against the
+repository rather than against memory.
 
-| Feature | What it is |
-|---|---|
-| **Watch** | Turns a region of any window into a live activity in the Dynamic Island. The most interesting idea in the whole product, and nothing on Windows does it. |
-| **Companion** | A character that lives in the island. Pure delight, no utility. |
-| **Lyrics / Up next / reactive bars** | Music extras in the island. |
-| **Downloads watch** | The island notices new files in Downloads. |
-| **Accessory battery alerts** | Warns when a mouse, keyboard or headset is low. |
-| **Gestures** | Swipes and drags on the island itself. |
-| **Audio device priority** | An ordered list of outputs; the first one present wins. |
-| **Connected devices** | A count of attached USB devices in the monitor. |
-| **Wallpaper** | A wallpaper tool. |
-| **Disks** | Per-disk detail in the system monitor. |
+Last checked against the tree: 20 December 2026.
 
----
+| Feature | State | Where |
+|---|---|---|
+| **Watch** | Built | `src/Islet.Modules.Watch` |
+| **Downloads watch** | Built | `DownloadWatcher.cs`, `DownloadDetector.cs` in the island |
+| **Accessory battery alerts** | Built | `src/Islet.Core/AccessoryBattery.cs`, rules in Alerts |
+| **Audio device priority** | Built | `src/Islet.Modules.Audio` |
+| **Connected devices** | Built | the menu bar's `MetricSampler` |
+| **Disks** | Built | `src/Islet.Modules.MenuBar/Drives.cs` |
+| **Wallpaper** | Built | `src/Islet.Modules.Wallpaper` |
+| **Lyrics / Up next / reactive bars** | In progress | the island |
+| **Companion** | Not built | a character in the island; delight, no utility |
+| **Gestures** | Not built | swipes and drags on the island itself |
+
+Not on that list and built anyway: a camera preview
+(`src/Islet.Modules.Camera`), which Windows has no equivalent of at all.
 
 ## Tier 1 — essential, and not optional if Islet is for other people
 
@@ -37,7 +43,7 @@ These are not features. They are the reasons a stranger would stop using it.
 |---|---|---|
 | ~~1~~ | ~~**Any monitor, not just the primary**~~ | ✅ Built. `Screens.Resolve` picks the display, and the island is moved onto it when it is on the wrong one. Reasoned through and checked in code — **never watched on a second physical monitor**, because this machine has one screen. |
 | ~~2~~ | ~~**A light theme**~~ | ✅ Built. Two palettes in one swappable slot, about 400 references converted to DynamicResource, following Windows live through both the broadcast and a registry watch. |
-| 3 | **Accessibility** | Barely started. A visible focus ring exists now — WPF's default is a 1px black dotted rectangle, which on a `#15141A` panel is not subtle but absent — and a high-contrast palette is defined and mechanically checked, though it has never been seen on a real high-contrast desktop. `AutomationProperties` appears in four files out of dozens. A screen reader still meets unlabelled buttons, and the island cannot be reached from the keyboard. This is now the largest gap in the product. |
+| 3 | **Accessibility** | Much improved, and still not finishable by a script. Every focusable control the app window reaches is named — 433 across 25 pages, checked by `src/Islet.App/run-accessibility-checks.ps1` on each run, and `AutomationProperties` now appears in 26 files rather than four. A visible focus ring exists, the island can be reached from the keyboard, and a high-contrast palette is defined, mechanically checked and has now been seen on a real high-contrast desktop. What remains is the part no checker covers: **nobody has ever listened to Islet with Narrator**, the quick panel, clipboard history, window switcher, mixer, shelf, scratchpad, palette, ports window, first-run screen, island and toasts are not walked by the checker at all — roughly forty more controls, and the ones most often reached by hot key — and a name can be present, well formed and still say the wrong thing, which is how a list of the user's own replacements came to announce itself as a C# record. |
 | ~~4~~ | ~~**Continuous integration**~~ | ✅ Built and green. Sixteen suites, about 3,343 checks. Its first real run earned its keep twice over: it failed on a `Task.WhenAny`-against-`Task.Delay` timer leak the runner's newer SDK flagged and this machine's SDK did not, and then showed that the workflow had never once run on a push — a `push` filter naming only `tags-ignore` does not fire on branch pushes, so three runs that looked like push builds were Dependabot pull requests. |
 | ~~5~~ | ~~**Updates that update**~~ | ✅ Built. Download, checksum, installer-or-portable install, a swap that keeps the old version until the new one starts, and a rollback that was watched working. Off by default. Never run against the real GitHub, because nothing is published. |
 | 6 | **A release that exists** | Half done. The source is public at `github.com/sahilxnahar/Islet` under MIT, and CI builds every push. But no release has been cut, the Inno Setup script has still never been compiled — Inno Setup is not installed on this machine — and the updater has therefore never run against a real GitHub release. |
