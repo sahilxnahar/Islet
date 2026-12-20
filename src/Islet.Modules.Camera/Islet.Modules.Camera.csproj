@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Camera</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="probe\**" />
+    <None Remove="probe\**" />
+    <Page Remove="probe\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>

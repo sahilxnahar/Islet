@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Camera.Probe</RootNamespace>
+    <AssemblyName>Islet.Modules.Camera.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Camera.csproj" />
+  </ItemGroup>
+</Project>

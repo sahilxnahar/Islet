@@ -1,0 +1,56 @@
+<!-- Islet — a Dynamic Island and utility suite for Windows.
+     Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root. -->
+<Window x:Class="Islet.Modules.Camera.CameraWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Camera — Islet"
+        AutomationProperties.Name="Camera preview"
+        Width="320" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" ResizeMode="NoResize">
+
+    <Border Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+            CornerRadius="10" Padding="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- The picture. A black plate behind it so that the moment before the
+                 first frame is deliberate rather than a flash of whatever was there. -->
+            <Border Grid.Row="0" CornerRadius="9,9,0,0" ClipToBounds="True" Background="#FF000000">
+                <Grid>
+                    <Image x:Name="Picture" Stretch="Uniform"
+                           AutomationProperties.Name="Live picture from the camera" />
+                    <TextBlock x:Name="Status" Margin="16" TextWrapping="Wrap"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               TextAlignment="Center"
+                               Foreground="{DynamicResource MutedBrush}"
+                               Text="Opening the camera…" />
+                </Grid>
+            </Border>
+
+            <!-- Controls. Every one of these is a Tab stop, so every one is named. -->
+            <DockPanel Grid.Row="1" Margin="8,6,8,8" LastChildFill="False">
+                <TextBlock x:Name="LiveDot" DockPanel.Dock="Left" Margin="0,0,6,0"
+                           VerticalAlignment="Center" FontSize="10"
+                           Foreground="#FFFF4D4D" Text="●"
+                           AutomationProperties.Name="The camera is on" />
+                <TextBlock x:Name="LiveText" DockPanel.Dock="Left" VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}" FontSize="11"
+                           Text="On — nothing is being recorded" />
+
+                <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close"
+                        Padding="10,3" Margin="6,0,0,0"
+                        AutomationProperties.Name="Close the preview and turn the camera off"
+                        Click="OnClose" />
+                <ToggleButton x:Name="MirrorButton" DockPanel.Dock="Right" Content="Mirror"
+                              Padding="10,3"
+                              AutomationProperties.Name="Flip the picture left to right"
+                              Click="OnMirror" />
+            </DockPanel>
+        </Grid>
+    </Border>
+</Window>
