@@ -153,7 +153,11 @@
             </Setter>
         </Style>
         <Style x:Key="Row" TargetType="ListBoxItem">
-        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+
+            <!-- Or the row announces as the record's ToString. The three TextBlocks
+                 inside it are the same thing for the eye; this is it for the ear. -->
+            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />

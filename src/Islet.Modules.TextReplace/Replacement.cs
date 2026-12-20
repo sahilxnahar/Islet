@@ -60,6 +60,30 @@ public sealed record Replacement(
     }
 
     /// <summary>
+    /// The row as a sentence, for somebody arrowing down the list with a screen
+    /// reader.
+    ///
+    /// Without a name of its own a ListBoxItem falls back to the item's
+    /// <c>ToString</c>, and for a record that is the compiler's: every field, its
+    /// name and the whole expansion, read out for every row. <see cref="Preview"/>
+    /// is no better here — its ⏎ and → are a shrug out loud.
+    /// </summary>
+    public string Spoken
+    {
+        get
+        {
+            var text = Expansion.Replace("\r\n", ", new line, ", StringComparison.Ordinal)
+                                .Replace("\n", ", new line, ", StringComparison.Ordinal)
+                                .Replace("\t", ", tab, ", StringComparison.Ordinal);
+
+            if (text.Length > 160) text = string.Concat(text.AsSpan(0, 160), ", and more");
+
+            var said = $"{Trigger}, expands to {text}";
+            return RuleSummary.Length == 0 ? said : $"{said}. {RuleSummary}";
+        }
+    }
+
+    /// <summary>
     /// A short description of the rules for the list row, or an empty string when
     /// the entry is plain. Keeps the rules visible without opening each entry.
     /// </summary>
