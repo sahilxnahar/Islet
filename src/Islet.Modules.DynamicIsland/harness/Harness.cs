@@ -61,6 +61,7 @@ internal static class Harness
             "keyboard" => Keyboard(args),
             "level" => Level(args),
             "music" => Music(args),
+            "offthread" => OffThread(),
             _ => Help(),
         };
     }
@@ -362,6 +363,10 @@ internal static class Harness
         Console.WriteLine("  harness batterywarn [pct] [seconds]    the real battery chain, threshold forced");
         Console.WriteLine("  harness settings [folder]              render the settings page offscreen");
         Console.WriteLine("  harness keyboard                       walk the island's tab ring and name every stop");
+        Console.WriteLine("  harness level [seconds] [tone]         what the endpoint meter reads, and what it costs");
+        Console.WriteLine("  harness music [seconds] [folder] ...   a real media session: the progress row and the bars");
+        Console.WriteLine("        ... cost | tone | realopts | hz=NN");
+        Console.WriteLine("  harness offthread                      fill the media row from off the UI thread");
         return 1;
     }
 
@@ -1040,7 +1045,10 @@ internal static class Harness
     private static int Music(string[] args)
     {
         var seconds = args.Length > 1 && int.TryParse(args[1], CultureInfo.InvariantCulture, out var s) ? s : 12;
-        var into = args.Length > 2 ? args[2] : Path.GetTempPath();
+        // The folder is positional and the switches are words, so a switch in the
+        // third slot used to be taken for a folder, and the run died at the end
+        // writing a PNG into a directory named after the switch.
+        var into = args.Skip(2).FirstOrDefault(a => !Keyword(a)) ?? Path.GetTempPath();
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         LoadPalette(app);
@@ -1070,8 +1078,22 @@ internal static class Harness
             LevelBarsHertz = hertz > 0 ? hertz : 10,
         };
 
-        Say($"level bars at {options.LevelBarsHertz} a second");
-        var window = new IslandWindow(Settings.Load()) { StartExpanded = true, MediaOptions = options };
+        // "realopts" leaves MediaOptions unset, so the island reads its own settings
+        // file the way the shipped app does. Worth having as a choice: the seam that
+        // keeps this harness out of %APPDATA% also skips the await behind it, and a
+        // cross-thread bug lived in exactly that gap until somebody ran the real app.
+        var real = args.Any(a => a.Equals("realopts", StringComparison.OrdinalIgnoreCase));
+
+        Say(real
+            ? "reading the real island-extras.json, the way the app does"
+            : $"level bars at {options.LevelBarsHertz} a second");
+
+        var window = new IslandWindow(Settings.Load())
+        {
+            StartExpanded = true,
+            MediaOptions = real ? null : options,
+        };
+
         window.Show();
 
         // The media session manager is fetched asynchronously the first time the
@@ -1211,6 +1233,98 @@ internal static class Harness
 
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    /// <summary>
+    /// The media row is filled by a detached async method, and whether its
+    /// continuation comes home to the dispatcher depends on a SynchronizationContext
+    /// that is not reliably there. This starts that method from a thread-pool thread
+    /// on purpose, so the continuation is certainly not on the UI thread, and then
+    /// asks whether the window was updated all the same.
+    ///
+    /// Written after the real thing shipped broken. It had run clean twice in the
+    /// same session before it threw, so "I ran the app and it was fine" is not
+    /// evidence about this; starting off-thread deliberately is.
+    /// </summary>
+    private static int OffThread()
+    {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app);
+
+        var publisher = new FakePlayer();
+        var published = publisher.Start(TimeSpan.FromSeconds(217));
+        Say(published
+            ? "published a media session to fill the row with"
+            : "no media session available; checking the thread hop only");
+
+        var window = new IslandWindow(Settings.Load()) { StartExpanded = true };
+        window.Show();
+        Pump(TimeSpan.FromSeconds(1));
+
+        // Reading the window back would prove nothing: a one-second DispatcherTimer
+        // calls the same Refresh, so the clock and the media row fill either way
+        // within a tick. The island swallows this failure and writes it down, so the
+        // log is the only place the answer actually is.
+        var mark = Length(Log.FilePath);
+
+        // Not Task.Run: the point is a thread with no dispatcher and no
+        // SynchronizationContext of its own.
+        var done = new ManualResetEventSlim();
+        var thread = new Thread(() =>
+        {
+            Say($"starting the media initialisation on thread {Environment.CurrentManagedThreadId}, " +
+                $"dispatcher access = {window.Dispatcher.CheckAccess()}");
+
+            window.InitialiseNowPlayingOffThread().GetAwaiter().GetResult();
+            done.Set();
+        })
+        {
+            IsBackground = true,
+        };
+
+        thread.Start();
+
+        // Pumping is what lets the marshalled call actually run, so the wait has to
+        // be a pump rather than a Join or this deadlocks on its own fix.
+        for (var i = 0; i < 60 && !done.IsSet; i++) Pump(TimeSpan.FromMilliseconds(100));
+
+        var written = Since(Log.FilePath, mark);
+        var threw = written.Contains("Now playing failed to start", StringComparison.Ordinal);
+        var finished = done.IsSet;
+
+        foreach (var line in written.Split('\n').Where(l => l.Trim().Length > 0).Take(6))
+        {
+            Say("  log: " + line.TrimEnd());
+        }
+
+        Say("");
+        Say(threw || !finished
+            ? "FAIL — the island could not touch its own window from off the UI thread."
+            : "PASS — the window was updated from a continuation that was not on the UI thread.");
+
+        publisher.Stop();
+        window.Close();
+        app.Shutdown();
+        return threw || !finished ? 1 : 0;
+
+        static long Length(string path) => File.Exists(path) ? new FileInfo(path).Length : 0;
+
+        static string Since(string path, long from)
+        {
+            if (!File.Exists(path)) return "";
+
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            file.Seek(Math.Min(from, file.Length), SeekOrigin.Begin);
+            using var reader = new StreamReader(file);
+            return reader.ReadToEnd();
+        }
+    }
+
+    /// <summary>A word argument rather than a path: "cost", "tone", "realopts", "hz=20".</summary>
+    private static bool Keyword(string arg) =>
+        arg.StartsWith("hz=", StringComparison.OrdinalIgnoreCase)
+        || arg.Equals("cost", StringComparison.OrdinalIgnoreCase)
+        || arg.Equals("tone", StringComparison.OrdinalIgnoreCase)
+        || arg.Equals("realopts", StringComparison.OrdinalIgnoreCase);
 
     private static void Say(string what)
     {

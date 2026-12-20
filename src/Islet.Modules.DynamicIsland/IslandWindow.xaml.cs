@@ -1074,8 +1074,25 @@ public partial class IslandWindow : Window
     }
 
     /// <summary>
+    /// For the harness: run the media initialisation from whatever thread the caller
+    /// is on. Nothing in the app calls this. It exists so a check can ask, on purpose,
+    /// the question the app once asked by accident — see the note on threading in
+    /// <see cref="InitialiseNowPlayingAsync"/>.
+    /// </summary>
+    internal Task InitialiseNowPlayingOffThread() => InitialiseNowPlayingAsync();
+
+    /// <summary>
     /// Asks Windows for the media session once, in the background, so the island
     /// stays responsive instead of waiting on WinRT.
+    ///
+    /// Nothing after an await in here may assume it is on the UI thread, which is why
+    /// both of them are <c>ConfigureAwait(false)</c> and the one line that touches the
+    /// window marshals for itself. Depending on the ambient SynchronizationContext to
+    /// carry the continuation home is what broke: when it is absent — and whether it is
+    /// depends on timing and on how the island came to be open — <c>Refresh()</c> reaches
+    /// into the visual tree from the thread pool, and WPF throws from a stack that names
+    /// nothing in this file. It had already run twice without complaint in the same
+    /// session before it did, so a clean run proves nothing here.
     /// </summary>
     private async Task InitialiseNowPlayingAsync()
     {
@@ -1095,12 +1112,18 @@ public partial class IslandWindow : Window
             // IslandExtras, which starts three seconds after the island and may not
             // have read it yet when somebody hovers at two. It is a few hundred
             // bytes of JSON and it is read on this background thread, once.
-            _mediaOptions = MediaOptions ?? await Task.Run(IslandExtrasOptions.Load).ConfigureAwait(true);
+            _mediaOptions = MediaOptions ?? await Task.Run(IslandExtrasOptions.Load).ConfigureAwait(false);
 
-            _mediaReady = await NowPlaying.InitialiseAsync().ConfigureAwait(true);
+            _mediaReady = await NowPlaying.InitialiseAsync().ConfigureAwait(false);
             Log.Write($"Now playing: {(_mediaReady ? "ready" : "unavailable")}");
 
-            if (_mediaReady) Refresh();
+            // The window belongs to the dispatcher, so the hop back is explicit. The
+            // shutdown guard is for the island being closed — by a settings change,
+            // which rebuilds it — while WinRT was still thinking.
+            if (_mediaReady && !Dispatcher.HasShutdownStarted)
+            {
+                await Dispatcher.InvokeAsync(Refresh);
+            }
         }
         catch (Exception ex)
         {

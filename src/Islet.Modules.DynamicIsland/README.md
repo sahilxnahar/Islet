@@ -378,6 +378,7 @@ harness settings [folder]              render the settings page offscreen
 harness keyboard                       walk the tab ring and print what each stop announces
 harness level [seconds] [tone]         what the endpoint meter reads, and what polling it costs
 harness music [seconds] [folder] ...   a real media session, with the progress row and the bars
+harness offthread                      fill the media row from off the UI thread
 ```
 
 `batterywarn` exists because the shipped settings file clamps the threshold to 50%
@@ -743,6 +744,48 @@ the window uses it instead of reading `%APPDATA%\Islet\island-extras.json`. This
 exists so the harness can turn the bars on without writing to the user's real
 settings file — nothing in `harness` or `tests` has ever touched it.
 
+**It also hid a crash for a day**, which is worth writing down. `harness music`
+always set `MediaOptions`, and the line that reads the file is
+`MediaOptions ?? await Task.Run(IslandExtrasOptions.Load)` — so with the seam set,
+the `await` behind it never ran, and the harness never once exercised the path the
+app takes. `harness music realopts` now leaves it unset and reads the real file, and
+`harness offthread` goes at the underlying question directly. A seam that keeps a
+test out of the user's data is right; a seam that also skips the code is a hole.
+
+## Touching the window from a continuation
+
+The media row is filled by `InitialiseNowPlayingAsync`, which nobody awaits. It was
+written assuming that `ConfigureAwait(true)` would carry the continuation back to the
+dispatcher, which is true exactly as long as there is a `SynchronizationContext` to
+capture, and that turns out not to be something this window can count on. When there
+is not one, `Refresh()` reaches into the visual tree from the thread pool and WPF
+throws:
+
+```
+System.InvalidOperationException: The calling thread cannot access this object
+  at System.Windows.DependencyObject.SetValue(DependencyProperty dp, Object value)
+  at IslandWindow.RefreshClock()
+  at IslandWindow.Refresh()
+  at IslandWindow.InitialiseNowPlayingAsync()
+```
+
+Two things make this nastier than it looks. The stack names nothing but the framework
+and the line that paid for it, so it reads as a WPF problem rather than a threading
+one. And **it is intermittent** — in the run that found it, the island initialised
+cleanly twice and threw on the third. A clean run is not evidence.
+
+The fix is to stop depending on the ambient context at all: both awaits are
+`ConfigureAwait(false)`, and the one line that touches the window hops back
+explicitly with `Dispatcher.InvokeAsync`, guarded by `HasShutdownStarted` because a
+settings change closes and rebuilds the island while WinRT may still be thinking.
+
+`harness offthread` is the check. It starts the initialisation on a plain
+`Thread` — no dispatcher, no context — and then reads the log for the exception
+rather than reading the window, because the island's one-second tick calls the same
+`Refresh` and would fill the row a moment later either way. Reading the window would
+have been a check that could not fail. Taking the `Dispatcher.InvokeAsync` back out
+turns it red with the identical stack; putting it back turns it green.
+
 ## Proven with a real media session, because this machine had none
 
 There was nothing playing on this machine and nothing safe to start: Chrome and Edge
@@ -777,6 +820,12 @@ yet.
 **Only one audio endpoint was tested** — this laptop's built-in speakers. The meter is
 read from whatever is default at the time, and a device change mid-playback is handled
 by reopening on the next failure rather than by listening for the change.
+
+**The threading fix has not been seen in the shipped app.** It is proven by
+`harness offthread`, red and green, against the same stack the app produced — but
+nobody has run a full `Islet.exe` with the fix in it and watched the island open.
+The condition is intermittent, so a single clean run would not have settled it
+anyway; the deterministic check is the stronger evidence of the two.
 
 **Only one player was tested**, and it was the harness's own. Real players differ in
 how often they update `Position` and whether they set `EndTime` at all; the clock is
