@@ -87,6 +87,7 @@ $interesting = @(
 )
 
 $violations = @()
+$mute = @()
 $checked = 0
 
 foreach ($page in $pages) {
@@ -121,6 +122,23 @@ foreach ($page in $pages) {
 
     foreach ($el in $window.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
         $ct = $el.Current.ControlType
+        # Second question, and a different one: text nobody can focus, whose whole
+        # name is a single glyph. The keyboard cannot reach it, so the pass above
+        # never asks about it — but if that glyph is the only thing carrying a
+        # fact, a screen reader user simply never learns the fact. The island's
+        # charging icon was exactly this: the collapsed pill has no detail line,
+        # so whether the machine was on mains was information only the icon held,
+        # and it read as nothing.
+        if ($ct -eq [System.Windows.Automation.ControlType]::Text -and
+            -not $el.Current.IsKeyboardFocusable)
+        {
+            $t = $el.Current.Name
+            if ($t -and $t.Trim().Length -le 2 -and $t.Trim() -notmatch '[\p{L}\p{N}]') {
+                $mute += [pscustomobject]@{ Page = $page; Text = $t.Trim() }
+            }
+            continue
+        }
+
         if ($interesting -notcontains $ct) { continue }
         if (-not $el.Current.IsKeyboardFocusable) { continue }
         $checked++
@@ -142,6 +160,20 @@ if (-not $Quiet) {
 
 if ($violations.Count -eq 0) {
     "All {0} focusable controls across {1} pages have a name a screen reader can say." -f $checked, $pages.Count
+# Reported, never failed on. A bare glyph beside a label that already says the
+# thing is decoration and correct; a bare glyph carrying a fact on its own is a
+# defect. This script cannot tell which, and guessing would either cry wolf or
+# wave the real ones through, so it lists them and leaves the judgement to a
+# person who can see the screen.
+if ($mute.Count -gt 0) {
+    ""
+    "{0} glyph(s) with no words, which a screen reader reads as nothing:" -f $mute.Count
+    $mute | Group-Object Page | ForEach-Object {
+        "  {0}: {1}" -f $_.Name, (($_.Group | ForEach-Object { $_.Text } | Select-Object -Unique) -join ' ')
+    }
+    "Each is a defect only if it carries a fact no nearby text repeats. Where it"
+    "does, give it AutomationProperties.Name saying the fact, not the shape."
+}
     ""
     "The pages walked are the ones the sidebar lists, and the sidebar lists only"
     "modules that are switched on. Turn more on and the count rises; the number is"
@@ -167,4 +199,18 @@ $violations | Group-Object Page | ForEach-Object {
 "Give each one AutomationProperties.Name, or a label linked with"
 "AutomationProperties.LabeledBy. A slider should also carry its unit, since"
 "Narrator reads the value and not what the value means."
+# Reported, never failed on. A bare glyph beside a label that already says the
+# thing is decoration and correct; a bare glyph carrying a fact on its own is a
+# defect. This script cannot tell which, and guessing would either cry wolf or
+# wave the real ones through, so it lists them and leaves the judgement to a
+# person who can see the screen.
+if ($mute.Count -gt 0) {
+    ""
+    "{0} glyph(s) with no words, which a screen reader reads as nothing:" -f $mute.Count
+    $mute | Group-Object Page | ForEach-Object {
+        "  {0}: {1}" -f $_.Name, (($_.Group | ForEach-Object { $_.Text } | Select-Object -Unique) -join ' ')
+    }
+    "Each is a defect only if it carries a fact no nearby text repeats. Where it"
+    "does, give it AutomationProperties.Name saying the fact, not the shape."
+}
 exit 1
