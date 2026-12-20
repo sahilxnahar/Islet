@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Islet.Core.Tests.csproj: no
+    test framework, no adapter, no packages. `dotnet run` on this is one command
+    and it exits non-zero if anything is wrong.
+
+    OutputType is Exe, not WinExe, because unlike the thing it checks this one has
+    something to say and needs somewhere to say it. It does NOT inherit the
+    helper's manifest, so it runs unelevated — which is deliberate: every check in
+    here must pass without administrator, because none of them may touch firmware.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Islet.FanProbe.Tests</RootNamespace>
+    <AssemblyName>Islet.FanProbe.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.FanProbe.csproj" />
+  </ItemGroup>
+
+</Project>

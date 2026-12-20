@@ -19,14 +19,18 @@ namespace Islet.FanProbe;
 /// speed. Islet itself stays unelevated for ever; this is the one process that
 /// holds administrator, and it is deliberately as small and as dull as possible:
 ///
-///   - It reads. <see cref="BiosCalls"/> refuses any command type that is not one
-///     of eight reads, so there is no code path here that can write to firmware,
-///     whatever arrives down the pipe.
-///   - It accepts no commands. The protocol is one word, "read". Anything else
-///     gets an error back. A pipe into an elevated process is a door, so this one
-///     has nothing behind it but a thermometer.
+///   - It reads. <see cref="BiosCalls"/> refuses any command type outside its two
+///     allowlists, so nothing arriving down the pipe can reach an arbitrary opcode.
+///   - It accepts a very short list of commands, and they are all about fans:
+///     "read", "status", "hold &lt;percent&gt;", "max on|off", "auto". Anything else
+///     gets an error back. A pipe into an elevated process is a door, so what is
+///     behind this one is kept to a thermometer and a fan slider.
+///   - Nothing down the pipe can turn off the temperature override, lengthen the
+///     lease or widen the allowlist. Those are not commands, by construction:
+///     there is no message that reaches them.
 ///   - It dies with Islet. Given the parent's process id it watches it and exits,
-///     so quitting Islet cannot leave an elevated process behind.
+///     so quitting Islet cannot leave an elevated process behind — and the
+///     controller's exit hook hands the fans back on the way out.
 /// </summary>
 internal static class SensorServer
 {
@@ -51,10 +55,24 @@ internal static class SensorServer
     private static Readings? _cached;
     private static DateTime _cachedAt = DateTime.MinValue;
 
-    internal static int Serve(int parentPid)
+    /// <summary>
+    /// The one controller for the process. Created whether or not writes are
+    /// enabled: with them off it still runs the loop, still decides, still writes
+    /// and clears the restore point, and still logs — it simply does not speak to
+    /// the firmware. See the constructor for why that is the default here.
+    /// </summary>
+    private static FanController? _fans;
+
+    internal static int Serve(int parentPid, bool allowFanWrites = false)
     {
         WatchParent(parentPid);
 
+        _fans = new FanController(writesEnabled: allowFanWrites);
+        _fans.Start();
+
+        // Not a using: this loop never returns, and the hand-back on the way out is
+        // the controller's own ProcessExit hook, which fires however the process
+        // ends short of being killed outright.
         while (true)
         {
             try
@@ -69,15 +87,7 @@ internal static class SensorServer
 
                 string? line;
                 while ((line = reader.ReadLine()) is not null)
-                {
-                    var reply = line.Trim().Equals("read", StringComparison.OrdinalIgnoreCase)
-                        ? JsonSerializer.Serialize(Sample(), ReadingsJson.Default.Readings)
-                        : JsonSerializer.Serialize(
-                            new Readings(null, null, null, null, null, "unknown request"),
-                            ReadingsJson.Default.Readings);
-
-                    writer.WriteLine(reply);
-                }
+                    writer.WriteLine(Handle(line));
             }
             catch (IOException)
             {
@@ -90,6 +100,83 @@ internal static class SensorServer
             }
         }
     }
+
+    /// <summary>
+    /// The whole protocol. Five verbs, and every one of them is about fans.
+    ///
+    /// Note what is NOT here and cannot be added by sending a cleverer string:
+    /// there is no command that sets a temperature limit, none that extends the
+    /// lease beyond <see cref="FanController.LeaseSeconds"/>, none that takes an
+    /// opcode, and none that turns off the override. The limits are compiled in.
+    ///
+    /// "hold" is also the lease renewal: Islet must keep sending it, every few
+    /// seconds, for the fans to stay held. That is not an accident of the design,
+    /// it is the watchdog — a client that stops talking loses the fans.
+    /// </summary>
+    private static string Handle(string request)
+    {
+        // The leading U+FEFF is not hypothetical: a StreamWriter created without an
+        // explicit encoding emits a UTF-8 byte order mark before its first line, so
+        // a perfectly ordinary client sends "\uFEFFstatus" and gets told its
+        // request is unknown. Found by writing exactly such a client. Trimmed here
+        // rather than documented as a client requirement, because a protocol that
+        // one reasonable client gets wrong will be got wrong again.
+        var text = request.Trim().TrimStart('\uFEFF').Trim();
+
+        if (text.Equals("read", StringComparison.OrdinalIgnoreCase))
+            return JsonSerializer.Serialize(Sample(), ReadingsJson.Default.Readings);
+
+        if (text.Equals("status", StringComparison.OrdinalIgnoreCase))
+        {
+            return _fans is null
+                ? JsonSerializer.Serialize(Unavailable("fan control is not running"), FanStatusJson.Default.FanStatus)
+                : JsonSerializer.Serialize(_fans.Status(), FanStatusJson.Default.FanStatus);
+        }
+
+        if (text.StartsWith("hold ", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_fans is null) return Error("fan control is not running");
+
+            // Parsed, clamped, and clamped again in LevelForPercent. A pipe is an
+            // untrusted input even when the only thing meant to be on the far end
+            // is Islet.
+            if (!int.TryParse(text.AsSpan(5).Trim(), CultureInfo.InvariantCulture, out var percent))
+                return Error("hold needs a whole number of percent");
+
+            _fans.Hold(percent);
+            return JsonSerializer.Serialize(_fans.Status(), FanStatusJson.Default.FanStatus);
+        }
+
+        if (text.StartsWith("max ", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_fans is null) return Error("fan control is not running");
+
+            var on = text.AsSpan(4).Trim();
+            if (!on.Equals("on", StringComparison.OrdinalIgnoreCase)
+                && !on.Equals("off", StringComparison.OrdinalIgnoreCase))
+                return Error("max takes on or off");
+
+            _fans.SetMaxFan(on.Equals("on", StringComparison.OrdinalIgnoreCase));
+            return JsonSerializer.Serialize(_fans.Status(), FanStatusJson.Default.FanStatus);
+        }
+
+        if (text.Equals("auto", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_fans is null) return Error("fan control is not running");
+
+            _fans.Automatic();
+            return JsonSerializer.Serialize(_fans.Status(), FanStatusJson.Default.FanStatus);
+        }
+
+        return JsonSerializer.Serialize(
+            new Readings(null, null, null, null, null, "unknown request"), ReadingsJson.Default.Readings);
+    }
+
+    private static FanStatus Unavailable(string why) =>
+        new(false, false, 0, 0, false, false, why, null, null, 0, 0, 0, "none", why);
+
+    private static string Error(string why) =>
+        JsonSerializer.Serialize(Unavailable(why), FanStatusJson.Default.FanStatus);
 
     /// <summary>
     /// Creates the pipe with an access list that lets the ordinary, unelevated

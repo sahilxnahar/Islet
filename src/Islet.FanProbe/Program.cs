@@ -42,7 +42,31 @@ internal static class Program
                 ? parsed
                 : 0;
 
-            return SensorServer.Serve(pid);
+            // Fan WRITES are off unless this is passed, and Islet does not pass it.
+            // See FanController's constructor and FAN-CONTROL.md: on this board
+            // there is no way to confirm a fan write did anything, so the control
+            // loop runs and decides but sends nothing. The flag exists so that
+            // enabling it later is one deliberate, greppable change.
+            var allowFanWrites = args.Any(a =>
+                string.Equals(a, "--allow-fan-control", StringComparison.OrdinalIgnoreCase));
+
+            return SensorServer.Serve(pid, allowFanWrites);
+        }
+
+        // The staged first conversation with this board's fan controller. Not part
+        // of Islet: a person runs one stage, reads the report, and decides whether
+        // there is going to be a next stage. See FanBringUp.
+        var bringUpAt = Array.FindIndex(args, a =>
+            string.Equals(a, "--fan-bringup", StringComparison.OrdinalIgnoreCase));
+
+        if (bringUpAt >= 0)
+        {
+            var stage = bringUpAt + 1 < args.Length &&
+                        int.TryParse(args[bringUpAt + 1], CultureInfo.InvariantCulture, out var which)
+                ? which
+                : 1;
+
+            return FanBringUp.Run(stage);
         }
 
         var withOpcodes = args.Any(a =>

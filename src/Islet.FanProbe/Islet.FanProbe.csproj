@@ -17,4 +17,24 @@
     <PackageReference Include="System.Management" Version="10.0.0" />
   </ItemGroup>
 
+  <!--
+    tests\ holds a console runner that references this project, the same
+    arrangement as Islet.Core. Without this the SDK's default glob would compile
+    its sources into the elevated helper itself, which is the last assembly that
+    should be carrying test code.
+  -->
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+
+  <!--
+    So the checks can call the allowlist gate itself rather than a copy of it. A
+    test that asserts a *reimplementation* of the rule would pass while the real
+    gate was wrong, which is the one outcome worth ruling out here.
+  -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Islet.FanProbe.Tests" />
+  </ItemGroup>
+
 </Project>
