@@ -252,6 +252,7 @@ internal static class Checks
     }
     private static void PlaceholderChecks()
     {
+        Section("Placeholders");
         var today = DateTime.Now;
         var reads = 0;
         string Clip() { reads++; return "PASTED"; }
