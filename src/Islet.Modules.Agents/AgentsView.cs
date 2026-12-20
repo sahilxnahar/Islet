@@ -77,7 +77,8 @@ internal sealed class AgentsView : UserControl
             "of the command line beyond working out which program it is."));
         panel.Children.Add(Hint(
             "Command lines routinely carry an API key or a token as a flag, so none of one is " +
-            "ever kept: what you see here is the executable and nothing after it."));
+            "ever kept. The most one is ever used for is deciding which program this is, and " +
+            "all that survives that is the name above."));
         panel.Children.Add(Hint(
             "\"Busy\" is a proxy. It means the process has used processor time over the last " +
             "few seconds, which is what working usually looks like — but an agent waiting on a " +

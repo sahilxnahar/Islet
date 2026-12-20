@@ -85,6 +85,25 @@ Nothing in the palette was modified. Making `Commands` public instead would turn
 an internal detail of the palette into part of its published surface for the sake
 of one caller inside the same solution, which seemed the larger change.
 
+What the coupling costs, stated plainly:
+
+- **At run time, nothing.** `Commands` is a static class with no state, and it
+  references neither the palette's window nor its module nor its settings.
+  Switching the palette module off stops its shortcut and nothing else, so the
+  ring keeps working and keeps running the same commands. The section of checks
+  called "The ring and the palette do not drift" runs in a process where
+  `PaletteModule` is never constructed, which is the evidence for that rather
+  than an argument for it.
+- **At build time, everything.** This module cannot compile without the palette
+  compiling. That has already happened once in a shared checkout — a half-saved
+  edit in `PaletteSettingsView.xaml.cs` took the radial checks down with it. It
+  is not a design fault so much as a thing to know before blaming your own code.
+
+The drift the coupling exists to prevent is itself checked. The shipped default
+ring is a second list — of ids — and if the palette renames or drops one, that
+slot would draw, flick, commit, log `no palette command called 'x' any more` and
+do nothing. The check names the missing id and fails the suite.
+
 ### Why the labels are cached
 
 Building the palette's command list reads the Recycle Bin's size and the TCP
@@ -153,7 +172,7 @@ screenshot:
   the array. Seven slots is 51.428571…° each.
 
 None of that shows up in live testing, because a person moving a mouse never puts
-the pointer exactly on a boundary. So it is checked instead. Among the 123:
+the pointer exactly on a boundary. So it is checked instead. Among the 127:
 
 - Every angle maps into range, and every slot is reachable, for 3 to 12 slots.
 - `PointAt` (drawing) and `AngleOf` (hit-testing) agree at every degree to 1e-9.
@@ -178,7 +197,7 @@ the pointer exactly on a boundary. So it is checked instead. Among the 123:
 .\run-checks.ps1
 ```
 
-123 checks. No window is opened, no shortcut is taken, nothing is written to
+127 checks. No window is opened, no shortcut is taken, nothing is written to
 `%APPDATA%`; the settings round trip works in a throwaway folder under `%TEMP%`
 and deletes it again. Safe to run while Islet is live.
 

@@ -103,8 +103,21 @@ internal static class AgentActivity
         return value.ToString(unit <= 1 ? "0" : "0.#", CultureInfo.CurrentCulture) + " " + units[unit];
     }
 
+    /// <summary>
+    /// A processor reading, as the page prints it.
+    ///
+    /// A decimal place below ten per cent, and this is not fussiness. Rounding to
+    /// whole numbers put two rows next to each other on a real scan reading
+    /// "cpu 3%, idle" and "cpu 3%, LOOKS BUSY" — 2.6 and 3.0, both printed as 3,
+    /// the badge correct and the number apparently contradicting it. Everything
+    /// interesting about this proxy happens between one and five per cent, so that
+    /// is exactly the range where a whole number is not enough to read by. Above
+    /// ten the decimal is noise and is dropped.
+    /// </summary>
     internal static string Cpu(double percent) =>
         percent < 0.5
             ? "<1%"
-            : percent.ToString("0", CultureInfo.CurrentCulture) + "%";
+            : percent < 10.0
+                ? percent.ToString("0.0", CultureInfo.CurrentCulture) + "%"
+                : percent.ToString("0", CultureInfo.CurrentCulture) + "%";
 }

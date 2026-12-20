@@ -499,6 +499,14 @@ internal static class Checks
         Eq("a trace of processor time", "<1%", AgentActivity.Cpu(0.2));
         Eq("a real reading", "37%", AgentActivity.Cpu(37.4));
 
+        // The pair that made the decimal necessary: on a real scan these printed
+        // as "3%" and "3%", one badged idle and one busy, which reads as a bug.
+        Eq("just under the line keeps its decimal", "2.6%", AgentActivity.Cpu(2.6));
+        Eq("and just on it is visibly different", "3.0%", AgentActivity.Cpu(3.0));
+        Check("so the two can never print the same and disagree",
+            AgentActivity.Cpu(2.6) != AgentActivity.Cpu(3.0)
+                && !AgentActivity.IsBusy(2.6) && AgentActivity.IsBusy(3.0));
+
         Section("Names");
 
         Eq("Claude Code", "Claude Code", AgentClassifier.DisplayName(AgentKind.ClaudeCode));

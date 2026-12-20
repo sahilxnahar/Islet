@@ -45,6 +45,7 @@ internal static class Checks
         FlickChecks();
         RoundTripChecks();
         OptionsChecks();
+        PaletteChecks();
         DirectionNameChecks();
 
         Console.WriteLine();
@@ -617,6 +618,78 @@ internal static class Checks
     /// so the first mistake must not cost anything worse than a settings page
     /// opening. These are the palette commands that would.
     /// </summary>
+    /// <summary>
+    /// The coupling, checked rather than argued about.
+    ///
+    /// The whole reason this module reaches into the palette's list instead of
+    /// keeping one of its own is that two lists drift. But a shipped default ring
+    /// is itself a second list — of ids — and nothing was checking it. A palette
+    /// command renamed or dropped would leave a slot on the default ring that
+    /// draws, flicks, commits, logs "no palette command called 'x' any more" and
+    /// does nothing at all, and every check here would still pass.
+    ///
+    /// Note what is NOT checked: that a slot's cached label matches the palette's
+    /// wording. The ring deliberately says "Light / dark" where the palette says
+    /// "Switch to the light theme", because a wedge is not a list row. The id is
+    /// the contract; the wording is not.
+    ///
+    /// This also answers a question about the coupling that was otherwise only
+    /// reasoning: these run in a process where PaletteModule is never constructed
+    /// and never started, so they are evidence that the ring reaches the list
+    /// whether or not the palette module is switched on.
+    /// </summary>
+    private static void PaletteChecks()
+    {
+        Section("The ring and the palette do not drift");
+
+        var actions = RadialActions.All();
+
+        Check("the palette's list is reachable with its module never started", actions.Count > 0);
+
+        var known = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var action in actions) known.Add(action.Id);
+
+        Check("the two entries that only refill a search box are left out",
+            !known.Contains("ports") && !known.Contains("ports-all"));
+
+        var defaults = RadialOptions.Defaults();
+        var missing = new List<string>();
+
+        foreach (var slot in defaults.Items)
+        {
+            if (slot.CommandId is { Length: > 0 } id && !known.Contains(id)) missing.Add(id);
+
+            if (slot.Children is null) continue;
+            foreach (var child in slot.Children)
+            {
+                if (child.CommandId is { Length: > 0 } childId && !known.Contains(childId))
+                {
+                    missing.Add(childId);
+                }
+            }
+        }
+
+        Check(
+            missing.Count == 0
+                ? "every command on the shipped ring is still in the palette"
+                : "every command on the shipped ring is still in the palette — missing: "
+                    + string.Join(", ", missing),
+            missing.Count == 0);
+
+        // And the same for the ring a user ends up with, since Normalise() pads a
+        // short list with empty slots rather than inventing ids.
+        var padded = new RadialOptions { Slots = 12, Items = defaults.Items };
+        padded.Normalise();
+
+        var invented = false;
+        foreach (var slot in padded.Items)
+        {
+            if (slot.CommandId is { Length: > 0 } id && !known.Contains(id)) invented = true;
+        }
+
+        Check("growing the ring adds empty slots, not ids that do not exist", !invented);
+    }
+
     private static bool NothingDestructive(RadialOptions options)
     {
         string[] destructive = ["sleep", "recycle-bin", "lock"];

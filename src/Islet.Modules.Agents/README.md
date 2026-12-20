@@ -201,7 +201,7 @@ behind a window nobody could see.
 .\run-checks.ps1
 ```
 
-95 checks. No process is started or stopped, nothing is written, nothing goes near
+102 checks. No process is started or stopped, nothing is written, nothing goes near
 the network; the only reads are the process list and a few hundred bytes of
 binaries already on disk. Safe to run while Islet is live.
 
