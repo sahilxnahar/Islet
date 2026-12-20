@@ -107,10 +107,15 @@ public partial class App : System.Windows.Application
         _settings = Settings.Load();
 
         // Where the update check looks. Empty until now, which is what kept Updater
-        // inert: it refuses to do anything without a repository. Until the repository
-        // actually exists GitHub answers 404, and that is reported as "could not
-        // reach GitHub", never as "you are up to date" — see UpdateOutcome.
-        Updater.Repository = "SahilNahar/Islet";
+        // inert: it refuses to do anything without a repository.
+        //
+        // The owner is "sahilxnahar", not "SahilNahar". The first value written here was
+        // a guess made before the repository was public, and it was wrong — GitHub
+        // answers 404 for a repository that does not exist, which is the same answer it
+        // gives for one that has published nothing, so a wrong name here is invisible
+        // unless somebody checks it against the live API. Somebody did, on 20 Dec 2026.
+        // Islet.Core's update checks now pin this string so the next guess fails loudly.
+        Updater.Repository = Updater.Project;
 
         _updates = new UpdateController(_settings);
         _updates.ReadLastOutcome();

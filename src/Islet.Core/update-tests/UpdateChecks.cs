@@ -48,6 +48,8 @@ internal static class UpdateChecks
         WritabilityChecks();
         FeedLocalityChecks();
         UserAgentChecks();
+        EndpointChecks();
+        ChooseChecks();
         ReleaseParsingChecks();
         SwapScriptChecks();
         ProgressChecks();
@@ -470,6 +472,90 @@ internal static class UpdateChecks
         // header being this short is that it is not one.
         Check("it carries no version", !header.Contains('/', StringComparison.Ordinal));
         Check("it carries nothing else at all", header.Length == "Islet".Length);
+    }
+
+    // ------------------------------------------------------------------
+    // Which URL we ask for, and the repository we ask about.
+    //
+    // Both of these were wrong at once and neither was visible, because GitHub
+    // answers 404 for a repository that has published no releases and the same 404
+    // for one that does not exist. "SahilNahar/Islet" — a plausible guess, and not
+    // the owner's login — would have reported "could not reach GitHub" forever, and
+    // the right name would have reported the same thing until the first release.
+    // Checked against the live API on 20 Dec 2026; pinned here so the next guess
+    // fails on this machine rather than on a stranger's.
+
+    private static void EndpointChecks()
+    {
+        Section("Where the check looks");
+
+        Eq("the owner is sahilxnahar", "sahilxnahar/Islet", Updater.Project);
+        Check("the owner is not the plausible wrong one",
+            !Updater.Project.Contains("SahilNahar", StringComparison.Ordinal));
+
+        var url = Updater.ReleasesUrl(Updater.Project).ToString();
+        Eq("the URL is the releases list",
+            "https://api.github.com/repos/sahilxnahar/Islet/releases?per_page=30", url);
+
+        // The distinction the whole design rests on: /releases/latest cannot tell
+        // "nothing published yet" from "no such repository". /releases can.
+        Check("it is not /releases/latest",
+            !url.Contains("/releases/latest", StringComparison.Ordinal));
+
+        Check("it is https", url.StartsWith("https://", StringComparison.Ordinal));
+        Check("it carries no query beyond a page size",
+            url.EndsWith("/releases?per_page=30", StringComparison.Ordinal));
+    }
+
+    // ------------------------------------------------------------------
+    // Choosing from a list of releases.
+
+    private static void ChooseChecks()
+    {
+        Section("Choosing from the releases list");
+
+        static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
+
+        static string Release(string tag, bool draft = false, bool pre = false) =>
+            $$"""
+              {"tag_name":"{{tag}}","draft":{{(draft ? "true" : "false")}},
+               "prerelease":{{(pre ? "true" : "false")}},"html_url":"https://example.invalid/{{tag}}",
+               "body":"notes","assets":[]}
+              """;
+
+        // The state every user is in today: the repository is there and empty.
+        Check("an empty list offers nothing", Updater.Choose(Json("[]")) is null);
+
+        // A single object is what the local test feed and a release webhook look like.
+        // Accepting both shapes keeps the test seam on the same code as the real API.
+        var single = Updater.Choose(Json(Release("v9.9.9")));
+        Check("a bare object is still read", single is not null);
+        Eq("and its version is read", "9.9.9", single?.Version.ToString(3) ?? "");
+
+        // GitHub orders by when publish was pressed, which is not the same as by
+        // version: patch an old branch after a new minor and the newest-created
+        // release is the older version.
+        var list = Updater.Choose(Json($"[{Release("v9.2.1")},{Release("v9.9.9")},{Release("v9.3.0")}]"));
+        Eq("the highest version wins, not the first entry", "9.9.9", list?.Version.ToString(3) ?? "");
+
+        // /releases, unlike /releases/latest, hands us drafts and pre-releases.
+        var filtered = Updater.Choose(Json(
+            $"[{Release("v9.9.9", pre: true)},{Release("v9.8.0", draft: true)},{Release("v9.5.0")}]"));
+        Eq("a pre-release and a draft are skipped", "9.5.0", filtered?.Version.ToString(3) ?? "");
+
+        Check("a list of only pre-releases offers nothing",
+            Updater.Choose(Json($"[{Release("v9.9.9", pre: true)}]")) is null);
+
+        // A tag nobody can read is not a reason to ignore the rest of the list.
+        Eq("an unreadable tag does not hide a readable one", "9.1.0",
+            Updater.Choose(Json($"[{Release("banana")},{Release("v9.1.0")}]"))?.Version.ToString(3) ?? "");
+
+        Check("a list of nothing but rubbish offers nothing",
+            Updater.Choose(Json($"[{Release("banana")},{Release("")}]")) is null);
+
+        // Everything in the list is older than what is running.
+        Check("older releases offer nothing",
+            Updater.Choose(Json($"[{Release("v0.0.1")}]")) is null);
     }
 
     // ------------------------------------------------------------------

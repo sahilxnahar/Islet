@@ -74,8 +74,23 @@ public sealed record UpdateInfo(
 /// </summary>
 public static class Updater
 {
+    /// <summary>
+    /// Where Islet lives. The owner is "sahilxnahar" — not "SahilNahar", which is what
+    /// this said before anyone checked it against the live API, and which 404s exactly
+    /// like a repository with no releases. It is a constant here, rather than a literal
+    /// at the call site, so the checks can pin it.
+    /// </summary>
+    public const string Project = "sahilxnahar/Islet";
+
     /// <summary>Set once the repository exists. Empty disables checking entirely.</summary>
     public static string Repository { get; set; } = "";
+
+    /// <summary>
+    /// The one URL Islet fetches. Built here so a check can read it without a socket.
+    /// See <see cref="ReadReleaseAsync"/> for why it is not <c>/releases/latest</c>.
+    /// </summary>
+    internal static Uri ReleasesUrl(string repository) =>
+        new($"https://api.github.com/repos/{repository}/releases?per_page=30");
 
     /// <summary>
     /// The running version, always four components.
@@ -178,10 +193,10 @@ public static class Updater
             return new UpdateCheckResult(UpdateOutcome.NotConfigured, null);
         }
 
-        JsonDocument? document;
+        ReleaseFeed feed;
         try
         {
-            document = await ReadReleaseAsync(cancellationToken).ConfigureAwait(false);
+            feed = await ReadReleaseAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -193,25 +208,79 @@ public static class Updater
             return new UpdateCheckResult(UpdateOutcome.Unreachable, null);
         }
 
-        if (document is null) return new UpdateCheckResult(UpdateOutcome.Unreachable, null);
-
-        using (document)
+        using (feed.Document)
         {
-            var update = Parse(document.RootElement);
-            return update is null
-                ? new UpdateCheckResult(UpdateOutcome.UpToDate, null)
-                : new UpdateCheckResult(UpdateOutcome.Available, update);
+            switch (feed.Result)
+            {
+                case FeedResult.Unreachable:
+                    return new UpdateCheckResult(UpdateOutcome.Unreachable, null);
+
+                case FeedResult.NoReleases:
+                    Log.Write("No releases published yet, so there is nothing newer to offer.");
+                    return new UpdateCheckResult(UpdateOutcome.UpToDate, null);
+
+                default:
+                    var update = Choose(feed.Document!.RootElement);
+                    if (update is null) return new UpdateCheckResult(UpdateOutcome.UpToDate, null);
+
+                    Log.Write($"Update available: {update.Version.ToString(3)} (running {Current.ToString(3)})");
+                    return new UpdateCheckResult(UpdateOutcome.Available, update);
+            }
         }
     }
 
-    private static async Task<JsonDocument?> ReadReleaseAsync(CancellationToken cancellationToken)
+    /// <summary>What a release feed turned out to be. See <see cref="ReadReleaseAsync"/>.</summary>
+    internal enum FeedResult
+    {
+        /// <summary>A feed was read. <see cref="ReleaseFeed.Document"/> holds it.</summary>
+        Ok = 0,
+
+        /// <summary>The repository answered, and it has published nothing.</summary>
+        NoReleases = 1,
+
+        /// <summary>Nobody answered, or the answer was not one we can use.</summary>
+        Unreachable = 2,
+    }
+
+    internal readonly record struct ReleaseFeed(FeedResult Result, JsonDocument? Document);
+
+    /// <summary>
+    /// Fetches the release list.
+    ///
+    /// <para>
+    /// This asks for <c>/releases</c> and not <c>/releases/latest</c>, which is the
+    /// obvious endpoint and the wrong one. <c>/releases/latest</c> answers 404 for a
+    /// repository that has published nothing — and 404, byte for byte the same body,
+    /// for a repository that does not exist, is private, or whose name we got wrong.
+    /// Those are opposite facts: the first means "you are up to date", the second means
+    /// "Islet is looking in the wrong place and cannot tell you anything". Collapsing
+    /// them would let a typo in <see cref="Repository"/> report "up to date" forever,
+    /// which is the exact dishonesty <see cref="UpdateOutcome.Unreachable"/> exists to
+    /// prevent. <c>/releases</c> separates them in the same single request: an empty
+    /// array is a real answer meaning no releases, and 404 keeps its plain meaning.
+    /// Verified against the live API on 20 Dec 2026, before any release existed.
+    /// </para>
+    /// <para>
+    /// The cost is that <c>/releases</c>, unlike <c>/releases/latest</c>, includes
+    /// pre-releases and drafts. <see cref="Parse"/> already refuses both, and
+    /// <see cref="Choose"/> takes the highest version of what survives, so the filtering
+    /// that endpoint did for us is done here instead, where it is visible.
+    /// </para>
+    /// <para>
+    /// Unauthenticated callers get 60 requests an hour per IP address. A once-a-day
+    /// check spends one. Rate limiting arrives as 403 or 429, which is Unreachable, and
+    /// the scheduler has already stamped the clock by then, so a refusal waits a day
+    /// rather than retrying.
+    /// </para>
+    /// </summary>
+    private static async Task<ReleaseFeed> ReadReleaseAsync(CancellationToken cancellationToken)
     {
         if (Feed is { } feed)
         {
             if (feed.IsFile)
             {
                 var text = await File.ReadAllTextAsync(feed.LocalPath, cancellationToken).ConfigureAwait(false);
-                return JsonDocument.Parse(text);
+                return new ReleaseFeed(FeedResult.Ok, JsonDocument.Parse(text));
             }
 
             using var local = NewClient(TimeSpan.FromSeconds(15));
@@ -219,29 +288,44 @@ public static class Updater
             if (!served.IsSuccessStatusCode)
             {
                 Log.Write($"Test feed returned {(int)served.StatusCode}");
-                return null;
+                return new ReleaseFeed(FeedResult.Unreachable, null);
             }
 
             await using var fed = await served.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            return await JsonDocument.ParseAsync(fed, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return new ReleaseFeed(
+                FeedResult.Ok,
+                await JsonDocument.ParseAsync(fed, cancellationToken: cancellationToken).ConfigureAwait(false));
         }
 
         using var http = NewClient(TimeSpan.FromSeconds(15));
         http.DefaultRequestHeaders.Accept.Add(
             new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
 
-        var url = $"https://api.github.com/repos/{Repository}/releases/latest";
+        var url = ReleasesUrl(Repository);
 
-        using var response = await http.GetAsync(new Uri(url), cancellationToken).ConfigureAwait(false);
+        using var response = await http.GetAsync(url, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             Log.Write($"Update check returned {(int)response.StatusCode}");
-            return null;
+            return new ReleaseFeed(FeedResult.Unreachable, null);
         }
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var document = await JsonDocument
+            .ParseAsync(stream, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+
+        if (IsEmptyList(document.RootElement))
+        {
+            document.Dispose();
+            return new ReleaseFeed(FeedResult.NoReleases, null);
+        }
+
+        return new ReleaseFeed(FeedResult.Ok, document);
     }
+
+    private static bool IsEmptyList(JsonElement root) =>
+        root.ValueKind == JsonValueKind.Array && root.GetArrayLength() == 0;
 
     /// <summary>
     /// The one place an outbound request is built, so there is one place to read when
@@ -270,6 +354,36 @@ public static class Updater
     /// </summary>
     internal static ProductInfoHeaderValue UserAgent { get; } = new("Islet", null);
 
+    /// <summary>
+    /// Reads whatever the feed turned out to be: the array <c>/releases</c> returns, or
+    /// a single release object, which is what a release-event payload and the local test
+    /// feed look like. Accepting both means the test seam exercises the same code as the
+    /// real endpoint rather than a parallel path that could drift away from it.
+    ///
+    /// <para>
+    /// From an array this takes the <i>highest version</i> that survives
+    /// <see cref="Parse"/>, not the first entry. GitHub returns releases newest-created
+    /// first, which is usually but not always highest-version first: publish 1.3.0, then
+    /// go back and patch 1.2.x, and the newest-created release is the older version.
+    /// Ordering by what the tag says beats ordering by when somebody pressed publish.
+    /// </para>
+    /// </summary>
+    internal static UpdateInfo? Choose(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Array) return Parse(root);
+
+        UpdateInfo? best = null;
+        foreach (var release in root.EnumerateArray())
+        {
+            if (Parse(release) is { } candidate && (best is null || candidate.Version > best.Version))
+            {
+                best = candidate;
+            }
+        }
+
+        return best;
+    }
+
     /// <summary>Reads one GitHub release object. Separated out so the checks can feed it JSON.</summary>
     internal static UpdateInfo? Parse(JsonElement root)
     {
@@ -283,8 +397,6 @@ public static class Updater
         var notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
 
         var assets = ReadAssets(root);
-
-        Log.Write($"Update available: {version.ToString(3)} (running {Current.ToString(3)})");
 
         return new UpdateInfo(
             version, tag, page, notes,
