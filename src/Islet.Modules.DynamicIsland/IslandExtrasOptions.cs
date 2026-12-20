@@ -47,6 +47,42 @@ internal sealed class IslandExtrasOptions
     /// <summary>Whether to warn when an attached device's battery is nearly out.</summary>
     public bool WatchDeviceBatteries { get; set; }
 
+    /// <summary>
+    /// Whether the media row shows how far through the track it is.
+    ///
+    /// On by default, unlike the two watchers above: it costs one more synchronous
+    /// read of three numbers the island already has a session open for, it
+    /// interrupts nobody, and it disappears on its own for the players that publish
+    /// no timeline.
+    /// </summary>
+    public bool ShowTrackProgress { get; set; } = true;
+
+    /// <summary>
+    /// Whether the media row shows the level bars while something plays.
+    ///
+    /// Off by default. It is the only thing on the island that costs measurable CPU
+    /// while it runs — about 0.2% of one core, and only while the island is open
+    /// and the music is playing — and a decoration should be something somebody
+    /// chose rather than something they have to find and switch off.
+    /// </summary>
+    public bool ShowLevelBars { get; set; }
+
+    /// <summary>
+    /// How many times a second the level bars are redrawn.
+    ///
+    /// Not on the settings page, for the same reason <see cref="SettleSeconds"/> is
+    /// not: it is a trade, and not one to hand to somebody through a slider. The
+    /// island is a layered window — <c>AllowsTransparency</c>, which is what makes
+    /// it a floating pill rather than a rectangle — and WPF redraws the whole
+    /// surface of a layered window every frame rather than the part that changed.
+    /// So the cost of the bars is almost entirely the frame rate, and almost
+    /// nothing to do with the meter: measured on this machine, 20 a second costs
+    /// about 6% of one core and 10 a second about half that, while the meter itself
+    /// is a tenth of a millisecond. Ten is the default because that is where the
+    /// movement still reads as movement; below about eight it steps.
+    /// </summary>
+    public int LevelBarsHertz { get; set; } = 10;
+
     /// <summary>The level at or below which a device is worth mentioning, per cent.</summary>
     public int DeviceBatteryThreshold { get; set; } = 20;
 
@@ -119,6 +155,7 @@ internal sealed class IslandExtrasOptions
             loaded.SettleSeconds = Math.Clamp(loaded.SettleSeconds, 1, 60);
             loaded.BatteryPollMinutes = Math.Clamp(loaded.BatteryPollMinutes, 1, 120);
             loaded.NoticeSeconds = Math.Clamp(loaded.NoticeSeconds, 3, 60);
+            loaded.LevelBarsHertz = Math.Clamp(loaded.LevelBarsHertz, 4, 30);
             loaded.WarnedDevices ??= [];
             loaded.DownloadFolder ??= "";
             return loaded;

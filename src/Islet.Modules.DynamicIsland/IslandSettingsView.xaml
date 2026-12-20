@@ -48,6 +48,11 @@
                 <CheckBox x:Name="ShowBattery" Content="Battery" Margin="0,8,0,0" />
                 <CheckBox x:Name="ShowStats" Content="CPU and memory" Margin="0,8,0,0" />
                 <CheckBox x:Name="ShowMedia" Content="What is playing, with controls" Margin="0,8,0,0" />
+                <CheckBox x:Name="ShowProgress" Content="How far through the track it is" Margin="18,8,0,0" />
+                <CheckBox x:Name="ShowLevelBars" Content="Bars that move with the sound" Margin="18,8,0,0" />
+                <TextBlock Style="{StaticResource Hint}" Margin="40,4,0,0"
+                           Text="The bars read how loud the speakers are. Nothing is recorded, and they stop when the island is closed or the music is paused."
+                           TextWrapping="Wrap" />
             </StackPanel>
         </Border>
 

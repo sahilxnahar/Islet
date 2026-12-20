@@ -315,6 +315,9 @@ watchers default to off.
   "WatchDownloads": false,
   "DownloadFolder": "",
   "WatchDeviceBatteries": false,
+  "ShowTrackProgress": true,
+  "ShowLevelBars": false,
+  "LevelBarsHertz": 10,
   "DeviceBatteryThreshold": 20,
   "WarnedDevices": [],
   "SettleSeconds": 2,
@@ -340,7 +343,7 @@ a settings change is missed, because the new watcher re-seeds its baseline.
 
 ## Checks
 
-`run-checks.ps1` — **106 checks**, about two seconds, no framework, no packages.
+`run-checks.ps1` — **163 checks**, about two seconds, no framework, no packages.
 
 Nothing in them opens a window, downloads anything, walks the device list, writes to
 `%APPDATA%` or goes near the network. The only writes are into a throwaway folder
@@ -372,6 +375,9 @@ harness batterywarn [pct] [seconds]    the whole battery chain, threshold forced
 harness island [seconds]               a real island with both watchers live
 harness shot [file] [folder]           render the island with a notice on it
 harness settings [folder]              render the settings page offscreen
+harness keyboard                       walk the tab ring and print what each stop announces
+harness level [seconds] [tone]         what the endpoint meter reads, and what polling it costs
+harness music [seconds] [folder] ...   a real media session, with the progress row and the bars
 ```
 
 `batterywarn` exists because the shipped settings file clamps the threshold to 50%
@@ -540,3 +546,249 @@ out.
 **Nobody has heard this with Narrator.** The names, the control types and the
 focus order are what the automation tree reports; how a screen reader chooses to
 read them is one step further out than anything measured here.
+
+---
+
+# 4. What the music row learned: a clock, and bars
+
+Two things were added beside the track title: **how far through it you are**, and
+**bars that move with the sound**. A third — what is playing next — was investigated
+and is not here, because Windows does not have it. A fourth — lyrics — was refused.
+
+## "Up next" does not exist in this API
+
+This was established first, by reflection over the loaded `Windows.Media.Control`
+projection rather than by reading documentation. The whole namespace is twelve public
+types:
+
+```
+CurrentSessionChangedEventArgs                      MediaPropertiesChangedEventArgs
+GlobalSystemMediaTransportControlsSession           PlaybackInfoChangedEventArgs
+GlobalSystemMediaTransportControlsSessionManager    SessionsChangedEventArgs
+GlobalSystemMediaTransportControlsSessionMediaProperties
+GlobalSystemMediaTransportControlsSessionPlaybackControls
+GlobalSystemMediaTransportControlsSessionPlaybackInfo
+GlobalSystemMediaTransportControlsSessionPlaybackStatus
+GlobalSystemMediaTransportControlsSessionTimelineProperties
+```
+
+No queue, no playlist, no next item, on any of them. `MediaProperties` carries Title,
+Artist, AlbumTitle, AlbumArtist, Subtitle, Genres, TrackNumber, AlbumTrackCount,
+PlaybackType and Thumbnail — a description of the **current** track and nothing
+further. A search across the whole WinRT projection for anything named Queue,
+Playlist or UpNext turns up `Windows.Media.Playlists.Playlist`, which reads and writes
+M3U and WPL **files** and has no connection to a running player;
+`Microsoft.UI.Dispatching.DispatcherQueue`; `StoreQueueItem`; and
+`LampArrayEffectPlaylist`. None of them is a live queue.
+
+So the media session API cannot tell you what is playing next. It is not a
+permissions problem and not a per-player problem — the information is not in the
+contract. Anything the island showed under "up next" would be invented, so there is
+nothing there.
+
+The time that would have gone into it went into the clock below instead, which is
+real, which comes from the same session, and which the island did not show.
+
+## The clock: a position and a timestamp, not a ticking number
+
+`TimelineProperties` gives `StartTime`, `Position`, `EndTime`, `MinSeekTime`,
+`MaxSeekTime` and `LastUpdatedTime`. **`Position` does not advance.** It is a value
+the player pushed at `LastUpdatedTime` and left there; players update it every few
+seconds, some of them less often. Reading it once a second and printing it gives a
+counter that sits still and then jumps.
+
+`TrackClock.Read` is the whole of the arithmetic and is a pure function —
+`(TrackTime, playing, now) → TrackProgress?` — which is why it can be checked
+exhaustively without a player in the room. It adds `now - LastUpdatedTime` to the
+position, and the rules around that addition are where all the mistakes live:
+
+* **Only while playing.** Extrapolating a paused track makes the counter run on
+  while the music does not, which is the one failure a user notices instantly.
+* **Capped at ten minutes.** A session that stopped updating — a player that was
+  killed, a machine that slept — would otherwise show an elapsed time that climbs
+  for ever. Ten minutes is longer than any real gap between updates and short
+  enough that a stuck session looks stuck rather than plausible.
+* **Clamped to the track end.** Drift past the end reads as a negative remaining
+  time, which is nonsense on screen.
+* **No drift at all when `LastUpdatedTime` is `default` or is in the future** —
+  both of which real players produce.
+* A session with no length *and* no position returns null, and the row stays
+  hidden. A session with a position but no length shows the elapsed time with no
+  remaining time and no bar, because there is nothing to be a fraction of.
+
+The row is `0:42` on the left, a progress bar, `−2:51` on the right. Both numbers
+carry spoken automation names — "2 minutes 51 seconds remaining", not "−2:51", since
+U+2212 followed by a clock is not a sentence. The row adds 17 pixels to the expanded
+island when it is showing and nothing when it is not.
+
+**On by default.** It costs one extra property read inside a refresh that was already
+happening once a second.
+
+## The bars: a peak value, not a recording
+
+This is the part that had to be built carefully, because the obvious way to animate
+something to music is to capture the audio, and capturing the audio on a machine
+where the promise is that nothing leaves it — and nothing is listened to — is not
+acceptable even if the buffer is discarded immediately.
+
+`IAudioMeterInformation::GetPeakValue` on the default **render** endpoint is not a
+capture. There is no buffer, no stream, no format, nothing to read samples out of and
+no microphone anywhere near it: the endpoint keeps a single float of the loudest
+sample it has played since you last asked, and you ask for it. `AudioLevelMeter` is
+sixty lines and declares its own three COM interfaces with one or two slots each,
+rather than borrowing `Islet.Core.Audio.CoreAudio`'s, which is deliberately truncated
+for the volume path and would be a hazard to extend from a distance.
+
+What it measured here:
+
+```
+GetDefaultAudioEndpoint   hr=0
+Activate(IAudioMeterInformation)  hr=0, channels=2, hardwareSupport=0x7
+GetPeakValue   median 100–107 µs, p99 204–315 µs   (one 5.5 ms outlier on a loaded machine)
+reopening the endpoint   0.55–0.85 ms
+silence   exactly 0.0000
+```
+
+The same from an MTA thread and from an STA thread, so the island's dispatcher thread
+is a fine place to call it from.
+
+**The meter follows the volume slider.** With the same tone playing, the loudest peak
+over a few seconds read 0.2928 at 67% volume, 0.2464 at 25% and 0.0479 at 5%. (The
+volume was put back to its exact starting value afterwards.) Bars driven from the raw
+peak would therefore be a volume meter rather than a music meter, and would flatten
+to nothing for anybody who listens quietly. `LevelBars` keeps a slowly-decaying
+ceiling and scales against it, with a floor of 0.22 so that near-silence is not
+amplified into a light show — there is a check for exactly that, because without the
+floor every assertion still passed.
+
+The rest of `LevelBars` is a pure model too, and checked the same way: a decibel
+map against a −60 dB floor rather than the linear peak, since a linear peak barely
+moves across the top half of its range; **asymmetric smoothing** — fast attack, slow
+decay — so a transient reads as a hit rather than as noise; and seven bars filled
+from a ring of past values at a stride, so the row reads left-to-right as about a
+second of history rather than as seven copies of the same number.
+
+The attack, decay and stride are all derived from the frame rate against a 20 Hz
+reference, so **ten frames a second and twenty frames a second settle to the same
+place after the same half-second** and the row spans about a second either way.
+There is a check for that, too; it was written because the first version simply used
+the same coefficients at every rate and looked visibly sluggish at 10 Hz.
+
+### What it costs
+
+Measured in-process against an identical baseline phase, same machine, tone playing
+throughout both phases so the measurement is not paying for its own test signal.
+
+Broken down in a plain WPF window at 20 Hz:
+
+| | cost, as a share of one core |
+|---|---|
+| reading the meter | 1.82% |
+| smoothing it | +0.13% |
+| drawing the bars by setting `Height` | **+4.30%** |
+| drawing the bars by setting `ScaleTransform.ScaleY` | ≈0% |
+
+That fourth row is the whole result. `Height` is a layout property: changing seven of
+them at 20 Hz runs measure and arrange over the island's visual tree twenty times a
+second, and on a window with `AllowsTransparency="True"` — a layered window, which
+repaints its whole surface every frame — that costs three times more than the thing
+the feature is actually for. A `ScaleTransform` is applied at render time and skips
+layout entirely. The island's bars are drawn with a scale transform, anchored at the
+bottom.
+
+Inside the real island, bars on versus a paused session, interleaved runs:
+
+| | run 1 | run 2 |
+|---|---|---|
+| 20 frames a second | 7.55% | 6.25% |
+| 10 frames a second | **1.69%** | **2.87%** |
+
+Ten is the shipped default, so roughly **two to three per cent of one core** — and
+only while the island is expanded *and* something is playing.
+
+### When it costs nothing
+
+The timer does not exist unless both of those are true. `SetExpanded(false)` stops it
+outright; so does the session pausing, the session going away, and the island
+closing. After three seconds of silence from a session that claims to be playing the
+timer stops itself and the row fades out, which covers a player that reports playback
+while actually outputting nothing. Collapsed, or with nothing playing, there is no
+timer, no COM call and no meter object — `Forget()` releases the endpoint, and the
+next start reopens it in under a millisecond.
+
+**Off by default.** Islet sits at about 56 MB idle and a few per cent of a core for a
+decoration is a few per cent too many for somebody who did not ask for it.
+
+## Lyrics: not built, on purpose
+
+Fetching lyrics means sending the track title to somebody else's server. The title of
+what a person is listening to is their data, and "nothing leaves this machine" is the
+load-bearing promise of this project, not a marketing line. **No network lyrics
+fetcher was written and none should be.**
+
+The local-only version — lyrics out of the file's own `USLT`/`©lyr` tag, read from
+disk — was looked at and cannot be reached, for a flat reason:
+`GlobalSystemMediaTransportControlsSessionMediaProperties` **exposes no file path.**
+It has the ten fields listed at the top of this section and none of them is a
+location on disk. There is nothing to open. Guessing a path from the title and artist
+would mean walking the user's music folders looking for a match, which is both
+unreliable and a worse privacy story than the one it was meant to avoid.
+
+So: no lyrics. The two that were built are better for the time.
+
+## The seam the harness uses
+
+`IslandWindow` takes an optional `MediaOptions` in its initialiser. When it is set,
+the window uses it instead of reading `%APPDATA%\Islet\island-extras.json`. This
+exists so the harness can turn the bars on without writing to the user's real
+settings file — nothing in `harness` or `tests` has ever touched it.
+
+## Proven with a real media session, because this machine had none
+
+There was nothing playing on this machine and nothing safe to start: Chrome and Edge
+were already running and belong to the user, `wmplayer.exe` exits immediately on this
+build, and audio played in an embedded browser pane produced neither an endpoint peak
+nor a media session.
+
+So `harness/FakePlayer.cs` publishes a **real** SMTC session — not a stub — through
+`ISystemMediaTransportControlsInterop::GetForWindow`, which is the documented way for
+an unpackaged desktop app to appear in Windows' own media controls. Two things about
+it are worth writing down for whoever needs it next:
+
+* `Marshal.GetObjectForIUnknown` throws `PlatformNotSupportedException` on an
+  `IInspectable`-derived interface, so the interop pointer is dispatched by hand —
+  `GetForWindow` is vtable slot 6.
+* `GetForWindow` returns `E_NOINTERFACE` for
+  `typeof(SystemMediaTransportControls).GUID`. The ABI interface ID
+  `99FA3FF4-1742-42A6-902E-087D41F965EC` is the one it wants.
+
+Against that session, `harness music` showed the progress row visible and counting in
+real time (`0:03 / −3:33` through to `0:11 / −3:25`) and the bars moving with a played
+tone, rendered with the app's real dark palette.
+
+## What is not verified here
+
+**Nobody has watched the bars on a real screen with real music.** They were driven by
+a generated sine tone through the real endpoint meter and captured with
+`RenderTargetBitmap`. The numbers are real and the motion is real; whether it *reads*
+as music over three minutes of something with a chorus is a judgement nobody has made
+yet.
+
+**Only one audio endpoint was tested** — this laptop's built-in speakers. The meter is
+read from whatever is default at the time, and a device change mid-playback is handled
+by reopening on the next failure rather than by listening for the change.
+
+**Only one player was tested**, and it was the harness's own. Real players differ in
+how often they update `Position` and whether they set `EndTime` at all; the clock is
+built for that and checked for it, but it has not met Spotify.
+
+**`harness keyboard` is flaky**, and it was flaky before this work: on some runs
+WPF's focus traversal walks one stop instead of six. Running it against a pristine
+build of this module at `HEAD`, interleaved, gave 6/1/1 for this tree and 1/6/6 for
+`HEAD` — the same intermittency in both, so it is not a regression. The harness was
+changed to notice: it now checks what `MoveFocus` returns and compares the walk
+against a count of focusable, visible descendants, and prints INCONCLUSIVE rather
+than a pass it has not earned. The underlying flakiness is untouched and is a real
+open question about the island's tab ring.
+
+Neither of the new elements is focusable, so the ring is still the same six stops.

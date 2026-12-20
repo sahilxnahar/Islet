@@ -59,6 +59,10 @@ public partial class IslandSettingsView : UserControl
         }
 
         // The two watchers save to their own file, so they are not part of OnChanged.
+        // The two media-row extras live in that file too, for the same reason: they
+        // belong to the island rather than to the suite.
+        ShowProgress.Click += (_, _) => OnExtrasChanged();
+        ShowLevelBars.Click += (_, _) => OnExtrasChanged();
         WatchDownloads.Click += (_, _) => OnExtrasChanged();
         WatchBatteries.Click += (_, _) => OnExtrasChanged();
         BatteryThreshold.SelectionChanged += (_, _) => OnExtrasChanged();
@@ -137,6 +141,8 @@ public partial class IslandSettingsView : UserControl
     {
         if (_loading) return;
 
+        _extras.ShowTrackProgress = ShowProgress.IsChecked == true;
+        _extras.ShowLevelBars = ShowLevelBars.IsChecked == true;
         _extras.WatchDownloads = WatchDownloads.IsChecked == true;
         _extras.WatchDeviceBatteries = WatchBatteries.IsChecked == true;
 
@@ -237,6 +243,9 @@ public partial class IslandSettingsView : UserControl
         AutoHide.IsChecked = _settings.IslandAutoHide;
         Use24Hour.IsChecked = _settings.IslandUse24Hour;
         ShowSeconds.IsChecked = _settings.IslandShowSeconds;
+
+        ShowProgress.IsChecked = _extras.ShowTrackProgress;
+        ShowLevelBars.IsChecked = _extras.ShowLevelBars;
 
         WatchDownloads.IsChecked = _extras.WatchDownloads;
         WatchBatteries.IsChecked = _extras.WatchDeviceBatteries;

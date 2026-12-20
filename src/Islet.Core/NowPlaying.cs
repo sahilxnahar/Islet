@@ -26,6 +26,26 @@ public readonly record struct Track(
 }
 
 /// <summary>
+/// How far through the current track the player says it is.
+///
+/// Three values rather than one, because a player does not publish a position that
+/// ticks: it publishes a position and the moment that position was true, and then
+/// says nothing until something happens. Anything wanting a second hand has to carry
+/// the clock itself, which is what <see cref="UpdatedAt"/> is for.
+///
+/// All three are exactly what Windows returned. Nothing here is clamped, corrected
+/// or extrapolated — that is a decision, and decisions belong where they can be
+/// checked rather than inside a reader.
+/// </summary>
+public readonly record struct TrackTime(TimeSpan Start, TimeSpan Position, TimeSpan End, DateTimeOffset UpdatedAt)
+{
+    public static TrackTime Unknown { get; }
+
+    /// <summary>True when the player published a length, which a live stream does not.</summary>
+    public bool HasLength => End > Start;
+}
+
+/// <summary>
 /// Whatever is playing, from whatever is playing it.
 ///
 /// Windows has had a system-wide media session since version 2004 — it is what the
@@ -64,6 +84,17 @@ public static class NowPlaying
 
     /// <summary>The current track, or <see cref="Track.Nothing"/>. Never throws.</summary>
     public static Track Read() => IsSupported ? ReadCore() : Track.Nothing;
+
+    /// <summary>
+    /// Where the current session says it is in the track, or
+    /// <see cref="TrackTime.Unknown"/>. Never throws.
+    ///
+    /// Separate from <see cref="Read"/> because the two are wanted at different
+    /// rates and because the timeline, unlike the title, costs nothing: it is a
+    /// synchronous read of three numbers the session already holds, with no
+    /// asynchronous properties call behind it.
+    /// </summary>
+    public static TrackTime ReadTime() => IsSupported ? ReadTimeCore() : TrackTime.Unknown;
 
     public static void TogglePlayPause()
     {
@@ -141,6 +172,31 @@ public static class NowPlaying
         {
             Log.Write($"Could not read the current track: {ex.Message}");
             return Track.Nothing;
+        }
+    }
+
+    [SupportedOSPlatform("windows10.0.19041.0")]
+    [SuppressMessage("Reliability", "CA2000", Justification = "WinRT session objects are not owned by this caller.")]
+    private static TrackTime ReadTimeCore()
+    {
+        if (_manager is null) return TrackTime.Unknown;
+
+        try
+        {
+            var session = _manager.GetCurrentSession();
+            var timeline = session?.GetTimelineProperties();
+            if (timeline is null) return TrackTime.Unknown;
+
+            return new TrackTime(
+                timeline.StartTime,
+                timeline.Position,
+                timeline.EndTime,
+                timeline.LastUpdatedTime);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"Could not read the track position: {ex.Message}");
+            return TrackTime.Unknown;
         }
     }
 

@@ -60,6 +60,29 @@ public partial class IslandWindow : Window
     /// <summary>What was playing when the media row was last announced.</summary>
     private string _announcedTrack = "";
 
+    /// <summary>
+    /// The level meter, the bars it feeds, and the timer that joins them. All three
+    /// are null until the first time music plays while the island is open, and the
+    /// timer is stopped the moment either of those stops being true.
+    /// </summary>
+    private AudioLevelMeter? _meter;
+    private LevelBars? _bars;
+    private DispatcherTimer? _levelTimer;
+    private Border[]? _barShapes;
+
+    /// <summary>
+    /// Readings of exact silence that mean the meter has lost its device rather
+    /// than that the music is quiet. Three seconds of them, at whatever rate the
+    /// bars are running.
+    /// </summary>
+    private int _silenceLimit = 30;
+
+    /// <summary>
+    /// The island's own settings file, for the two things in the media row that can
+    /// be switched off. Read once, off the UI thread, beside the media session.
+    /// </summary>
+    private IslandExtrasOptions? _mediaOptions;
+
     /// <summary>The two watchers, or null until three seconds after the island appears.</summary>
     private IslandExtras? _extras;
 
@@ -160,6 +183,11 @@ public partial class IslandWindow : Window
             if (FanLine.Visibility == Visibility.Visible) height += 22;
             if (MediaRow.Visibility == Visibility.Visible) height += 62;
 
+            // The elapsed/remaining line, when the player publishes a timeline.
+            // Inside the media row's block rather than beside it: it cannot be on
+            // screen without the row, and the two grow together.
+            if (ProgressRow.Visibility == Visibility.Visible) height += 17;
+
             // Whatever another module put in the slot, plus the margin above it. The
             // panel is told how tall it is rather than measuring it: a measure pass
             // taken while the open animation is running returns a part-way number and
@@ -181,6 +209,17 @@ public partial class IslandWindow : Window
     /// works normally afterwards.
     /// </summary>
     public bool StartExpanded { get; init; }
+
+    /// <summary>
+    /// The island's own settings, supplied rather than read from
+    /// <c>%APPDATA%\Islet\island-extras.json</c>. For the harness only.
+    ///
+    /// The same bargain <see cref="StartExpanded"/> makes. The alternative is a
+    /// harness that writes the user's real settings file to turn a row on and then
+    /// has to put it back, which is a worse thing to do to somebody's machine than
+    /// one more init property.
+    /// </summary>
+    internal IslandExtrasOptions? MediaOptions { get; init; }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -354,6 +393,8 @@ public partial class IslandWindow : Window
         Add(StatsRow, AutomationProperties.GetName(MemoryValue));
         Add(FanLine, AutomationProperties.GetName(FanLine));
         Add(MediaRow, AutomationProperties.GetName(TrackTitle));
+        Add(ProgressRow, AutomationProperties.GetName(ElapsedText));
+        Add(ProgressRow, AutomationProperties.GetName(RemainingText));
 
         parts.Add("Press Escape to go back.");
 
@@ -437,6 +478,13 @@ public partial class IslandWindow : Window
         _hideWatch?.Stop();
         _displaySettle.Stop();
         _noticeTimer?.Stop();
+
+        // The level meter holds a COM object on the audio endpoint. The island is
+        // rebuilt every time its settings are applied, so a forgotten one would be
+        // a reference on an endpoint per visit to the settings page.
+        _levelTimer?.Stop();
+        _meter?.Dispose();
+        _meter = null;
 
         // The watchers belong to the window, so they go with it. Both hold a
         // dispatcher timer and one holds a FileSystemWatcher, and the island is
@@ -673,6 +721,11 @@ public partial class IslandWindow : Window
         _isExpanded = expand;
 
         if (expand) EnsureNowPlaying();
+
+        // The bars are a thing on the expanded panel, so closing the panel stops
+        // them. Not at the end of the animation — now, before it starts: the panel
+        // is already on its way out and nobody is going to see the last four frames.
+        else StopLevelMeter();
 
         // Told before the animation rather than after it, so that anything expensive
         // in the slot can start producing while the panel is still opening and have
@@ -1038,6 +1091,12 @@ public partial class IslandWindow : Window
                 return;
             }
 
+            // Its own copy of the island's settings file rather than a reach into
+            // IslandExtras, which starts three seconds after the island and may not
+            // have read it yet when somebody hovers at two. It is a few hundred
+            // bytes of JSON and it is read on this background thread, once.
+            _mediaOptions = MediaOptions ?? await Task.Run(IslandExtrasOptions.Load).ConfigureAwait(true);
+
             _mediaReady = await NowPlaying.InitialiseAsync().ConfigureAwait(true);
             Log.Write($"Now playing: {(_mediaReady ? "ready" : "unavailable")}");
 
@@ -1068,6 +1127,8 @@ public partial class IslandWindow : Window
             return;
         }
 
+        RefreshProgress(track);
+
         TrackTitle.Text = track.Title;
         TrackArtist.Text = string.IsNullOrWhiteSpace(track.Artist) ? "Unknown artist" : track.Artist;
 
@@ -1091,6 +1152,7 @@ public partial class IslandWindow : Window
         AutomationProperties.SetName(TrackTitle, spoken);
 
         ShowMediaRow(true);
+        SyncLevelMeter(playing);
 
         // Only when the track actually changed. RefreshNowPlaying runs once a
         // second, and a live region that fires every second is a radio station.
@@ -1100,24 +1162,223 @@ public partial class IslandWindow : Window
         Announce(TrackTitle);
     }
 
+    /// <summary>
+    /// The elapsed and remaining times, and the bar between them.
+    ///
+    /// Everything interesting happens in <see cref="TrackClock"/>, which is a
+    /// function over the three numbers Windows gives and the clock. This part puts
+    /// the answer on screen and says it in words.
+    /// </summary>
+    private void RefreshProgress(Track track)
+    {
+        if (_mediaOptions?.ShowTrackProgress != true)
+        {
+            ProgressRow.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var progress = TrackClock.Read(
+            NowPlaying.ReadTime(),
+            track.State == PlaybackState.Playing,
+            DateTimeOffset.Now);
+
+        if (progress is not { } p)
+        {
+            ShowProgressRow(false);
+            return;
+        }
+
+        ElapsedText.Text = p.ElapsedText;
+        RemainingText.Text = p.RemainingText;
+
+        // Said in words on the figures themselves. "1:23" is read as a time of day,
+        // and the minus sign on the remaining figure is read as nothing at all.
+        AutomationProperties.SetName(ElapsedText, TrackProgress.Words(p.Elapsed) + " in");
+        AutomationProperties.SetName(RemainingText,
+            p.HasLength ? TrackProgress.Words(p.Remaining) + " left" : "");
+
+        if (p.HasLength && ProgressTrack.ActualWidth > 0)
+            ProgressBar.Width = ProgressTrack.ActualWidth * p.Fraction;
+        else
+            ProgressBar.Width = 0;
+
+        // A live stream has a position and no end. The figure is real; the bar and
+        // the time left would be invented, so neither is drawn.
+        ProgressTrack.Visibility = p.HasLength ? Visibility.Visible : Visibility.Hidden;
+
+        ShowProgressRow(true);
+    }
+
+    private void ShowProgressRow(bool show)
+    {
+        var wanted = show ? Visibility.Visible : Visibility.Collapsed;
+        if (ProgressRow.Visibility == wanted) return;
+
+        ProgressRow.Visibility = wanted;
+        if (MediaRow.Visibility == Visibility.Visible) Resize();
+    }
+
+    /// <summary>
+    /// Starts the level bars when there is something to show them for, and stops
+    /// them dead the rest of the time.
+    ///
+    /// The rest of the time is nearly all of it. The bars cost a COM call every
+    /// 50 ms and seven layout passes with it, and that is only worth paying while
+    /// the island is open, the media row is on screen, the player is playing, and
+    /// the setting is on. Any one of those going false stops the timer; the timer
+    /// not running is the whole of the saving.
+    /// </summary>
+    private void SyncLevelMeter(bool playing)
+    {
+        var wanted = playing
+                     && _isExpanded
+                     && _mediaOptions?.ShowLevelBars == true
+                     && MediaRow.Visibility == Visibility.Visible;
+
+        if (wanted) StartLevelMeter();
+        else StopLevelMeter();
+    }
+
+    private void StartLevelMeter()
+    {
+        if (_levelTimer?.IsEnabled == true) return;
+
+        var hertz = Math.Clamp(_mediaOptions?.LevelBarsHertz ?? 10, 4, 30);
+
+        _bars ??= new LevelBars(hertz);
+        _meter ??= new AudioLevelMeter();
+        _barShapes ??= BuildBarShapes();
+
+        // Ten a second by default, and the frame rate is nearly the whole cost:
+        // the island is a layered window, so WPF repaints all of it every frame
+        // rather than the thirty-three pixels that moved. See LevelBarsHertz.
+        _levelTimer ??= new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
+        {
+            Interval = TimeSpan.FromSeconds(1.0 / hertz),
+        };
+
+        _silenceLimit = hertz * 3;
+
+        _levelTimer.Tick -= OnLevelTick;
+        _levelTimer.Tick += OnLevelTick;
+
+        _bars.Reset();
+        LevelRow.Visibility = Visibility.Visible;
+        _levelTimer.Start();
+    }
+
+    private void StopLevelMeter()
+    {
+        if (_levelTimer is null && _meter is null) return;
+
+        _levelTimer?.Stop();
+        LevelRow.Visibility = Visibility.Collapsed;
+
+        // The COM object goes too. Holding an endpoint open for the hours between
+        // one listen and the next buys nothing: reopening it costs well under a
+        // millisecond, and it is the only way the bars pick up a new default output
+        // device after the user plugs in headphones.
+        _meter?.Forget();
+    }
+
+    private void OnLevelTick(object? sender, EventArgs e)
+    {
+        if (_bars is null || _meter is null || _barShapes is null) return;
+
+        _bars.Push(_meter.Read());
+
+        // Three seconds of exact silence while something claims to be playing is
+        // not a quiet passage, it is a meter watching a device nobody is listening
+        // to — which is what is left after the default output changes under it.
+        // Dropping the endpoint costs a fraction of a millisecond and the next tick
+        // opens whatever is the default now.
+        if (_bars.SilentTicks >= _silenceLimit)
+        {
+            _bars.ClearSilence();
+            _meter.Forget();
+        }
+
+        var heights = _bars.Heights;
+        for (var i = 0; i < _barShapes.Length; i++)
+        {
+            // Scaled, not resized. Height is a layout property: setting it twenty
+            // times a second puts the whole island through measure and arrange
+            // twenty times a second, and measured on this machine that alone was
+            // 4.3% of a core — two thirds of everything the bars cost. A transform
+            // is not a layout property, and the same movement comes out free.
+            // README.md has the figures.
+            //
+            // The floor keeps two pixels showing, so a quiet passage leaves a row
+            // of dots rather than a hole where the bars were.
+            ((ScaleTransform)_barShapes[i].RenderTransform).ScaleY =
+                (2 + (heights[i] * (BarHeight - 2))) / BarHeight;
+        }
+    }
+
+    /// <summary>How tall a level bar is when the music is at its loudest.</summary>
+    private const double BarHeight = 18;
+
+    private Border[] BuildBarShapes()
+    {
+        var shapes = new Border[LevelBars.Count];
+
+        for (var i = 0; i < shapes.Length; i++)
+        {
+            var bar = new Border
+            {
+                Width = 3,
+                Height = BarHeight,
+                CornerRadius = new CornerRadius(1.5),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, i == shapes.Length - 1 ? 0 : 2, 0),
+
+                // Scaled from the bottom edge, so a bar grows upwards the way a
+                // meter does rather than outwards from its middle.
+                RenderTransformOrigin = new Point(0.5, 1),
+                RenderTransform = new ScaleTransform(1, 2 / BarHeight),
+            };
+
+            // The theme's accent, by reference rather than by value, so the bars
+            // follow a theme change like everything else on the island does.
+            bar.SetResourceReference(Border.BackgroundProperty, "Accent");
+
+            LevelRow.Children.Add(bar);
+            shapes[i] = bar;
+        }
+
+        return shapes;
+    }
+
     private void ShowMediaRow(bool show)
     {
         var wanted = show ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!show)
+        {
+            ProgressRow.Visibility = Visibility.Collapsed;
+            StopLevelMeter();
+        }
+
         if (MediaRow.Visibility == wanted) return;
 
         MediaRow.Visibility = wanted;
+        Resize();
+    }
 
-        // The panel is a different height now. If it is open, grow or shrink it
-        // rather than leaving the content clipped or floating in empty space.
-        if (_isExpanded)
+    /// <summary>
+    /// The panel is a different height now. If it is open, grow or shrink it rather
+    /// than leaving the content clipped or floating in empty space.
+    /// </summary>
+    private void Resize()
+    {
+        if (!_isExpanded) return;
+
+        Shell.BeginAnimation(HeightProperty, new DoubleAnimation
         {
-            Shell.BeginAnimation(HeightProperty, new DoubleAnimation
-            {
-                To = ExpandedHeight,
-                Duration = TimeSpan.FromMilliseconds(200),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            });
-        }
+            To = ExpandedHeight,
+            Duration = TimeSpan.FromMilliseconds(200),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
     }
 
     /// <summary>

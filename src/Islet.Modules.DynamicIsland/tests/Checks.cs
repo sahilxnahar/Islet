@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using Islet.Core;
 
 namespace Islet.Modules.DynamicIsland.Tests;
 
@@ -53,6 +54,10 @@ internal static class Checks
         UnpluggedChecks();
         LedgerChecks();
         OptionsChecks();
+        TimelineChecks();
+        ProgressTextChecks();
+        LoudnessChecks();
+        BarChecks();
 
         Console.WriteLine();
         if (_failed == 0)
@@ -394,6 +399,270 @@ internal static class Checks
             try { Directory.Delete(folder, recursive: true); } catch (IOException) { }
         }
     }
+
+    // ------------------------------------------------------------------
+    // How far through the track.
+    //
+    // Every case below is one the machine will not produce to order. A player that
+    // stamped its position four minutes ago and said nothing since is a player that
+    // has been killed; a position past its own end is what a player publishes in
+    // the half-second after a track changes; a stamp in the future is a clock that
+    // moved. Playing music and watching the island shows none of them.
+
+    private static void TimelineChecks()
+    {
+        Section("How far through the track");
+
+        var now = new DateTimeOffset(2026, 12, 20, 18, 0, 0, TimeSpan.Zero);
+
+        Eq("nothing published at all shows nothing",
+            null, TrackClock.Read(TrackTime.Unknown, playing: true, now));
+
+        Eq("a player reporting all zeroes shows nothing",
+            null, TrackClock.Read(new TrackTime(Zero, Zero, Zero, now), playing: true, now));
+
+        // Paused: the position is exactly what the player said, with nothing added.
+        var paused = TrackClock.Read(
+            new TrackTime(Zero, Secs(60), Secs(180), now - Secs(4)), playing: false, now);
+
+        Eq("paused, elapsed is the published position", Secs(60), paused?.Elapsed);
+        Eq("paused, remaining is the rest of it", Secs(120), paused?.Remaining);
+        Eq("paused, the bar is a third of the way", Round(1d / 3), Round(paused?.Fraction));
+
+        // Playing: the same position, four seconds older, is four seconds further on.
+        var playing = TrackClock.Read(
+            new TrackTime(Zero, Secs(60), Secs(180), now - Secs(4)), playing: true, now);
+
+        Eq("playing, the stamp's age is added", Secs(64), playing?.Elapsed);
+        Eq("playing, remaining comes down with it", Secs(116), playing?.Remaining);
+
+        // The counter must not run off the end of a track whose player has gone
+        // quiet. Ten seconds from the end, stamped a minute ago.
+        var overrun = TrackClock.Read(
+            new TrackTime(Zero, Secs(170), Secs(180), now - Secs(60)), playing: true, now);
+
+        Eq("a player that stopped talking does not run past the end", Secs(180), overrun?.Elapsed);
+        Eq("and there is nothing left rather than a negative", Zero, overrun?.Remaining);
+        Eq("and the bar is full, not overfull", 1d, Round(overrun?.Fraction));
+
+        // A live stream: a position and no end at all.
+        var stream = TrackClock.Read(
+            new TrackTime(Zero, Secs(90), Zero, now), playing: true, now);
+
+        False("a stream has no length", stream?.HasLength ?? true);
+        Eq("a stream's elapsed time is still real", Secs(90), stream?.Elapsed);
+        Eq("a stream has no time remaining to invent", Zero, stream?.Remaining);
+        Eq("and no fraction to fill a bar with", 0d, stream?.Fraction);
+
+        // A stream has no end to clamp against, so the drift cap is the only thing
+        // between a dead player and a counter reading four hours.
+        var abandoned = TrackClock.Read(
+            new TrackTime(Zero, Secs(10), Zero, now - TimeSpan.FromMinutes(40)), playing: true, now);
+
+        Eq("a stream whose player died stops ten minutes on",
+            Secs(10) + TimeSpan.FromMinutes(10), abandoned?.Elapsed);
+
+        // A stamp from the future. The clock moved, or the player has its own.
+        var future = TrackClock.Read(
+            new TrackTime(Zero, Secs(60), Secs(180), now + Secs(30)), playing: true, now);
+
+        Eq("a stamp in the future stands still rather than going backwards",
+            Secs(60), future?.Elapsed);
+
+        // Never stamped. Zero here is the default value, not a moment in 1601.
+        var unstamped = TrackClock.Read(
+            new TrackTime(Zero, Secs(60), Secs(180), default), playing: true, now);
+
+        Eq("an unstamped timeline is not extrapolated from", Secs(60), unstamped?.Elapsed);
+
+        // StartTime is not always zero: a chapter inside a longer file sets it.
+        var chapter = TrackClock.Read(
+            new TrackTime(Secs(30), Secs(90), Secs(230), now), playing: false, now);
+
+        Eq("elapsed is measured from the start, not from zero", Secs(60), chapter?.Elapsed);
+        Eq("and so is the length", Secs(140), chapter?.Remaining);
+
+        var before = TrackClock.Read(
+            new TrackTime(Secs(30), Secs(10), Secs(230), now), playing: false, now);
+
+        Eq("a position before the start reads as the start", Zero, before?.Elapsed);
+    }
+
+    private static void ProgressTextChecks()
+    {
+        Section("Saying how far through it is");
+
+        Eq("under a minute", "0:05", Progress(Secs(5), Secs(100)).ElapsedText);
+        Eq("minutes and seconds", "1:23", Progress(Secs(83), Secs(300)).ElapsedText);
+        Eq("seconds are padded", "2:03", Progress(Secs(123), Secs(300)).ElapsedText);
+        Eq("past an hour the hours appear",
+            "1:02:03", Progress(Secs(3723), Secs(7200)).ElapsedText);
+
+        Eq("the time left carries a minus sign, not a hyphen",
+            "\u22122:14", Progress(Secs(83), Secs(217)).RemainingText);
+
+        Eq("a stream has no time left to show", "", Stream(Secs(83)).RemainingText);
+
+        // The figures on screen are unreadable aloud: a screen reader says "1:23" as
+        // a time of day, and the minus sign as nothing whatever.
+        Eq("the words a screen reader gets",
+            "1 minute 23 seconds in, 2 minutes 14 seconds left", Progress(Secs(83), Secs(217)).Spoken);
+
+        Eq("one second is not one seconds", "1 second", TrackProgress.Words(Secs(1)));
+        Eq("one minute is not one minutes", "1 minute", TrackProgress.Words(Secs(60)));
+        Eq("zero says something rather than nothing", "0 seconds", TrackProgress.Words(Zero));
+        Eq("hours drop the seconds, which nobody listens that long for",
+            "1 hour 2 minutes", TrackProgress.Words(Secs(3723)));
+        Eq("a stream says only how far in it is", "1 minute 23 seconds in", Stream(Secs(83)).Spoken);
+    }
+
+    // ------------------------------------------------------------------
+    // The bars.
+    //
+    // Four things stand between the meter and the screen and the row looks like
+    // noise without any one of them. Each is checked against a signal written out
+    // here, because the alternative is playing music and deciding by eye whether it
+    // looked right, which is not a check.
+
+    private static void LoudnessChecks()
+    {
+        Section("Peak to something the ear would recognise");
+
+        Eq("full scale is the top", 1d, Round(LevelBars.Loudness(1)));
+        Eq("silence is the bottom", 0d, Round(LevelBars.Loudness(0)));
+        Eq("below the 60 dB floor is silence too", 0d, Round(LevelBars.Loudness(0.0005)));
+        Eq("a negative peak cannot happen and is silence anyway", 0d, Round(LevelBars.Loudness(-1)));
+
+        // −20 dB is a tenth of full amplitude and two thirds of the way up a 60 dB
+        // scale. It is the number that shows why the scale is there at all: on a
+        // linear bar the same signal would be a tenth of the way up.
+        Eq("a tenth of full scale is two thirds of the way up",
+            0.6667, Round(LevelBars.Loudness(0.1), 4));
+
+        Eq("a hundredth is a third of the way up", 0.3333, Round(LevelBars.Loudness(0.01), 4));
+    }
+
+    private static void BarChecks()
+    {
+        Section("Bars that move with the sound");
+
+        // Silence stays silent. Without the floor under the automatic gain this is
+        // the check that fails: the ceiling would decay towards whatever noise was
+        // there and amplify it into a light show.
+        var quiet = new LevelBars();
+        for (var i = 0; i < 200; i++) quiet.Push(0f);
+
+        Eq("two hundred readings of silence leave the row flat",
+            0d, Round(quiet.Heights.Max()));
+
+        Eq("and every one of them is counted", 200, quiet.SilentTicks);
+
+        quiet.ClearSilence();
+        Eq("the silence count can be cleared", 0, quiet.SilentTicks);
+        Eq("without disturbing the bars", 0d, Round(quiet.Heights.Max()));
+
+        // The point of the automatic gain: a quiet track and a loud one both use the
+        // whole height. These two differ by 33 dB at the endpoint.
+        var soft = Settled(0.02f);
+        var loud = Settled(0.9f);
+
+        Eq("a quiet track fills the bars", 1d, Round(soft));
+        Eq("a loud track fills them no more than that", 1d, Round(loud));
+
+        // And the other half of that bargain, which the two above do not test
+        // because silence is zero whatever the gain does to it. A signal 57 dB down
+        // is not quiet music, it is the noise under it. Take the floor out from
+        // under the automatic gain and this one reaches the top of the row.
+        True("but near-silence is not amplified into a light show", Settled(0.0014f) < 0.3);
+
+        // Rising fast and falling slowly is what makes a meter look like a meter.
+        var attack = new LevelBars();
+        attack.Push(1f);
+        var afterOneLoud = attack.Heights[^1];
+
+        var decay = new LevelBars();
+        for (var i = 0; i < 60; i++) decay.Push(1f);
+        var atTheTop = decay.Heights[^1];
+        decay.Push(0f);
+        var afterOneQuiet = atTheTop - decay.Heights[^1];
+
+        True("one loud reading moves the bar most of the way up", afterOneLoud > 0.5);
+        True("one quiet reading takes much less of it away", afterOneQuiet < afterOneLoud / 2);
+
+        // The row is a second of history, not seven copies of one instant. A single
+        // spike has to travel along it.
+        var travel = new LevelBars();
+        travel.Push(1f);
+
+        True("a spike arrives at the right-hand end", travel.Heights[^1] > 0.5);
+        Eq("and nowhere else yet", 0d, Round(travel.Heights[^2]));
+
+        for (var i = 0; i < 3; i++) travel.Push(0f);
+
+        True("three ticks later it is one bar along", travel.Heights[^2] > 0.5);
+        True("and the right-hand end has moved on", travel.Heights[^1] < travel.Heights[^2]);
+
+        // No meter at all is not the same as silence, and must not leave the bars
+        // sitting at whatever they were showing when the endpoint went away.
+        var lost = new LevelBars();
+        for (var i = 0; i < 40; i++) lost.Push(0.5f);
+        for (var i = 0; i < 60; i++) lost.Push(null);
+
+        // Not exactly zero — the decay is exponential and never arrives — so the
+        // claim is the one that matters: nothing left that a pixel could show. The
+        // bars are 16 pixels tall.
+        True("a meter that disappears fades the row below a pixel",
+            lost.Heights.Max() * 16 < 0.1);
+        Eq("and a missing reading is not counted as silence", 0, lost.SilentTicks);
+
+        var back = new LevelBars();
+        for (var i = 0; i < 40; i++) back.Push(0.5f);
+        back.Reset();
+
+        Eq("putting the bars away and bringing them back starts from nothing",
+            0d, Round(back.Heights.Max()));
+
+        // The frame rate is a cost knob, not a tuning knob. Dropping it from 20 a
+        // second to 10 halves what the row costs and must not change how it
+        // behaves: the same second of sound has to leave the bars in the same
+        // place. Without rescaling the smoothing this fails by a mile — the slower
+        // row is still climbing when the faster one has arrived.
+        var fast = new LevelBars(20);
+        var slow = new LevelBars(10);
+
+        // Half a second of silence after a loud start, at both rates.
+        for (var i = 0; i < 20; i++) fast.Push(i < 10 ? 1f : 0f);
+        for (var i = 0; i < 10; i++) slow.Push(i < 5 ? 1f : 0f);
+
+        True("ten a second lands where twenty does after the same half-second",
+            Math.Abs(fast.Heights[^1] - slow.Heights[^1]) < 0.02);
+
+        // And the row still covers about a second of sound at either rate, so the
+        // beat travels across it at the same speed.
+        Eq("the row spans about a second at twenty a second", 0.9, Round(fast.Span(20).TotalSeconds, 2));
+        Eq("and about a second at ten a second", 1.2, Round(slow.Span(10).TotalSeconds, 2));
+    }
+
+    /// <summary>The newest bar once a steady tone has been running for a while.</summary>
+    private static double Settled(float peak)
+    {
+        var bars = new LevelBars();
+        for (var i = 0; i < 120; i++) bars.Push(peak);
+        return bars.Heights[^1];
+    }
+
+    private static TimeSpan Zero => TimeSpan.Zero;
+
+    private static TimeSpan Secs(double seconds) => TimeSpan.FromSeconds(seconds);
+
+    private static TrackProgress Progress(TimeSpan elapsed, TimeSpan length) =>
+        new(elapsed, length - elapsed, elapsed / length, HasLength: true);
+
+    private static TrackProgress Stream(TimeSpan elapsed) =>
+        new(elapsed, TimeSpan.Zero, 0, HasLength: false);
+
+    private static double Round(double? value, int places = 6) =>
+        value is null ? double.NaN : Math.Round(value.Value, places);
 
     // ------------------------------------------------------------------
 

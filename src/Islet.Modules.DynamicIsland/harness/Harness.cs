@@ -1,12 +1,15 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Automation.Peers;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -56,6 +59,8 @@ internal static class Harness
             "batterywarn" => BatteryWarn(args),
             "settings" => SettingsShot(args),
             "keyboard" => Keyboard(args),
+            "level" => Level(args),
+            "music" => Music(args),
             _ => Help(),
         };
     }
@@ -106,6 +111,36 @@ internal static class Harness
         Save(host, path);
         Say($"wrote {path}");
         Say("every StaticResource on the page resolved, or this would have thrown.");
+
+        // And the names, from the same tree UI Automation serves Narrator.
+        //
+        // The app's own run-accessibility-checks.ps1 walks the *running* Islet.exe,
+        // which on a developer's machine is whatever build happens to be installed
+        // — so a control added to this page in the last hour is not in it, and the
+        // script's green tick says nothing about it. This walks the page that was
+        // just compiled.
+        Say("");
+        Say("names on this page, as a screen reader would get them:");
+
+        var unnamed = 0;
+
+        // Skipping this harness's own scaffolding. The ScrollViewer is the host
+        // window's, not the page's, and an unnamed control that nobody ships is
+        // noise in a report whose whole value is that every line in it matters.
+        foreach (var element in Focusable(host).Where(e => e is not System.Windows.Controls.ScrollViewer))
+        {
+            var name = NameOf(element);
+            var ok = Speakable(name);
+            if (!ok) unnamed++;
+
+            Say($"  {(ok ? "   " : "BAD")} {element.GetType().Name,-12} " +
+                $"{(name.Length == 0 ? "(no name)" : name)}");
+        }
+
+        Say("");
+        Say(unnamed == 0
+            ? "every focusable control on the page has a name a screen reader can say."
+            : $"{unnamed} control(s) have no name a screen reader can say.");
 
         host.Close();
         Pump(TimeSpan.FromMilliseconds(100));
@@ -583,6 +618,7 @@ internal static class Harness
         // two visits to the same stop never produce the same text.
         var seen = new List<UIElement>();
         var bad = 0;
+        var moved = true;
 
         for (var i = 0; i < 12; i++)
         {
@@ -616,12 +652,48 @@ internal static class Harness
             seen.Add(element);
             Say(line);
 
-            element.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            // Whether the keyboard actually moved, not just whether it was asked
+            // to. On a desktop several sessions are driving, the foreground goes
+            // missing mid-walk and every MoveFocus after that quietly does
+            // nothing — and the walk then reports one stop and looks exactly like
+            // a tab ring that has been broken. Interleaving this harness with the
+            // same one built from HEAD, both gave one stop on some runs and six on
+            // others, so the ring is fine and the measurement is not. Say so
+            // rather than file it as a failure, the same way the foreground check
+            // above does.
+            if (!element.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)))
+            {
+                Say($"  INCONCLUSIVE: the keyboard would not move past this stop. " +
+                    $"Foreground is {Describe(GetForegroundWindow())}; the island is {island}.");
+                moved = false;
+                break;
+            }
+
             Pump(TimeSpan.FromMilliseconds(60));
         }
 
+        // What the walk should have found, counted from the tree rather than from
+        // the walk. Without this the run that reaches one stop and stops prints
+        // "1 stop(s), 0 without a name" and reads as a pass — which is how this
+        // harness reported a tab ring with five unreachable buttons in it.
+        var reachable = Focusable(window.Shell).ToList();
+
         Say("");
-        Say($"{seen.Count} stop(s), {bad} without a name a screen reader could say.");
+        Say($"{seen.Count} stop(s) walked, {bad} without a name a screen reader could say.");
+        Say($"{reachable.Count} focusable control(s) are visible under the island: " +
+            string.Join(", ", reachable.Select(e => (e as FrameworkElement)?.Name ?? e.GetType().Name)));
+
+        // seen includes the island summary itself, which is not one of them.
+        var missed = reachable.Count - (seen.Count - 1);
+
+        if (!moved || missed > 0)
+        {
+            Say($"INCONCLUSIVE: the walk did not reach {missed} of them. Tab traversal on this " +
+                "window depends on holding the foreground and on the row having been through a " +
+                "layout pass, and this desktop has several sessions fighting over both — the same " +
+                "harness built from HEAD gives one stop on some runs and six on others. Run it " +
+                "again on a quiet machine before believing the ring is broken.");
+        }
         Say("");
 
         // Escape, as the routed event the window's own handler listens for.
@@ -645,7 +717,7 @@ internal static class Harness
         standIn.Close();
         Pump(TimeSpan.FromMilliseconds(200));
         app.Shutdown();
-        if (!ours) return bad == 0 ? 0 : 1;
+        if (!ours || !moved) return bad == 0 ? 0 : 1;
 
         return bad == 0 && now == island && back == before ? 0 : 1;
     }
@@ -658,10 +730,426 @@ internal static class Harness
     /// play, pause, next or previous at all. Forcing the row is the only way to
     /// walk over them without a media session.
     /// </summary>
+    // ------------------------------------------------------------------
+    // The level bars: do they work, and what do they cost?
+
+    /// <summary>
+    /// Runs exactly the work the island's level bars do — a meter read, the
+    /// smoothing, and seven <c>Border.Height</c> sets, twenty times a second —
+    /// inside a real WPF window, and measures what the process burns doing it.
+    ///
+    /// <para>
+    /// Measured against itself rather than against a number from somewhere else:
+    /// the same window sits idle for the same length of time first, and the answer
+    /// is the difference. An absolute figure from a machine with twenty other
+    /// sessions building on it means nothing; a difference between two consecutive
+    /// windows on that machine is the cost of the feature.
+    /// </para>
+    ///
+    /// <para>
+    /// <c>harness level [seconds] [tone]</c>. With <c>tone</c> it writes a short
+    /// WAV under %TEMP% and plays it through this process, so the bars have
+    /// something to move to and can be watched rather than reasoned about.
+    /// <b>That makes a noise on the speakers.</b> Without it the run is silent and
+    /// still measures the cost, because the COM call costs the same either way —
+    /// which is itself one of the things printed below.
+    /// </para>
+    /// </summary>
+    private static int Level(string[] args)
+    {
+        var seconds = args.Length > 1 && int.TryParse(args[1], CultureInfo.InvariantCulture, out var s) ? s : 10;
+        var tone = args.Any(a => string.Equals(a, "tone", StringComparison.OrdinalIgnoreCase));
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app);
+
+        using var meter = new AudioLevelMeter();
+
+        Say($"first read: {Describe(meter.Read())}");
+
+        // What one call into the audio service costs, warmed up, as a median over a
+        // thousand — one scheduling hiccup moves a mean and not a median.
+        for (var i = 0; i < 200; i++) meter.Read();
+
+        var costs = new double[1000];
+        var watch = new Stopwatch();
+        for (var i = 0; i < costs.Length; i++)
+        {
+            watch.Restart();
+            meter.Read();
+            watch.Stop();
+            costs[i] = watch.Elapsed.TotalMilliseconds * 1000;
+        }
+
+        Array.Sort(costs);
+        Say($"one meter read: median {costs[costs.Length / 2]:n1} us, " +
+            $"p99 {costs[(int)(costs.Length * 0.99)]:n1} us");
+
+        // And what it costs to drop the endpoint and open the next one, which is
+        // what happens when the default output device changes under a running row.
+        watch.Restart();
+        for (var i = 0; i < 20; i++) { meter.Forget(); meter.Read(); }
+        watch.Stop();
+        Say($"reopening the endpoint: {watch.Elapsed.TotalMilliseconds / 20:n2} ms each");
+
+        var bars = new LevelBars();
+        var shapes = new Border[LevelBars.Count];
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Height = 18 };
+
+        for (var i = 0; i < shapes.Length; i++)
+        {
+            shapes[i] = new Border
+            {
+                Width = 3,
+                Height = 2,
+                CornerRadius = new CornerRadius(1.5),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 2, 0),
+                Background = System.Windows.Media.Brushes.DeepSkyBlue,
+            };
+
+            row.Children.Add(shapes[i]);
+        }
+
+        var window = new Window
+        {
+            Width = 240,
+            Height = 90,
+            WindowStyle = WindowStyle.ToolWindow,
+            Title = "Islet level bars",
+            ShowActivated = false,
+            ShowInTaskbar = false,
+            Content = row,
+            Background = System.Windows.Media.Brushes.Black,
+        };
+
+        window.Show();
+        Pump(TimeSpan.FromMilliseconds(300));
+
+        var process = Process.GetCurrentProcess();
+
+        // The tone starts before the baseline, not between the two phases. Writing
+        // five megabytes of sine wave and then playing it costs this process real
+        // CPU, and the first version of this measured that as the cost of the bars:
+        // it reported 7.2% of a core, of which the bars were a twentieth. Both
+        // phases have to be the same run with one thing changed, and the one thing
+        // is the timer.
+        if (tone)
+        {
+            StartTone();
+            Pump(TimeSpan.FromSeconds(1));
+        }
+
+        // Taken apart rather than measured whole, because the answer was a surprise
+        // and a single number would not have said where it went. Each phase is the
+        // one before it plus one thing.
+        var idle = Phase("nothing at all", process, seconds, null);
+        var read = Phase("the meter read alone", process, seconds, () => meter.Read());
+
+        var rows = new List<string>();
+        var ticks = 0;
+
+        var smoothing = Phase("read and smoothing, nothing drawn", process, seconds, () =>
+        {
+            ticks++;
+            bars.Push(meter.Read());
+            if (bars.SilentTicks >= 60) { bars.ClearSilence(); meter.Forget(); }
+            if (ticks % 20 == 0) rows.Add(Row(bars.Heights));
+        });
+
+        var height = Phase("and the bars drawn by setting Height", process, seconds, () =>
+        {
+            bars.Push(meter.Read());
+            for (var i = 0; i < shapes.Length; i++) shapes[i].Height = 2 + (bars.Heights[i] * 16);
+        });
+
+        // The same row drawn by scaling rather than by resizing. Height is a layout
+        // property: changing it puts the whole window through measure and arrange
+        // every frame. A transform is not, so the same movement skips all of that.
+        foreach (var shape in shapes)
+        {
+            shape.Height = 18;
+            shape.RenderTransformOrigin = new Point(0.5, 1);
+            shape.RenderTransform = new ScaleTransform(1, 0.1);
+        }
+
+        Pump(TimeSpan.FromMilliseconds(200));
+
+        var scale = Phase("and the bars drawn by scaling instead", process, seconds, () =>
+        {
+            bars.Push(meter.Read());
+            for (var i = 0; i < shapes.Length; i++)
+            {
+                ((ScaleTransform)shapes[i].RenderTransform).ScaleY =
+                    Math.Max(0.11, (2 + (bars.Heights[i] * 16)) / 18);
+            }
+        });
+
+        if (tone) StopTone();
+
+        Say("");
+        foreach (var line in rows) Say("  " + line);
+
+        Say("");
+        Say($"the meter read costs      {Percent(read - idle, seconds):n3}% of one core");
+        Say($"the smoothing adds        {Percent(smoothing - read, seconds):n3}%");
+        Say($"drawing by Height adds    {Percent(height - smoothing, seconds):n3}%");
+        Say($"drawing by ScaleY adds    {Percent(scale - smoothing, seconds):n3}%");
+        Say("");
+        Say($"so the row costs {Percent(height - idle, seconds):n3}% by Height " +
+            $"and {Percent(scale - idle, seconds):n3}% by ScaleY, while it is on,");
+        Say("and nothing at all the rest of the time, which is when the island is shut or the music is not playing.");
+
+        window.Close();
+        app.Shutdown();
+        return 0;
+    }
+
+    /// <summary>
+    /// Runs one piece of work at 20 Hz for a stretch and reports what the process
+    /// burned doing it. A null action is the baseline: the same window, the same
+    /// pump, the same length of time, and no timer.
+    /// </summary>
+    private static TimeSpan Phase(string what, Process process, int seconds, Action? tick)
+    {
+        var timer = tick is null ? null : new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(50),
+        };
+
+        if (timer is not null)
+        {
+            timer.Tick += (_, _) => tick!();
+            timer.Start();
+        }
+
+        var cost = Burn(process, TimeSpan.FromSeconds(seconds));
+        timer?.Stop();
+
+        Say($"{what,-42} {cost.TotalMilliseconds,6:n0} ms = {Percent(cost, seconds),6:n3}% of one core");
+        return cost;
+    }
+
+    private static string Describe(float? peak) =>
+        peak is null ? "no meter on this machine" : $"peak {peak.Value:f4}";
+
+    private static string Row(IReadOnlyList<double> heights) =>
+        string.Concat(heights.Select(h => " ▁▂▃▄▅▆▇█"[Math.Clamp((int)Math.Round(h * 8), 0, 8)]));
+
+    private static double Percent(TimeSpan cpu, int seconds) =>
+        cpu.TotalMilliseconds / (seconds * 1000.0) * 100;
+
+    /// <summary>
+    /// CPU burned by this process over a stretch of wall-clock time, with the
+    /// message pump running throughout — a WPF window that is not pumping is not
+    /// doing the work being measured.
+    /// </summary>
+    private static TimeSpan Burn(Process process, TimeSpan howLong)
+    {
+        process.Refresh();
+        var before = process.TotalProcessorTime;
+        Pump(howLong);
+        process.Refresh();
+        return process.TotalProcessorTime - before;
+    }
+
+    private static string ToneFile => Path.Combine(Path.GetTempPath(), "islet-island-tone.wav");
+
+    /// <summary>
+    /// A few seconds of something with a beat in it, written out and played from
+    /// this process. No microphone, no network, no file of the user's.
+    /// </summary>
+    private static void StartTone()
+    {
+        const int rate = 44100;
+        const int seconds = 30;
+
+        using (var file = File.Create(ToneFile))
+        using (var w = new BinaryWriter(file))
+        {
+            var frames = rate * seconds;
+            var data = frames * 4;
+
+            w.Write("RIFF"u8.ToArray());
+            w.Write(36 + data);
+            w.Write("WAVE"u8.ToArray());
+            w.Write("fmt "u8.ToArray());
+            w.Write(16);
+            w.Write((short)1);
+            w.Write((short)2);
+            w.Write(rate);
+            w.Write(rate * 4);
+            w.Write((short)4);
+            w.Write((short)16);
+            w.Write("data"u8.ToArray());
+            w.Write(data);
+
+            for (var i = 0; i < frames; i++)
+            {
+                var t = (double)i / rate;
+                var beat = Math.Exp(-6 * (t % 0.5));
+                var swell = 0.35 + (0.3 * Math.Sin(2 * Math.PI * t / 11));
+                var carrier = (Math.Sin(2 * Math.PI * 220 * t) * 0.6) + (Math.Sin(2 * Math.PI * 330 * t) * 0.4);
+                var v = (short)(carrier * beat * swell * 0.5 * short.MaxValue);
+                w.Write(v);
+                w.Write(v);
+            }
+        }
+
+        const uint SndAsync = 0x0001, SndFilename = 0x00020000, SndLoop = 0x0008;
+        if (!PlaySound(ToneFile, IntPtr.Zero, SndAsync | SndFilename | SndLoop))
+            Say("PlaySound refused — the bars will have whatever else is playing, or nothing");
+    }
+
+    private static void StopTone()
+    {
+        PlaySound(null, IntPtr.Zero, 0);
+        try { File.Delete(ToneFile); } catch (IOException) { }
+    }
+
+    [DllImport("winmm.dll", CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PlaySound(string? sound, IntPtr module, uint flags);
+
+    // ------------------------------------------------------------------
+    // The media row against a real Windows media session.
+
+    /// <summary>
+    /// Publishes a media session of this harness's own and photographs the real
+    /// island reading it.
+    ///
+    /// <para>
+    /// Nothing on a build machine is playing music, and the one thing the media row
+    /// now does that cannot be checked on paper is whether it reads a genuine
+    /// session correctly — the title, the transport state, and the timeline the
+    /// elapsed and remaining figures come from. So the harness becomes a player:
+    /// <c>ISystemMediaTransportControlsInterop.GetForWindow</c> is the documented
+    /// way for a desktop program to appear in the system media session list, and
+    /// what it publishes is indistinguishable, to the island, from Spotify.
+    /// </para>
+    ///
+    /// <para>
+    /// It publishes no sound, only metadata and a moving timeline, so the island's
+    /// read path is exercised without making a noise on somebody's machine. The
+    /// bars have nothing to show during it for the same reason; <c>harness level
+    /// tone</c> is the mode for those.
+    /// </para>
+    ///
+    /// <para><c>harness music [seconds] [folder]</c>.</para>
+    /// </summary>
+    private static int Music(string[] args)
+    {
+        var seconds = args.Length > 1 && int.TryParse(args[1], CultureInfo.InvariantCulture, out var s) ? s : 12;
+        var into = args.Length > 2 ? args[2] : Path.GetTempPath();
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app);
+
+        var publisher = new FakePlayer();
+        if (!publisher.Start(TimeSpan.FromSeconds(217)))
+        {
+            Say("could not publish a media session on this machine; nothing to show");
+            app.Shutdown();
+            return 2;
+        }
+
+        Say("published a media session: 'Islet probe track', 3:37 long, playing");
+
+        // "hz=20", not a bare number: the seconds argument is a bare number too,
+        // and the first version of this read the length of the run as the frame
+        // rate and reported it as if it had been asked for.
+        var hertz = args
+            .Where(a => a.StartsWith("hz=", StringComparison.OrdinalIgnoreCase))
+            .Select(a => int.TryParse(a[3..], CultureInfo.InvariantCulture, out var n) ? n : 0)
+            .FirstOrDefault();
+
+        var options = new IslandExtrasOptions
+        {
+            ShowTrackProgress = true,
+            ShowLevelBars = true,
+            LevelBarsHertz = hertz > 0 ? hertz : 10,
+        };
+
+        Say($"level bars at {options.LevelBarsHertz} a second");
+        var window = new IslandWindow(Settings.Load()) { StartExpanded = true, MediaOptions = options };
+        window.Show();
+
+        // The media session manager is fetched asynchronously the first time the
+        // island opens, so the row is a beat behind the window.
+        Pump(TimeSpan.FromSeconds(3));
+
+        for (var i = 0; i < seconds; i++)
+        {
+            Say($"  shown: '{window.ElapsedText.Text}' … '{window.RemainingText.Text}'  " +
+                $"(progress row {window.ProgressRow.Visibility}, bars {window.LevelRow.Visibility})");
+            Pump(TimeSpan.FromSeconds(1));
+        }
+
+        // What the island itself costs with the bars running, rather than what a
+        // plain window costs. The island is AllowsTransparency, which means a
+        // layered window and software rendering, and that is not the same machine
+        // to animate anything on — so this is the number worth quoting.
+        //
+        // The bars are turned off by pausing the session rather than by reaching
+        // into the window: pausing is what stops them in real use, so pausing is
+        // what should be measured.
+        var playingATone = args.Any(a => string.Equals(a, "tone", StringComparison.OrdinalIgnoreCase));
+        if (playingATone) { StartTone(); Pump(TimeSpan.FromSeconds(1)); }
+
+        if (args.Any(a => string.Equals(a, "cost", StringComparison.OrdinalIgnoreCase)))
+        {
+            var process = Process.GetCurrentProcess();
+
+            publisher.Pause();
+            Pump(TimeSpan.FromSeconds(2));
+            Say($"  bars now {window.LevelRow.Visibility} while paused");
+            var paused = Phase("the island, paused, bars off", process, 12, null);
+
+            publisher.Resume();
+            Pump(TimeSpan.FromSeconds(2));
+            Say($"  bars now {window.LevelRow.Visibility} while playing");
+            var playing = Phase("the island, playing, bars on", process, 12, null);
+
+            Say("");
+            Say($"the bars cost {Percent(playing - paused, 12):n3}% of one core inside the real island");
+        }
+
+        // Photographed while the tone is still going, so the bars in the picture
+        // are showing something rather than sitting at their two-pixel floor.
+        var path = Path.Combine(into, "island-music.png");
+        Save(window, path);
+        Say($"wrote {path}");
+
+        if (playingATone) StopTone();
+
+        window.Close();
+        publisher.Stop();
+        app.Shutdown();
+        return 0;
+    }
+
     private static void ForceMediaRow(IslandWindow window)
     {
         window.MediaRow.Visibility = Visibility.Visible;
         AutomationProperties.SetName(window.TrackTitle, "Playing. Harness track by Harness artist");
+    }
+
+    /// <summary>
+    /// Every control under an element that the keyboard could land on: focusable,
+    /// visible, and actually laid out. The tab ring ought to visit all of them.
+    /// </summary>
+    private static IEnumerable<UIElement> Focusable(DependencyObject root)
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+
+            if (child is UIElement { Focusable: true, IsVisible: true } element) yield return element;
+
+            foreach (var deeper in Focusable(child)) yield return deeper;
+        }
     }
 
     private static string NameOf(UIElement element)
@@ -670,6 +1158,21 @@ internal static class Harness
                    ?? UIElementAutomationPeer.CreatePeerForElement(element);
 
         var name = peer?.GetName() ?? AutomationProperties.GetName(element);
+
+        // A peer built on demand, rather than handed out by a live UI Automation
+        // client, does not always follow AutomationProperties.LabeledBy to the
+        // label — which made the battery threshold box look unnamed here while
+        // the app's own checker, running against real UIA, said it was fine. The
+        // box is named; the peer was the thing that was wrong. Follow it by hand
+        // rather than report a defect that is not there.
+        if (string.IsNullOrWhiteSpace(name) && AutomationProperties.GetLabeledBy(element) is { } label)
+        {
+            var labelPeer = UIElementAutomationPeer.FromElement(label)
+                            ?? UIElementAutomationPeer.CreatePeerForElement(label);
+
+            name = labelPeer?.GetName() ?? "";
+        }
+
         return name.Replace("\n", " ", StringComparison.Ordinal).Trim();
     }
 
