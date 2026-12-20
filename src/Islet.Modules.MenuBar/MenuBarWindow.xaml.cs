@@ -1,7 +1,6 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -26,6 +25,9 @@ public partial class MenuBarWindow : Window
     private readonly Settings _settings;
     private readonly DispatcherTimer _tick;
     private readonly DispatcherTimer _displaySettle;
+    private readonly MetricSampler _sampler = new();
+    private ReadoutStrip? _strip;
+    private MenuBarOptions _options;
     private IntPtr _handle = IntPtr.Zero;
     private bool _registered;
     private bool _watchingDisplays;
@@ -37,18 +39,20 @@ public partial class MenuBarWindow : Window
     private int BarHeight => (int)Math.Clamp(_settings.MenuBarHeight, 20, 60);
 
     /// <summary>
-    /// How often to re-read and repaint. Clamped: below a second the repaint cost
-    /// climbs for a readout nobody can follow, and above ten it stops being live.
+    /// How often to re-read and repaint. One of 1, 2, 5 or 10 seconds: below a
+    /// second the cost climbs for a readout nobody can follow, and above ten it
+    /// stops being live.
     /// </summary>
-    private TimeSpan TickInterval =>
-        TimeSpan.FromSeconds(Math.Clamp(_settings.MenuBarUpdateSeconds, 1, 10));
+    private TimeSpan TickInterval => TimeSpan.FromSeconds(_options.UpdateSeconds);
 
     public MenuBarWindow(Settings settings)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _options = MenuBarOptions.Load(settings);
 
         InitializeComponent();
         Height = BarHeight;
+        _strip = new ReadoutStrip(Items, this);
 
         _tick = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -106,6 +110,7 @@ public partial class MenuBarWindow : Window
         }
 
         Unregister();
+        _sampler.Stop();
     }
 
     /// <summary>Raised on SystemEvents' own thread, so it has to come back to this one.</summary>
@@ -282,16 +287,17 @@ public partial class MenuBarWindow : Window
         return IntPtr.Zero;
     }
 
-    private static Visibility If(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
-
-
     /// <summary>
-    /// Called when the settings window saves. The readouts are read from settings
-    /// inside Refresh and follow on their own, but the tick rate, the height and the
-    /// monitor are all decided outside it, so they are applied here.
+    /// Called when the settings window saves. The readouts are read from the
+    /// options inside Refresh and follow on their own, but the tick rate, the
+    /// height and the monitor are all decided outside it, so they are applied here.
     /// </summary>
     public void ApplySettings()
     {
+        // Re-read rather than trust a shared instance: the settings page owns its
+        // own copy and saves it to disk, which is the one place both sides agree.
+        _options = MenuBarOptions.Load(_settings);
+
         _tick.Interval = TickInterval;
 
         // Only when the strip itself would be different. Re-reserving makes every
@@ -305,85 +311,46 @@ public partial class MenuBarWindow : Window
 
         Refresh();
     }
+
+    /// <summary>
+    /// One tick: sample the machine, work out what that means, and hand the list
+    /// to the strip. Nothing in here knows what a readout looks like and nothing
+    /// in here reads a sensor — both of those are somebody else's file, which is
+    /// what makes the interesting half of this module testable without a screen.
+    /// </summary>
     private void Refresh()
     {
-        var s = _settings;
-        var now = DateTime.Now;
+        LogoPanel.Visibility = _options.ShowLogo ? Visibility.Visible : Visibility.Collapsed;
 
-        LogoPanel.Visibility = If(s.MenuBarShowLogo);
+        var sample = _sampler.Sample(_options);
+        var items = Readouts.Build(sample, _options);
 
-        ClockText.Visibility = If(s.MenuBarShowClock);
-        if (s.MenuBarShowClock)
+        // Game mode is not a sensor reading, so it is not a readout: it is a
+        // badge that is either on the bar or not. It goes in front of the run.
+        if (GameMode.IsActive)
         {
-            ClockText.Text = now.ToString(
-                s.MenuBarUse24Hour ? "HH:mm" : "h:mm tt", CultureInfo.CurrentCulture);
+            var withBadge = new List<ReadoutItem>(items.Count + 1)
+            {
+                new(
+                    Kind: ReadoutKind.Game,
+                    Label: string.Empty,
+                    Text: "GAME",
+                    Fraction: null,
+                    Band: Band.Medium,
+                    ShowValue: true,
+                    ShowBar: false,
+                    Tooltip: "Game mode is on"),
+            };
+
+            withBadge.AddRange(items);
+            items = withBadge;
         }
 
-        DateText.Visibility = If(s.MenuBarShowDate);
-        if (s.MenuBarShowDate) DateText.Text = now.ToString("ddd d MMM", CultureInfo.CurrentCulture);
-
-        CpuLabel.Visibility = If(s.MenuBarShowCpu);
-        CpuText.Visibility = If(s.MenuBarShowCpu);
-        MemoryLabel.Visibility = If(s.MenuBarShowMemory);
-        MemoryText.Visibility = If(s.MenuBarShowMemory);
-
-        if (s.MenuBarShowCpu || s.MenuBarShowMemory)
-        {
-            var stats = SystemStats.Read();
-            CpuText.Text = stats.CpuPercent.ToString("0", CultureInfo.CurrentCulture) + "%";
-            MemoryText.Text = stats.MemoryPercent.ToString("0", CultureInfo.CurrentCulture) + "%";
-        }
-
-        DiskLabel.Visibility = If(s.MenuBarShowDisk);
-        DiskText.Visibility = If(s.MenuBarShowDisk);
-        if (s.MenuBarShowDisk)
-        {
-            var disk = DiskAndNetwork.Disk();
-            DiskText.Text = disk.TotalBytes == 0
-                ? "—"
-                : SystemStats.FormatBytes(disk.FreeBytes) + " free";
-        }
-
-        NetLabel.Visibility = If(s.MenuBarShowNetwork);
-        NetText.Visibility = If(s.MenuBarShowNetwork);
-        if (s.MenuBarShowNetwork)
-        {
-            var net = DiskAndNetwork.Network();
-            NetText.Text = "↓ " + DiskAndNetwork.FormatRate(net.DownBytesPerSecond) +
-                           "  ↑ " + DiskAndNetwork.FormatRate(net.UpBytesPerSecond);
-        }
-
-        BatteryText.Visibility = If(s.MenuBarShowBattery);
-        if (s.MenuBarShowBattery)
-        {
-            var battery = Power.Read();
-            BatteryText.Text = battery.PercentRemaining.ToString(CultureInfo.CurrentCulture) + "%" +
-                               (battery.IsCharging ? " ⚡" : string.Empty);
-        }
-
-        GameLabel.Visibility = If(GameMode.IsActive);
-
-        var fans = s.MenuBarShowFans && Sensors.IsRunning ? Sensors.Read() : null;
-        if (fans is not null && (fans.HasFans || fans.ThermalZoneC is not null))
-        {
-            var rpm = fans.Fan1Rpm is > 0 && fans.Fan2Rpm is > 0
-                ? Math.Max(fans.Fan1Rpm.Value, fans.Fan2Rpm.Value)
-                : fans.Fan1Rpm ?? 0;
-
-            FanText.Text = rpm > 0 && fans.ThermalZoneC is { } c
-                ? string.Create(CultureInfo.CurrentCulture, $"{rpm} rpm  {c:F0}°")
-                : rpm > 0
-                    ? rpm.ToString(CultureInfo.CurrentCulture) + " rpm"
-                    : string.Create(CultureInfo.CurrentCulture, $"{fans.ThermalZoneC:F0}°");
-
-            FanText.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            FanText.Visibility = Visibility.Collapsed;
-        }
+        _strip ??= new ReadoutStrip(Items, this);
+        _strip.Update(items, _options);
     }
 }
+
 
 internal static partial class NativeMethods
 {

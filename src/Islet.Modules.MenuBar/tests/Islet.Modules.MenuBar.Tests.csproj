@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, not a test-framework project — the same shape as
+    tests\Islet.Modules.Alerts.Tests.csproj. No packages, no adapter, no restore
+    beyond the module it checks.
+
+    Everything in here is pure: a unit conversion, a threshold comparison, a
+    format string, and the decision about which readouts belong on the bar given
+    a sample. None of it needs a sensor, a GPU, a battery or a screen, so the
+    whole run takes milliseconds and is safe while Islet is live.
+
+    Pass the probe switch to print one real reading of every sensor on this
+    machine instead of running the checks. That path does touch the hardware; it
+    is how "which of these actually works here" gets answered honestly.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.MenuBar.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.MenuBar.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.MenuBar.csproj" />
+  </ItemGroup>
+
+</Project>

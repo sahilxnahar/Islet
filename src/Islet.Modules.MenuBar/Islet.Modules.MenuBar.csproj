@@ -6,6 +6,28 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The WPF SDK drops System.IO from the implicit usings because
+         System.IO.Path collides with System.Windows.Shapes.Path. This module
+         reads and writes its own settings file, so it is added back here rather
+         than repeated at the top of every source file. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- tests\ holds a runnable program that references this project; without
+         this the default glob would compile it into the module itself. obj\ and
+         bin\ go for the reason the other modules give: the XAML compiler builds
+         a second "_wpftmp" project that does not inherit the usual exclusion and
+         then trips over the generated AssemblyInfo under obj\. -->
+    <Compile Remove="obj\**" />
+    <Compile Remove="bin\**" />
+    <Compile Remove="tests\**" />
+    <Compile Remove="preview\**" />
+    <None Remove="tests\**" />
+    <None Remove="preview\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
   </ItemGroup>
 

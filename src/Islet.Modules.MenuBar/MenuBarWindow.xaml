@@ -15,20 +15,6 @@
         Focusable="False"
         Height="30" Width="1000">
 
-    <Window.Resources>
-        <Style x:Key="Readout" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource GlassInkSoft}" />
-            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,0,16,0" />
-        </Style>
-        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource Readout}">
-            <Setter Property="Foreground" Value="{DynamicResource GlassFaint}" />
-            <Setter Property="Margin" Value="0,0,5,0" />
-        </Style>
-    </Window.Resources>
-
     <Border Background="{DynamicResource Glass}" BorderBrush="{DynamicResource GlassLine}" BorderThickness="0,0,0,1">
         <Grid Margin="12,0">
             <Grid.ColumnDefinitions>
@@ -53,35 +39,16 @@
                            FontFamily="Segoe UI Variable Text, Segoe UI" />
             </StackPanel>
 
-            <!-- Right: the readouts. -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock x:Name="GameLabel" Text="GAME" Style="{StaticResource Readout}"
-                           Foreground="{DynamicResource Warn}" FontWeight="SemiBold" Visibility="Collapsed"
-                           ToolTip="Game mode is on" />
-                <TextBlock x:Name="FanText" Style="{StaticResource Readout}"
-                           Visibility="Collapsed" ToolTip="Fan speed and temperature" />
-                <TextBlock x:Name="GpuLabel" Text="GPU" Style="{StaticResource Label}"
-                           Visibility="Collapsed" />
-                <TextBlock x:Name="GpuText" Text="—" Style="{StaticResource Readout}"
-                           Visibility="Collapsed" />
-                <TextBlock x:Name="CpuLabel" Text="CPU" Style="{StaticResource Label}" />
-                <TextBlock x:Name="CpuText" Text="—" Style="{StaticResource Readout}" />
-                <TextBlock x:Name="MemoryLabel" Text="RAM" Style="{StaticResource Label}" />
-                <TextBlock x:Name="MemoryText" Text="—" Style="{StaticResource Readout}" />
-                <TextBlock x:Name="DiskLabel" Text="DISK" Style="{StaticResource Label}"
-                           Visibility="Collapsed" />
-                <TextBlock x:Name="DiskText" Text="—" Style="{StaticResource Readout}"
-                           Visibility="Collapsed" />
-                <TextBlock x:Name="NetLabel" Text="NET" Style="{StaticResource Label}"
-                           Visibility="Collapsed" />
-                <TextBlock x:Name="NetText" Text="—" Style="{StaticResource Readout}"
-                           Visibility="Collapsed" />
-                <TextBlock x:Name="BatteryText" Text="—" Style="{StaticResource Readout}" />
-                <TextBlock x:Name="DateText" Text="—" Style="{StaticResource Readout}"
-                           Visibility="Collapsed" />
-                <TextBlock x:Name="ClockText" Text="—" Style="{StaticResource Readout}"
-                           Foreground="{DynamicResource GlassInk}" FontWeight="SemiBold" Margin="0" />
-            </StackPanel>
+            <!--
+                Right: the readouts, built in code rather than written out here.
+
+                Which of them exist at all depends on what this machine's sensors
+                answer, so a fixed row of TextBlocks with Visibility toggles was
+                the wrong shape: it can only ever hide a readout, never leave one
+                out, and hiding is how a dash ends up sitting on the bar forever.
+            -->
+            <StackPanel x:Name="Items" Grid.Column="2" Orientation="Horizontal"
+                        VerticalAlignment="Center" />
         </Grid>
     </Border>
 </Window>
