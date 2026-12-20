@@ -14,7 +14,8 @@
             <StackPanel>
                 <TextBlock Text="DISPLAY" Style="{StaticResource Heading}" />
                 <ComboBox x:Name="DisplayPicker" Width="300" HorizontalAlignment="Left"
-                          DisplayMemberPath="Label" />
+                          DisplayMemberPath="Label"
+                          AutomationProperties.Name="Display the bar spans" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="Which monitor the bar spans and takes its strip from. Primary display means it follows whichever screen Windows treats as the main one. If a monitor you picked is unplugged the bar moves to the primary screen, and moves back when it returns." />
             </StackPanel>
@@ -49,24 +50,27 @@
             <StackPanel>
                 <TextBlock Text="UNITS" Style="{StaticResource Heading}" />
 
-                <TextBlock Text="Temperature" Margin="0,2,0,4" FontSize="12" />
-                <ComboBox x:Name="TempUnit" Width="320" HorizontalAlignment="Left">
+                <TextBlock x:Name="TempUnitLabel" Text="Temperature" Margin="0,2,0,4" FontSize="12" />
+                <ComboBox x:Name="TempUnit" Width="320" HorizontalAlignment="Left"
+                          AutomationProperties.LabeledBy="{Binding ElementName=TempUnitLabel}">
                     <ComboBoxItem Content="Celsius" />
                     <ComboBoxItem Content="Fahrenheit" />
                 </ComboBox>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
                            Text="The amber and red thresholds above stay in Celsius whichever you pick, so changing the unit never quietly moves them." />
 
-                <TextBlock Text="Network" Margin="0,16,0,4" FontSize="12" />
-                <ComboBox x:Name="NetUnit" Width="320" HorizontalAlignment="Left">
+                <TextBlock x:Name="NetUnitLabel" Text="Network" Margin="0,16,0,4" FontSize="12" />
+                <ComboBox x:Name="NetUnit" Width="320" HorizontalAlignment="Left"
+                          AutomationProperties.LabeledBy="{Binding ElementName=NetUnitLabel}">
                     <ComboBoxItem Content="MB/s — megabytes per second" />
                     <ComboBoxItem Content="Mbps — megabits per second" />
                 </ComboBox>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
                            Text="These are not the same number. A download running at 12 MB/s is the same download running at about 100 Mbps — eight bits to a byte, and a little over, because megabytes here are the binary kind and megabits are the decimal kind an internet plan is sold in. Confusing the two is the difference between thinking a connection is fine and thinking it is broken, so the unit is always printed on the bar." />
 
-                <TextBlock Text="Memory" Margin="0,16,0,4" FontSize="12" />
-                <ComboBox x:Name="MemoryBasisPicker" Width="320" HorizontalAlignment="Left">
+                <TextBlock x:Name="MemoryBasisLabel" Text="Memory" Margin="0,16,0,4" FontSize="12" />
+                <ComboBox x:Name="MemoryBasisPicker" Width="320" HorizontalAlignment="Left"
+                          AutomationProperties.LabeledBy="{Binding ElementName=MemoryBasisLabel}">
                     <ComboBoxItem Content="Total in use — physical RAM" />
                     <ComboBoxItem Content="Application memory — commit charge" />
                 </ComboBox>
@@ -94,7 +98,8 @@
                 <TextBlock Text="Spacing between items" Margin="0,18,0,4" FontSize="12" />
                 <StackPanel Orientation="Horizontal">
                     <Slider x:Name="BarSpacing" Width="200" Minimum="2" Maximum="48"
-                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            AutomationProperties.Name="Spacing between items, in pixels" />
                     <TextBlock x:Name="BarSpacingValue" Margin="12,0,0,0"
                                VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
@@ -102,7 +107,8 @@
                 <TextBlock Text="Bar width" Margin="0,16,0,4" FontSize="12" />
                 <StackPanel Orientation="Horizontal">
                     <Slider x:Name="BarWidth" Width="200" Minimum="10" Maximum="120"
-                            TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                            TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            AutomationProperties.Name="Width of a readout's bar, in pixels" />
                     <TextBlock x:Name="BarWidthValue" Margin="12,0,0,0"
                                VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
@@ -110,7 +116,8 @@
                 <TextBlock Text="Network bar full at" Margin="0,16,0,4" FontSize="12" />
                 <StackPanel Orientation="Horizontal">
                     <Slider x:Name="NetScale" Width="200" Minimum="1" Maximum="125"
-                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            AutomationProperties.Name="Network bar full at, in megabytes per second" />
                     <TextBlock x:Name="NetScaleValue" Margin="12,0,0,0"
                                VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>
@@ -125,7 +132,8 @@
                 <StackPanel Orientation="Horizontal">
                     <Slider x:Name="BarHeight" Width="200" Minimum="20" Maximum="60"
                             TickFrequency="1" IsSnapToTickEnabled="True"
-                            VerticalAlignment="Center" />
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="Height of the bar, in pixels" />
                     <TextBlock x:Name="BarHeightValue" Margin="12,0,0,0"
                                VerticalAlignment="Center" FontSize="12" />
                 </StackPanel>

@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using Islet.Core;
 using Microsoft.Win32;
@@ -133,6 +134,39 @@ public partial class MenuBarSettingsView : UserControl
     };
 
     /// <summary>
+    /// The same unit, said rather than printed. A screen reader announces a
+    /// threshold box as its contents and nothing else, so "70" arrives meaning
+    /// nothing while "70, degrees Celsius" arrives meaning what it says. The
+    /// symbols printed in the column beside the boxes are read out as a degree
+    /// sign and a slash, or skipped altogether; these are the words for them.
+    /// </summary>
+    private static string SpokenUnitOf(ReadoutKind kind) => UnitOf(kind) switch
+    {
+        "°C" => "degrees Celsius",
+        "MB/s" => "megabytes per second",
+        "rpm" => "revolutions per minute",
+        "W" => "watts",
+        "%" => "percent",
+        var printed => printed,
+    };
+
+    /// <summary>
+    /// What a threshold box in a readout's row is called when it is announced.
+    /// Every row holds the same three nameless controls, so the readout's own
+    /// name has to be in each of them: eighteen boxes all called "amber
+    /// threshold" tell somebody tabbing through them nothing about which row
+    /// they have arrived at, and the number in the box means nothing without
+    /// its unit.
+    /// </summary>
+    private static string ThresholdName(ReadoutKind kind, string band)
+    {
+        var unit = SpokenUnitOf(kind);
+        var name = $"{band} threshold for {NameOf(kind)}";
+
+        return unit.Length > 0 ? $"{name}, {unit}" : name;
+    }
+
+    /// <summary>
     /// Where a readout comes from, and what stops it working. This is the part
     /// that keeps the page honest: somebody who ticks "battery temperature" and
     /// sees nothing deserves to know the firmware refused, rather than to
@@ -185,6 +219,15 @@ public partial class MenuBarSettingsView : UserControl
 
             var medium = ThresholdBox();
             var high = ThresholdBox();
+
+            // The tick box is announced by its own content, which is the readout's
+            // name; the other three have nothing to be announced by, and are told
+            // here which row they belong to.
+            AutomationProperties.SetName(show, $"How {NameOf(kind)} is shown");
+            AutomationProperties.SetName(medium, ThresholdName(kind, "Amber"));
+            AutomationProperties.SetName(high, ThresholdName(kind, "Red"));
+
+            if (note.Length > 0) AutomationProperties.SetHelpText(enabled, note);
 
             var unit = new TextBlock
             {
