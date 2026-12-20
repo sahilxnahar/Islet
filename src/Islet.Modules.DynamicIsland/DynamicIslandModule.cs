@@ -1,6 +1,8 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using System.Windows;
+using System.Windows.Threading;
 using Islet.Core;
 
 namespace Islet.Modules.DynamicIsland;
@@ -14,6 +16,19 @@ namespace Islet.Modules.DynamicIsland;
 /// </summary>
 public sealed class DynamicIslandModule : IModule, IConfigurableModule
 {
+    /// <summary>
+    /// The shortcut that gives the island to the keyboard.
+    ///
+    /// The island is the one thing in the suite with no keyboard route at all: it
+    /// is reached by pointing at it, and someone who navigates by keyboard cannot
+    /// point. Everything on it — the clock, the battery, the meters, the fans, the
+    /// transport controls, a finished download — was unreachable without a mouse.
+    ///
+    /// A stable id, because it goes in the saved shortcuts file: renaming it would
+    /// silently drop whatever somebody had bound to it.
+    /// </summary>
+    public const string FocusShortcutId = "island.focus";
+
     private readonly Settings _settings;
     private IslandWindow? _window;
 
@@ -42,13 +57,34 @@ public sealed class DynamicIslandModule : IModule, IConfigurableModule
         _window = new IslandWindow(_settings) { StartExpanded = StartExpanded };
         _window.Closed += (_, _) => _window = null;
         _window.Show();
+
+        // Bound to nothing out of the box, like every other shortcut added since
+        // the registry existed. A module that claims a combination on first run is
+        // a module that breaks something the person already relies on; the
+        // shortcuts page is where this gets a key.
+        ShortcutRegistry.Shared.Add(
+            new ShortcutAction(FocusShortcutId, "Tools", "Focus the Dynamic Island", default),
+            OnFocusShortcut);
     }
 
     public void Stop()
     {
+        ShortcutRegistry.Shared.Remove(FocusShortcutId);
+
         var window = _window;
         _window = null;
         window?.Close();
+    }
+
+    /// <summary>
+    /// The shortcut's callback can arrive on the hot key service's own thread, and
+    /// a window may only be touched from the thread that made it.
+    /// </summary>
+    private void OnFocusShortcut()
+    {
+        if (Application.Current?.Dispatcher is not { } dispatcher) return;
+
+        dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => _window?.TakeKeyboard()));
     }
 
     /// <summary>Re-reads the settings that affect placement and content, without a restart.</summary>

@@ -102,8 +102,9 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <TextBlock Text="Shortcut" FontSize="12.5" Margin="0,0,0,6" />
+        <TextBlock x:Name="HotkeyLabel" Text="Shortcut" FontSize="12.5" Margin="0,0,0,6" />
         <TextBox x:Name="HotkeyBox" Style="{StaticResource Field}" IsReadOnly="True"
+                 AutomationProperties.LabeledBy="{Binding ElementName=HotkeyLabel}"
                  HorizontalAlignment="Left" Width="200"
                  ToolTip="Click here and press the combination you want" />
         <TextBlock Style="{StaticResource Hint}"
@@ -116,10 +117,12 @@
 
         <TextBlock Text="Keep at most" FontSize="12.5" Margin="0,0,0,6" />
         <StackPanel Orientation="Horizontal">
-            <TextBox x:Name="MaxEntriesBox" Style="{StaticResource Field}" Width="78" />
+            <TextBox x:Name="MaxEntriesBox" Style="{StaticResource Field}" Width="78"
+                     AutomationProperties.Name="Keep at most this many entries" />
             <TextBlock Text="entries" VerticalAlignment="Center" Margin="9,0,18,0"
                        Foreground="{DynamicResource Muted}" FontSize="12.5" />
-            <TextBox x:Name="MaxImagesBox" Style="{StaticResource Field}" Width="78" />
+            <TextBox x:Name="MaxImagesBox" Style="{StaticResource Field}" Width="78"
+                     AutomationProperties.Name="Of those entries, keep at most this many images" />
             <TextBlock Text="of them images" VerticalAlignment="Center" Margin="9,0,0,0"
                        Foreground="{DynamicResource Muted}" FontSize="12.5" />
         </StackPanel>
@@ -128,8 +131,9 @@
 
         <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,14" />
 
-        <TextBlock Text="Never record copies from" FontSize="12.5" Margin="0,0,0,6" />
+        <TextBlock x:Name="IgnoredAppsLabel" Text="Never record copies from" FontSize="12.5" Margin="0,0,0,6" />
         <TextBox x:Name="IgnoredAppsBox" Style="{StaticResource Field}"
+                 AutomationProperties.LabeledBy="{Binding ElementName=IgnoredAppsLabel}"
                  AcceptsReturn="True" TextWrapping="NoWrap" Height="86"
                  VerticalScrollBarVisibility="Auto" />
         <TextBlock Style="{StaticResource Hint}"

@@ -204,7 +204,11 @@
                     <TextBlock x:Name="SearchPlaceholder" Text="Search triggers and text"
                                Foreground="{DynamicResource Dimmer}" FontSize="13" VerticalAlignment="Center"
                                IsHitTestVisible="False" />
-                    <TextBox x:Name="SearchBox" Background="Transparent" BorderThickness="0"
+                    <!-- Named rather than labelled by the placeholder beside it: that
+                         TextBlock is collapsed the moment anything is typed, so a
+                         LabeledBy would go empty exactly while the box is in use. -->
+                    <TextBox x:Name="SearchBox" AutomationProperties.Name="Search triggers and text"
+                             Background="Transparent" BorderThickness="0"
                              Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}" SelectionBrush="{DynamicResource Accent}"
                              FontSize="13" VerticalContentAlignment="Center" />
                 </Grid>
@@ -215,6 +219,7 @@
         </Grid>
 
         <ListBox x:Name="EntryList" Grid.Row="1" Grid.Column="0"
+                 AutomationProperties.Name="Replacements"
                  Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Ink}"
                  ItemContainerStyle="{StaticResource Row}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -281,12 +286,14 @@
                 <TextBlock x:Name="EditorHeading" Grid.Row="0" Text="NEW REPLACEMENT"
                            Style="{StaticResource Heading}" />
 
-                <TextBlock Grid.Row="1" Text="Replace" FontSize="12.5" Margin="0,0,0,5" />
+                <TextBlock x:Name="TriggerLabel" Grid.Row="1" Text="Replace" FontSize="12.5" Margin="0,0,0,5" />
                 <TextBox x:Name="TriggerBox" Grid.Row="2" Style="{StaticResource Field}"
+                         AutomationProperties.LabeledBy="{Binding ElementName=TriggerLabel}"
                          FontFamily="Cascadia Mono, Consolas" />
 
-                <TextBlock Grid.Row="3" Text="With" FontSize="12.5" Margin="0,12,0,5" />
+                <TextBlock x:Name="ExpansionLabel" Grid.Row="3" Text="With" FontSize="12.5" Margin="0,12,0,5" />
                 <TextBox x:Name="ExpansionBox" Grid.Row="4" Style="{StaticResource Field}"
+                         AutomationProperties.LabeledBy="{Binding ElementName=ExpansionLabel}"
                          AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto" MinHeight="90"
                          VerticalContentAlignment="Top" />
@@ -345,15 +352,17 @@
                                          GroupName="EntryCase" Content="Exact" />
                         </StackPanel>
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Only in" FontSize="12"
+                        <TextBlock x:Name="OnlyInLabel" Grid.Row="3" Grid.Column="0" Text="Only in" FontSize="12"
                                    Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,10,0,0" />
                         <TextBox x:Name="OnlyInBox" Grid.Row="3" Grid.Column="1"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=OnlyInLabel}"
                                  Style="{StaticResource Field}" Margin="0,10,0,0"
                                  ToolTip="Process names, separated by semicolons. Empty means everywhere." />
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Never in" FontSize="12"
+                        <TextBlock x:Name="NeverInLabel" Grid.Row="4" Grid.Column="0" Text="Never in" FontSize="12"
                                    Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,8,0,0" />
                         <TextBox x:Name="NeverInBox" Grid.Row="4" Grid.Column="1"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=NeverInLabel}"
                                  Style="{StaticResource Field}" Margin="0,8,0,0"
                                  ToolTip="Process names, separated by semicolons." />
 

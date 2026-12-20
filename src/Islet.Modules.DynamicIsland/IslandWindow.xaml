@@ -6,6 +6,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Islet"
+        AutomationProperties.Name="Islet Dynamic Island"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="{x:Null}"
@@ -35,15 +36,24 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="30" />
+            <!-- WPF's own focus rectangle is a dotted square around a round button on
+                 a dark pill. The ring below is drawn by the template instead. -->
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome" CornerRadius="15" Background="Transparent">
+                        <Border x:Name="Chrome" CornerRadius="15" Background="Transparent"
+                                BorderThickness="0" BorderBrush="Transparent">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
+                                <Setter TargetName="Chrome" Property="BorderThickness" Value="1.5" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassPress}" />
@@ -63,10 +73,12 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Padding" Value="11,5" />
             <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome" CornerRadius="11" Background="{DynamicResource GlassTrack}"
+                                BorderThickness="0" BorderBrush="Transparent"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"
                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -74,6 +86,11 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
+                                <Setter TargetName="Chrome" Property="BorderThickness" Value="1.5" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassPress}" />
@@ -85,8 +102,14 @@
         </Style>
     </Window.Resources>
 
-    <Grid>
+    <!-- Tab cycles inside this window and never leaves it. There is nowhere for it
+         to go: the island is not in Alt+Tab, so tabbing off the end would drop the
+         keyboard into a window the person cannot see. Escape is the way out. -->
+    <Grid KeyboardNavigation.TabNavigation="Cycle">
         <Border x:Name="Shell"
+                Focusable="True" KeyboardNavigation.IsTabStop="True"
+                FocusVisualStyle="{x:Null}"
+                KeyboardNavigation.DirectionalNavigation="Contained"
                 VerticalAlignment="Top"
                 HorizontalAlignment="Center"
                 Width="196" Height="34"
@@ -116,6 +139,7 @@
                                HorizontalAlignment="Left" VerticalAlignment="Center"
                                Foreground="{DynamicResource GlassInk}" FontSize="13" FontWeight="SemiBold" />
                     <TextBlock x:Name="PillPlaying" Text="&#x266A;" Foreground="{DynamicResource Accent}"
+                               AutomationProperties.Name="Something is playing"
                                FontSize="13" HorizontalAlignment="Center"
                                VerticalAlignment="Center" Visibility="Collapsed"
                                ToolTip="Something is playing" />
@@ -159,6 +183,7 @@
 
                     <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="NoticeTitle" Foreground="{DynamicResource GlassInk}"
+                                   AutomationProperties.LiveSetting="Polite"
                                    FontSize="12.5" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="NoticeDetail" Foreground="{DynamicResource GlassMuted}"
@@ -259,6 +284,7 @@
 
                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,4,12,0">
                             <TextBlock x:Name="TrackTitle" Foreground="{DynamicResource GlassInk}" FontSize="13"
+                                       AutomationProperties.LiveSetting="Polite"
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="TrackArtist" Foreground="{DynamicResource GlassMuted}" FontSize="11.5"
                                        TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
@@ -267,10 +293,13 @@
                         <StackPanel Grid.Column="1" Orientation="Horizontal"
                                     VerticalAlignment="Center" Margin="0,4,0,0">
                             <Button x:Name="PrevButton" Style="{StaticResource Transport}"
+                                    AutomationProperties.Name="Previous track"
                                     Content="&#xE892;" ToolTip="Previous" />
                             <Button x:Name="PlayButton" Style="{StaticResource Transport}"
+                                    AutomationProperties.Name="Play"
                                     Content="&#xE769;" ToolTip="Play or pause" FontSize="14" />
                             <Button x:Name="NextButton" Style="{StaticResource Transport}"
+                                    AutomationProperties.Name="Next track"
                                     Content="&#xE893;" ToolTip="Next" />
                         </StackPanel>
                     </Grid>
@@ -308,6 +337,7 @@
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="11,4,10,0">
                             <TextBlock x:Name="RowTitle" Foreground="{DynamicResource GlassInk}" FontSize="13"
+                                       AutomationProperties.LiveSetting="Polite"
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="RowDetail" Foreground="{DynamicResource GlassMuted}" FontSize="11.5"
                                        TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />

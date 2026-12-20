@@ -8,6 +8,8 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -48,6 +50,15 @@ public partial class IslandWindow : Window
     private bool _watchingDisplays;
     private bool _onFallbackScreen;
     private DateTime _pointerLeftAt = DateTime.MaxValue;
+
+    /// <summary>True while the island is holding the keyboard on purpose.</summary>
+    private bool _hasKeyboard;
+
+    /// <summary>Where the keyboard goes back to when the island lets go of it.</summary>
+    private IntPtr _returnFocusTo;
+
+    /// <summary>What was playing when the media row was last announced.</summary>
+    private string _announcedTrack = "";
 
     /// <summary>The two watchers, or null until three seconds after the island appears.</summary>
     private IslandExtras? _extras;
@@ -95,7 +106,22 @@ public partial class IslandWindow : Window
         Closed += OnClosed;
 
         Shell.MouseEnter += (_, _) => SetExpanded(true);
-        Shell.MouseLeave += (_, _) => SetExpanded(false);
+
+        // The pointer leaving does not close a panel the keyboard is in. Both can be
+        // on the island at once, and whichever leaves first should not shut it on
+        // the other.
+        Shell.MouseLeave += (_, _) => { if (!_hasKeyboard) SetExpanded(false); };
+
+        // The summary is composed when focus arrives rather than every second. A
+        // name that changes under a screen reader's feet is a name it reads again,
+        // and a clock with seconds would mean reading the island out once a second.
+        Shell.GotKeyboardFocus += (_, _) => DescribeIsland();
+
+        PreviewKeyDown += OnKeyDown;
+
+        // Something else took the foreground. Let go rather than fight it, and do
+        // not drag the keyboard back to where it just came from.
+        Deactivated += (_, _) => ReleaseKeyboard(restoreForeground: false);
 
         PrevButton.Click += (_, _) => RunMediaCommand(NowPlaying.Previous);
         PlayButton.Click += (_, _) => RunMediaCommand(NowPlaying.TogglePlayPause);
@@ -189,6 +215,170 @@ public partial class IslandWindow : Window
     }
 
     /// <summary>
+    /// Hands the island to the keyboard, and remembers where to hand it back.
+    ///
+    /// The island is a hover target, and a hover target that can be focused is a
+    /// window that steals the keyboard out of whatever is being typed into. So it
+    /// stays unfocusable until somebody asks for it by name — the
+    /// <c>island.focus</c> shortcut, which ships bound to nothing. There is no safe
+    /// way to make this automatic: anything that gives a permanently topmost window
+    /// the keyboard without being asked is a regression for everybody.
+    ///
+    /// Pressing the shortcut again while the island already has the keyboard puts
+    /// focus back on the summary rather than toggling it away — the way back out is
+    /// Escape, which is also what returns the keyboard to where it came from.
+    /// </summary>
+    public void TakeKeyboard()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero) return;
+
+        if (_hasKeyboard) { FocusSummary(); return; }
+
+        // Whatever the person was in before this. Taking the keyboard and not
+        // giving it back is worse than never being reachable.
+        var previous = NativeMethods.GetForegroundWindow();
+        _returnFocusTo = previous == handle ? IntPtr.Zero : previous;
+
+        _hasKeyboard = true;
+
+        // NOACTIVATE comes off for exactly as long as somebody is using the island,
+        // and goes back on the moment they leave. While it is off the island is an
+        // ordinary window that can be activated; while it is on — which is all the
+        // rest of the time — it cannot take focus from anything.
+        SetNoActivate(handle, on: false);
+
+        if (_isHidden) SetHidden(false);
+        SetExpanded(true);
+
+        // A ring somebody can see. Keyboard-only is not the same as blind.
+        Shell.SetResourceReference(Border.BorderBrushProperty, "Accent");
+
+        Activate();
+
+        // A request, not an instruction. Windows grants it to the process that
+        // received the last input event, which is this one: the hot key that got
+        // here was the last thing pressed. If it is ever refused anyway the island
+        // is still expanded and still usable with the mouse, and the log says why
+        // the keyboard did not arrive — which is the question somebody would
+        // otherwise have no way to answer.
+        if (!NativeMethods.SetForegroundWindow(handle))
+            Log.Write("island: Windows refused the foreground for island.focus");
+
+        // The panel is visible from here, but it has not been through a layout pass,
+        // so the buttons inside it are not yet placed. Focus after one.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusSummary));
+    }
+
+    /// <summary>
+    /// Gives the keyboard back and makes the island unfocusable again.
+    /// </summary>
+    /// <param name="restoreForeground">
+    /// True when the person left on purpose — Escape — and the window they came from
+    /// should get the keyboard back. False when something else took the foreground
+    /// already, where putting it back would be taking it from whoever has it now.
+    /// </param>
+    private void ReleaseKeyboard(bool restoreForeground)
+    {
+        if (!_hasKeyboard) return;
+        _hasKeyboard = false;
+
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle != IntPtr.Zero) SetNoActivate(handle, on: true);
+
+        Shell.SetResourceReference(Border.BorderBrushProperty, "GlassLine");
+
+        if (!Shell.IsMouseOver) SetExpanded(false);
+
+        // Let go inside the window first, or WPF leaves a focus ring on a window
+        // nobody is looking at any more.
+        FocusManager.SetFocusedElement(this, null);
+        Keyboard.ClearFocus();
+
+        var back = _returnFocusTo;
+        _returnFocusTo = IntPtr.Zero;
+
+        if (!restoreForeground || back == IntPtr.Zero || !NativeMethods.IsWindow(back)) return;
+
+        NativeMethods.SetForegroundWindow(back);
+    }
+
+    private void FocusSummary()
+    {
+        if (!_hasKeyboard) return;
+
+        DescribeIsland();
+        Shell.Focus();
+        Keyboard.Focus(Shell);
+    }
+
+    private void OnKeyDown(object sender, KeyEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+
+        if (e.Key != Key.Escape || !_hasKeyboard) return;
+
+        e.Handled = true;
+        ReleaseKeyboard(restoreForeground: true);
+    }
+
+    private static void SetNoActivate(IntPtr handle, bool on)
+    {
+        const int GwlExStyle = -20;
+        const int WsExNoActivate = 0x08000000;
+
+        var style = NativeMethods.GetWindowLong(handle, GwlExStyle);
+        NativeMethods.SetWindowLong(handle, GwlExStyle,
+            on ? style | WsExNoActivate : style & ~WsExNoActivate);
+    }
+
+    /// <summary>
+    /// The whole island in one sentence, for the one tab stop that is the island
+    /// itself. Read when focus arrives, so it is current when it is heard.
+    /// </summary>
+    private void DescribeIsland()
+    {
+        var parts = new List<string>(5) { "Dynamic Island" };
+
+        void Add(UIElement element, string? text)
+        {
+            if (element.Visibility != Visibility.Visible) return;
+            if (!string.IsNullOrWhiteSpace(text)) parts.Add(text);
+        }
+
+        Add(BigClock, AutomationProperties.GetName(BigClock));
+        Add(BigDate, AutomationProperties.GetName(BigDate));
+        Add(BigBattery, AutomationProperties.GetName(BigBattery));
+        Add(BigBatteryDetail, AutomationProperties.GetName(BigBatteryDetail));
+        Add(StatsRow, AutomationProperties.GetName(CpuValue));
+        Add(StatsRow, AutomationProperties.GetName(MemoryValue));
+        Add(FanLine, AutomationProperties.GetName(FanLine));
+        Add(MediaRow, AutomationProperties.GetName(TrackTitle));
+
+        parts.Add("Press Escape to go back.");
+
+        AutomationProperties.SetName(Shell, string.Join(". ", parts));
+    }
+
+    /// <summary>
+    /// Says a live region has changed, for the two things on the island that change
+    /// on their own and are worth hearing about: a notice, and a new track.
+    ///
+    /// Not the clock, the meters or the fans. Polite still means "at the next gap",
+    /// and a gap arrives often enough that a once-a-second region would talk over
+    /// everything else on the machine all day.
+    /// </summary>
+    private static void Announce(UIElement element)
+    {
+        if (!AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged)) return;
+
+        var peer = UIElementAutomationPeer.FromElement(element)
+                   ?? UIElementAutomationPeer.CreatePeerForElement(element);
+
+        peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
+
+    /// <summary>
     /// WS_EX_NOACTIVATE and WS_EX_TOOLWINDOW.
     ///
     /// Without NOACTIVATE, hovering the island steals focus from whatever the user is
@@ -238,6 +428,11 @@ public partial class IslandWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        // Applying the island's settings closes this window and opens another. If
+        // the keyboard was in here when that happened it has to go somewhere, and
+        // the window it came from is the only sensible answer.
+        ReleaseKeyboard(restoreForeground: true);
+
         _tick.Stop();
         _hideWatch?.Stop();
         _displaySettle.Stop();
@@ -608,6 +803,11 @@ public partial class IslandWindow : Window
 
         RestartNoticeClock();
         AnimateShell(240);
+
+        // Said out loud, politely — at the next gap rather than across a sentence.
+        // A download finishing or a battery running out is the one thing here that
+        // somebody who is not looking at the island needs to be told.
+        Announce(_isExpanded ? RowTitle : NoticeTitle);
     }
 
     private void DismissNotice()
@@ -651,6 +851,17 @@ public partial class IslandWindow : Window
         NoticeGlyph.Text = RowGlyph.Text = notice.Glyph;
         NoticeTitle.Text = RowTitle.Text = notice.Title;
         NoticeDetail.Text = RowDetail.Text = notice.Detail;
+
+        // Both lines go on the title, because the title is the live region and one
+        // announcement saying the whole thing beats two saying half of it each. The
+        // detail keeps its own text, so somebody reading the island line by line
+        // hears the second line twice — which is the lesser of the two.
+        var spoken = string.IsNullOrWhiteSpace(notice.Detail)
+            ? notice.Title
+            : $"{notice.Title}. {notice.Detail}";
+
+        AutomationProperties.SetName(NoticeTitle, spoken);
+        AutomationProperties.SetName(RowTitle, spoken);
 
         // A battery warning has nothing to open.
         RowActions.Visibility = notice.FilePath is null ? Visibility.Collapsed : Visibility.Visible;
@@ -757,17 +968,36 @@ public partial class IslandWindow : Window
 
         var parts = new List<string>(3);
 
+        // Written twice: once with the symbols the eye reads at a glance, once with
+        // the words a screen reader can say. "rpm" and "·" and "°C" are a shrug out
+        // loud, and the degree sign in particular is read as nothing at all.
+        var spoken = new List<string>(3);
+
         if (reading.Fan1Rpm is > 0 && reading.Fan2Rpm is > 0)
+        {
             parts.Add($"Fans {reading.Fan1Rpm} / {reading.Fan2Rpm} rpm");
+            spoken.Add($"Fans {reading.Fan1Rpm} and {reading.Fan2Rpm} revolutions per minute");
+        }
         else if (reading.Fan1Rpm is > 0)
+        {
             parts.Add($"Fan {reading.Fan1Rpm} rpm");
+            spoken.Add($"Fan {reading.Fan1Rpm} revolutions per minute");
+        }
 
         if (reading.ThermalZoneC is { } celsius)
+        {
             parts.Add($"{celsius:F0} °C");
+            spoken.Add($"{celsius:F0} degrees Celsius");
+        }
 
-        if (reading.MaxFan == true) parts.Add("max");
+        if (reading.MaxFan == true)
+        {
+            parts.Add("max");
+            spoken.Add("fans at maximum");
+        }
 
         FanLine.Text = string.Join("   ·   ", parts);
+        AutomationProperties.SetName(FanLine, string.Join(", ", spoken));
         FanLine.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -847,11 +1077,27 @@ public partial class IslandWindow : Window
         // characters render as boxed symbols in most UI fonts.
         PlayButton.Content = track.State == PlaybackState.Playing ? "" : "";
 
-        PillPlaying.Visibility = track.State == PlaybackState.Playing
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        var playing = track.State == PlaybackState.Playing;
+
+        PillPlaying.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
+
+        // The button's name follows its glyph: both say what pressing it will do
+        // rather than what is happening, which is the convention everywhere else.
+        AutomationProperties.SetName(PlayButton, playing ? "Pause" : "Play");
+
+        // Title and artist are two elements and one sentence. The sentence goes on
+        // the title, which is the live region; the artist keeps its own text.
+        var spoken = $"{(playing ? "Playing" : "Paused")}. {TrackTitle.Text} by {TrackArtist.Text}";
+        AutomationProperties.SetName(TrackTitle, spoken);
 
         ShowMediaRow(true);
+
+        // Only when the track actually changed. RefreshNowPlaying runs once a
+        // second, and a live region that fires every second is a radio station.
+        if (spoken == _announcedTrack) return;
+
+        _announcedTrack = spoken;
+        Announce(TrackTitle);
     }
 
     private void ShowMediaRow(bool show)
@@ -1008,9 +1254,18 @@ public partial class IslandWindow : Window
             (false, false) => "h:mm tt",
         };
 
-        PillClock.Text = now.ToString(format, culture);
-        BigClock.Text = now.ToString(format, culture);
-        BigDate.Text = now.ToString("dddd, d MMMM", culture);
+        var clock = now.ToString(format, culture);
+        var date = now.ToString("dddd, d MMMM", culture);
+
+        PillClock.Text = clock;
+        BigClock.Text = clock;
+        BigDate.Text = date;
+
+        // "2:32 PM" on its own is a number read out of context. What it is comes
+        // first, the way every other readout here does it.
+        AutomationProperties.SetName(PillClock, $"Time {clock}");
+        AutomationProperties.SetName(BigClock, $"Time {clock}");
+        AutomationProperties.SetName(BigDate, $"Date {date}");
     }
 
     private void RefreshBattery()
@@ -1023,6 +1278,12 @@ public partial class IslandWindow : Window
             PillBattery.Text = "AC";
             BigBattery.Text = "Mains";
             BigBatteryDetail.Text = "No battery detected";
+
+            // "AC" and the lightning bolt are both unsayable; the icon is not a
+            // readout of its own, so it is kept out of the tree rather than named.
+            AutomationProperties.SetName(PillBattery, "Running on mains power");
+            AutomationProperties.SetName(BigBattery, "Running on mains power");
+            AutomationProperties.SetName(BigBatteryDetail, "No battery detected");
             return;
         }
 
@@ -1037,6 +1298,20 @@ public partial class IslandWindow : Window
             { TimeRemaining: { } left } => $"{(int)left.TotalHours}h {left.Minutes:00}m left",
             _ => "On battery",
         };
+
+        var level = $"Battery {battery.PercentRemaining} percent";
+        AutomationProperties.SetName(PillBattery, level);
+        AutomationProperties.SetName(BigBattery, level);
+
+        // The number and the sentence are two elements, so the sentence has to say
+        // what it is about: heard on its own, "2 hours 10 minutes left" of what?
+        AutomationProperties.SetName(BigBatteryDetail, battery switch
+        {
+            { IsCharging: true } => "Charging",
+            { Source: PowerSource.Mains } => "Plugged in",
+            { TimeRemaining: { } left } => $"{(int)left.TotalHours} hours {left.Minutes} minutes left",
+            _ => "On battery",
+        });
 
         // Keys, not brushes: the palette underneath is exchanged when Windows
         // changes between light and dark, and a pastel green that reads well on a
@@ -1056,6 +1331,13 @@ public partial class IslandWindow : Window
         CpuValue.Text = $"{stats.CpuPercent:0}%";
         MemoryValue.Text = $"{SystemStats.FormatBytes(stats.MemoryUsedBytes)} of " +
                            $"{SystemStats.FormatBytes(stats.MemoryTotalBytes)}";
+
+        // The bars carry the word "CPU" and "Memory" beside them for the eye. The
+        // number on its own carries neither, so the name says both it and its unit.
+        AutomationProperties.SetName(CpuValue, $"Processor {stats.CpuPercent:0} percent in use");
+        AutomationProperties.SetName(MemoryValue,
+            $"Memory {SystemStats.FormatBytes(stats.MemoryUsedBytes)} in use " +
+            $"of {SystemStats.FormatBytes(stats.MemoryTotalBytes)}");
 
         SetBar(CpuBar, CpuTrack, stats.CpuPercent);
         SetBar(MemoryBar, MemoryTrack, stats.MemoryPercent);
@@ -1116,6 +1398,22 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetCursorPos(out Point point);
+
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr GetForegroundWindow();
+
+    /// <summary>
+    /// A request, not an instruction — Windows refuses it from a process that has
+    /// not had the user's attention. Both calls here are made from inside the
+    /// keystroke that asked for them, which is one of the cases it allows.
+    /// </summary>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SetForegroundWindow(IntPtr hWnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool IsWindow(IntPtr hWnd);
 }
 
 /// <summary>

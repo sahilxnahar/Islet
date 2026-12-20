@@ -30,7 +30,7 @@
             <TextBlock Style="{StaticResource Hint}"
                        Text="A search box over Islet and Windows. Press the shortcut anywhere." />
 
-            <TextBlock Text="Shortcut" Margin="0,18,0,6" Foreground="{DynamicResource Muted}"
+            <TextBlock x:Name="ShortcutLabel" Text="Shortcut" Margin="0,18,0,6" Foreground="{DynamicResource Muted}"
                        FontSize="11" FontWeight="SemiBold" />
 
             <Grid>
@@ -42,6 +42,7 @@
                 <Border Grid.Column="0" Background="{DynamicResource Bg}" CornerRadius="7"
                         BorderBrush="{DynamicResource LineHi}" BorderThickness="1" Padding="10,7">
                     <TextBox x:Name="ShortcutBox" Background="Transparent" BorderThickness="0"
+                             AutomationProperties.LabeledBy="{Binding ElementName=ShortcutLabel}"
                              Foreground="{DynamicResource Ink}" CaretBrush="Transparent" FontSize="13"
                              IsReadOnly="True" IsReadOnlyCaretVisible="False"
                              ToolTip="Click here and press the combination you want." />
@@ -59,9 +60,10 @@
             <TextBlock Style="{StaticResource Hint}"
                        Text="Sleeping, emptying the Recycle Bin and stopping a process behind a port." />
 
-            <TextBlock Text="Results to show" Margin="0,18,0,6" Foreground="{DynamicResource Muted}"
+            <TextBlock x:Name="ResultCountLabel" Text="Results to show" Margin="0,18,0,6" Foreground="{DynamicResource Muted}"
                        FontSize="11" FontWeight="SemiBold" />
-            <ComboBox x:Name="ResultCount" Width="90" HorizontalAlignment="Left" />
+            <ComboBox x:Name="ResultCount" Width="90" HorizontalAlignment="Left"
+                      AutomationProperties.LabeledBy="{Binding ElementName=ResultCountLabel}" />
 
             <Button x:Name="ForgetButton" Content="Forget recently used commands"
                     Margin="0,18,0,0" Padding="14,7" HorizontalAlignment="Left"

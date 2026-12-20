@@ -116,7 +116,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <TextBox x:Name="HotkeyBox" Grid.Column="0" Style="{StaticResource Field}" />
+                    <TextBox x:Name="HotkeyBox" Grid.Column="0" Style="{StaticResource Field}"
+                             AutomationProperties.Name="Shortcut that opens the reveal panel" />
                     <Button x:Name="ApplyHotkey" Grid.Column="1" Margin="8,0,0,0"
                             Style="{StaticResource Action}" Content="Apply"
                             Click="OnApplyHotkey" />
@@ -142,7 +143,8 @@
                 <TextBlock Style="{StaticResource Hint}"
                            Text="Reading the hidden icons means opening the Windows flyout for a moment, so this does not refresh on its own." />
 
-                <ItemsControl x:Name="IconList" Margin="0,12,0,0">
+                <ItemsControl x:Name="IconList" Margin="0,12,0,0"
+                              AutomationProperties.Name="Icons in the notification area">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Grid Margin="0,0,0,8">

@@ -421,3 +421,122 @@ mouse has never been near this code.
 **Two notices arriving within the notice period** replaces the first rather than
 queueing. The island is 340 pixels of pill, not a notification area. That is a
 decision, not an omission, but nobody has seen it happen.
+
+---
+
+# 3. Reaching the island without a mouse
+
+The island expands when you point at it. Someone who navigates by keyboard cannot
+point, so until now the clock, the battery, the CPU and memory meters, the fan
+line, the transport controls and every notice were unreachable — not awkward to
+reach, unreachable. It is the signature feature of the suite and it was invisible
+to a whole class of user.
+
+## Why it is not simply focusable
+
+The island carries `WS_EX_NOACTIVATE` for a reason written in the code: without
+it, the pointer brushing a permanently topmost window pulls the keyboard out of
+whatever is being typed into. Making the island focusable in any automatic way —
+on hover, on click, on appearing — trades one group's problem for everybody's.
+
+So the island is reachable only when somebody asks for it by name. The
+`island.focus` shortcut ships **bound to nothing**, like every shortcut added
+since the registry existed, and the shortcuts page is where it gets a key.
+Pressing it:
+
+* takes `WS_EX_NOACTIVATE` off, for exactly as long as the keyboard is here;
+* brings the island back if auto-hide has slid it away, and expands it, which is
+  the same state hovering produces;
+* puts a visible ring on the shell, because keyboard-only is not the same as
+  blind;
+* puts focus on the shell itself, whose automation name is the whole island in
+  one sentence.
+
+Escape puts all of that back and returns the foreground to the window it came
+from. **Returning it is the point.** A feature that takes the keyboard and does
+not give it back is worse than one that cannot be reached.
+
+`Deactivated` releases it too, without restoring the foreground: if something
+else has taken the foreground already, handing it to a third window would be
+taking it from whoever just got it.
+
+## The tab ring
+
+`KeyboardNavigation.TabNavigation="Cycle"` sits on the grid *above* the shell,
+not on the shell. A container that cycles its own children never hands focus
+back to itself, so with it on the shell the summary would have been reachable
+once and never again. Cycling, rather than letting Tab walk off the end, is
+because there is nowhere to walk to: the island is a tool window and is not in
+Alt+Tab, so focus leaving it goes somewhere the person cannot see.
+
+Six stops, in order, when everything is showing:
+
+```
+Border  Dynamic Island. Time 12:48. Date Sunday, 20 December. Battery 100
+        percent. Plugged in. Processor 20 percent in use. Memory 13.1 GB in use
+        of 15.6 GB. Press Escape to go back.
+Button  Previous track
+Button  Play                 (Pause while something is playing)
+Button  Next track
+Button  Show in folder       (only while a notice about a file is up)
+Button  Open
+```
+
+The transport buttons had ToolTips and nothing else. A ToolTip is not an
+accessible name — WPF derives no name from one — and the content of those
+buttons is a private-use codepoint, which Narrator reads as nothing or as a
+number. They are named now, and the play button's name follows its glyph: both
+say what pressing it will do rather than what is happening.
+
+## Readings, not numbers
+
+Every readout carries its own name with the unit spelled out, because the
+visible label is a separate element from the value and a screen reader reading
+the value alone gets `63%` with nothing to attach it to:
+
+| on screen | announced |
+|---|---|
+| `12:48` | Time 12:48 |
+| `63%` | Battery 63 percent |
+| `2h 10m left` | 2 hours 10 minutes left |
+| `23%` under "CPU" | Processor 23 percent in use |
+| `9.4 GB of 15.6 GB` | Memory 9.4 GB in use of 15.6 GB |
+| `Fans 2400 / 2300 rpm · 54 °C` | Fans 2400 and 2300 revolutions per minute, 54 degrees Celsius |
+
+The fan line is built twice on purpose — once with the symbols that read at a
+glance, once with the words. `·` and `°C` are a shrug out loud.
+
+## Live regions: two of them, and not the others
+
+`AutomationProperties.LiveSetting="Polite"` is on the notice title and on the
+track title, and the code raises `LiveRegionChanged` when either changes. Polite
+rather than Assertive: the island is ambient, and interrupting somebody
+mid-sentence is worse than silence.
+
+It is deliberately **not** on the clock, the meters or the fan line. Those change
+once a second. A polite live region still speaks at the next gap, and gaps come
+often enough that a once-a-second region would talk over everything else on the
+machine all day. The track title is guarded as well: `RefreshNowPlaying` runs
+every second, so the announcement only fires when the sentence actually changes.
+
+## What was checked, and how
+
+`harness keyboard` builds a real island, puts up a notice and forces the media
+row, then walks the tab ring with WPF's own focus traversal and prints the name
+UI Automation would give each stop. It sends no input: the Escape at the end is
+a routed WPF event raised on the window, so nothing goes near `SendInput`.
+
+A clean run shows: the island takes the foreground, six stops all named, and the
+keyboard goes back to the window it came from.
+
+**What it cannot check.** `SetForegroundWindow` is a request. Windows grants it
+to a process that has the foreground already or that received the last input
+event — which, in the shipped path, is the hot key that got us here. The harness
+has no hot key to press, so it only demonstrates the first of those two. If the
+request is ever refused anyway the island is still expanded and still works with
+the mouse, and `Log.Write` says so, which is the only way anybody would ever find
+out.
+
+**Nobody has heard this with Narrator.** The names, the control types and the
+focus order are what the automation tree reports; how a screen reader chooses to
+read them is one step further out than anything measured here.

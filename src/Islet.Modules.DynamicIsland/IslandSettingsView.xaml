@@ -14,6 +14,7 @@
             <StackPanel>
                 <TextBlock Text="DISPLAY" Style="{StaticResource Heading}" />
                 <ComboBox x:Name="DisplayPicker" Width="300" HorizontalAlignment="Left"
+                          AutomationProperties.Name="Display the island appears on"
                           DisplayMemberPath="Label" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="Primary display means the island follows whichever screen Windows treats as the main one. Pick a monitor by name to keep it there instead — if that monitor is unplugged the island waits on the primary screen and goes back on its own when it returns." />
@@ -64,6 +65,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="DownloadFolder" Grid.Column="0" IsReadOnly="True"
+                             AutomationProperties.Name="Folder watched for finished downloads"
                              VerticalContentAlignment="Center" Padding="8,5" />
                     <Button x:Name="PickFolder" Grid.Column="1" Content="Choose folder…"
                             Style="{StaticResource GhostButton}" Margin="8,0,0,0" />
@@ -76,8 +78,10 @@
                            Text="Mice, keyboards, headsets and phones, when their driver reports a level — which many never do. Once per device per discharge, not once per check, and never for something you have just unplugged. Checked every five minutes." />
 
                 <StackPanel Orientation="Horizontal" Margin="26,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="Warn at" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox x:Name="BatteryThreshold" Width="130" />
+                    <TextBlock x:Name="BatteryThresholdLabel" Text="Warn at"
+                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox x:Name="BatteryThreshold" Width="130"
+                              AutomationProperties.LabeledBy="{Binding ElementName=BatteryThresholdLabel}" />
                 </StackPanel>
 
                 <TextBlock x:Name="BatteryReport" Style="{StaticResource Hint}" Margin="26,10,0,0"

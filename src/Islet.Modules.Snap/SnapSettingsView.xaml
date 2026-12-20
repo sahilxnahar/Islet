@@ -149,6 +149,7 @@
                         </StackPanel>
 
                         <TextBox x:Name="GapBox" Grid.Column="1" Width="64" Height="30"
+                                 AutomationProperties.Name="Gap between snapped windows, in pixels"
                                  VerticalContentAlignment="Center" TextAlignment="Center"
                                  Style="{StaticResource Field}"
                                  LostFocus="OnGapChanged" />
@@ -239,11 +240,13 @@
                         </Grid.ColumnDefinitions>
 
                         <ComboBox x:Name="QuitCandidates" Grid.Column="0" Height="30"
+                                  AutomationProperties.Name="Application to add to the quit-on-close list"
                                   VerticalContentAlignment="Center" FontSize="12.5" />
                         <Button Grid.Column="1" Content="Add" Click="OnAddQuitApp" Margin="8,0,0,0" />
                     </Grid>
 
-                    <ItemsControl x:Name="QuitList" Margin="0,10,0,0" />
+                    <ItemsControl x:Name="QuitList" Margin="0,10,0,0"
+                                  AutomationProperties.Name="Applications that quit when their last window closes" />
 
                     <Grid Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
@@ -284,11 +287,13 @@
                         </Grid.ColumnDefinitions>
 
                         <ComboBox x:Name="ProtectCandidates" Grid.Column="0" Height="30"
+                                  AutomationProperties.Name="Application to add to the protected list"
                                   VerticalContentAlignment="Center" FontSize="12.5" />
                         <Button Grid.Column="1" Content="Add" Click="OnAddProtectedApp" Margin="8,0,0,0" />
                     </Grid>
 
-                    <ItemsControl x:Name="ProtectList" Margin="0,10,0,0" />
+                    <ItemsControl x:Name="ProtectList" Margin="0,10,0,0"
+                                  AutomationProperties.Name="Applications that ask before closing" />
                 </StackPanel>
             </Border>
 

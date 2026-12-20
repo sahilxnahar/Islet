@@ -201,15 +201,17 @@
         </Border>
         <TextBlock x:Name="InjectionModeHint" Style="{StaticResource Hint}" Margin="0,0,0,18" />
 
-        <TextBlock Text="Applications to leave alone" FontSize="12.5" Margin="0,0,0,5" />
+        <TextBlock x:Name="ExcludedAppsLabel" Text="Applications to leave alone" FontSize="12.5" Margin="0,0,0,5" />
         <TextBox x:Name="ExcludedAppsBox" Style="{StaticResource Field}"
+                 AutomationProperties.LabeledBy="{Binding ElementName=ExcludedAppsLabel}"
                  AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="54"
                  VerticalScrollBarVisibility="Auto" />
         <TextBlock Text="One program name per line, without .exe — for example: mstsc"
                    Style="{StaticResource Hint}" Margin="0,0,0,16" />
 
-        <TextBlock Text="Applications to type into instead of pasting" FontSize="12.5" Margin="0,0,0,5" />
+        <TextBlock x:Name="KeystrokeAppsLabel" Text="Applications to type into instead of pasting" FontSize="12.5" Margin="0,0,0,5" />
         <TextBox x:Name="KeystrokeAppsBox" Style="{StaticResource Field}"
+                 AutomationProperties.LabeledBy="{Binding ElementName=KeystrokeAppsLabel}"
                  AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="54"
                  VerticalScrollBarVisibility="Auto" />
         <TextBlock Text="For the few applications that refuse a pasted Ctrl+V. Line breaks in an expansion cannot be typed, so these entries will send the text as separate lines."

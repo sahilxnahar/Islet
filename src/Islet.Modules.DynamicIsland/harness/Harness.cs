@@ -3,8 +3,12 @@
 
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Input;
 using System.Windows.Threading;
 using Islet.Core;
 
@@ -51,6 +55,7 @@ internal static class Harness
             "shot" => Shot(args),
             "batterywarn" => BatteryWarn(args),
             "settings" => SettingsShot(args),
+            "keyboard" => Keyboard(args),
             _ => Help(),
         };
     }
@@ -321,6 +326,7 @@ internal static class Harness
         Console.WriteLine("  harness shot [file] [folder]           render the island with a notice on it");
         Console.WriteLine("  harness batterywarn [pct] [seconds]    the real battery chain, threshold forced");
         Console.WriteLine("  harness settings [folder]              render the settings page offscreen");
+        Console.WriteLine("  harness keyboard                       walk the island's tab ring and name every stop");
         return 1;
     }
 
@@ -480,6 +486,228 @@ internal static class Harness
         app.Run();
         return 0;
     }
+
+    /// <summary>
+    /// Walks the island the way a keyboard does, and prints what a screen reader
+    /// would be given at every stop.
+    ///
+    /// This is the only way to check the keyboard route without a screen reader on
+    /// the machine, and it checks the things that are easy to get wrong and
+    /// invisible when they are: whether the shortcut can take the foreground at
+    /// all (<c>SetForegroundWindow</c> is a request, not an instruction), whether
+    /// Tab stays inside a window that is not in Alt+Tab, whether every stop has a
+    /// name a person could act on, and — the part that matters most — whether
+    /// Escape puts the keyboard back where it came from.
+    ///
+    /// It sends no input. The Escape at the end is a routed WPF event raised on the
+    /// window itself, which exercises the real handler without going near
+    /// <c>SendInput</c> or the foreground of any window but this one's. The island
+    /// does take the foreground for about two seconds, which is the feature.
+    /// </summary>
+    private static int Keyboard(string[] args)
+    {
+        _ = args;
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app);
+
+        // Something for the keyboard to have been in, and to go back to. Without it
+        // the island is the only window this process owns and Windows hands it the
+        // foreground on sight, which makes both halves of the test vacuous.
+        var standIn = new Window
+        {
+            Title = "stand-in",
+            Width = 320,
+            Height = 160,
+            Left = -3000,
+            ShowInTaskbar = false,
+            Content = new System.Windows.Controls.TextBox { Text = "pretend you are typing here" },
+        };
+        standIn.Show();
+        standIn.Activate();
+        Pump(TimeSpan.FromMilliseconds(400));
+
+        var settings = Settings.Load();
+        var window = new IslandWindow(settings);
+        window.Show();
+        Pump(TimeSpan.FromMilliseconds(500));
+
+        // Everything about the foreground is only answerable if this process has it
+        // to begin with. Several sessions drive this desktop at once and Windows
+        // hands the foreground to whoever asked last; a run that never had it is
+        // inconclusive about the foreground, not a failure. The tab ring below does
+        // not depend on it and is reported either way.
+        var standInHandle = new System.Windows.Interop.WindowInteropHelper(standIn).Handle;
+        var ours = GetForegroundWindow() == standInHandle;
+
+        Say(ours
+            ? "showing the island did not take the keyboard off the stand-in."
+            : "INCONCLUSIVE: something else holds the foreground " +
+              $"({Describe(GetForegroundWindow())}). Close it and run again.");
+
+        standIn.Activate();
+        Pump(TimeSpan.FromMilliseconds(300));
+
+        // The media row only exists when something is playing, and the notice row
+        // only when something has been noticed. Both are put up by hand here so the
+        // ring can be walked whole rather than on whatever this machine happens to
+        // be doing.
+        window.TrackTitle.Text = "Harness track";
+        window.TrackArtist.Text = "Harness artist";
+        ForceMediaRow(window);
+        window.ShowNotice(new IslandNotice("\uE896", "Something.zip", "75 MB")
+        {
+            FilePath = Path.Combine(Path.GetTempPath(), "Something.zip"),
+        });
+        Pump(TimeSpan.FromMilliseconds(400));
+
+        var before = GetForegroundWindow();
+        Say($"foreground before: {Describe(before)}");
+
+        window.TakeKeyboard();
+        Pump(TimeSpan.FromMilliseconds(700));
+
+        var island = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        var now = GetForegroundWindow();
+        Say($"foreground after shortcut: {Describe(now)}  (island is {island})");
+        Say(now == island
+            ? "the island took the foreground."
+            : ours
+                ? "THE ISLAND DID NOT TAKE THE FOREGROUND — Windows refused the request."
+                : "inconclusive: this process never had the foreground to give.");
+        Say("");
+
+        Say("tab ring:");
+
+        // By reference, not by the line: the summary carries a live CPU reading, so
+        // two visits to the same stop never produce the same text.
+        var seen = new List<UIElement>();
+        var bad = 0;
+
+        for (var i = 0; i < 12; i++)
+        {
+            // The island's own once-a-second refresh hides the media row again the
+            // moment it sees there is no media session on this machine, so the row
+            // is put back before every step rather than once at the start.
+            ForceMediaRow(window);
+
+            if (System.Windows.Input.Keyboard.FocusedElement is not UIElement element)
+            {
+                Say("  (nothing has focus)");
+                bad++;
+                break;
+            }
+
+            var name = NameOf(element);
+            var what = element.GetType().Name;
+            var speakable = Speakable(name);
+            if (!speakable) bad++;
+
+            var line = $"  {(speakable ? "   " : "BAD")} {what,-14} {(name.Length == 0 ? "(no name)" : name)}";
+
+            // Back to a stop already walked means the ring is closed, which is what
+            // Cycle is for: Tab out of a window that is not in Alt+Tab goes nowhere.
+            if (seen.Contains(element))
+            {
+                Say($"  ... back to stop {seen.IndexOf(element) + 1} — the ring is closed");
+                break;
+            }
+
+            seen.Add(element);
+            Say(line);
+
+            element.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            Pump(TimeSpan.FromMilliseconds(60));
+        }
+
+        Say("");
+        Say($"{seen.Count} stop(s), {bad} without a name a screen reader could say.");
+        Say("");
+
+        // Escape, as the routed event the window's own handler listens for.
+        window.RaiseEvent(new KeyEventArgs(
+            System.Windows.Input.Keyboard.PrimaryDevice,
+            PresentationSource.FromVisual(window),
+            0,
+            Key.Escape)
+        {
+            RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent,
+        });
+        Pump(TimeSpan.FromMilliseconds(500));
+
+        var back = GetForegroundWindow();
+        Say($"foreground after Escape: {Describe(back)}");
+        Say(back == before
+            ? "the keyboard went back where it came from."
+            : ours ? "THE KEYBOARD DID NOT GO BACK." : "inconclusive: see above.");
+
+        window.Close();
+        standIn.Close();
+        Pump(TimeSpan.FromMilliseconds(200));
+        app.Shutdown();
+        if (!ours) return bad == 0 ? 0 : 1;
+
+        return bad == 0 && now == island && back == before ? 0 : 1;
+    }
+
+    /// <summary>
+    /// Puts the media row up with a name on it, as if something were playing.
+    ///
+    /// Nothing is playing on a build machine, and the transport controls are the
+    /// controls this whole exercise is most about — a keyboard user could not reach
+    /// play, pause, next or previous at all. Forcing the row is the only way to
+    /// walk over them without a media session.
+    /// </summary>
+    private static void ForceMediaRow(IslandWindow window)
+    {
+        window.MediaRow.Visibility = Visibility.Visible;
+        AutomationProperties.SetName(window.TrackTitle, "Playing. Harness track by Harness artist");
+    }
+
+    private static string NameOf(UIElement element)
+    {
+        var peer = UIElementAutomationPeer.FromElement(element)
+                   ?? UIElementAutomationPeer.CreatePeerForElement(element);
+
+        var name = peer?.GetName() ?? AutomationProperties.GetName(element);
+        return name.Replace("\n", " ", StringComparison.Ordinal).Trim();
+    }
+
+    /// <summary>The same rule the app's accessibility checker uses.</summary>
+    private static bool Speakable(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        var t = name.Trim();
+        if (t.Length == 1 && t[0] >= '\uE000' && t[0] <= '\uF8FF') return false;
+        return t.Any(char.IsLetterOrDigit);
+    }
+
+    /// <summary>
+    /// Which window a handle is, by the program that owns it. The title would be
+    /// friendlier and is not worth a P/Invoke taking a character buffer.
+    /// </summary>
+    private static string Describe(IntPtr handle)
+    {
+        if (handle == IntPtr.Zero) return "nothing";
+
+        _ = GetWindowThreadProcessId(handle, out var id);
+
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById((int)id);
+            return $"{handle} ({process.ProcessName})";
+        }
+        catch (ArgumentException)
+        {
+            return $"{handle}";
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
     private static void Say(string what)
     {
