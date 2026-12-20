@@ -19,6 +19,31 @@ clicks deep — in one process that stays out of your way.
 
 It is free, open source under the MIT licence, and runs entirely on your machine.
 
+
+<p align="center">
+  <img src="assets/screenshots/home.png" width="760" alt="Islet's Home page: processor, memory, disk and network meters, GPU, CPU and SSD temperatures, battery, and a switch for every module">
+</p>
+
+<p align="center"><em>Everything the machine is doing, and a switch for every part of Islet.</em></p>
+
+<table>
+<tr>
+<td width="50%"><img src="assets/screenshots/upkeep.png" alt="Upkeep's disk space page, which explains what it will and will not delete"></td>
+<td width="50%"><img src="assets/screenshots/shortcuts.png" alt="The Shortcuts page, listing every key Islet holds, each one rebindable"></td>
+</tr>
+<tr>
+<td><strong>Upkeep</strong> — every path named and measured before anything is deleted, and an explanation of why there is no memory cleaner.</td>
+<td><strong>Shortcuts</strong> — every key Islet holds in one list. Press one to rebind it; it tells you when another program already owns a combination.</td>
+</tr>
+<tr>
+<td><img src="assets/screenshots/mouse-and-keyboard.png" alt="The Mouse and keyboard page: smooth scrolling, pointer acceleration, focus follows mouse, side buttons, click filter and key debounce"></td>
+<td><img src="assets/screenshots/dynamic-island.png" alt="The Dynamic Island settings page: position, what it shows, auto-hide and clock format"></td>
+</tr>
+<tr>
+<td><strong>Mouse and keyboard</strong> — the pointer behaviour Windows buries or lacks entirely. All of it off until you ask.</td>
+<td><strong>Dynamic Island</strong> — where it sits, what it shows, and whether it gets out of the way.</td>
+</tr>
+</table>
 ## What it does
 
 | | |

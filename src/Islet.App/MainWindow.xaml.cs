@@ -241,6 +241,8 @@ public sealed partial class MainWindow : Window
         "tray-tidy" => "\uE712",
         "game-mode" => "\uE7FC",
         "alerts" => "\uE7BA",
+        "audio" => "\uE720",          // microphone
+
         "display" => "\uE706",
         "input" => "\uE962",
         "upkeep" => "\uE74D",

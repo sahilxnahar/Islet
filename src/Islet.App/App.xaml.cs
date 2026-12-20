@@ -6,6 +6,7 @@ using System.Threading;
 using System.Windows;
 using Islet.Core;
 using Islet.Modules.Alerts;
+using Islet.Modules.Audio;
 using Islet.Modules.Agents;
 using Islet.Modules.Clipboard;
 using Islet.Modules.Convert;
@@ -175,6 +176,13 @@ public partial class App : System.Windows.Application
         // machine has been in trouble for a while. Off until asked for: it is the
         // one module that can interrupt you.
         _host.Register(new AlertsModule());
+
+        // Mute every microphone at once. The mute key and Win+Alt+K only reach the
+        // default device, so on a call with the laptop open and a headset plugged
+        // in, the laptop's own array stays live and nobody tells you. Also an
+        // output priority list, and keeping an unplug from being suddenly loud.
+        // Off by default: it wants a hotkey and it changes which device plays.
+        _host.Register(new AudioModule());
 
         // Brightness for every screen, including the external monitors Windows'
         // own slider cannot reach. On by default because it only reads until a

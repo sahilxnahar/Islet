@@ -26,7 +26,7 @@
 
     <Window.Resources>
         <Style x:Key="NavItem" TargetType="RadioButton">
-        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="13" />
@@ -78,7 +78,7 @@
         </Style>
 
         <Style x:Key="CaptionButton" TargetType="Button">
-        <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Width" Value="46" />
             <Setter Property="Height" Value="34" />
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
@@ -89,7 +89,16 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome" Background="Transparent" CornerRadius="6">
-                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <!-- An explicit TextBlock, not a ContentPresenter inheriting the
+                                 Style's FontFamily. Inheriting it did not reach the text the
+                                 presenter generates, so all three buttons drew the missing-
+                                 glyph box instead of minimise, maximise and close. The
+                                 sidebar's glyphs always rendered because they name the font
+                                 on the TextBlock itself; this now does the same. -->
+                            <TextBlock Text="{TemplateBinding Content}"
+                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
