@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Islet.Core;
@@ -59,6 +60,13 @@ public sealed class ModulePage : UserControl
             IsEnabled = module.IsAvailable,
             VerticalAlignment = VerticalAlignment.Center,
         };
+        // Without this the switch is the only thing on the page a screen reader
+        // cannot announce — it is a CheckBox with no content, because the label
+        // beside it is a separate TextBlock, so there is nothing to derive a
+        // name from. It reads as "checkbox, on", with no clue what is on. Naming
+        // it after the module fixes the same control on all twenty-three pages.
+        AutomationProperties.SetName(toggle, $"Turn {module.Name} on or off");
+        AutomationProperties.SetHelpText(toggle, module.Description);
         toggle.Checked += (_, _) => Set(on: true);
         toggle.Unchecked += (_, _) => Set(on: false);
 

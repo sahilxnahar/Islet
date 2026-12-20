@@ -1,0 +1,127 @@
+# Islet — a Dynamic Island and utility suite for Windows.
+# Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+<#
+.SYNOPSIS
+    Walks the running app with UI Automation and fails on any control a screen
+    reader could not announce.
+
+.DESCRIPTION
+    Grepping the XAML for AutomationProperties.Name does not answer the question.
+    A button whose content is the word "Reset" needs no Name — WPF derives one —
+    while a slider, a text box or a button whose content is a private-use glyph
+    has nothing to derive from and is announced as nothing, or as a square.
+
+    So this asks the accessibility tree itself, which is what Narrator reads.
+    Every page in the sidebar is opened in turn, and every control that the
+    keyboard can reach is required to have a name that a person could act on.
+
+    A name fails if it is empty, if it is a single character in the private use
+    area U+E000-U+F8FF (an icon font glyph, which Narrator reads as nothing or
+    as the codepoint), or if it is punctuation alone.
+
+    Run it against a running Islet:  pwsh -File src/Islet.App/run-accessibility-checks.ps1
+#>
+
+param([switch]$Quiet)
+
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+
+$ErrorActionPreference = 'Stop'
+$auto = [System.Windows.Automation.AutomationElement]
+$scope = [System.Windows.Automation.TreeScope]
+
+function Get-IsletWindow {
+    $p = @(Get-Process Islet -ErrorAction SilentlyContinue)
+    if (-not $p.Count) { throw 'Islet is not running. Start it, then run this again.' }
+    $byPid = New-Object System.Windows.Automation.PropertyCondition($auto::ProcessIdProperty, [int]$p[0].Id)
+    $radio = New-Object System.Windows.Automation.PropertyCondition(
+        $auto::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)
+    foreach ($w in $auto::RootElement.FindAll($scope::Children, $byPid)) {
+        # The app window is the one with a sidebar: more than a handful of radio
+        # buttons. The island and the menu bar are windows of the same process.
+        if ($w.FindAll($scope::Descendants, $radio).Count -ge 6) { return $w }
+    }
+    throw 'The Islet window is not open. Run Islet.exe --open, then run this again.'
+}
+
+# A name a screen reader can actually say.
+function Test-Speakable([string]$name) {
+    if ([string]::IsNullOrWhiteSpace($name)) { return $false }
+    $t = $name.Trim()
+    # Private use area: an icon font glyph with no text behind it.
+    if ($t.Length -eq 1 -and [int][char]$t -ge 0xE000 -and [int][char]$t -le 0xF8FF) { return $false }
+    if ($t -notmatch '[\p{L}\p{N}]') { return $false }
+    return $true
+}
+
+$window = Get-IsletWindow
+$radio = New-Object System.Windows.Automation.PropertyCondition(
+    $auto::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)
+$pages = @()
+foreach ($r in $window.FindAll($scope::Descendants, $radio)) { $pages += $r.Current.Name }
+
+# The kinds a person tabs to and acts on. A TabItem or a page's own nav radio is
+# excluded: those are the sidebar itself, checked once as a page list.
+$interesting = @(
+    [System.Windows.Automation.ControlType]::Button,
+    [System.Windows.Automation.ControlType]::CheckBox,
+    [System.Windows.Automation.ControlType]::ComboBox,
+    [System.Windows.Automation.ControlType]::Edit,
+    [System.Windows.Automation.ControlType]::Slider,
+    [System.Windows.Automation.ControlType]::List,
+    [System.Windows.Automation.ControlType]::Hyperlink
+)
+
+$violations = @()
+$checked = 0
+
+foreach ($page in $pages) {
+    # Select the page, then let it build.
+    foreach ($r in $window.FindAll($scope::Descendants, $radio)) {
+        if ($r.Current.Name -eq $page) {
+            try { $r.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() } catch { }
+            break
+        }
+    }
+    Start-Sleep -Milliseconds 900
+
+    foreach ($el in $window.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+        $ct = $el.Current.ControlType
+        if ($interesting -notcontains $ct) { continue }
+        if (-not $el.Current.IsKeyboardFocusable) { continue }
+        $checked++
+        if (Test-Speakable $el.Current.Name) { continue }
+        $violations += [pscustomobject]@{
+            Page = $page
+            Kind = $ct.ProgrammaticName -replace '^ControlType\.', ''
+            Id   = $el.Current.AutomationId
+            Name = $el.Current.Name
+        }
+    }
+}
+
+if (-not $Quiet) {
+    "Pages walked      : {0}" -f $pages.Count
+    "Controls checked  : {0}" -f $checked
+    ""
+}
+
+if ($violations.Count -eq 0) {
+    "All {0} focusable controls across {1} pages have a name a screen reader can say." -f $checked, $pages.Count
+    exit 0
+}
+
+"{0} control(s) a screen reader cannot announce:" -f $violations.Count
+""
+$violations | Group-Object Page | ForEach-Object {
+    "  {0}" -f $_.Name
+    $_.Group | ForEach-Object {
+        "      {0,-10} {1}" -f $_.Kind, $(if ($_.Id) { "id=$($_.Id)" } else { '(no AutomationId)' })
+    }
+}
+""
+"Give each one AutomationProperties.Name, or a label linked with"
+"AutomationProperties.LabeledBy. A slider should also carry its unit, since"
+"Narrator reads the value and not what the value means."
+exit 1
