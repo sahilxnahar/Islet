@@ -20,6 +20,19 @@
     area U+E000-U+F8FF (an icon font glyph, which Narrator reads as nothing or
     as the codepoint), or if it is punctuation alone.
 
+    WHAT THIS DOES NOT COVER, which matters as much as what it does. It walks the
+    pages of the app window, reached by selecting each entry in the sidebar. It
+    never sees a window that is not that one: the quick panel, the clipboard
+    history, the window switcher, the volume mixer, the shelf, the scratchpad,
+    the command palette, the ports window, the first-run screen, the island
+    itself, and the toasts and confirmations. Those are roughly forty more
+    controls, and they are the surface people touch most often, because they are
+    the ones bound to hot keys.
+
+    So "all controls have a name" from this script means "every control on a page
+    of the app window", and reading it as "Islet is accessible" would be exactly
+    the mistake this script exists to prevent elsewhere. Each of those windows
+    needs opening before it can be walked, which is why they are not here yet.
     Run it against a running Islet:  pwsh -File src/Islet.App/run-accessibility-checks.ps1
 #>
 
@@ -109,6 +122,12 @@ if (-not $Quiet) {
 
 if ($violations.Count -eq 0) {
     "All {0} focusable controls across {1} pages have a name a screen reader can say." -f $checked, $pages.Count
+    ""
+    "This covers the app window only. The quick panel, clipboard history, window"
+    "switcher, mixer, shelf, scratchpad, palette, ports window, first-run screen,"
+    "the island and the toasts are not walked here - about forty more controls,"
+    "and the ones most often reached by hot key. This is not the same as saying"
+    "that Islet is accessible."
     exit 0
 }
 
