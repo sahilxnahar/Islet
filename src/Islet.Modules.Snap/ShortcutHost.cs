@@ -35,6 +35,10 @@ internal sealed class ShortcutHost : IDisposable
     /// <summary>Shortcuts Windows refused, usually because something else has them.</summary>
     internal List<(SnapPosition Position, SnapShortcut Shortcut)> Rejected { get; } = [];
 
+    /// <summary>How many hot keys this host actually holds. Zero means another
+    /// process owns them all, so any snap seen afterwards was somebody else.</summary>
+    internal int RegisteredCount => _registered.Count;
+
     /// <summary>
     /// Creates the window and claims every bound shortcut. Call on the UI thread:
     /// a hot key belongs to the thread that registered it, and that thread is the

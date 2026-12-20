@@ -144,12 +144,33 @@ internal static class Program
     /// </summary>
     private static void HotKeyPath(SnapModule module, IntPtr hwnd)
     {
+        // Only this instance's own registration proves anything. A snap seen after
+        // the keystroke says *something* snapped the window, not that we did — and
+        // when Islet is running with snap switched on, that something is Islet. It
+        // owns the hot keys, services the synthetic Ctrl+Alt+Left, and the check
+        // goes green while the harness's own registration could be entirely broken.
+        // A check that passes for another process is worse than no check: it is a
+        // check that cannot fail.
+        //
+        // So require that we hold the key ourselves before pressing it, and treat
+        // holding none as a skip with a reason rather than something to press on
+        // through. Reported by the session that owns this module, which noticed
+        // the log saying "0 shortcut(s) registered" beside a passing hotkey check.
+        if (!module.IsRunning || module.RegisteredShortcutCount == 0)
+        {
+            Note("hotkey  this instance holds no snap shortcuts — another program, " +
+                 "most likely a running Islet with snap switched on, owns them. The " +
+                 "keystroke path was not exercised; any snap seen here would be its work.");
+            return;
+        }
+
         if (module.RejectedShortcuts.Any(r => r.Position == SnapPosition.LeftHalf))
         {
             Note("hotkey  Ctrl+Alt+Left is taken by another program on this machine; " +
                  "the keystroke path was not exercised.");
             return;
         }
+
 
         // A freshly started window usually owns the foreground, but Windows hands
         // it over on its own schedule and will refuse outright if something else

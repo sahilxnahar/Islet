@@ -42,6 +42,9 @@ public sealed class SnapModule : IModule, IConfigurableModule, IDisposable
 
     internal bool IsRunning => _shortcuts is not null;
 
+    /// <summary>How many hot keys this instance holds. See ShortcutHost.RegisteredCount.</summary>
+    internal int RegisteredShortcutCount => _shortcuts?.RegisteredCount ?? 0;
+
     /// <summary>
     /// The switcher, the tab strip, quit on close and close protection. Null until
     /// the module starts; every one of them is separately off until asked for.

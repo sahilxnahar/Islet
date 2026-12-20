@@ -58,5 +58,31 @@ $exe = Join-Path $root 'harness\bin\Debug\net10.0-windows10.0.19041.0\Islet.Modu
 & $exe $Results $Shots
 $code = $LASTEXITCODE
 
-Get-Content $Results
+
+# The harness can exit without writing results at all — a build that produced no
+# exe, a crash before the first check. Reading the file blindly then printed
+# "Get-Content: cannot find path" as the last thing on screen, which buries the
+# exit code that actually says what happened.
+if (Test-Path $Results) {
+    Get-Content $Results
+} else {
+    Write-Host "The harness wrote no results file. It exited with $code." -ForegroundColor Red
+    Write-Host "Look above this line for the real failure; there is nothing to summarise."
+}
+
+# A running Islet with snap switched on owns the snap hot keys, watches the same
+# desktop, and acts on the probe windows this harness opens — which shows up as
+# a window measured at -32000,-32000 (minimised) in a check that was about
+# placement, intermittently and never in the same place twice. It is not a
+# regression in the module, and chasing it as one costs an hour.
+$islet = @(Get-Process Islet -ErrorAction SilentlyContinue)
+if ($islet.Count -gt 0) {
+    Write-Host ""
+    Write-Host "Note: Islet is running (pid $($islet[0].Id))." -ForegroundColor Yellow
+    Write-Host "If its snap module is on, it owns the shortcuts and is acting on the same"
+    Write-Host "windows as this harness. Intermittent failures showing a minimised window"
+    Write-Host "(-32000,-32000) are that, not the module. Switch snap off in Islet, or"
+    Write-Host "close it, for a clean run."
+}
+
 exit $code
