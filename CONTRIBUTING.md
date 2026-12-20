@@ -258,6 +258,53 @@ before you write it.
 
 ---
 
+
+## If more than one of you shares one checkout
+
+Normally this section would not need to exist. It does because Islet was built
+by several agents working in one working tree at once, and that arrangement has
+a trap sharp enough to be worth writing down.
+
+**`git add` stages into an index shared by everyone in that checkout, and a bare
+`git commit` commits the whole index — not just the paths you staged.**
+
+So this, which looks careful, is not:
+
+```sh
+git add src/Islet.Modules.Yours/
+git commit -m "your work"      # also commits whatever anyone else has staged
+```
+
+It happened here three times in one afternoon. One commit swallowed eighteen
+files of another module's work in progress, which at that moment did not
+compile. Another put an entire window-switcher implementation — thirty-one
+files — inside a commit whose message was about clipboard documentation. And a
+`reset --soft` meant to undo the first left a third module's finished work
+staged and in no commit at all, which is the state most likely to be destroyed
+by someone else's next `reset`.
+
+No code was lost in any of it, which is the thing to understand about this
+failure: it does not corrupt your work, it mislabels it, so nothing goes wrong
+until months later when someone runs `git log` to find out why a thing is the
+way it is. The window-switcher commit was split back out afterwards, while the
+repository was a day old with no forks — a force-push nobody had to be warned
+about. That window closes the first time anyone clones you.
+
+Use a pathspec. It ignores the index for every other path:
+
+```sh
+git commit -F message.txt -- src/Islet.Modules.Yours/
+```
+
+Two more habits that follow from the same cause:
+
+- **`git show --name-only` your commit before pushing.** Cheap, and the only
+  thing that catches a commit that quietly grew.
+- **Hashes are not stable while others are committing.** A `reset --soft` by one
+  worker moves everyone's HEAD. Verify by content, not by hash.
+
+If you can work in your own clone or worktree instead, do that and ignore all of
+this.
 ## Pull requests
 
 Small and single-purpose beats large and comprehensive, mostly because a large
