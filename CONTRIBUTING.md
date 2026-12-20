@@ -354,3 +354,33 @@ licensed under the same terms. There is no CLA.
 ---
 
 Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.
+
+## A clean local build is not proof that CI will pass
+
+The GitHub runner installs a newer .NET SDK than the 10.0.405 pinned on the
+machine this project was written on, and a newer SDK ships analyser rules the
+older one does not have. `Directory.Build.props` sets `TreatWarningsAsErrors`,
+so a rule that exists only on the runner turns into a build failure there and
+nothing at all here.
+
+This has happened twice in one day, and both times it was a real defect rather
+than a pedantic rule:
+
+- **CA2027** in the Watch module — `Task.WhenAny` raced against a `Task.Delay`,
+  so every still that arrived promptly, which is nearly all of them, left a
+  two-second timer running behind it. On a timer over a live window those
+  accumulate.
+- **CA2026** in the update tests — `JsonDocument.Parse(...).RootElement`, where
+  the document owns pooled buffers and nothing disposed it. The `.Clone()` on
+  the end made the element safe to keep, which is a different question from the
+  document leaking, and the two are easy to conflate.
+
+Neither was visible to eleven sessions and several thousand local checks. So CI
+is not a formality that confirms what you already know: it is the only place
+some of these are findable, and the first push of a change is where you find
+out.
+
+The temptation is to pin the SDK in `global.json` so the two agree. Resist it in
+that direction — it would buy a quiet local build by giving up the stricter gate
+that has now caught two genuine leaks. If the gap becomes annoying, close it by
+upgrading the local SDK to match the runner, not by holding the runner back.

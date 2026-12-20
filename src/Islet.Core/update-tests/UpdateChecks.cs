@@ -513,8 +513,13 @@ internal static class UpdateChecks
     private static void ChooseChecks()
     {
         Section("Choosing from the releases list");
-
-        static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
+        // JsonElement.Parse, not JsonDocument.Parse(...).RootElement: the document
+        // owns pooled buffers and nothing here disposed it. The Clone() made the
+        // element safe to keep, which is a different question from the document
+        // leaking, and the two are easy to conflate. CA2026 only exists on the
+        // runner's SDK, not on the 10.0.405 installed here, so the local build was
+        // clean while CI failed — the second time that has happened today.
+        static JsonElement Json(string text) => JsonElement.Parse(text).Clone();
 
         static string Release(string tag, bool draft = false, bool pre = false) =>
             $$"""
