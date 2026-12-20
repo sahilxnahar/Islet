@@ -1,0 +1,147 @@
+// Islet — a Dynamic Island and utility suite for Windows.
+// Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Islet.Core;
+
+namespace Islet.Modules.DynamicIsland;
+
+/// <summary>
+/// The two things the island notices on its own, in
+/// <c>%APPDATA%\Islet\island-extras.json</c>.
+///
+/// Its own file rather than a corner of Islet.Core's shared settings, for the reason
+/// the alerts and tray-tidy modules have one: a watched folder, a threshold and a
+/// per-device warning ledger is a shape nobody else in the suite carries, and this
+/// file growing a third watcher should not change every other module's settings.
+///
+/// Both watchers are off until someone turns them on. The island is a readout that
+/// sits on top of everything the user does; a readout that starts interrupting on
+/// its own the first time it runs is not one people keep.
+/// </summary>
+internal sealed class IslandExtrasOptions
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    internal static string FilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "Islet",
+        "island-extras.json");
+
+    /// <summary>Whether to say so when a file finishes arriving in the watched folder.</summary>
+    public bool WatchDownloads { get; set; }
+
+    /// <summary>
+    /// The folder to watch. Empty means the user's Downloads folder, resolved at the
+    /// time it is used rather than written in here, so that a profile moved to
+    /// another drive does not leave a dead path in a settings file.
+    /// </summary>
+    public string DownloadFolder { get; set; } = "";
+
+    /// <summary>Whether to warn when an attached device's battery is nearly out.</summary>
+    public bool WatchDeviceBatteries { get; set; }
+
+    /// <summary>The level at or below which a device is worth mentioning, per cent.</summary>
+    public int DeviceBatteryThreshold { get; set; } = 20;
+
+    /// <summary>
+    /// Which devices have already been warned about on their current discharge, so
+    /// that a restart does not start the warnings again. Keyed by device instance id.
+    ///
+    /// In the settings file rather than in memory because the alternative is being
+    /// told about the same mouse every time Islet restarts, and Islet restarts every
+    /// time the island's settings are applied.
+    /// </summary>
+    public List<string> WarnedDevices { get; set; } = [];
+
+    /// <summary>
+    /// How long a file's size must hold still before it counts as finished, in
+    /// seconds, and how often the folder is looked at while something is in flight.
+    ///
+    /// Not on the settings page. It is the one number in here that trades latency
+    /// against the risk of announcing a file that is still being written, and that
+    /// is not a trade to hand to someone through a slider. It lives in the file so a
+    /// developer chasing a problem can change it without a rebuild.
+    /// </summary>
+    public int SettleSeconds { get; set; } = 2;
+
+    /// <summary>How often the attached devices are asked for their battery, in minutes.</summary>
+    public int BatteryPollMinutes { get; set; } = 5;
+
+    /// <summary>How long a notice stays on the island before it goes away, in seconds.</summary>
+    public int NoticeSeconds { get; set; } = 8;
+
+    /// <summary>
+    /// The folder actually watched: the setting if it names a real one, the user's
+    /// Downloads folder otherwise.
+    /// </summary>
+    internal string ResolveFolder()
+    {
+        if (!string.IsNullOrWhiteSpace(DownloadFolder) && Directory.Exists(DownloadFolder))
+            return DownloadFolder;
+
+        return DefaultFolder();
+    }
+
+    /// <summary>
+    /// The real Downloads folder, not <c>%USERPROFILE%\Downloads</c>.
+    ///
+    /// Downloads is a known folder that people move — onto a second drive, most
+    /// often — and the profile path stops being right the moment they do.
+    /// SHGetKnownFolderPath is the only thing that keeps up.
+    /// </summary>
+    internal static string DefaultFolder()
+    {
+        var known = KnownFolders.Downloads();
+        if (!string.IsNullOrEmpty(known)) return known;
+
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
+
+    internal static IslandExtrasOptions Load()
+    {
+        try
+        {
+            if (!File.Exists(FilePath)) return new IslandExtrasOptions();
+
+            var text = File.ReadAllText(FilePath);
+            var loaded = JsonSerializer.Deserialize<IslandExtrasOptions>(text, Json) ?? new IslandExtrasOptions();
+
+            // A hand-edited file should not be able to turn a five-minute poll into a
+            // busy loop, or make "finished" mean "the size held still for 0 seconds".
+            loaded.DeviceBatteryThreshold = Math.Clamp(loaded.DeviceBatteryThreshold, 5, 50);
+            loaded.SettleSeconds = Math.Clamp(loaded.SettleSeconds, 1, 60);
+            loaded.BatteryPollMinutes = Math.Clamp(loaded.BatteryPollMinutes, 1, 120);
+            loaded.NoticeSeconds = Math.Clamp(loaded.NoticeSeconds, 3, 60);
+            loaded.WarnedDevices ??= [];
+            loaded.DownloadFolder ??= "";
+            return loaded;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            Log.Write($"island: extras settings unreadable ({ex.GetType().Name}), using defaults");
+            return new IslandExtrasOptions();
+        }
+    }
+
+    internal void Save()
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(FilePath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(this, Json));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write($"island: extras settings not saved ({ex.GetType().Name})");
+        }
+    }
+}

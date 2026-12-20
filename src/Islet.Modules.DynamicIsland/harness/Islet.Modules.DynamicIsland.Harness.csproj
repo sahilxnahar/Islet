@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live harness, beside the headless checks rather than instead of them.
+
+    The checks decide things on paper; this one puts a real FileSystemWatcher on a
+    real folder and a real SetupAPI walk against the real devices, and prints what
+    actually happened with a timestamp on every line. The two questions it exists to
+    answer are the two the checks cannot: does a browser's write pattern on this
+    machine pass the completion rule exactly once, and does anything attached here
+    report a battery at all.
+
+    Same shape as the Watch module's harness: its own program, driven by hand, kept
+    out of the module's own compile.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.DynamicIsland.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.DynamicIsland.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.DynamicIsland.csproj" />
+  </ItemGroup>
+
+</Project>

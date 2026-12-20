@@ -1,7 +1,11 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,11 +19,23 @@ using Microsoft.Win32;
 
 namespace Islet.Modules.DynamicIsland;
 
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
+    Justification = "Nothing ever disposes a WPF Window. Closed is the real teardown hook and it " +
+                    "disposes the watchers; making the island IDisposable would add a method no " +
+                    "caller exists to call. Same reasoning as App, which carries the same suppression.")]
 public partial class IslandWindow : Window
 {
     private const double CollapsedWidth = 196;
     private const double CollapsedHeight = 34;
     private const double ExpandedWidth = 440;
+
+    /// <summary>
+    /// The notice pill: wider and a little taller than the clock pill, and nowhere
+    /// near the expanded panel. Big enough for a filename and a size on two lines,
+    /// small enough that it is still obviously the island and not a dialog box.
+    /// </summary>
+    private const double NoticeWidth = 340;
+    private const double NoticeHeight = 46;
 
     private readonly DispatcherTimer _tick;
     private readonly DispatcherTimer? _hideWatch;
@@ -32,6 +48,15 @@ public partial class IslandWindow : Window
     private bool _watchingDisplays;
     private bool _onFallbackScreen;
     private DateTime _pointerLeftAt = DateTime.MaxValue;
+
+    /// <summary>The two watchers, or null until three seconds after the island appears.</summary>
+    private IslandExtras? _extras;
+
+    /// <summary>What the island is saying right now, if anything.</summary>
+    private IslandNotice? _notice;
+
+    /// <summary>Built the first time a notice arrives, which on most machines is never.</summary>
+    private DispatcherTimer? _noticeTimer;
 
     public IslandWindow(Settings settings)
     {
@@ -76,6 +101,9 @@ public partial class IslandWindow : Window
         PlayButton.Click += (_, _) => RunMediaCommand(NowPlaying.TogglePlayPause);
         NextButton.Click += (_, _) => RunMediaCommand(NowPlaying.Next);
 
+        ShowButton.Click += (_, _) => ActOnNotice(reveal: true);
+        OpenButton.Click += (_, _) => ActOnNotice(reveal: false);
+
         // IslandSurface is static, so this is a subscription to something that
         // outlives the window. OnClosed takes it back off again: the island is
         // rebuilt every time its settings are applied, and a handler left behind
@@ -111,6 +139,12 @@ public partial class IslandWindow : Window
             // taken while the open animation is running returns a part-way number and
             // the island settles to the wrong size.
             if (ExtraSlot.Visibility == Visibility.Visible) height += IslandSurface.PanelHeight + 14;
+
+            // The notice row, when the island is saying something and somebody has
+            // pointed at it while it is. A fixed number for the same reason as the
+            // rest: it is two lines of text and a pair of buttons, and measuring it
+            // mid-animation returns a part-way answer.
+            if (NoticeRow.Visibility == Visibility.Visible) height += 58;
             return height;
         }
     }
@@ -137,6 +171,12 @@ public partial class IslandWindow : Window
             _pointerLeftAt = DateTime.UtcNow;
             _hideWatch.Start();
         }
+
+        // The two watchers. Constructing this costs nothing and starting it is
+        // queued for three seconds from now, so neither the settings file nor the
+        // device list is touched anywhere near the number in the startup log.
+        _extras = new IslandExtras(Dispatcher, ShowNotice);
+        _extras.StartLater();
 
         if (StartExpanded)
         {
@@ -201,6 +241,19 @@ public partial class IslandWindow : Window
         _tick.Stop();
         _hideWatch?.Stop();
         _displaySettle.Stop();
+        _noticeTimer?.Stop();
+
+        // The watchers belong to the window, so they go with it. Both hold a
+        // dispatcher timer and one holds a FileSystemWatcher, and the island is
+        // rebuilt every time its settings are applied — a forgotten one would mean
+        // a second folder watcher per visit to the settings page.
+        _extras?.Dispose();
+        _extras = null;
+
+        // Icons are GDI-backed. Dropping the references here is what lets them go
+        // when this window does, rather than whenever the finaliser gets round to it.
+        NoticeIcon.Source = null;
+        RowIcon.Source = null;
 
         IslandSurface.Changed -= OnSurfaceChanged;
 
@@ -236,22 +289,7 @@ public partial class IslandWindow : Window
 
         PillSlot.Content = IslandSurface.Pill;
 
-        // The window itself has to be tall enough to hold the open panel. It is
-        // deliberately larger than the island ever gets and its background is null,
-        // so the extra is invisible and takes no hit tests — but it is a hard ceiling
-        // all the same, and a panel taller than it is simply clipped off. The 260 it
-        // was built with fits the island's own content and nothing more.
-        var wanted = Math.Max(260, ExpandedHeight + 40);
-        if (Math.Abs(Height - wanted) > 0.5)
-        {
-            Height = wanted;
-
-            // A taller window anchored to the bottom of the screen starts higher up,
-            // so where it sits has to be worked out again — but not before the window
-            // exists, where there is no handle to move and OnLoaded will place it
-            // anyway.
-            if (IsLoaded) Reposition();
-        }
+        EnsureWindowFits();
 
         // The panel is a different height now, so an island that is already open has
         // to grow or shrink to fit rather than clip what it was just handed.
@@ -263,6 +301,28 @@ public partial class IslandWindow : Window
             Duration = TimeSpan.FromMilliseconds(200),
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         });
+    }
+
+    /// <summary>
+    /// Keeps the window itself tall enough to hold whatever the panel has grown to.
+    ///
+    /// The window is deliberately larger than the island ever gets and its background
+    /// is null, so the extra is invisible and takes no hit tests — but it is a hard
+    /// ceiling all the same, and a panel taller than it is simply clipped off. The
+    /// 260 it was built with fits the island's own content and nothing more; the slot
+    /// and the notice row both push past it.
+    /// </summary>
+    private void EnsureWindowFits()
+    {
+        var wanted = Math.Max(260, ExpandedHeight + 40);
+        if (Math.Abs(Height - wanted) <= 0.5) return;
+
+        Height = wanted;
+
+        // A taller window anchored to the bottom of the screen starts higher up, so
+        // where it sits has to be worked out again — but not before the window
+        // exists, where there is no handle to move and OnLoaded will place it anyway.
+        if (IsLoaded) Reposition();
     }
 
     /// <summary>
@@ -424,19 +484,48 @@ public partial class IslandWindow : Window
         // something to show by the time it has.
         IslandSurface.SetExpanded(expand);
 
+        // A notice is not taken away while somebody is reading it. The clock stops
+        // on hover and starts again from the beginning on the way out, which is the
+        // behaviour anyone who has ever lunged at a disappearing banner expects.
+        if (_notice is not null)
+        {
+            if (expand) _noticeTimer?.Stop();
+            else RestartNoticeClock();
+        }
+
+        AnimateShell(expand ? 260 : 200);
+    }
+
+    /// <summary>
+    /// Moves the island to whatever shape its current state calls for.
+    ///
+    /// Three states, not two: the pill, the open panel, and the pill saying
+    /// something. This used to be the body of <see cref="SetExpanded"/> with
+    /// <c>expand</c> threaded through it, which worked while there were two states
+    /// and would have become a knot of conditionals at three. Here the state is read
+    /// from the fields once at the top, and everything below is arithmetic.
+    /// </summary>
+    private void AnimateShell(int milliseconds)
+    {
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(expand ? 260 : 200);
+        var duration = TimeSpan.FromMilliseconds(milliseconds);
+
+        var speaking = !_isExpanded && _notice is not null;
+
+        var width = _isExpanded ? ExpandedWidth : speaking ? NoticeWidth : CollapsedWidth;
+        var height = _isExpanded ? ExpandedHeight : speaking ? NoticeHeight : CollapsedHeight;
+        var radius = _isExpanded ? 26 : speaking ? NoticeHeight / 2 : 17;
 
         Shell.BeginAnimation(WidthProperty, new DoubleAnimation
         {
-            To = expand ? ExpandedWidth : CollapsedWidth,
+            To = width,
             Duration = duration,
             EasingFunction = ease,
         });
 
         Shell.BeginAnimation(HeightProperty, new DoubleAnimation
         {
-            To = expand ? ExpandedHeight : CollapsedHeight,
+            To = height,
             Duration = duration,
             EasingFunction = ease,
         });
@@ -445,14 +534,24 @@ public partial class IslandWindow : Window
         // becomes a rounded rectangle rather than a stadium with odd ends.
         Shell.BeginAnimation(Border.CornerRadiusProperty, new CornerRadiusAnimation
         {
-            To = new CornerRadius(expand ? 26 : 17),
+            To = new CornerRadius(radius),
             Duration = duration,
             EasingFunction = ease,
         });
 
-        Fade(Collapsed, expand ? 0 : 1, expand ? 90 : 220, delay: expand ? 0 : 80);
-        Fade(Expanded, expand ? 1 : 0, expand ? 200 : 90, delay: expand ? 70 : 0);
+        // Whatever is leaving goes quickly and at once; whatever is arriving takes
+        // longer and waits for the other to be most of the way gone, so the two never
+        // cross-fade into a smear of overlapping text.
+        var inMilliseconds = _isExpanded ? 200 : 220;
+        var inDelay = _isExpanded ? 70 : 80;
+
+        FadeTo(Collapsed, _isExpanded || speaking ? 0 : 1, inMilliseconds, inDelay);
+        FadeTo(Notice, speaking ? 1 : 0, inMilliseconds, inDelay);
+        FadeTo(Expanded, _isExpanded ? 1 : 0, inMilliseconds, inDelay);
     }
+
+    private static void FadeTo(UIElement element, double to, int inMilliseconds, int inDelay) =>
+        Fade(element, to, to > 0 ? inMilliseconds : 90, to > 0 ? inDelay : 0);
 
     private static void Fade(UIElement element, double to, int ms, int delay)
     {
@@ -475,6 +574,156 @@ public partial class IslandWindow : Window
         }
 
         element.BeginAnimation(OpacityProperty, animation);
+    }
+
+    /// <summary>
+    /// Puts something on the island for a few seconds.
+    ///
+    /// Only ever called from the watchers, and always on this thread — they do their
+    /// disk and device work on the thread pool and come back here before they say
+    /// anything, so nothing in here has to be defensive about which thread it is on.
+    ///
+    /// A second notice arriving while the first is up replaces it rather than queuing
+    /// behind it. The island is 340 pixels of pill, not a notification area, and the
+    /// case this is being traded away — two things finishing within eight seconds of
+    /// each other — is rare enough that the second one simply being the one you see
+    /// is a better answer than a queue nobody asked for.
+    ///
+    /// Internal rather than private so the harness beside this module can put a
+    /// notice up and photograph it, the same bargain <see cref="StartExpanded"/>
+    /// already makes: the island has no mouse in an offscreen render, and a feature
+    /// nobody can take a picture of is a feature nobody can check.
+    /// </summary>
+    internal void ShowNotice(IslandNotice notice)
+    {
+        _notice = notice;
+        FillNotice(notice);
+
+        NoticeRow.Visibility = Visibility.Visible;
+        EnsureWindowFits();
+
+        // Auto-hide is a preference about an idle island, not a reason to miss the
+        // one moment it has something to say.
+        if (_isHidden) SetHidden(false);
+
+        RestartNoticeClock();
+        AnimateShell(240);
+    }
+
+    private void DismissNotice()
+    {
+        if (_notice is null) return;
+
+        _notice = null;
+        _noticeTimer?.Stop();
+
+        NoticeRow.Visibility = Visibility.Collapsed;
+        AnimateShell(240);
+        EnsureWindowFits();
+
+        NoticeIcon.Source = null;
+        RowIcon.Source = null;
+    }
+
+    /// <summary>
+    /// Fills both copies of the notice: the one in the pill and the one in the panel.
+    ///
+    /// Two copies rather than one element moved between them, because a UIElement has
+    /// one visual parent and moving it would mean the pill and the panel could never
+    /// both be part-way through a cross-fade — which is exactly what they are for a
+    /// couple of hundred milliseconds every time somebody points at the island.
+    /// </summary>
+    private void FillNotice(IslandNotice notice)
+    {
+        // One shell call against a local file, costing a millisecond or two. It is on
+        // this thread because the alternative — hopping to the pool and back — would
+        // show the notice without its icon and then pop the icon in a frame later,
+        // which looks like a bug.
+        var icon = notice.FilePath is { } path ? FileIcon.For(path) : null;
+        var hasIcon = icon is not null;
+
+        NoticeIcon.Source = icon;
+        RowIcon.Source = icon;
+
+        NoticeIcon.Visibility = RowIcon.Visibility = hasIcon ? Visibility.Visible : Visibility.Collapsed;
+        NoticeGlyph.Visibility = RowGlyph.Visibility = hasIcon ? Visibility.Collapsed : Visibility.Visible;
+
+        NoticeGlyph.Text = RowGlyph.Text = notice.Glyph;
+        NoticeTitle.Text = RowTitle.Text = notice.Title;
+        NoticeDetail.Text = RowDetail.Text = notice.Detail;
+
+        // A battery warning has nothing to open.
+        RowActions.Visibility = notice.FilePath is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void RestartNoticeClock()
+    {
+        // Built on first use. On a machine where nothing is ever announced — which is
+        // every machine until somebody turns one of the watchers on — this timer does
+        // not exist.
+        _noticeTimer ??= BuildNoticeTimer();
+
+        _noticeTimer.Stop();
+        _noticeTimer.Interval = _extras?.NoticeDuration ?? TimeSpan.FromSeconds(8);
+        _noticeTimer.Start();
+    }
+
+    private DispatcherTimer BuildNoticeTimer()
+    {
+        var timer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher);
+        timer.Tick += (_, _) => DismissNotice();
+        return timer;
+    }
+
+    /// <summary>
+    /// Show in folder, or open.
+    ///
+    /// Showing is the one the island does on its own if somebody simply clicks the
+    /// pill, and opening is only ever reached through a button that says "Open".
+    /// That asymmetry is deliberate: the file this is about arrived from the internet
+    /// minutes ago, and a readout that runs downloaded files on a stray click is not
+    /// something to put on top of every window on the machine. Explorer with the file
+    /// selected does everything a click could reasonably mean and nothing it could
+    /// not.
+    /// </summary>
+    private void ActOnNotice(bool reveal)
+    {
+        if (_notice?.FilePath is not { } path) return;
+
+        try
+        {
+            if (reveal)
+            {
+                // /select wants the path quoted and the comma unspaced. A Windows
+                // filename cannot contain a quotation mark, so there is nothing here
+                // for a filename to break out of.
+                Process.Start(new ProcessStartInfo("explorer.exe")
+                {
+                    Arguments = $"/select,\"{path}\"",
+                    UseShellExecute = true,
+                });
+            }
+            else
+            {
+                if (!File.Exists(path))
+                {
+                    Log.Write($"island: '{path}' is gone, not opening it");
+                    DismissNotice();
+                    return;
+                }
+
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
+        {
+            // A file type with nothing registered to open it, or a user who said no
+            // to the "how do you want to open this" dialog. Neither is worth more
+            // than a line.
+            Log.Write($"island: could not {(reveal ? "show" : "open")} '{path}': {ex.Message}");
+        }
+
+        DismissNotice();
     }
 
     private void Refresh()
@@ -703,7 +952,8 @@ public partial class IslandWindow : Window
             return;
         }
 
-        if (_isExpanded) { _pointerLeftAt = DateTime.MaxValue; return; }
+        // Open, or saying something: either way, not a moment to slide away.
+        if (_isExpanded || _notice is not null) { _pointerLeftAt = DateTime.MaxValue; return; }
 
         if (_pointerLeftAt == DateTime.MaxValue) _pointerLeftAt = DateTime.UtcNow;
 
@@ -832,7 +1082,14 @@ public partial class IslandWindow : Window
     {
         ArgumentNullException.ThrowIfNull(e);
 
-        // Swallow the click. The island is a readout, not a button — yet.
+        // One exception to "the island is a readout, not a button": a click on the
+        // pill while it is saying that a file arrived shows that file in Explorer.
+        // In practice the pointer has already expanded the island by the time a
+        // click lands, and the panel's own buttons take it — this is for the click
+        // that gets there first.
+        if (!_isExpanded && _notice?.FilePath is not null) ActOnNotice(reveal: true);
+
+        // Swallow the rest. The island is a readout, not a button — yet.
         e.Handled = true;
     }
 }

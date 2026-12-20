@@ -52,6 +52,44 @@
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
+                <TextBlock Text="WHAT IT NOTICES" Style="{StaticResource Heading}" />
+
+                <CheckBox x:Name="WatchDownloads" Content="Tell me when a download finishes" />
+                <TextBlock Style="{StaticResource Hint}" Margin="26,2,0,8"
+                           Text="The island says so for a few seconds when a file finishes arriving, with its name, size and icon. Point at it to show the file in Explorer or open it. A file that is still being written is never announced: it has to stop growing and be let go of by whatever was writing it first." />
+
+                <Grid Margin="26,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="DownloadFolder" Grid.Column="0" IsReadOnly="True"
+                             VerticalContentAlignment="Center" Padding="8,5" />
+                    <Button x:Name="PickFolder" Grid.Column="1" Content="Choose folder…"
+                            Style="{StaticResource GhostButton}" Margin="8,0,0,0" />
+                </Grid>
+
+                <Border Height="1" Background="{DynamicResource Sunken}" Margin="0,18,0,16" />
+
+                <CheckBox x:Name="WatchBatteries" Content="Warn me when a device's battery is nearly out" />
+                <TextBlock Style="{StaticResource Hint}" Margin="26,2,0,8"
+                           Text="Mice, keyboards, headsets and phones, when their driver reports a level — which many never do. Once per device per discharge, not once per check, and never for something you have just unplugged. Checked every five minutes." />
+
+                <StackPanel Orientation="Horizontal" Margin="26,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Warn at" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox x:Name="BatteryThreshold" Width="130" />
+                </StackPanel>
+
+                <TextBlock x:Name="BatteryReport" Style="{StaticResource Hint}" Margin="26,10,0,0"
+                           TextWrapping="Wrap" />
+                <Button x:Name="CheckBatteries" Content="Check now"
+                        Style="{StaticResource GhostButton}"
+                        Margin="26,8,0,0" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
                 <TextBlock Text="BEHAVIOUR" Style="{StaticResource Heading}" />
 
                 <CheckBox x:Name="AutoHide" Content="Hide until I point at the edge" />

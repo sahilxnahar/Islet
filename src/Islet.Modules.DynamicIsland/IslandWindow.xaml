@@ -53,6 +53,36 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- The two actions on a download notice. A word rather than a glyph,
+             because "open this file I have just downloaded" is not a decision to
+             take from a picture. -->
+        <Style x:Key="NoticeAction" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource GlassInk}" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="11,5" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome" CornerRadius="11" Background="{DynamicResource GlassTrack}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassPress}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -104,9 +134,43 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- The third state: something the island noticed on its own. The
+                     pill grows a little and says it, then goes back. Not the
+                     expanded panel, because nobody is pointing at the island when
+                     a download finishes — and not the slot in that panel either,
+                     which belongs to whichever module asked for it. -->
+                <Grid x:Name="Notice" Margin="15,0" Opacity="0" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0" Width="26" Height="26" VerticalAlignment="Center">
+                        <!-- The file's own icon when there is a file, a glyph when
+                             there is not. One of the two is always hidden. -->
+                        <Image x:Name="NoticeIcon" Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="HighQuality"
+                               Visibility="Collapsed" />
+                        <TextBlock x:Name="NoticeGlyph"
+                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   FontSize="17" Foreground="{DynamicResource Accent}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="NoticeTitle" Foreground="{DynamicResource GlassInk}"
+                                   FontSize="12.5" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="NoticeDetail" Foreground="{DynamicResource GlassMuted}"
+                                   FontSize="11" Margin="0,1,0,0"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+
                 <!-- Expanded: the same, with room to breathe, plus the machine. -->
                 <Grid x:Name="Expanded" Margin="26,18" Opacity="0" Visibility="Collapsed">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -217,6 +281,46 @@
                     <ContentControl x:Name="ExtraSlot" Grid.Row="3" Grid.ColumnSpan="2"
                                     Margin="0,14,0,0" Focusable="False"
                                     Visibility="Collapsed" />
+
+                    <!-- The same notice, for someone who is already pointing at the
+                         island when it arrives. Here it gets the two actions by
+                         name: the collapsed pill only ever does the safe one. -->
+                    <Grid x:Name="NoticeRow" Grid.Row="4" Grid.ColumnSpan="2"
+                          Margin="0,16,0,0" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.ColumnSpan="3" Height="1" Background="{DynamicResource GlassDivider}"
+                                VerticalAlignment="Top" Margin="0,-8,0,0" />
+
+                        <Grid Grid.Column="0" Width="28" Height="28" VerticalAlignment="Center" Margin="0,4,0,0">
+                            <Image x:Name="RowIcon" Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Visibility="Collapsed" />
+                            <TextBlock x:Name="RowGlyph"
+                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                       FontSize="18" Foreground="{DynamicResource Accent}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="11,4,10,0">
+                            <TextBlock x:Name="RowTitle" Foreground="{DynamicResource GlassInk}" FontSize="13"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="RowDetail" Foreground="{DynamicResource GlassMuted}" FontSize="11.5"
+                                       TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="RowActions" Grid.Column="2" Orientation="Horizontal"
+                                    VerticalAlignment="Center" Margin="0,4,0,0">
+                            <Button x:Name="ShowButton" Style="{StaticResource NoticeAction}"
+                                    Content="Show in folder" ToolTip="Open Explorer with this file selected" />
+                            <Button x:Name="OpenButton" Style="{StaticResource NoticeAction}"
+                                    Content="Open" ToolTip="Open this file with whatever Windows uses for it" />
+                        </StackPanel>
+                    </Grid>
                 </Grid>
             </Grid>
         </Border>

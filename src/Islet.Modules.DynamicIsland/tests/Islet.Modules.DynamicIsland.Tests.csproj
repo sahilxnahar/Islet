@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Checks.cs in Islet.Core, in
+    Islet.Modules.Display and in Islet.Modules.Watch: no test framework, no packages,
+    one `dotnet run`.
+
+    Everything checked in here is a decision rather than an effect — when a file
+    counts as finished, when a device is worth warning about — which is exactly the
+    part that cannot be checked by downloading something and looking at the island.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.DynamicIsland.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.DynamicIsland.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.DynamicIsland.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -5,6 +5,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The checks are their own program, the same way the other modules do it. -->
+    <Compile Remove="tests\**" />
+    <Compile Remove="harness\**" />
+    <None Remove="tests\**" />
+    <None Remove="harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
   </ItemGroup>
 

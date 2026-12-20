@@ -1,6 +1,7 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using Islet.Core;
@@ -18,6 +19,14 @@ public partial class IslandSettingsView : UserControl
 {
     private readonly Settings _settings;
     private readonly Action _apply;
+
+    /// <summary>
+    /// The two watchers' settings, which live in their own file rather than in the
+    /// shared one. Loaded here because this page is built on demand, long after
+    /// startup, so there is nothing to defer.
+    /// </summary>
+    private readonly IslandExtrasOptions _extras;
+
     private bool _loading = true;
     private bool _watchingDisplays;
 
@@ -25,6 +34,7 @@ public partial class IslandSettingsView : UserControl
     {
         _settings = settings;
         _apply = apply;
+        _extras = IslandExtrasOptions.Load();
 
         InitializeComponent();
 
@@ -47,6 +57,106 @@ public partial class IslandSettingsView : UserControl
         {
             anchor.Checked += (_, _) => OnChanged();
         }
+
+        // The two watchers save to their own file, so they are not part of OnChanged.
+        WatchDownloads.Click += (_, _) => OnExtrasChanged();
+        WatchBatteries.Click += (_, _) => OnExtrasChanged();
+        BatteryThreshold.SelectionChanged += (_, _) => OnExtrasChanged();
+        PickFolder.Click += (_, _) => ChooseFolder();
+        CheckBatteries.Click += (_, _) => ReportBatteries();
+    }
+
+    /// <summary>
+    /// What this machine's devices actually say, on demand.
+    ///
+    /// Not on a timer and not on load: walking the device list takes a few
+    /// milliseconds and there is no reason to do it to somebody who opened this page
+    /// to move the island to the other monitor. On demand, though, it is the only
+    /// honest answer to "I ticked the box and nothing happened" — on most desktops
+    /// nothing is ever going to happen, because nothing attached reports a level.
+    /// </summary>
+    private void ReportBatteries()
+    {
+        BatteryReport.Text = "Asking…";
+        CheckBatteries.IsEnabled = false;
+
+        _ = ReportBatteriesAsync();
+    }
+
+    private async Task ReportBatteriesAsync()
+    {
+        try
+        {
+            var text = await Task.Run(DeviceBatteryWatcher.DescribeWhatIsAttached).ConfigureAwait(true);
+            BatteryReport.Text = text;
+        }
+        catch (Exception ex)
+        {
+            BatteryReport.Text = "Could not ask Windows: " + ex.Message;
+        }
+        finally
+        {
+            CheckBatteries.IsEnabled = true;
+        }
+    }
+
+    /// <summary>
+    /// Picks the folder to watch.
+    ///
+    /// An empty setting means "the Downloads folder, wherever it is now", which is
+    /// not the same as writing today's Downloads path into the file: people move that
+    /// folder onto a second drive, and a settings file holding the old path would
+    /// quietly watch somewhere that no longer receives anything.
+    /// </summary>
+    private void ChooseFolder()
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Which folder should the island watch?",
+            InitialDirectory = _extras.ResolveFolder(),
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        var chosen = dialog.FolderName;
+
+        // Choosing Downloads itself goes back to meaning "wherever Downloads is",
+        // rather than freezing today's path.
+        _extras.DownloadFolder =
+            string.Equals(chosen, IslandExtrasOptions.DefaultFolder(), StringComparison.OrdinalIgnoreCase)
+                ? ""
+                : chosen;
+
+        ShowFolder();
+        SaveExtras();
+    }
+
+    private void ShowFolder() => DownloadFolder.Text = _extras.ResolveFolder();
+
+    private void OnExtrasChanged()
+    {
+        if (_loading) return;
+
+        _extras.WatchDownloads = WatchDownloads.IsChecked == true;
+        _extras.WatchDeviceBatteries = WatchBatteries.IsChecked == true;
+
+        if (BatteryThreshold.SelectedItem is ComboBoxItem { Tag: string tag } &&
+            int.TryParse(tag, CultureInfo.InvariantCulture, out var threshold))
+        {
+            _extras.DeviceBatteryThreshold = threshold;
+        }
+
+        SaveExtras();
+    }
+
+    /// <summary>
+    /// Saves and restarts the island, which is what starts or stops the watchers:
+    /// they belong to the window, and applying the settings rebuilds it.
+    /// </summary>
+    private void SaveExtras()
+    {
+        _extras.Save();
+        _apply();
     }
 
     private void OnViewLoaded(object sender, RoutedEventArgs e)
@@ -128,7 +238,40 @@ public partial class IslandSettingsView : UserControl
         Use24Hour.IsChecked = _settings.IslandUse24Hour;
         ShowSeconds.IsChecked = _settings.IslandShowSeconds;
 
+        WatchDownloads.IsChecked = _extras.WatchDownloads;
+        WatchBatteries.IsChecked = _extras.WatchDeviceBatteries;
+        ShowFolder();
+        LoadThresholds();
+
         _loading = false;
+    }
+
+    /// <summary>
+    /// A short list rather than a slider. Five per cent is "it is about to die" and
+    /// forty is "think about a charger"; the points in between that anyone would
+    /// actually pick are these, and a slider would only invite someone to choose 23.
+    /// </summary>
+    private void LoadThresholds()
+    {
+        int[] choices = [5, 10, 15, 20, 25, 30, 40];
+
+        BatteryThreshold.Items.Clear();
+
+        foreach (var choice in choices)
+        {
+            var item = new ComboBoxItem
+            {
+                Content = choice.ToString(CultureInfo.CurrentCulture) + "% or less",
+                Tag = choice.ToString(CultureInfo.InvariantCulture),
+            };
+
+            BatteryThreshold.Items.Add(item);
+            if (choice == _extras.DeviceBatteryThreshold) BatteryThreshold.SelectedItem = item;
+        }
+
+        // A hand-edited file can hold a number that is not on the list; selecting
+        // nothing beats selecting something that would overwrite it on the next tick.
+        BatteryThreshold.SelectedItem ??= BatteryThreshold.Items[3];
     }
 
     private void OnChanged()
