@@ -35,9 +35,7 @@ public partial class TrayTidySettingsView : UserControl
         _loading = false;
 
         PinningFinding.Text = TrayTidyModule.PinningFinding;
-        HotkeyStatus.Text = _module.HotkeyRegistered
-            ? $"Press {_module.Options.Hotkey} to open the panel."
-            : $"{_module.Options.Hotkey} is taken by something else — pick another.";
+        HotkeyStatus.Text = Describe(_module.Hotkey, _module.Options.Hotkey);
 
         UpdateRestoreButton();
         Loaded += (_, _) => Rescan_Internal();
@@ -53,17 +51,40 @@ public partial class TrayTidySettingsView : UserControl
             return;
         }
 
-        if (_module.ChangeHotkey(gesture))
-        {
-            HotkeyStatus.Text = $"Press {gesture} to open the panel.";
-        }
-        else
-        {
-            HotkeyStatus.Text = $"{gesture} is taken by something else — pick another.";
-        }
+        HotkeyStatus.Text = Describe(_module.ChangeHotkey(gesture), gesture);
     }
 
-    private void OnOpenPanel(object sender, RoutedEventArgs e) => _module.ShowPanel();
+    /// <summary>
+    /// One honest sentence per state.
+    ///
+    /// The point of going through <see cref="HotkeyState"/> rather than a boolean
+    /// is the middle case: a module that is switched off holds no shortcut, and
+    /// saying "taken by something else" there would send the user hunting for a
+    /// conflict that does not exist. Since this module ships switched off, that
+    /// was the sentence most people would have seen first.
+    /// </summary>
+    private static string Describe(HotkeyState state, string gesture) => state switch
+    {
+        HotkeyState.Active => $"Press {gesture} to open the panel.",
+        HotkeyState.Refused =>
+            $"Windows would not give Islet {gesture} — something else holds it. "
+            + "Pick another; none is held until you do.",
+        _ => $"Saved as {gesture}. Turn Tray tidy on above and it takes that shortcut — "
+             + "nothing is held while the module is off.",
+    };
+
+    private void OnOpenPanel(object sender, RoutedEventArgs e)
+    {
+        if (!_module.IsRunning)
+        {
+            // ShowPanel refuses while stopped, and a button that visibly does
+            // nothing is the same failure in a different place.
+            HotkeyStatus.Text = "Turn Tray tidy on above first — it is switched off.";
+            return;
+        }
+
+        _module.ShowPanel();
+    }
 
     private void OnRescan(object sender, RoutedEventArgs e) => Rescan_Internal();
 

@@ -53,6 +53,28 @@ public sealed class TrayTidyModule : IModule, IConfigurableModule, IDisposable
 
     internal bool HotkeyRegistered { get; private set; }
 
+    /// <summary>
+    /// Whether <see cref="Start"/> has run and <see cref="Stop"/> has not.
+    ///
+    /// The settings page needs this to tell the truth. A module that is switched
+    /// off holds no shortcut, and "not registered" on its own cannot distinguish
+    /// that from Windows having refused one.
+    /// </summary>
+    internal bool IsRunning => _running;
+
+    /// <summary>
+    /// What is actually true about this module's shortcut right now, as three
+    /// distinguishable states rather than one boolean.
+    ///
+    /// The boolean alone was being read as "Windows refused it", which is wrong
+    /// for a module that is simply switched off — and switched off is the normal
+    /// state here, because <see cref="EnabledByDefault"/> is false. Anything that
+    /// reports the shortcut to a human should go through this.
+    /// </summary>
+    internal HotkeyState Hotkey => _running
+        ? (HotkeyRegistered ? HotkeyState.Active : HotkeyState.Refused)
+        : HotkeyState.ModuleOff;
+
     public string Id => "tray-tidy";
 
     public string Name => "Tray tidy";
@@ -130,19 +152,38 @@ public sealed class TrayTidyModule : IModule, IConfigurableModule, IDisposable
     }
 
     /// <summary>
-    /// Takes a different shortcut. Returns false when the new one is already owned
-    /// by something else, in which case the old one is gone too — the user asked
-    /// for a change and gets told plainly that it did not take.
+    /// Takes a different shortcut, and says what actually happened.
+    ///
+    /// When the module is switched off the gesture is written down and nothing is
+    /// claimed. Registering it anyway would take a system-wide key away from other
+    /// applications on behalf of a feature that is not running — and pressing it
+    /// would do nothing, because <see cref="ShowPanel"/> refuses while stopped.
+    /// The key is claimed by <see cref="Start"/> if and when the user turns the
+    /// module on.
     /// </summary>
-    internal bool ChangeHotkey(string gesture)
+    internal HotkeyState ChangeHotkey(string gesture)
     {
         _options.Hotkey = gesture;
         _options.Save();
 
+        if (!_running)
+        {
+            // Release anything held from an earlier run; do not take the new one.
+            _hotkey?.Dispose();
+            _hotkey = null;
+            HotkeyRegistered = false;
+            Log.Write($"tray-tidy: shortcut saved as {gesture}; not claimed while the module is off");
+            return HotkeyState.ModuleOff;
+        }
+
         _hotkey ??= new HotKey(ShowPanel);
         HotkeyRegistered = _hotkey.Register(gesture);
 
-        return HotkeyRegistered;
+        Log.Write(HotkeyRegistered
+            ? $"tray-tidy: shortcut is now {gesture}"
+            : $"tray-tidy: shortcut {gesture} refused by Windows; none held");
+
+        return Hotkey;
     }
 
     /// <summary>
@@ -193,4 +234,24 @@ public sealed class TrayTidyModule : IModule, IConfigurableModule, IDisposable
     }
 
     public void Dispose() => Stop();
+}
+
+/// <summary>
+/// The three things that can be true of this module's shortcut.
+///
+/// This exists because a single "registered" boolean was being turned into the
+/// sentence "that shortcut is taken by something else", which is a lie whenever
+/// the real reason is that the module is switched off — the usual case, since
+/// this module ships off. Each state here has exactly one honest sentence.
+/// </summary>
+internal enum HotkeyState
+{
+    /// <summary>The module is off, so it holds no shortcut and claims none.</summary>
+    ModuleOff = 0,
+
+    /// <summary>Held, and pressing it opens the panel.</summary>
+    Active = 1,
+
+    /// <summary>The module is on and Windows would not give it the key.</summary>
+    Refused = 2,
 }

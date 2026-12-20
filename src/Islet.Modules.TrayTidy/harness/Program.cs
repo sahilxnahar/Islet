@@ -35,7 +35,35 @@ internal static class Program
         app.Startup += (_, _) =>
         {
             Console.WriteLine($"available: {module.IsAvailable} ({WindowsVersion.Describe()})");
-            module.Start();
+
+            // --nostart reproduces the state a user actually meets first: the
+            // module is registered with the host but switched off, because
+            // EnabledByDefault is false. The settings page has to tell the truth
+            // in that state too, and for a while it did not.
+            var start = Array.IndexOf(args, "--nostart") < 0;
+            if (start) module.Start();
+            Console.WriteLine($"running: {module.IsRunning}  hotkey state: {module.Hotkey}");
+
+            var hotkeyTest = ArgValue(args, "--hotkeytest");
+            if (hotkeyTest is not null)
+            {
+                // Does a module that is switched off take a system-wide key away
+                // from everything else? It used to. The probe re-registers the
+                // same gesture from a second window: Windows refuses that while
+                // anyone holds it, this process included.
+                Console.WriteLine($"hotkeytest: running   = {module.IsRunning}");
+                Console.WriteLine($"hotkeytest: gesture   = {hotkeyTest}");
+                Console.WriteLine($"hotkeytest: free first= {HotKey.IsGestureFree(hotkeyTest)}");
+
+                var outcome = module.ChangeHotkey(hotkeyTest);
+                Console.WriteLine($"hotkeytest: outcome   = {outcome}");
+                Console.WriteLine($"hotkeytest: free after= {HotKey.IsGestureFree(hotkeyTest)}");
+                Console.WriteLine($"hotkeytest: claimed   = {module.HotkeyRegistered}");
+
+                module.Stop();
+                app.Shutdown();
+                return;
+            }
 
             var invoke = ArgValue(args, "--invoke");
             if (invoke is not null)

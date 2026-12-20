@@ -124,6 +124,20 @@ normalisation, not residue from Islet.
 
 ---
 
+## The shortcut
+
+`Ctrl+Shift+H` by default, and the module claims it **only while it is running**.
+Switched off — which is how it ships — it holds nothing, and the settings page
+says so rather than blaming a conflict that does not exist. There are exactly
+three things it can say, one per real state: the module is off and the gesture
+is merely saved; the key is held and works; or Windows refused it and none is
+held. The log says the same three things.
+
+That is worth spelling out because it was wrong until it was checked: the page
+told everyone who had not yet switched the module on that their shortcut was
+"taken by something else", and changing it then grabbed a system-wide key for a
+feature that was not running and would not respond to it.
+
 ## Limits
 
 - **Reading the hidden icons opens the shell's flyout for a moment.** Those
@@ -193,6 +207,8 @@ dotnet build src\Islet.Modules.TrayTidy\harness\Islet.Modules.TrayTidy.Harness.c
 | `--pintest` | Pins an icon, stops the module, and checks the registry went back. |
 | `--render <path.png>` | Renders the settings page to a file. |
 | `--settings` | Opens the settings page in a window. |
+| `--nostart` | Skips `Start()`, reproducing the switched-off state a user meets first. Combine with the two above. |
+| `--hotkeytest "<gesture>"` | Checks whether changing the shortcut claims a system-wide key, and whether it should have. |
 
 ---
 

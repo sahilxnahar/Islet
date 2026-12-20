@@ -35,7 +35,14 @@ internal sealed class HotKey : IDisposable
     {
         Dispose();
 
-        if (!TryParse(gesture, out var modifiers, out var virtualKey)) return false;
+        if (!TryParse(gesture, out var modifiers, out var virtualKey))
+        {
+            // Returning a bare false here left the log silent while the caller
+            // reported the shortcut "unavailable", which reads as a conflict
+            // rather than as a gesture nobody could have registered.
+            Core.Log.Write($"tray-tidy: '{gesture}' is not a shortcut that can be registered");
+            return false;
+        }
 
         var parameters = new HwndSourceParameters("Islet.TrayTidy.HotKey")
         {
@@ -65,6 +72,35 @@ internal sealed class HotKey : IDisposable
         handled = true;
         _onPressed();
         return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// Whether nobody on this desktop currently holds <paramref name="gesture"/>.
+    ///
+    /// Takes the key for an instant and gives it straight back, which is the only
+    /// way Windows will answer the question. Used by the harness to check that a
+    /// switched-off module is not sitting on a shortcut.
+    /// </summary>
+    internal static bool IsGestureFree(string gesture)
+    {
+        if (!TryParse(gesture, out var modifiers, out var virtualKey)) return false;
+
+        var parameters = new HwndSourceParameters("Islet.TrayTidy.HotKeyProbe")
+        {
+            ParentWindow = NativeMethods.HwndMessage,
+        };
+
+        using var source = new HwndSource(parameters);
+
+        const int probeId = 0x5432;
+        if (!NativeMethods.RegisterHotKey(
+                source.Handle, probeId, modifiers | NativeMethods.ModNorepeat, virtualKey))
+        {
+            return false;
+        }
+
+        NativeMethods.UnregisterHotKey(source.Handle, probeId);
+        return true;
     }
 
     /// <summary>
