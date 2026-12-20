@@ -164,10 +164,17 @@ internal static class Program
             return;
         }
 
-        if (module.RejectedShortcuts.Any(r => r.Position == SnapPosition.LeftHalf))
+        // Both keys, not just the left one: this function presses Ctrl+Alt+Left
+        // and Ctrl+Alt+Right, so guarding on LeftHalf alone leaves the Right check
+        // able to go green for whichever process owns that key. Today one process
+        // takes all sixteen shortcuts or none, so the two share a fate and it
+        // cannot bite — but that is a property of this environment, not of the
+        // check, and it is the same reasoning that made the original look fine.
+        if (module.RejectedShortcuts.Any(r =>
+                r.Position is SnapPosition.LeftHalf or SnapPosition.RightHalf))
         {
-            Note("hotkey  Ctrl+Alt+Left is taken by another program on this machine; " +
-                 "the keystroke path was not exercised.");
+            Note("hotkey  Ctrl+Alt+Left or Ctrl+Alt+Right is taken by another program " +
+                 "on this machine; the keystroke path was not exercised.");
             return;
         }
 
