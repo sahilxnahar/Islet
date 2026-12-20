@@ -97,7 +97,27 @@ foreach ($page in $pages) {
             break
         }
     }
-    Start-Sleep -Milliseconds 900
+
+    # Wait for the page to stop changing, rather than sleeping a fixed 900 ms and
+    # hoping. That hope was wrong: a page still building when the walk began had
+    # its controls filed under the *previous* page's heading, and some never
+    # appeared at all — another session found eleven of its twenty-two missing
+    # until the settle was lengthened, and saw the Text replacements controls
+    # reported under "Coding agents". A misfiled heading is a nuisance; a control
+    # that never appears is a silent pass, which is the one thing this script must
+    # never produce.
+    #
+    # So poll until the descendant count holds steady across two reads, up to six
+    # seconds. Pages that load data — agents, running apps, displays — take longer
+    # than a constant can predict, and a constant large enough for the slowest
+    # would make every run crawl.
+    $settled = -1
+    for ($wait = 0; $wait -lt 30; $wait++) {
+        Start-Sleep -Milliseconds 200
+        $now = $window.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition).Count
+        if ($now -eq $settled -and $wait -ge 2) { break }
+        $settled = $now
+    }
 
     foreach ($el in $window.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
         $ct = $el.Current.ControlType
@@ -122,6 +142,10 @@ if (-not $Quiet) {
 
 if ($violations.Count -eq 0) {
     "All {0} focusable controls across {1} pages have a name a screen reader can say." -f $checked, $pages.Count
+    ""
+    "The pages walked are the ones the sidebar lists, and the sidebar lists only"
+    "modules that are switched on. Turn more on and the count rises; the number is"
+    "not a stable denominator and two runs are comparable only at equal settings."
     ""
     "This covers the app window only. The quick panel, clipboard history, window"
     "switcher, mixer, shelf, scratchpad, palette, ports window, first-run screen,"
