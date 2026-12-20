@@ -2,9 +2,11 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
+using Islet.Core;
 using Islet.Modules.Clipboard;
 using WpfClipboard = System.Windows.Clipboard;
 
@@ -27,14 +29,52 @@ namespace Islet.Modules.Clipboard.Harness;
 /// <c>-lock</c> it also locks the workstation, which is why that is a switch and
 /// not the default.</para>
 ///
-/// <para>It never calls <c>Save()</c> on the store or the options, so neither
-/// clipboard.json nor clipboard-settings.json is touched; the only thing written
-/// anywhere is the usual module logging, which records counts and reasons and
-/// never content.</para>
+/// <para><b>It writes nothing into <c>%APPDATA%\Islet</c>.</b> The first thing
+/// <c>Main</c> does is point <see cref="Log.Directory"/> at a fresh folder under
+/// TEMP, so the log, and any settings or history file a future change might cause
+/// this to save, land there. It also never calls <c>Save()</c> on the store or the
+/// options — but that is now a second line of defence rather than the only one.
+/// A real Islet may be running against the real folder and reading those files
+/// while this runs, and its log must not have test lines interleaved into it:
+/// a "cleared automatically (timer)" line from here is indistinguishable from the
+/// product doing it, and has already been read that way once.</para>
 /// </summary>
 internal static class Program
 {
     private const string UndoUrl = "https://example.com/article?utm_source=newsletter&utm_medium=email&id=42&fbclid=IwAR0harnesstest";
+
+    /// <summary>
+    /// Sends everything this process writes — the log, and any settings or history
+    /// file a future change might cause it to save — to a fresh folder under TEMP,
+    /// using the seam <see cref="Log"/> documents for exactly this.
+    ///
+    /// <para>Both variables are required by <see cref="Log"/>, deliberately: one
+    /// switch to be wrong about rather than two. The folder is left behind on
+    /// purpose, because the log in it is the record of the run.</para>
+    /// </summary>
+    private static void UseAThrowawayDataDirectory()
+    {
+        var folder = Path.Combine(
+            Path.GetTempPath(),
+            "islet-clipboard-harness",
+            DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
+
+        Directory.CreateDirectory(folder);
+
+        Environment.SetEnvironmentVariable("ISLET_UPDATE_FEED", "harness");
+        Environment.SetEnvironmentVariable("ISLET_TEST_DATA", folder);
+
+        // Read it back from Log rather than trusting the two variables above: if
+        // the seam ever stops honouring them this prints %APPDATA%\Islet and the
+        // run is visibly not isolated, instead of quietly writing where it should
+        // not.
+        Console.WriteLine($"  data directory: {Log.Directory}");
+
+        if (!string.Equals(Log.Directory, folder, StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("  WARNING: not isolated — this run would write to the real Islet folder.");
+        }
+    }
 
     private static int _passed;
     private static int _failed;
@@ -45,6 +85,24 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // Before anything else, and before anything touches Islet.Core.Log: this is
+        // what points every file this process could write at a throwaway folder
+        // rather than at %APPDATA%\Islet. Log.Directory is a static readonly
+        // resolved on first use, so it has to happen here or not at all.
+        //
+        // The harness already avoided calling Save on the store and the options,
+        // but "we are careful not to write" is the wrong guarantee when a real
+        // Islet may be running against the same folder and reading those files.
+        // One wrong line here could hand a live instance a settings file it never
+        // had. This makes that impossible rather than unlikely.
+        //
+        // It also stops the harness logging into the user's log.txt, which matters
+        // more than it sounds: those lines are indistinguishable from the product's
+        // own, and a teammate reading log.txt has no way to tell that a
+        // "cleared automatically (timer)" line came from a test and not from the
+        // feature misbehaving on their machine.
+        UseAThrowawayDataDirectory();
+
         var lockTest = args.Any(a => string.Equals(a, "-lock", StringComparison.OrdinalIgnoreCase));
 
         // A WPF Application so that the toast, if it is ever shown, has somewhere
@@ -112,6 +170,8 @@ internal static class Program
         {
             CleaningPhases(options, store, ref watcher, ref autoClear);
             TimerPhases(options, store, ref watcher, ref autoClear);
+            DefaultsNeverClear(store);
+            ModuleSaysWhatHappened();
             MidPasteSignal();
             UiSmoke(options, store);
 
@@ -223,6 +283,222 @@ internal static class Program
 
         if (!string.IsNullOrEmpty(after))
             Console.WriteLine($"            clipboard still holds {after.Length} characters");
+
+        Stop(ref watcher, ref autoClear);
+    }
+
+    /// <summary>
+    /// What the log actually says about the hotkey, read back off disk.
+    ///
+    /// <para>The bug this exists for: the watcher correctly logged that Windows had
+    /// refused the combination, and then the module logged "watching, hotkey 'X'"
+    /// on the next line regardless. Two lines contradicting each other, and the
+    /// second one is the one that reads like the summary — so anyone asked why
+    /// Ctrl+Shift+V does nothing was told it was working.</para>
+    ///
+    /// <para>This starts and stops a real <see cref="ClipboardModule"/> and greps
+    /// the log it wrote. Only safe to do because the log now goes to a throwaway
+    /// folder: against the real one this would be writing test lines into the
+    /// user's log, which is the other half of what went wrong here.</para>
+    /// </summary>
+    private static void ModuleSaysWhatHappened()
+    {
+        Section("The startup log tells the truth about the hotkey");
+
+        // Whatever this machine happens to be doing. Usually granted, and then this
+        // only proves the ordinary line still reads correctly.
+        StartAModuleAndReadTheLog("as the machine is");
+
+        // And now the case that was broken, made to happen rather than waited for:
+        // take Ctrl+Shift+V first, so the module genuinely cannot have it. Windows
+        // gives a combination to one window, so this is the real refusal the user
+        // hits when another app got there first — not a stubbed flag.
+        var blocker = OnUi(() =>
+        {
+            var source = new System.Windows.Interop.HwndSource(
+                new System.Windows.Interop.HwndSourceParameters("Islet clipboard harness hotkey blocker")
+                {
+                    ParentWindow = new IntPtr(-3),
+                    WindowStyle = 0,
+                });
+
+            var took = NativeHelpers.RegisterHotKey(
+                source.Handle, 0x4242, NativeHelpers.ModControl | NativeHelpers.ModShift, NativeHelpers.VkV);
+
+            return (source, took);
+        });
+
+        Check("the harness could take Ctrl+Shift+V for itself", blocker.took);
+
+        try
+        {
+            if (blocker.took)
+            {
+                StartAModuleAndReadTheLog("with the hotkey taken");
+                SettingsPageAgainstARealRefusal();
+            }
+        }
+        finally
+        {
+            OnUi(() =>
+            {
+                if (blocker.took) _ = NativeHelpers.UnregisterHotKey(blocker.source.Handle, 0x4242);
+                blocker.source.Dispose();
+                return 0;
+            });
+        }
+    }
+
+    /// <summary>
+    /// The settings page built by the module itself, while the hotkey really is
+    /// held elsewhere.
+    ///
+    /// <para>The UI smoke phase drives the same page with a stub, which proves the
+    /// control is wired up. This proves the wiring reaches the real watcher — that
+    /// the page a user opens after the shortcut stopped working actually says so.
+    /// That page showing the combination exactly as it does when it works was the
+    /// second half of the bug, and the half the user would have hit.</para>
+    /// </summary>
+    private static void SettingsPageAgainstARealRefusal()
+    {
+        Check("the settings page warns when the module's own hotkey was refused", OnUi(() =>
+        {
+            var module = new ClipboardModule();
+
+            try
+            {
+                module.Start();
+
+                if (!ModuleHotkeyRefused(module))
+                {
+                    Console.WriteLine("      (skipped: the module got the hotkey after all)");
+                    return true;
+                }
+
+                var page = (ClipboardSettingsView)module.CreateSettingsView();
+                var warning = (System.Windows.Controls.TextBlock)page.FindName("HotkeyWarning");
+
+                var shown = warning.Visibility == System.Windows.Visibility.Visible;
+                if (shown) Console.WriteLine($"      page says: {warning.Text}");
+
+                return shown;
+            }
+            finally
+            {
+                module.Stop();
+                module.Dispose();
+            }
+        }));
+    }
+
+    /// <summary>
+    /// Starts a real module, stops it, and asserts that what it wrote to the log
+    /// matches what actually happened with the hotkey.
+    /// </summary>
+    private static void StartAModuleAndReadTheLog(string label)
+    {
+        var before = File.Exists(Log.FilePath) ? File.ReadAllLines(Log.FilePath).Length : 0;
+
+        var refused = OnUi(() =>
+        {
+            var module = new ClipboardModule();
+            module.Start();
+
+            // Ask the module's own watcher, so the expectation below is built from
+            // the same answer the log line was built from rather than from a guess
+            // about what this machine is holding.
+            var unavailable = ModuleHotkeyRefused(module);
+
+            module.Stop();
+            module.Dispose();
+            return unavailable;
+        });
+
+        var written = File.ReadAllLines(Log.FilePath).Skip(before).ToArray();
+
+        var plain = written.Any(l => l.Contains("clipboard: watching, hotkey", StringComparison.Ordinal));
+        var warned = written.Any(l => l.Contains("is held by another app", StringComparison.Ordinal));
+        var failed = written.Any(l => l.Contains("could not claim the hotkey", StringComparison.Ordinal));
+
+        Console.WriteLine($"    {label}: Ctrl+Shift+V was {(refused ? "REFUSED" : "granted")}");
+
+        Check($"{label}: exactly one 'watching' line was written", plain ^ warned);
+
+        // The actual regression, stated as the shape it had: the failure line and
+        // the everything-is-fine line must never appear together.
+        Check($"{label}: the log never both reports the failure and claims the hotkey",
+            !(failed && plain));
+
+        if (refused)
+        {
+            Check($"{label}: a refused hotkey is reported as held by another app", warned);
+            Check($"{label}: and the failure line is there too", failed);
+        }
+        else
+        {
+            Check($"{label}: a granted hotkey is reported plainly", plain);
+            Check($"{label}: with no failure line", !failed);
+        }
+
+        foreach (var line in written.Where(l => l.Contains("hotkey", StringComparison.OrdinalIgnoreCase) || l.Contains("watching", StringComparison.Ordinal)))
+            Console.WriteLine($"      log: {line.Trim()}");
+    }
+
+    /// <summary>
+    /// Whether the module's watcher was refused the hotkey. Reaches for the private
+    /// field because the alternative is duplicating the module's wiring here and
+    /// testing the copy instead of the thing.
+    /// </summary>
+    private static bool ModuleHotkeyRefused(ClipboardModule module)
+    {
+        var field = typeof(ClipboardModule).GetField(
+            "_watcher",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        return field?.GetValue(module) is ClipboardWatcher w && w.HotkeyUnavailable;
+    }
+
+    /// <summary>
+    /// The claim everything else rests on: <b>a default install never clears the
+    /// clipboard.</b>
+    ///
+    /// <para>Every other phase here runs with the timer deliberately switched on
+    /// and short, which is the opposite of how the feature ships. That leaves the
+    /// one case nobody was testing — the one every user is actually in — resting on
+    /// reading the guards and believing them. It is also the only failure in this
+    /// feature that would destroy something while the feature is switched off, so
+    /// it is the one worth a live check rather than an argument.</para>
+    ///
+    /// <para>Fresh <see cref="ClipboardOptions"/>, nothing set: every trigger off,
+    /// as a machine with no clipboard-settings.json would have it.</para>
+    /// </summary>
+    private static void DefaultsNeverClear(ClipboardStore store)
+    {
+        Section("A default install never clears anything");
+
+        var defaults = new ClipboardOptions();
+
+        Check("the timer is off in a fresh ClipboardOptions", defaults.AutoClearAfterSeconds == 0);
+        Check("on-lock is off", !defaults.AutoClearOnLock);
+        Check("on-sleep is off", !defaults.AutoClearOnSleep);
+        Check("so nothing would be hooked", !defaults.AnyAutoClear);
+
+        ClipboardWatcher? watcher = null;
+        ClipboardAutoClear? autoClear = null;
+
+        Start(defaults, store, ref watcher, ref autoClear);
+
+        // A copy the watcher sees and arms on — the exact path that would start a
+        // countdown if the interval were not being checked before the timer is
+        // started. Twelve seconds is longer than any plausible accidental interval
+        // and far longer than a zero one, which would fire on the next tick.
+        const string Secret = "harness: this must still be here in twelve seconds";
+        _ = Copy(Secret);
+
+        Console.WriteLine("    waiting 12s for a clear that must not come …");
+        Thread.Sleep(TimeSpan.FromSeconds(12));
+
+        Is("a copy is untouched with every trigger off", Read(), Secret);
 
         Stop(ref watcher, ref autoClear);
     }
@@ -352,7 +628,7 @@ internal static class Program
         {
             try
             {
-                _ = new ClipboardSettingsView(options, () => { }, () => { }, () => { });
+                _ = new ClipboardSettingsView(options, () => { }, () => { }, () => { }, () => false);
                 return true;
             }
             catch (Exception ex)
@@ -360,6 +636,34 @@ internal static class Program
                 Console.WriteLine($"            {ex.GetType().Name}: {ex.Message}");
                 return false;
             }
+        }));
+
+        // The surface the user looks at when the shortcut does nothing. It used to
+        // render identically whether or not Windows had given us the combination,
+        // which answered the question wrongly rather than not at all.
+        Check("the settings page says so when the hotkey was refused", OnUi(() =>
+        {
+            try
+            {
+                var page = new ClipboardSettingsView(options, () => { }, () => { }, () => { }, () => true);
+                var warning = (System.Windows.Controls.TextBlock)page.FindName("HotkeyWarning");
+
+                return warning.Visibility == System.Windows.Visibility.Visible
+                       && warning.Text.Contains(options.Hotkey, StringComparison.Ordinal);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"            {ex.GetType().Name}: {ex.Message}");
+                return false;
+            }
+        }));
+
+        Check("and stays quiet when it was not", OnUi(() =>
+        {
+            var page = new ClipboardSettingsView(options, () => { }, () => { }, () => { }, () => false);
+            var warning = (System.Windows.Controls.TextBlock)page.FindName("HotkeyWarning");
+
+            return warning.Visibility != System.Windows.Visibility.Visible;
         }));
 
         Check("the history window builds, with a cleaned entry in it", OnUi(() =>
@@ -608,4 +912,19 @@ internal static partial class NativeHelpers
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool LockWorkStation();
+
+    // Used to take Ctrl+Shift+V away from the module on purpose, so the "another
+    // app is holding it" path can be tested on a machine where nothing happens to
+    // be holding it.
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool UnregisterHotKey(IntPtr hwnd, int id);
+
+    internal const uint ModControl = 0x0002;
+    internal const uint ModShift = 0x0004;
+    internal const uint VkV = 0x56;
 }

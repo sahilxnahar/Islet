@@ -273,7 +273,7 @@ Build: `0 Warning(s), 0 Error(s)` with `TreatWarningsAsErrors` and
 
 ### The privacy features, verified live
 
-Run with `harness\`, against the real Windows clipboard, 22 checks green:
+Run with `harness\`, against the real Windows clipboard, 39 checks green:
 
 - A real tracking link copied to the real clipboard comes back as
   `https://example.com/article?id=42` — the clipboard itself, not just the
@@ -288,9 +288,17 @@ Run with `harness\`, against the real Windows clipboard, 22 checks green:
 - The mid-paste signals really fire on this machine: a window holding the
   clipboard is named by `GetOpenClipboardWindow` and the `OpenClipboard` probe is
   refused while it holds it.
-- The settings page, the history window and the toast all build and show.
+- **A default install clears nothing.** Fresh options, every trigger off, a copy
+  the watcher armed on — still on the clipboard twelve seconds later. Every other
+  timer check runs with the timer deliberately on and short, which is the opposite
+  of how this ships, so the case every user is actually in is checked on its own.
+- **The startup log tells the truth about the hotkey**, both ways: once as the
+  machine happens to be, and once with the harness holding `Ctrl+Shift+V` itself
+  so the module genuinely cannot have it. A real refusal, not a stubbed flag.
+- The settings page, the history window and the toast all build and show — and
+  the page warns about a hotkey the *module's own watcher* was refused, not a stub.
 
-Two real bugs came out of that run and are fixed:
+Four real bugs came out of these runs and are fixed:
 
 1. **The undo undid itself.** One `Clipboard.SetText` produces more than one
    `WM_CLIPBOARDUPDATE` — OLE sets and then flushes — all carrying the same
@@ -304,6 +312,43 @@ Two real bugs came out of that run and are fixed:
    answers zero for a holder that opened the clipboard with a NULL handle. An
    `OpenClipboard` probe now runs alongside it, asking the question that actually
    matters.
+3. **The startup log contradicted itself about the hotkey.** The watcher reported
+   that Windows had refused `Ctrl+Shift+V`, and the module then logged `watching,
+   hotkey 'Ctrl+Shift+V'` on the very next line, because it was reading the
+   *setting* rather than asking whether the claim had succeeded. Two lines, one
+   after the other, the second reading like the summary — so anyone asked to work
+   out why the shortcut did nothing was told it was working. Reported by a
+   teammate reading a real startup log, which is the only place it was visible.
+   The module now branches on `HotkeyUnavailable`.
+4. **The settings page had the same defect, on the surface the user looks at.**
+   It rendered the shortcut identically whether or not Windows had given it to us
+   — same box, same text, no warning. A settings page that cannot say a setting is
+   not in force is worse than none, because it answers the question wrongly
+   instead of not at all. It now says which app-held combination is dead and what
+   to do instead, driven by a live `Func<bool>` rather than a value, since the page
+   can be opened before the module starts and the answer changes on Save.
+
+### A harness that wrote where the product writes
+
+Not a product bug, but it caused a false report and is worth recording. The
+harness used `Islet.Core.Log` like any other module code, which meant its lines
+went into the user's real `%APPDATA%\Islet\log.txt`, interleaved with a running
+Islet's. A `clipboard: cleared automatically (timer)` line from a test run is
+indistinguishable from the feature doing it on your machine — and was read that
+way, by a teammate who reasonably concluded auto-clear was firing with every
+trigger off.
+
+`Main` now points `Log.Directory` at a fresh folder under `TEMP` before anything
+touches it, using the seam `Log` already documents, and prints the path so a run
+that failed to isolate itself says so instead of quietly writing to the real
+folder. That also makes the *settings* worry impossible rather than merely
+unlikely: the harness never called `Save()` on the store or the options, but
+"we are careful not to write" is the wrong guarantee when a live instance is
+reading those files. It now cannot write them even by mistake.
+
+Two things it still does, unavoidably, and they are the ones to know about: it
+uses the **real** Windows clipboard, and a running Islet will record its test
+strings into the real `clipboard.json` like any other copy.
 
 ## What I could not verify
 
@@ -448,7 +493,7 @@ unhooked after `Dispose`, and `Dispose` twice doing no harm.
 | `CleanedLinkToast.xaml` | the six-second notice, with Undo |
 | `NativeMethods.cs` | the Win32 surface |
 | `tests\` | the table checks — `run-checks.ps1`, safe to run any time |
-| `harness\` | the live harness — writes to your real clipboard; run deliberately |
+| `harness\` | the live harness — real clipboard, isolated data folder; run deliberately |
 
 ## Checking it
 
@@ -475,6 +520,13 @@ auto-clear, outside the Islet host, against the real Windows clipboard. **It
 changes your clipboard** (it saves and restores text, but a clipboard holding an
 image or a file list cannot be saved). `-lock` additionally locks the
 workstation, which is why that is a switch.
+
+It writes **nothing** into `%APPDATA%\Islet` — the first thing it does is point
+`Log.Directory` at a fresh folder under `TEMP`, and it prints that path at the
+top of the run. So it cannot land lines in the log a running Islet is writing to,
+and cannot leave a settings or history file behind for a live instance to read.
+If the first line of output is not a path under `TEMP`, the run is not isolated
+and says so.
 
 ---
 

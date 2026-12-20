@@ -71,7 +71,15 @@ public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
         _save = new DispatcherTimer(DispatcherPriority.Background) { Interval = SaveDelay };
         _save.Tick += (_, _) => FlushToDisk();
 
-        Log.Write($"clipboard: watching, hotkey '{_options.Hotkey}'");
+        // Read the watcher rather than the settings. The hotkey in the options is
+        // what the user asked for; whether Windows gave it to us is a different
+        // question, and announcing the first as though it answered the second put
+        // two contradicting lines next to each other in the log — the failure, then
+        // this line claiming the same combination was live. Anyone reading the log
+        // to find out why Ctrl+Shift+V does nothing was told it was working.
+        Log.Write(_watcher.HotkeyUnavailable
+            ? $"clipboard: watching; '{_options.Hotkey}' is held by another app, use the tray item"
+            : $"clipboard: watching, hotkey '{_options.Hotkey}'");
     }
 
     public void Stop()
@@ -130,7 +138,12 @@ public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
             () => _watcher?.RefreshHotkey(),
             // Saving is what arms or disarms the session and power hooks. Without
             // this, turning auto-clear off would leave it running until restart.
-            () => _autoClear?.Refresh(_options));
+            () => _autoClear?.Refresh(_options),
+            // A function, not a value: settings can be opened before Start, when
+            // there is no watcher and so nothing has been claimed or refused yet,
+            // and the answer changes the moment Save re-registers. No watcher means
+            // no failure to report.
+            () => _watcher?.HotkeyUnavailable == true);
     }
 
     /// <summary>
