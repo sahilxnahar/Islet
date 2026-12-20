@@ -37,7 +37,7 @@ internal sealed class CameraSettingsView : UserControl
             Margin = new Thickness(0, 12, 0, 0),
             Opacity = 0.75,
         };
-        note.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        note.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         panel.Children.Add(note);
 
         Content = panel;
