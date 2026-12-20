@@ -27,6 +27,7 @@
     <ProjectReference Include="..\Islet.Modules.Audio\Islet.Modules.Audio.csproj" />
     <ProjectReference Include="..\Islet.Modules.Agents\Islet.Modules.Agents.csproj" />
     <ProjectReference Include="..\Islet.Modules.Camera\Islet.Modules.Camera.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Wallpaper\Islet.Modules.Wallpaper.csproj" />
     <ProjectReference Include="..\Islet.Modules.Clipboard\Islet.Modules.Clipboard.csproj" />
     <ProjectReference Include="..\Islet.Modules.Convert\Islet.Modules.Convert.csproj" />
     <ProjectReference Include="..\Islet.Modules.Display\Islet.Modules.Display.csproj" />

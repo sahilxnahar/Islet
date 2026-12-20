@@ -23,5 +23,6 @@
     <Project Path="src/Islet.Modules.TrayTidy/Islet.Modules.TrayTidy.csproj" />
     <Project Path="src/Islet.Modules.Upkeep/Islet.Modules.Upkeep.csproj" />
     <Project Path="src/Islet.Modules.Watch/Islet.Modules.Watch.csproj" />
+    <Project Path="src/Islet.Modules.Wallpaper/Islet.Modules.Wallpaper.csproj" />
   </Folder>
 </Solution>

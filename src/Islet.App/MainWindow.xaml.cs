@@ -243,6 +243,7 @@ public sealed partial class MainWindow : Window
         "alerts" => "\uE7BA",
         "audio" => "\uE720",          // microphone
         "camera" => "\uE714",         // a camera, not a film reel
+        "wallpaper" => "\uE91B",      // a picture frame
 
         "display" => "\uE706",
         "input" => "\uE962",

@@ -25,6 +25,7 @@ using Islet.Modules.TextReplace;
 using Islet.Modules.TrayTidy;
 using Islet.Modules.Upkeep;
 using Islet.Modules.Watch;
+using Islet.Modules.Wallpaper;
 
 namespace Islet.App;
 
@@ -199,6 +200,11 @@ public partial class App : System.Windows.Application
         // and released when it closes, so Islet is never why an indicator light
         // is on. If that ever stops being true, this default should change with it.
         _host.Register(new CameraModule());
+
+        // A picture per screen and a folder to rotate through. On by default:
+        // like the camera, enabling it only registers a hot key — nothing moves
+        // until there is a folder to move through, and there is none to begin with.
+        _host.Register(new WallpaperModule());
 
         // Brightness for every screen, including the external monitors Windows'
         // own slider cannot reach. On by default because it only reads until a
