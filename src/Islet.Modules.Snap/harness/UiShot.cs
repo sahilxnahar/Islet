@@ -34,31 +34,43 @@ internal static class UiShot
                 return;
             }
 
-            var host = new Window
+            // The whole page, not the first screenful.
+            //
+            // The page's root is a ScrollViewer, and a ScrollViewer fills whatever
+            // height it is given and scrolls the rest away. So it is taken out of
+            // the chain and its content put in its place, and the result is laid
+            // out with no height limit at all.
+            //
+            // There is no window here on purpose. A window arranges its content to
+            // its own size and Windows clamps a window to the desktop, so a page
+            // taller than the screen cannot be photographed through one however
+            // large it is made — that is what the first two attempts at this did,
+            // and both produced the same picture cut off halfway down the page. A
+            // card could have been added to this page and never appeared in the
+            // one image that is supposed to show what a user sees.
+            if (view.Content is ScrollViewer scroller && scroller.Content is UIElement inner)
             {
-                Width = 540,
-                Height = 1180,
-                Background = new SolidColorBrush(Color.FromRgb(0x15, 0x14, 0x1A)),
-                Content = new Border { Padding = new Thickness(20), Child = view },
-                WindowStyle = WindowStyle.None,
-                ShowActivated = false,
-                ShowInTaskbar = false,
+                scroller.Content = null;
+                view.Content = inner;
+            }
 
-                // Off the side of every monitor: the page has to be laid out for
-                // real to be rendered, but it must not take the foreground away
-                // from the windows this run is still moving about.
-                Left = -4000,
-                Top = -4000,
+            var content = new Border
+            {
+                Padding = new Thickness(20),
+                Background = new SolidColorBrush(Color.FromRgb(0x15, 0x14, 0x1A)),
+                Child = view,
             };
 
-            host.Show();
-            host.UpdateLayout();
+            content.Measure(new Size(540, double.PositiveInfinity));
+            content.Arrange(new Rect(new Point(0, 0), content.DesiredSize));
+            content.UpdateLayout();
 
             var path = Path.Combine(directory, "snap-settings.png");
-            Save(host, path);
-            host.Close();
+            Save(content, content.DesiredSize, path);
 
-            note($"settings page rendered to {path}");
+            note(string.Create(
+                System.Globalization.CultureInfo.InvariantCulture,
+                $"settings page rendered to {path} at {content.DesiredSize.Width:F0}x{content.DesiredSize.Height:F0}"));
         }
         catch (Exception ex)
         {
@@ -86,10 +98,10 @@ internal static class UiShot
         }
     }
 
-    private static void Save(FrameworkElement element, string path)
+    private static void Save(FrameworkElement element, Size size, string path)
     {
-        var width = (int)Math.Ceiling(element.ActualWidth);
-        var height = (int)Math.Ceiling(element.ActualHeight);
+        var width = (int)Math.Ceiling(size.Width);
+        var height = (int)Math.Ceiling(size.Height);
         if (width <= 0 || height <= 0) return;
 
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);

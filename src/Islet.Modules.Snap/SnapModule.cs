@@ -20,6 +20,7 @@ public sealed class SnapModule : IModule, IConfigurableModule, IDisposable
 
     private SnapOptions _options = new();
     private ShortcutHost? _shortcuts;
+    private WindowFeatures? _windows;
 
     public string Id => "snap";
 
@@ -41,6 +42,12 @@ public sealed class SnapModule : IModule, IConfigurableModule, IDisposable
 
     internal bool IsRunning => _shortcuts is not null;
 
+    /// <summary>
+    /// The switcher, the tab strip, quit on close and close protection. Null until
+    /// the module starts; every one of them is separately off until asked for.
+    /// </summary>
+    internal WindowFeatures? Windows => _windows;
+
     public void Start()
     {
         if (_shortcuts is not null) return;
@@ -51,12 +58,21 @@ public sealed class SnapModule : IModule, IConfigurableModule, IDisposable
         // the thread that claimed it, and that thread has to be the one pumping.
         _shortcuts = new ShortcutHost(OnShortcut);
         _shortcuts.Start(_options);
+
+        // The four window features claim their shortcuts through the shared
+        // registry instead, so they appear on the Shortcuts page. None of them has
+        // a shortcut out of the box.
+        _windows = new WindowFeatures(_options);
+        _windows.Start();
     }
 
     public void Stop()
     {
         _shortcuts?.Dispose();
         _shortcuts = null;
+
+        _windows?.Dispose();
+        _windows = null;
 
         // The remembered rectangles are only meaningful while the module is the
         // thing moving windows; keeping them across a stop would mean restoring a
@@ -85,10 +101,15 @@ public sealed class SnapModule : IModule, IConfigurableModule, IDisposable
         _options = options;
         _options.Save();
 
+        _windows?.ApplyOptions(_options);
+
         if (_shortcuts is null) return;
 
         _shortcuts.Start(_options);
     }
+
+    /// <summary>The options in force. For the settings page and the harness.</summary>
+    internal SnapOptions Options => _options;
 
     /// <summary>
     /// Releases the shortcuts while the settings page is listening for one.

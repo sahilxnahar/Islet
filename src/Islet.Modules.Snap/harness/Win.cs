@@ -99,6 +99,9 @@ internal static partial class Win
     internal const ushort VkRight = 0x27;
     internal const ushort VkBack = 0x08;
 
+    /// <summary>F9 to F12, for the harness to press a shortcut it registered itself.</summary>
+    internal static readonly ushort[] FunctionKeys = [0x78, 0x79, 0x7A, 0x7B];
+
     /// <summary>Presses modifiers, taps a key, lets go — the way a person would.</summary>
     internal static void Press(ushort key, params ushort[] modifiers)
     {
@@ -212,5 +215,136 @@ internal static partial class Win
             $"alive={NativeMethods.IsWindow(hwnd)} style=0x{style:X8} exstyle=0x{exStyle:X8} " +
             $"cloaked={(hr == 0 ? cloaked : -1)} iconic={NativeMethods.IsIconic(hwnd)} " +
             $"zoomed={NativeMethods.IsZoomed(hwnd)}");
+    }
+
+    // ---- the pointer ----------------------------------------------------
+
+    private const uint InputMouse = 0;
+    private const uint MouseeventfMove = 0x0001;
+    private const uint MouseeventfAbsolute = 0x8000;
+    private const uint MouseeventfVirtualdesk = 0x4000;
+    private const uint MouseeventfLeftdown = 0x0002;
+    private const uint MouseeventfLeftup = 0x0004;
+
+    [LibraryImport("user32.dll")]
+    private static partial int GetSystemMetrics(int index);
+
+    private const int SmXvirtualscreen = 76;
+    private const int SmYvirtualscreen = 77;
+    private const int SmCxvirtualscreen = 78;
+    private const int SmCyvirtualscreen = 79;
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GetCursorPos(out NativePoint point);
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    /// <summary>
+    /// A real left click at a point on the desktop, in physical pixels.
+    ///
+    /// SendInput's absolute coordinates are not pixels: they are 0..65535 across
+    /// the whole virtual desktop, so the conversion has to be done against
+    /// SM_XVIRTUALSCREEN and friends rather than against the primary monitor, or
+    /// every click on a second monitor lands on the first one.
+    ///
+    /// The move and the click go in one SendInput call. Sent separately, anything
+    /// else on the machine can move the pointer in between — and several sessions
+    /// are driving this desktop.
+    /// </summary>
+    internal static void ClickAt(int x, int y)
+    {
+        var left = GetSystemMetrics(SmXvirtualscreen);
+        var top = GetSystemMetrics(SmYvirtualscreen);
+        var width = Math.Max(1, GetSystemMetrics(SmCxvirtualscreen));
+        var height = Math.Max(1, GetSystemMetrics(SmCyvirtualscreen));
+
+        var absoluteX = (int)(((long)(x - left) * 65535) / width);
+        var absoluteY = (int)(((long)(y - top) * 65535) / height);
+
+        var flags = MouseeventfMove | MouseeventfAbsolute | MouseeventfVirtualdesk;
+
+        Input[] inputs =
+        [
+            Mouse(absoluteX, absoluteY, flags),
+            Mouse(absoluteX, absoluteY, flags | MouseeventfLeftdown),
+            Mouse(absoluteX, absoluteY, flags | MouseeventfLeftup),
+        ];
+
+        SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>());
+    }
+
+    private static Input Mouse(int x, int y, uint flags) => new()
+    {
+        type = InputMouse,
+        u = new InputUnion { mi = new MouseInput { dx = x, dy = y, dwFlags = flags } },
+    };
+
+    // ---- the reparenting experiment -------------------------------------
+    //
+    // SetParent is here and NOT in the module. The module never reparents another
+    // process's window; this is the one place in the repository that does it, to
+    // find out what happens, and Reparent.cs is the only caller.
+
+    [LibraryImport("user32.dll", EntryPoint = "SetParent", SetLastError = true)]
+    internal static partial IntPtr SetParent(IntPtr child, IntPtr newParent);
+
+    [LibraryImport("user32.dll", EntryPoint = "IsChild")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool IsChild(IntPtr parent, IntPtr child);
+
+    [LibraryImport("user32.dll")]
+    internal static partial uint GetDpiForWindow(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    internal static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct GuiThreadInfo
+    {
+        public int cbSize;
+        public uint flags;
+        public IntPtr hwndActive;
+        public IntPtr hwndFocus;
+        public IntPtr hwndCapture;
+        public IntPtr hwndMenuOwner;
+        public IntPtr hwndMoveSize;
+        public IntPtr hwndCaret;
+        public int rcCaretLeft;
+        public int rcCaretTop;
+        public int rcCaretRight;
+        public int rcCaretBottom;
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "GetGUIThreadInfo", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GetGuiThreadInfo(uint threadId, ref GuiThreadInfo info);
+
+    /// <summary>
+    /// Which window is at a point on screen. Used only to refuse to click.
+    ///
+    /// A harness on this machine once sent Ctrl+A and Delete at coordinates worked
+    /// out from a window that had stopped being in front, and the keystrokes went
+    /// to a File Explorer window showing the user's profile folder. Nothing here
+    /// clicks anywhere without first asking Windows whose window is actually at
+    /// that point and getting our own answer back.
+    /// </summary>
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr WindowFromPoint(NativePoint point);
+
+    /// <summary>The top-level window a point belongs to, child windows resolved to their root.</summary>
+    internal static IntPtr RootWindowAt(int x, int y)
+    {
+        var hwnd = WindowFromPoint(new NativePoint { X = x, Y = y });
+        if (hwnd == IntPtr.Zero) return IntPtr.Zero;
+
+        const uint GaRoot = 2;
+        var root = NativeMethods.GetAncestor(hwnd, GaRoot);
+        return root == IntPtr.Zero ? hwnd : root;
     }
 }

@@ -157,6 +157,24 @@ internal sealed class WindowSnapper
     /// </summary>
     private bool Apply(IntPtr hwnd, NativeMethods.Rect target)
     {
+        var ok = SetVisibleFrame(hwnd, target);
+
+        if (ok && NativeMethods.GetWindowRect(hwnd, out var after)) RecordSnapped(hwnd, after);
+
+        return ok;
+    }
+
+    /// <summary>
+    /// Puts a window so that the rectangle DWM paints is exactly
+    /// <paramref name="target"/>, and remembers nothing about having done so.
+    ///
+    /// The frame arithmetic is the whole value here, and the tab strip needs it as
+    /// much as a snap does: without it, every window in a tab group sits seven
+    /// physical pixels off from every other one and switching tabs visibly
+    /// shuffles the contents.
+    /// </summary>
+    internal static bool SetVisibleFrame(IntPtr hwnd, NativeMethods.Rect target)
+    {
         var margin = FrameMargin(hwnd);
 
         var x = target.Left - margin.Left;
@@ -164,15 +182,15 @@ internal sealed class WindowSnapper
         var width = target.Width + margin.Left + margin.Right;
         var height = target.Height + margin.Top + margin.Bottom;
 
-        var ok = NativeMethods.SetWindowPos(
+        return NativeMethods.SetWindowPos(
             hwnd, IntPtr.Zero, x, y, width, height,
             NativeMethods.SwpNoZOrder | NativeMethods.SwpNoOwnerZOrder | NativeMethods.SwpNoActivate
             | NativeMethods.SwpNoCopyBits);
-
-        if (ok && NativeMethods.GetWindowRect(hwnd, out var after)) RecordSnapped(hwnd, after);
-
-        return ok;
     }
+
+    /// <summary>The rectangle a user sees for this window. Public to the module for the tab strip.</summary>
+    internal static NativeMethods.Rect VisibleFrame(IntPtr hwnd) =>
+        TryGetVisibleFrame(hwnd, out var frame) ? frame : default;
 
     /// <summary>
     /// How much bigger GetWindowRect is than what DWM actually paints, per edge.

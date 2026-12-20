@@ -53,11 +53,18 @@ internal static class Program
             {
                 try
                 {
-                    Run(module);
+                    Run(module, application.Dispatcher);
                 }
                 catch (Exception ex)
                 {
                     Fail("harness", $"threw {ex.GetType().Name}: {ex.Message}");
+                }
+                finally
+                {
+                    // Whatever happened above, nothing this run opened is left on
+                    // the desktop. A probe window outliving the harness that
+                    // started it is this harness's mess, not the user's.
+                    Probes.CloseAll();
                 }
 
                 // The settings page is XAML, which is parsed at run time: a mistyped
@@ -86,7 +93,7 @@ internal static class Program
 
     // ------------------------------------------------------------------
 
-    private static void Run(SnapModule module)
+    private static void Run(SnapModule module, System.Windows.Threading.Dispatcher dispatcher)
     {
         var notepad = StartNotepad();
         if (notepad is null)
@@ -121,6 +128,13 @@ internal static class Program
         }
 
         RefusesWhatItShould();
+
+        // The four window features, against windows this harness opens itself.
+        Features.Run(dispatcher, Pass, Fail, Note);
+
+        // And the experiment that decided how the tab strip is built. It runs
+        // last because it deliberately destroys a window to see what happens.
+        Reparent.Investigate(dispatcher, Note, Pass, Fail);
     }
 
     /// <summary>

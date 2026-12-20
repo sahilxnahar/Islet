@@ -47,13 +47,157 @@ public partial class SnapSettingsView : UserControl
         EnabledBox.IsChecked = _options.Enabled;
         GapBox.Text = _options.Gap.ToString(CultureInfo.CurrentCulture);
 
+        SwitcherBox.IsChecked = _options.SwitcherEnabled;
+        TabsBox.IsChecked = _options.TabsEnabled;
+        QuitBox.IsChecked = _options.QuitOnCloseEnabled;
+        ProtectBox.IsChecked = _options.CloseProtectionEnabled;
+        UnsavedOnlyBox.IsChecked = _options.ConfirmOnlyWhenTitleLooksUnsaved;
+
         foreach (var (position, button) in _buttons)
         {
             button.Content = _options.ShortcutFor(position).ToDisplayString();
         }
 
         _loading = false;
+
+        ShowAppLists();
+        RefreshCandidates();
     }
+
+    // ---- the four window features --------------------------------------
+
+    private void OnFeatureChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+
+        _options.SwitcherEnabled = SwitcherBox.IsChecked == true;
+        _options.TabsEnabled = TabsBox.IsChecked == true;
+        _options.QuitOnCloseEnabled = QuitBox.IsChecked == true;
+        _options.CloseProtectionEnabled = ProtectBox.IsChecked == true;
+        _options.ConfirmOnlyWhenTitleLooksUnsaved = UnsavedOnlyBox.IsChecked == true;
+
+        _module.ApplyOptions(_options);
+    }
+
+    private void OnRefreshCandidates(object sender, RoutedEventArgs e) => RefreshCandidates();
+
+    /// <summary>
+    /// The programs with a window open right now, for the two pickers.
+    ///
+    /// A list of what is running rather than a file browser: nobody knows where
+    /// their chat application's executable lives, and everybody can pick its name
+    /// out of a list. One entry per program, not per window.
+    /// </summary>
+    private void RefreshCandidates()
+    {
+        var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var window in WindowList.Visible())
+        {
+            if (string.IsNullOrEmpty(window.ExecutablePath)) continue;
+            seen.TryAdd(window.ExecutablePath, window.App);
+        }
+
+        var entries = seen
+            .Select(pair => new AppChoice(pair.Key, pair.Value))
+            .OrderBy(choice => choice.Name, StringComparer.CurrentCulture)
+            .ToList();
+
+        FillPicker(QuitCandidates, entries);
+        FillPicker(ProtectCandidates, entries);
+    }
+
+    private static void FillPicker(ComboBox picker, List<AppChoice> entries)
+    {
+        var chosen = picker.SelectedItem as AppChoice;
+
+        picker.ItemsSource = entries;
+        picker.DisplayMemberPath = nameof(AppChoice.Name);
+
+        if (chosen is not null)
+        {
+            picker.SelectedItem = entries.Find(entry =>
+                string.Equals(entry.Path, chosen.Path, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (picker.SelectedItem is null && entries.Count > 0) picker.SelectedIndex = 0;
+    }
+
+    private void OnAddQuitApp(object sender, RoutedEventArgs e)
+    {
+        if (QuitCandidates.SelectedItem is not AppChoice choice) return;
+        if (!SnapOptions.AddTo(_options.QuitOnCloseApps, choice.Path)) return;
+
+        _module.ApplyOptions(_options);
+        ShowAppLists();
+        Say($"{choice.Name} will be ended when its last window closes.");
+    }
+
+    private void OnAddProtectedApp(object sender, RoutedEventArgs e)
+    {
+        if (ProtectCandidates.SelectedItem is not AppChoice choice) return;
+        if (!SnapOptions.AddTo(_options.ProtectedApps, choice.Path)) return;
+
+        _module.ApplyOptions(_options);
+        ShowAppLists();
+        Say($"Islet will ask before its own close shortcut closes a {choice.Name} window.");
+    }
+
+    /// <summary>Draws both per-application lists, each row with a way out of it.</summary>
+    private void ShowAppLists()
+    {
+        QuitList.ItemsSource = BuildAppRows(_options.QuitOnCloseApps);
+        ProtectList.ItemsSource = BuildAppRows(_options.ProtectedApps);
+    }
+
+    private List<UIElement> BuildAppRows(List<string> paths)
+    {
+        var rows = new List<UIElement>(paths.Count);
+
+        foreach (var path in paths)
+        {
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var label = new TextBlock
+            {
+                Text = WindowList.NameOf(path),
+                FontSize = 13,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+
+                // The full path, because two programs can share a name and the
+                // list is written against the path.
+                ToolTip = path,
+                Margin = new Thickness(0, 0, 12, 0),
+            };
+
+            var remove = new Button { Content = "Remove", Padding = new Thickness(10, 4, 10, 4), FontSize = 11.5 };
+
+            var captured = path;
+            var list = paths;
+
+            remove.Click += (_, _) =>
+            {
+                SnapOptions.RemoveFrom(list, captured);
+                _module.ApplyOptions(_options);
+                ShowAppLists();
+            };
+
+            Grid.SetColumn(label, 0);
+            Grid.SetColumn(remove, 1);
+            row.Children.Add(label);
+            row.Children.Add(remove);
+
+            rows.Add(row);
+        }
+
+        return rows;
+    }
+
+    /// <summary>One program in a picker: what to call it, and the path it is stored as.</summary>
+    private sealed record AppChoice(string Path, string Name);
 
     private void BuildRows()
     {

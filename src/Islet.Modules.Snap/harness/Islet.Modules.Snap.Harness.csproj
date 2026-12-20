@@ -19,8 +19,25 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
+  <!--
+    probe\ is a runnable program of its own — the window the live checks
+    experiment on. Without this the SDK default glob would pull its source into
+    this assembly and give it a second entry point, exactly as the module's own
+    csproj has to exclude harness\.
+  -->
+  <ItemGroup>
+    <Compile Remove="probe\**" />
+    <None Remove="probe\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Islet.Modules.Snap.csproj" />
+
+    <!-- Built alongside, never referenced: the checks start it as a process.
+         ReferenceOutputAssembly="false" is what makes that a build order and not
+         an assembly reference. -->
+    <ProjectReference Include="probe\Islet.Modules.Snap.Probe.csproj"
+                      ReferenceOutputAssembly="false" />
 
     <!-- For the theme dictionaries only. Since the colours became DynamicResource,
          a page rendered without them comes out unstyled, which made this harness's

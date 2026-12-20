@@ -37,6 +37,92 @@ public sealed class SnapOptions
     /// </summary>
     public Dictionary<string, string> Shortcuts { get; set; } = [];
 
+    // ---- the four window features, every one of them off ---------------
+    //
+    // Each of these is off until it is asked for, separately from the module
+    // being on. Snapping a window is undoable with one more shortcut; a switcher
+    // that takes a key off the machine, a tab strip that minimises windows, a
+    // rule that ends a program when its window closes and a dialog that
+    // interposes itself on a close are all things that would be alarming to meet
+    // without having chosen them.
+
+    /// <summary>The window switcher. Its shortcut is unbound until someone sets one.</summary>
+    public bool SwitcherEnabled { get; set; }
+
+    /// <summary>The tab strip and its shortcuts.</summary>
+    public bool TabsEnabled { get; set; }
+
+    /// <summary>Ending the applications in <see cref="QuitOnCloseApps"/> when their last window goes.</summary>
+    public bool QuitOnCloseEnabled { get; set; }
+
+    /// <summary>Asking before Islet's own close action closes a protected window.</summary>
+    public bool CloseProtectionEnabled { get; set; }
+
+    /// <summary>
+    /// Ask only when the window's title carries one of the marks programs use for
+    /// unsaved work, rather than every time.
+    ///
+    /// Off by default, and it should stay off for anyone who is not sure: the
+    /// title check is a guess over text and not a reading of anything — see
+    /// <see cref="CloseProtection"/>. On, it means "I know my editors mark their
+    /// titles and I want to be asked less"; it does not mean Islet can tell.
+    /// </summary>
+    public bool ConfirmOnlyWhenTitleLooksUnsaved { get; set; }
+
+    /// <summary>
+    /// Full paths of the programs to end when their last window closes. Empty, and
+    /// there is no shipped list: see <see cref="QuitOnClose"/> for why there never
+    /// will be one.
+    /// </summary>
+    public List<string> QuitOnCloseApps { get; set; } = [];
+
+    /// <summary>Full paths of the programs to ask about before closing a window of.</summary>
+    public List<string> ProtectedApps { get; set; } = [];
+
+    /// <summary>
+    /// Whether a program is on a list. Compared as a path, case-insensitively,
+    /// because the executable is the only thing about a program that is the same
+    /// from one launch to the next — a process id is new every time and a window
+    /// title changes every minute.
+    /// </summary>
+    public bool QuitsOnClose(string? executablePath) => Holds(QuitOnCloseApps, executablePath);
+
+    public bool IsProtected(string? executablePath) => Holds(ProtectedApps, executablePath);
+
+    private static bool Holds(List<string> list, string? executablePath)
+    {
+        if (string.IsNullOrEmpty(executablePath)) return false;
+
+        foreach (var entry in list)
+        {
+            if (string.Equals(entry, executablePath, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Adds a path to a list, if it is not already there. True when it changed anything.</summary>
+    public static bool AddTo(List<string> list, string? executablePath)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+
+        if (string.IsNullOrWhiteSpace(executablePath)) return false;
+        if (Holds(list, executablePath)) return false;
+
+        list.Add(executablePath);
+        return true;
+    }
+
+    public static bool RemoveFrom(List<string> list, string? executablePath)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+
+        if (string.IsNullOrWhiteSpace(executablePath)) return false;
+
+        return list.RemoveAll(entry =>
+            string.Equals(entry, executablePath, StringComparison.OrdinalIgnoreCase)) > 0;
+    }
+
     // ------------------------------------------------------------------
 
     /// <summary>

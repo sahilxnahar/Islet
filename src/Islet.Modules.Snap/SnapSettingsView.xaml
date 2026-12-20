@@ -187,6 +187,111 @@
                 </StackPanel>
             </Border>
 
+            <!--
+                The four window features. Every one of them is off here, and every
+                shortcut they bring is unbound, so none of this does anything until
+                it is asked for. Their shortcuts live on Islet's Shortcuts page
+                rather than in this card: they go through the shared registry, and
+                a second place to set a shortcut would be a second place for the
+                two to disagree.
+            -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="WINDOW SWITCHER" Style="{StaticResource Heading}" />
+
+                    <CheckBox x:Name="SwitcherBox" Content="A searchable list of every window"
+                              Checked="OnFeatureChanged" Unchecked="OnFeatureChanged" />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="Every window with its title, its application, its monitor and a live picture of it. Type to narrow the list. Nothing is raised or focused until you pick one; Esc leaves the desktop exactly as it was." />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="Give it a shortcut on the Shortcuts page — it has none out of the box." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="WINDOW TABS" Style="{StaticResource Heading}" />
+
+                    <CheckBox x:Name="TabsBox" Content="Group windows under a strip of tabs"
+                              Checked="OnFeatureChanged" Unchecked="OnFeatureChanged" />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="Chosen windows share one patch of screen with a tab strip above them: one is shown and the rest are minimised. They stay ordinary windows of their own applications throughout — nothing is reparented, so nothing can be left in a state its application does not understand." />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="Five shortcuts on the Shortcuts page: add, remove, next, previous and break up the group. In the switcher, Ctrl+Enter adds the window you have selected." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="QUIT ON CLOSE" Style="{StaticResource Heading}" />
+
+                    <CheckBox x:Name="QuitBox" Content="End these applications when their last window closes"
+                              Checked="OnFeatureChanged" Unchecked="OnFeatureChanged" />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="For the programs that retreat to the tray and stay there. Islet asks them to close, the same way the close button does — it never forces one, and if a program does not go, that is the end of it." />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="The list starts empty and stays that way until you add something. Plenty of programs sit in the tray on purpose." />
+
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <ComboBox x:Name="QuitCandidates" Grid.Column="0" Height="30"
+                                  VerticalContentAlignment="Center" FontSize="12.5" />
+                        <Button Grid.Column="1" Content="Add" Click="OnAddQuitApp" Margin="8,0,0,0" />
+                    </Grid>
+
+                    <ItemsControl x:Name="QuitList" Margin="0,10,0,0" />
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0" Content="Refresh the list of running programs"
+                                Click="OnRefreshCandidates" Padding="10,4" FontSize="11.5" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="CLOSE PROTECTION" Style="{StaticResource Heading}" />
+
+                    <CheckBox x:Name="ProtectBox" Content="Ask before closing a window of these applications"
+                              Checked="OnFeatureChanged" Unchecked="OnFeatureChanged" />
+
+                    <!--
+                        Said plainly, because the limit is the kind that is only
+                        found out at the moment it costs somebody their work.
+                    -->
+                    <TextBlock Style="{StaticResource Hint}" Foreground="{DynamicResource Warn}"
+                               Text="This protects Islet's own close shortcut, not the X button. Nothing outside a program can get in front of its close button without hooking every program on the machine, which Islet will not do. Bind the close shortcut to Alt+F4 on the Shortcuts page and the keyboard route is covered; clicking the X is not." />
+
+                    <CheckBox x:Name="UnsavedOnlyBox" Margin="0,12,0,0"
+                              Content="Only ask when the title looks unsaved"
+                              Checked="OnFeatureChanged" Unchecked="OnFeatureChanged" />
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="A guess over the window's title, not a reading of the document: it looks for the marks programs put there themselves — the asterisk in Notepad and most editors, the bullet in VS Code. Word, Excel and every browser leave their titles alone whatever state the document is in, so leave this off unless you know your programs mark theirs." />
+
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <ComboBox x:Name="ProtectCandidates" Grid.Column="0" Height="30"
+                                  VerticalContentAlignment="Center" FontSize="12.5" />
+                        <Button Grid.Column="1" Content="Add" Click="OnAddProtectedApp" Margin="8,0,0,0" />
+                    </Grid>
+
+                    <ItemsControl x:Name="ProtectList" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+
         </StackPanel>
     </ScrollViewer>
 </UserControl>

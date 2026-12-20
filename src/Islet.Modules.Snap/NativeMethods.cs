@@ -170,4 +170,186 @@ internal static partial class NativeMethods
     internal const uint ModNoRepeat = 0x4000;
 
     internal const int WmHotKey = 0x0312;
+
+    // ---- listing windows -----------------------------------------------
+    //
+    // Everything from here down is what the switcher, the tab strip, quit on
+    // close and close protection need. Note what is NOT here: SetParent. No part
+    // of this module reparents another process's window, and the one place that
+    // call appears in this repository is the harness experiment that measured why
+    // not. Keeping it out of the module's Win32 surface is deliberate — see the
+    // README.
+
+    /// <summary>
+    /// DllImport rather than LibraryImport: the generator cannot marshal a
+    /// delegate parameter, and a callback is the whole shape of this API.
+    /// </summary>
+    internal delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr param);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool EnumWindows(EnumWindowsProc callback, IntPtr param);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowTextW", StringMarshalling = StringMarshalling.Utf16)]
+    internal static partial int GetWindowText(IntPtr hwnd, [Out] char[] text, int maxCount);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowTextLengthW")]
+    internal static partial int GetWindowTextLength(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    internal static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    /// <summary>
+    /// Walks owner and parent links. GA_ROOTOWNER is how the task switcher decides
+    /// which window of a group is "the" window: a dialog's root owner is the
+    /// application window behind it, so only one of the two is ever listed.
+    /// </summary>
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr GetAncestor(IntPtr hwnd, uint flags);
+
+    internal const uint GaRootOwner = 3;
+
+    /// <summary>
+    /// GA_PARENT. The real parent, which is NOT what GetParent returns: GetParent
+    /// gives the owner for any window without WS_CHILD, and SetParent famously
+    /// does not add WS_CHILD. A window can therefore have a parent that GetParent
+    /// and IsChild both deny — see the reparenting experiment in the harness.
+    /// </summary>
+    internal const uint GaParent = 1;
+
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr GetLastActivePopup(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr GetParent(IntPtr hwnd);
+
+    internal const int WsExAppWindow = 0x00040000;
+
+    // ---- activating and closing ----------------------------------------
+
+    [LibraryImport("user32.dll", EntryPoint = "SetForegroundWindow")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SetForegroundWindow(IntPtr hwnd);
+
+    [LibraryImport("user32.dll", EntryPoint = "PostMessageW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool PostMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam);
+
+    internal const int WmClose = 0x0010;
+
+    internal const int SwMinimize = 6;
+
+    /// <summary>Show without activating — raising a tab without taking focus from it.</summary>
+    internal const int SwShowNoActivate = 4;
+
+    internal const uint SwpShowWindow = 0x0040;
+
+    /// <summary>HWND_TOP, for raising a window to the front of its band.</summary>
+    internal static readonly IntPtr HwndTop = IntPtr.Zero;
+
+    /// <summary>HWND_TOPMOST, for the tab strip.</summary>
+    internal static readonly IntPtr HwndTopmost = new(-1);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    internal static partial IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint processId);
+
+    /// <summary>
+    /// PROCESS_QUERY_LIMITED_INFORMATION rather than PROCESS_QUERY_INFORMATION:
+    /// the limited right is granted for processes at a higher integrity level,
+    /// which is the difference between reading the path of an elevated program and
+    /// getting access denied for it.
+    /// </summary>
+    internal const uint ProcessQueryLimitedInformation = 0x1000;
+
+    [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool QueryFullProcessImageName(IntPtr process, uint flags, [Out] char[] name, ref int size);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool CloseHandle(IntPtr handle);
+
+    // ---- DWM thumbnails ------------------------------------------------
+    //
+    // A thumbnail is a live view the compositor draws over a destination window:
+    // DWM already has the source window's redirection surface, so this costs a
+    // register and a rectangle. The alternative — PrintWindow or BitBlt on a timer
+    // — copies pixels out of another process many times a second, misses anything
+    // rendered by the GPU, and shows a blank or stale frame for a minimised window.
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct ThumbnailProperties
+    {
+        public uint dwFlags;
+        public Rect rcDestination;
+        public Rect rcSource;
+        public byte opacity;
+        /// <summary>
+        /// Win32 BOOL: a four-byte int, written as one so the whole structure stays
+        /// blittable. A bool with [MarshalAs] would need runtime marshalling turned on
+        /// for the assembly, which LibraryImport refuses to generate against.
+        /// </summary>
+        public int fVisible;
+        public int fSourceClientAreaOnly;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Size
+    {
+        public int Width;
+        public int Height;
+    }
+
+    internal const uint TnpRectDestination = 0x00000001;
+    internal const uint TnpOpacity = 0x00000004;
+    internal const uint TnpVisible = 0x00000008;
+    internal const uint TnpSourceClientAreaOnly = 0x00000010;
+
+    [LibraryImport("dwmapi.dll")]
+    internal static partial int DwmRegisterThumbnail(IntPtr destination, IntPtr source, out IntPtr thumbnail);
+
+    [LibraryImport("dwmapi.dll")]
+    internal static partial int DwmUnregisterThumbnail(IntPtr thumbnail);
+
+    [LibraryImport("dwmapi.dll")]
+    internal static partial int DwmUpdateThumbnailProperties(IntPtr thumbnail, ref ThumbnailProperties properties);
+
+    [LibraryImport("dwmapi.dll")]
+    internal static partial int DwmQueryThumbnailSourceSize(IntPtr thumbnail, out Size size);
+
+    [LibraryImport("dwmapi.dll")]
+    internal static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>DWMWA_WINDOW_CORNER_PREFERENCE. Windows 11 only; older builds return an error and nothing happens.</summary>
+    internal const int DwmwaWindowCornerPreference = 33;
+
+    /// <summary>DWMWCP_ROUND.</summary>
+    internal const int DwmwcpRound = 2;
+
+    // ---- our own overlay windows ---------------------------------------
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
+    internal static partial int SetWindowLong(IntPtr hwnd, int index, int value);
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Point
+    {
+        public int X;
+        public int Y;
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "GetClientRect", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GetClientRect(IntPtr hwnd, out Rect rect);
+
+    [LibraryImport("user32.dll", EntryPoint = "ClientToScreen")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool ClientToScreen(IntPtr hwnd, ref Point point);
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GetCursorPos(out Point point);
+
+    [LibraryImport("user32.dll")]
+    internal static partial IntPtr MonitorFromPoint(Point point, uint flags);
 }
