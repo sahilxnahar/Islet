@@ -191,11 +191,18 @@ mechanism, the logo.
 **Not ready.** Eight module READMEs still read as session-handover notes —
 "the user", "what I actually ran", "a harness that deleted the user's files".
 Honest and useful to a maintainer; to a stranger they read as internal memos
-accidentally published. The top-level README has not been written for someone who
-has never heard of this. There are no screenshots, and this is a visual product
-whose entire pitch is visual. There is no download page, and the first thing a
-download does is trigger a SmartScreen warning and a twenty-second pause with no
-explanation.
+accidentally published.
+
+An earlier draft of this file said the top-level README had not been written for
+someone who had never heard of Islet. That was wrong, and reading it again is
+what showed it: the README opens by explaining what the thing is and who it is
+for. What it actually lacked was a module table that matched the app — it listed
+fourteen modules when there were twenty-three, so the eight newest were invisible
+to anyone reading the front page. That is fixed.
+
+What it still lacks is screenshots, and this is a product whose entire pitch is
+visual. There is no download page either, and the first thing a download does is
+trigger a SmartScreen warning and a twenty-second pause with no explanation.
 
 **The order I would do it in:**
 

@@ -37,6 +37,15 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Tray tidy** | Take charge of which icons are in the tray and which are hidden. |
 | **Game mode** | High performance power plan, notifications silenced, chosen apps closed — and put back exactly as it found them, even if Islet is killed mid-session. |
 | **Fans and temperature** | GPU, CPU zone and NVMe temperatures with no prompt at all. Fan speeds through a separate read-only helper, which is the one part that asks for administrator. |
+| **Alerts** | Tells you when the machine is in trouble — sustained CPU, a temperature that stays high, a disk filling up — instead of leaving you to notice. Every threshold is yours to set, and nothing fires on a brief spike. |
+| **Display brightness** | Every screen on one page, including the external monitors Windows cannot dim at all. Uses the monitor's own DDC/CI control where it exists, and a software dimmer where it does not. |
+| **Mouse and keyboard** | The pointer and keyboard behaviour Windows buries or lacks: smooth and linear scrolling, pointer acceleration off, focus follows mouse, side buttons bound to anything, a click filter for a worn switch, key debounce, and the Windows key opening the palette. All off until you ask. |
+| **Upkeep** | Disk cleanup that names what it will delete and why, a `winget upgrade` front end, and an uninstaller that runs the publisher's own uninstaller first and then offers you the mess it left — folders, registry keys, Startup entries. Nothing is ticked for you; folders go to the Recycle Bin. |
+| **Shelf and scratchpad** | Somewhere to put a file on its way between two places, and somewhere to put a thought. Drag files onto the shelf and off it again. |
+| **Watch** | Pin a corner of any window into the island and keep watching it after the window is buried — a build, a download, a long query. |
+| **Coding agents** | Which AI coding agents are running, in which folder, for how long, and what they are costing in CPU and memory. Reads nothing but the process list. |
+| **Radial menu** | Hold a chord and the commands you use most appear in a ring under the pointer. |
+| **Shortcuts** | Every keyboard shortcut in Islet, in one list, each one rebindable — and it tells you when another program already owns a combination instead of silently doing nothing. |
 
 ## Install
 
