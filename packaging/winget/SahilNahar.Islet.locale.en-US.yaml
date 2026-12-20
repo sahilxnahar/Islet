@@ -5,16 +5,16 @@ PackageVersion: 0.1.0
 PackageLocale: en-US
 
 Publisher: Sahil Nahar
-PublisherUrl: https://github.com/SahilNahar
-PublisherSupportUrl: https://github.com/SahilNahar/Islet/issues
+PublisherUrl: https://github.com/sahilxnahar
+PublisherSupportUrl: https://github.com/sahilxnahar/Islet/issues
 
 PackageName: Islet
-PackageUrl: https://github.com/SahilNahar/Islet
+PackageUrl: https://github.com/sahilxnahar/Islet
 
 License: MIT
-LicenseUrl: https://github.com/SahilNahar/Islet/blob/main/LICENSE
+LicenseUrl: https://github.com/sahilxnahar/Islet/blob/main/LICENSE
 Copyright: Copyright (c) 2026 Sahil Nahar
-CopyrightUrl: https://github.com/SahilNahar/Islet/blob/main/LICENSE
+CopyrightUrl: https://github.com/sahilxnahar/Islet/blob/main/LICENSE
 
 # What `winget search islet` shows. One line, under 256 characters.
 ShortDescription: Small, free utilities for Windows, in one tray icon.
@@ -51,12 +51,12 @@ Tags:
   - dotnet
   - open-source
 
-ReleaseNotesUrl: https://github.com/SahilNahar/Islet/releases/tag/v0.1.0
+ReleaseNotesUrl: https://github.com/sahilxnahar/Islet/releases/tag/v0.1.0
 Documentations:
   - DocumentLabel: Read me
-    DocumentUrl: https://github.com/SahilNahar/Islet/blob/main/README.md
+    DocumentUrl: https://github.com/sahilxnahar/Islet/blob/main/README.md
   - DocumentLabel: Roadmap
-    DocumentUrl: https://github.com/SahilNahar/Islet/blob/main/ROADMAP.md
+    DocumentUrl: https://github.com/sahilxnahar/Islet/blob/main/ROADMAP.md
 
 ManifestType: defaultLocale
 ManifestVersion: 1.10.0

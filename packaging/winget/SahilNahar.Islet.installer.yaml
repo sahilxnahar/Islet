@@ -42,7 +42,7 @@ Installers:
   - Architecture: x64
     # Filled at release time. publish.ps1 -StampManifests writes both of these
     # from the installer it just built; see packaging\README.md, "Cutting a release".
-    InstallerUrl: https://github.com/SahilNahar/Islet/releases/download/v0.1.0/Islet-Setup-0.1.0.exe
+    InstallerUrl: https://github.com/sahilxnahar/Islet/releases/download/v0.1.0/Islet-Setup-0.1.0.exe
     InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
 
 ManifestType: installer

@@ -26,7 +26,7 @@
 
 #define AppName        "Islet"
 #define AppPublisher   "Sahil Nahar"
-#define AppUrl         "https://github.com/SahilNahar/Islet"
+#define AppUrl         "https://github.com/sahilxnahar/Islet"
 #define AppExeName     "Islet.exe"
 
 ; A stable identity for the lifetime of the product. Changing it makes Windows
@@ -104,8 +104,8 @@ RestartApplications=no
 
 OutputDir={#OutputDir}
 OutputBaseFilename={#AppName}-Setup-{#AppVersion}
-SetupIconFile=..\Islet.ico
-UninstallDisplayIcon={app}\Islet.ico
+SetupIconFile=..\..\assets\icon.ico
+UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}
 WizardStyle=modern
 Compression=lzma2/max
@@ -133,15 +133,17 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 ; either way, so changing the publish profile does not mean editing the installer.
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Shipped so the Start Menu entry and the Add/Remove Programs row have the pill
-; rather than the generic .NET executable icon. Remove this once Islet.App sets
-; <ApplicationIcon> and Islet.exe carries the icon itself.
-Source: "..\Islet.ico"; DestDir: "{app}"; Flags: ignoreversion
+; No separate .ico is shipped any more. Islet.App now sets <ApplicationIcon> to
+; assets\icon.ico, so Islet.exe carries the icon itself and every shortcut below
+; inherits it by pointing at the executable. Shipping a second copy was how the
+; shortcuts ended up showing a *different* icon from the executable and the tray:
+; packaging\Islet.ico is a 10,892-byte pill drawn from TrayIcon.CreateIcon, while
+; assets\icon.ico is 117,559 bytes and is the real one. One icon, one source.
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\Islet.ico"; Comment: "Small, free utilities for Windows, in one tray icon"
-Name: "{autoprograms}\{#AppName} Settings"; Filename: "{app}\{#AppExeName}"; Parameters: "--settings"; IconFilename: "{app}\Islet.ico"; Comment: "Open Islet's settings window"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\Islet.ico"; Tasks: desktopicon
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Comment: "Small, free utilities for Windows, in one tray icon"
+Name: "{autoprograms}\{#AppName} Settings"; Filename: "{app}\{#AppExeName}"; Parameters: "--settings"; Comment: "Open Islet's settings window"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 ; The same folder, filename and target that Islet.Core\StartupShortcut.cs uses, on
 ; purpose. StartupShortcut treats the presence of %APPDATA%\...\Startup\Islet.lnk
@@ -154,7 +156,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; IconFilename:
 ; Nothing reads it, but matching it means a shortcut made here and one made by the
 ; settings window are indistinguishable, so neither can be told apart by a user
 ; looking at the properties sheet.
-Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\Islet.ico"; Comment: "{#AppName}"; Tasks: startupicon
+Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Comment: "{#AppName}"; Tasks: startupicon
 
 [Run]
 ; Interactive install: offer to start it, ticked.

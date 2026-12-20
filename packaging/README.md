@@ -124,19 +124,24 @@ WPF does not support it at all.
 
 ### What a release actually weighs
 
-`publish.ps1` run against this repo at 0.1.0, with all ten projects in the solution:
+`publish.ps1` run against this repo at 0.1.0, with all 19 modules in the solution:
 
 ```
-269 files, 211.6 MB
+279 files, 214.8 MB
 Compressing the portable zip ...
-  83.8 MB
+  85.2 MB
 Building the installer ...
-  59.1 MB
+  60.2 MB
 ```
 
-211 MB on disk, and **59 MB to download** — most of the payload is .NET's own
+215 MB on disk, and **60 MB to download** — most of the payload is .NET's own
 assemblies, which compress extremely well. Worth knowing before the on-disk number
-frightens anyone: the thing a user actually waits for is 59 MB, once.
+frightens anyone: the thing a user actually waits for is 60 MB, once.
+
+Nineteen modules cost about 3 MB of that. The payload is .NET, not Islet: between
+seven modules and nineteen the release grew 3.2 MB on a 215 MB total. A module is
+free at this scale, and will stay free until one of them takes a large NuGet
+dependency.
 
 The installer is 29% smaller than the zip of the same files, which is the one place
 Inno's `lzma2/max` with `SolidCompression` earns its 35 seconds of compile time:
@@ -285,6 +290,32 @@ RestartManager found no applications using one of our files.
   included, byte-for-byte identical. Neither the install log nor the uninstall log
   mentions that folder at all.
 
+**Re-verified on 20 December against the 19-module solution.** The script compiled
+unchanged (Inno 6.7.3, 60.2 MB), installed per-user, and the payload was checked
+file by file rather than assumed:
+
+- **All 19 module assemblies present**, enumerated from `Islet.slnx` and looked for
+  by name in the publish output and again in the installed copy — Agents, Alerts,
+  Audio, Clipboard, Convert, Display, DynamicIsland, Input, MenuBar, Mixer, Palette,
+  Quick, Radial, Shelf, Snap, TextReplace, TrayTidy, Upkeep, Watch. Nothing here
+  lists them: they arrive because each is a `ProjectReference` of `Islet.App` and
+  `[Files]` recurses the publish folder, so the installer cannot fall behind the
+  solution.
+- **`Islet.Sensors.exe` beside `Islet.exe`**, with `Islet.Core.dll`, `unins000.exe`.
+- **`System.Management.dll` at the root is the Windows implementation**, not the
+  portable stub — confirmed by finding the WMI imports (`IWbemServices`,
+  `WmiNetUtilsHelper`) in the file, not by trusting its size. It is 823,296 bytes
+  rather than the 314,632 under `runtimes\win\lib\` because `publish.ps1` publishes
+  the probe into the same folder afterwards and its copy is ReadyToRun-compiled.
+  Both are the real implementation, so brightness works, but note the ordering:
+  `UseWindowsSystemManagement` flattens the file and the probe publish then lands
+  its own on top. The outcome is correct; it is not independent of publish order.
+- **Install shape resolves to `Installer`.** `UpdateSite.Classify` was evaluated
+  against the real registry value and the real directory: `InstallLocation` is
+  `…\Programs\Islet\` with the trailing separator, `Normalise` trims it, the two
+  match, and `IsBuildOutput` is false. The `Unknown` the log shows in development is
+  the build-folder rule firing on `bin\Release\…`, which is correct there.
+
 Two things remain untested, both because they need a second machine: installing on
 a Windows that has never had .NET, and upgrading in place over an older version
 while Islet is running.
@@ -337,13 +368,28 @@ file at `InstallerUrl`.
 
 `winget validate` passes on the current manifest set (winget v1.30.320).
 
-> The package identifier `SahilNahar.Islet` and the repository `SahilNahar/Islet`
-> are assumptions — the repo has no remote yet. If it lands anywhere else, change
-> `PackageIdentifier` in all three manifests, the URLs in the locale and installer
-> manifests, `-Repository` in `publish.ps1`, and `Updater.Repository` in the app.
-> The `AppId` GUID in `Islet.iss` must **not** change: it is the product's identity
-> across versions, and changing it gives Windows a second Add/Remove Programs entry
-> and loses winget's track of the package.
+**The repository is `sahilxnahar/Islet`, which is not the same word as the package
+identifier.** These were written before the repo had a remote, against a guessed
+`SahilNahar/Islet`, and every release URL in them pointed at a repository that does
+not exist — `git ls-remote https://github.com/SahilNahar/Islet.git` answers
+`Repository not found`. All of the URLs are corrected. Two things that look like
+the same mistake are not:
+
+- **URLs must say `sahilxnahar`.** `InstallerUrl`, `PackageUrl`, `PublisherUrl`,
+  `LicenseUrl`, `ReleaseNotesUrl`, the `Documentations` entries, `AppUrl` in
+  `Islet.iss`, and `-Repository` in `publish.ps1`. A wrong one here is a 404 at the
+  moment someone tries to install.
+- **`PackageIdentifier` stays `SahilNahar.Islet`.** A winget identifier is
+  `<Publisher>.<Package>` where the publisher is the human or company — "Sahil
+  Nahar" — not a GitHub login. It decides the folder in `winget-pkgs`
+  (`manifests/s/SahilNahar/Islet/<version>/`) and, once published, it is permanent:
+  changing it later orphans every installed copy. Rename it only if the publisher
+  name itself is wrong.
+
+> The `AppId` GUID in `Islet.iss` must **not** change either: it is the product's
+> identity across versions, it is the `ProductCode` winget matches on, and
+> `UpdateSite.UninstallKey` in the app is that same GUID with `_is1` appended.
+> Change one without the other and Islet stops recognising its own installation.
 
 ---
 

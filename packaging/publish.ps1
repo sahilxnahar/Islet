@@ -54,7 +54,7 @@ param(
     [string] $Version,
     [string] $Configuration = 'Release',
     [string] $RuntimeIdentifier = 'win-x64',
-    [string] $Repository = 'SahilNahar/Islet',
+    [string] $Repository = 'sahilxnahar/Islet',
     [switch] $SkipInstaller,
     [switch] $StampManifests,
     [switch] $FrameworkDependent
