@@ -113,6 +113,28 @@ all passing. Each output was reopened with WIC **and** independently probed with
   Closing the window hid it and kept the queue; `Show()` brought it back; `Stop()`
   closed it for real.
 
+## After the view/window split
+
+The module was later split into `ConvertView` (the work, hosted either as a page in
+the app window or by `ConvertWindow`) and a thin window around it, and `Start()` no
+longer opens anything — the tray opens it. Re-checked against that shape, on this
+machine:
+
+- The conversion engine is untouched: all 58 assertions above still pass, HEIC and
+  the ffmpeg audio formats included.
+- `Start()` builds no window; `Show()` does. 19 format chips still come from the live
+  WIC catalogue, the quality card still follows the selected format, per-file error
+  reporting still works (a `.txt` in a batch of 12 reported "Windows has no codec for
+  this file" and the other 11 converted and resized).
+- Closing the window hides it and keeps the queue; `Show()` brings both back.
+- `IRetainsWork.IsHoldingWork` tracks the batch: false, true while converting, false
+  after.
+- One real defect was found and fixed here. `OnClosing` had its two cases the wrong
+  way round: the X cancelled a running batch (5 of 40 converted, and the window hid
+  itself before the message could be read) while `Stop()` let one carry on after the
+  module was off (39 of 40). They are now swapped, which is what `IsHoldingWork`
+  promises and what `MainWindow` already does for pages.
+
 **Not verified:**
 
 - **A real HEIC from a real phone.** The HEIC tested was one Islet wrote itself.
@@ -129,9 +151,9 @@ all passing. Each output was reopened with WIC **and** independently probed with
   the `-vf scale=` path for resizing video.
 - **Drag and drop as a gesture.** The handler was driven directly; nothing actually
   dragged a file from Explorer onto the window.
-- **Cancelling mid-batch.** The Stop button's path (token, `ffmpeg` kill, rows
-  returned to "waiting") is written but was never triggered — every test batch
-  finished faster than it could be stopped.
+- **Cancelling mid-batch** is now exercised, after the view/window split: a 40-file
+  batch stopped by the module within one file of the call. What is still untested is
+  the `ffmpeg` kill inside that path — every cancellation tested was an image batch.
 - **Multi-frame files.** An animated GIF converts its first frame and the row says
   so; no animated GIF was tested.
 
