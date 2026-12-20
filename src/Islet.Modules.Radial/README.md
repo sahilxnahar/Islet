@@ -172,7 +172,7 @@ screenshot:
   the array. Seven slots is 51.428571…° each.
 
 None of that shows up in live testing, because a person moving a mouse never puts
-the pointer exactly on a boundary. So it is checked instead. Among the 127:
+the pointer exactly on a boundary. So it is checked instead. Among the 129:
 
 - Every angle maps into range, and every slot is reachable, for 3 to 12 slots.
 - `PointAt` (drawing) and `AngleOf` (hit-testing) agree at every degree to 1e-9.
@@ -197,7 +197,7 @@ the pointer exactly on a boundary. So it is checked instead. Among the 127:
 .\run-checks.ps1
 ```
 
-127 checks. No window is opened, no shortcut is taken, nothing is written to
+129 checks. No window is opened, no shortcut is taken, nothing is written to
 `%APPDATA%`; the settings round trip works in a throwaway folder under `%TEMP%`
 and deletes it again. Safe to run while Islet is live.
 

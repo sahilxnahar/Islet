@@ -486,9 +486,24 @@ internal static class Checks
             Eq("a corrupt file gives the defaults rather than throwing",
                 RadialGeometry.DefaultSlots, RadialOptions.Load(corrupt).Slots);
 
+            // The three ways a file can hold nothing. All give the defaults, and
+            // the first two are deliberately not treated as damage: an empty or
+            // half-written file means what no file means, and saying otherwise
+            // put six lines reading "settings unreadable" into a live app's log
+            // over a zero-byte file that nothing was wrong with.
             var empty = Path.Combine(folder, "empty.json");
             File.WriteAllText(empty, "");
             Eq("an empty file gives the defaults", RadialGeometry.DefaultSlots, RadialOptions.Load(empty).Slots);
+
+            var blank = Path.Combine(folder, "blank.json");
+            File.WriteAllText(blank, "   \r\n\t ");
+            Eq("so does one with only whitespace in it",
+                RadialGeometry.DefaultSlots, RadialOptions.Load(blank).Slots);
+
+            var literalNull = Path.Combine(folder, "null.json");
+            File.WriteAllText(literalNull, "null");
+            Eq("and so does the literal null, which is valid JSON and no settings",
+                RadialGeometry.DefaultSlots, RadialOptions.Load(literalNull).Slots);
 
             var newer = Path.Combine(folder, "newer.json");
             File.WriteAllText(newer, """

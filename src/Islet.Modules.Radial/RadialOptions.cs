@@ -210,9 +210,24 @@ internal sealed class RadialOptions
             if (!File.Exists(path)) return Defaults();
 
             var text = File.ReadAllText(path);
+
+            // An empty file is not a damaged one, and the difference matters
+            // because the other branch writes a line into the app's log that reads
+            // like corruption. A zero-byte settings file is what an interrupted
+            // write leaves behind, and it means exactly what no file at all means.
+            //
+            // This was a wrong comment before it was a fix: it claimed an empty
+            // file "deserialises to null rather than throwing". It does not —
+            // System.Text.Json throws JsonException on an empty input, and only
+            // the literal text "null" gives back null. So the benign case was
+            // taking the loud path, and the live app had logged
+            // "radial: settings unreadable (JsonException), using defaults"
+            // six times over an empty file that nothing was wrong with.
+            if (string.IsNullOrWhiteSpace(text)) return Defaults();
+
             var loaded = JsonSerializer.Deserialize<RadialOptions>(text, Json);
 
-            // An empty or whitespace file deserialises to null rather than throwing.
+            // The literal "null", which is valid JSON and no settings at all.
             return loaded is null ? Defaults() : loaded.Normalise();
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
