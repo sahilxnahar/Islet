@@ -24,6 +24,10 @@ on:
   # So a run can be started from the Actions tab after changing something about the
   # runner image rather than about the code.
   workflow_dispatch:
+  # release.yml calls this whole workflow before it publishes anything, so a tag
+  # is held to exactly the bar a branch is held to — and so there is one list of
+  # suites in this repository rather than two that drift apart.
+  workflow_call:
 
 permissions:
   contents: read
@@ -51,11 +55,23 @@ jobs:
           # format, which the CLI could not read at all before 9.0.200.
           #
           # 10.0.x floats across patch releases, which is the right default for a
-          # repository with TreatWarningsAsErrors on only as long as nobody is
+          # repository with TreatWarningsAsErrors on, as long as nobody is
           # surprised by it: a new SDK patch can ship a new analyser, and a new
-          # analyser warning is a build failure here. If that ever happens, pin the
-          # exact SDK in a global.json rather than loosening the warning setting.
+          # analyser warning is a build failure here. That has already happened
+          # once, and it found a real bug — the next step says what and why.
           dotnet-version: '10.0.x'
+
+      - name: Record which SDK this run used
+        # Not ceremony. The runner's SDK is usually a patch or two ahead of the
+        # one installed locally, and a patch can ship a new analyser — which,
+        # with TreatWarningsAsErrors, is a build failure. That is not theory
+        # here: the first real run of this workflow failed on CA2027 in
+        # StillFrame.cs, a genuine bug (a Task.Delay left running after
+        # Task.WhenAny), which the locally installed 10.0.405 does not flag at
+        # all. When CI and a laptop disagree about a warning, this line is what
+        # tells you why before anyone goes looking. Pin the SDK in a global.json
+        # if the difference ever costs more than it finds — it has not yet.
+        run: dotnet --version
 
       # Restore and build are separate steps so that a failure in the Actions log
       # says which one broke without anyone opening the raw output.
@@ -68,18 +84,70 @@ jobs:
         # intended: CI holds a pull request to exactly the bar a local build holds.
         run: dotnet build Islet.slnx -c Release --no-restore
 
-      - name: Text replacement checks
-        # Not a `dotnet test` project: a plain console runner that prints
-        # "All N checks passed" and exits non-zero if any check failed. It covers
-        # CSV round-tripping, word-boundary matching, case handling, plist import
-        # and export, the store's indexing, and — the one that caught a real bug —
-        # resolving every P/Invoke the module declares without calling any of them.
+      - name: The headless suites
+        # Sixteen run-checks.ps1 suites exist now — one per module, one for
+        # Islet.Core and one for the fan probe — about 3,300 checks between them.
+        # All of them run here except two, which are named in the step and again
+        # below with the reason, in the place anyone would look for it.
         #
-        # Safe on a build agent precisely because it installs no keyboard hook and
-        # types nothing anywhere. The module's *other* harness, under
-        # src/Islet.Modules.TextReplace/harness/, drives a real Notepad and is not
-        # run here for the same reasons as the Snap suite below.
-        run: pwsh -File src/Islet.Modules.TextReplace/run-checks.ps1
+        # Every suite is run with NO switches, and that is load-bearing rather than
+        # tidy. Several of them carry an opt-in flag that reaches the machine, and
+        # none of those belongs on a shared runner or in a log that is now public:
+        #
+        #   MenuBar      -Probe      reads this machine's real sensors
+        #   Shelf        -ShellDrop  hands a payload to Explorer's own drop handler
+        #   Upkeep       -Live       writes to the Recycle Bin, HKCU and Startup
+        #   FanProbe     (run-live-checks.ps1, a separate script) starts the
+        #                            elevated helper and raises a UAC prompt
+        #   Agents       -Measure    a timing run, not a check
+        #   TextReplace  -DataFile   parses the user's own replacements.csv and
+        #                            prints their trigger names
+        #
+        # The last one is the one to keep an eye on: it would put a person's
+        # private list of shortcuts into a world-readable Actions log.
+        #
+        # Every suite runs even after one fails, so a red run names everything that
+        # is broken instead of only the first thing. Each gets a collapsible group
+        # in the log, and the failures are repeated as a list at the end.
+        run: |
+          # Found rather than listed. A hand-written list is how this workflow came
+          # to run one suite out of sixteen: the repository grew and the list did
+          # not. Anything matching src/*/run-checks.ps1 runs, so a module written
+          # tomorrow is covered the day its suite exists, by nobody remembering.
+          #
+          # The cost of that is this: a suite that needs a real desktop joins CI by
+          # existing, and goes red until it is named below. That is the right way
+          # round. A loud failure gets fixed in an afternoon; a quiet gap went
+          # unnoticed for a month.
+          $excluded = 'Islet.Modules.Snap', 'Islet.Modules.Input'
+
+          $all = Get-ChildItem src -Recurse -Filter run-checks.ps1 | Sort-Object FullName
+          if ($all.Count -eq 0) { throw 'No run-checks.ps1 found. The glob in this workflow is wrong.' }
+
+          $suites = $all | Where-Object { $_.Directory.Name -notin $excluded }
+          $skipped = $all | Where-Object { $_.Directory.Name -in $excluded }
+
+          Write-Host "$($suites.Count) suites to run; $($skipped.Count) excluded: $($skipped.Directory.Name -join ', ')"
+
+          $failed = @()
+          foreach ($suite in $suites) {
+            $name = $suite.Directory.Name
+            Write-Host "::group::$name"
+            pwsh -File $suite.FullName
+            $code = $LASTEXITCODE
+            Write-Host '::endgroup::'
+
+            if ($code -ne 0) {
+              $failed += $name
+              $relative = [IO.Path]::GetRelativePath($PWD, $suite.FullName).Replace('\', '/')
+              Write-Host "::error file=$relative::$name checks failed (exit $code)"
+            }
+          }
+
+          if ($failed.Count -gt 0) {
+            throw ("Failing suites: " + ($failed -join ', '))
+          }
+          Write-Host "$($suites.Count) suites passed."
 
       - name: Palette checks
         # Text analysis of Theme.Dark.xaml, Theme.Light.xaml and
@@ -110,43 +178,85 @@ jobs:
         run: pwsh -File src/Islet.Core/run-update-checks.ps1
 
       # ----------------------------------------------------------------------
-      # The Snap suite is NOT run here, and that is a decision, not an oversight.
+      # Two suites are NOT run above, and both are decisions rather than
+      # oversights. The test is not "is it a unit test" but "does it need this
+      # laptop" — a check that cannot pass on a runner, wired up anyway, goes red
+      # every run, and a check that always fails is worse than no check because it
+      # teaches everyone to ignore the cross.
       #
-      # src/Islet.Modules.Snap/run-checks.ps1 opens a real Notepad and a real File
-      # Explorer window, snaps each of them to sixteen positions, measures where
+      # Snap. src/Islet.Modules.Snap/run-checks.ps1 opens a real Notepad and a real
+      # File Explorer window, snaps each of them to every position, measures where
       # they landed against the monitor's work area through
-      # DWMWA_EXTENDED_FRAME_BOUNDS, and presses a real Ctrl+Alt+Left through
-      # SendInput. Every one of those needs things a hosted runner does not
-      # reliably have: a composited desktop with DWM drawing the invisible resize
-      # border, a task bar occupying part of the work area, a monitor with a
-      # sensible size, and an interactive session where RegisterHotKey means
-      # something. The module's own harness says it outright — none of it
-      # reproduces headlessly, which is why the harness exists instead of unit
-      # tests.
+      # DWMWA_EXTENDED_FRAME_BOUNDS, presses Ctrl+Alt+Left through SendInput, and
+      # moves and clicks the real pointer on a switcher row. Every one of those
+      # needs something a hosted runner does not reliably have: a composited
+      # desktop with DWM drawing the invisible resize border, a task bar occupying
+      # part of the work area, and an interactive session where RegisterHotKey
+      # means anything. The suite says so itself — none of it reproduces
+      # headlessly, which is why it exists as a harness instead of as unit tests.
       #
-      # Wiring it up anyway would produce a red cross on every run, and a check
-      # that always fails is worse than no check: it teaches everyone to ignore the
-      # cross. It stays a manual gate before a release — see CONTRIBUTING.md.
+      # Input. Most of src/Islet.Modules.Input/run-checks.ps1 is arithmetic that
+      # this machine cannot otherwise exercise at all — the wheel-versus-trackpad
+      # classifier, the whole-notch glide, the debounce — and that part would be
+      # well worth running here. It is excluded for the other part: the lock checks
+      # install real low-level keyboard and mouse hooks and genuinely swallow input
+      # for about 0.8 seconds, and the restore checks genuinely change machine-wide
+      # pointer settings (acceleration off, then focus-follows-mouse on) to prove
+      # the module puts them back. On a laptop that is a second of strangeness. On
+      # a runner whose agent has no interactive desktop, a hook that installs but
+      # never receives anything, and SystemParametersInfo against a service's
+      # window station, are a coin toss — and a coin toss in CI is a flake, which
+      # costs more trust than the coverage buys.
       #
-      # What CI *can* do is make sure it still compiles, so it cannot rot
-      # unnoticed between the hand runs.
+      # It takes one switch to fix, and it is worth someone's afternoon: give the
+      # suite a flag that skips those two groups, the way Upkeep's -Live adds its
+      # machine-touching ones, and the rest of it belongs in the list above.
       #
-      # Every live harness is compiled. TextReplace/harness was excluded when this
-      # workflow was written because it did not compile: UiShot.cs read a
+      # The same goes for the live harnesses under */harness/ and the probes
+      # beside them.
+      # They stay manual gates before a release. What CI can do is make sure they
+      # still compile, so they cannot rot unnoticed between hand runs.
+      #
+      # Every live harness and probe is compiled, and the list is a glob rather
+      # than a list of paths on purpose: the four that were named here by hand had
+      # already fallen eight behind the repository, so most of what this step
+      # exists to protect was not being protected. Anything under a harness/,
+      # probe/ or update-harness/ folder is compiled, which means a new one is
+      # covered the day it is written, by nobody remembering anything.
+      #
+      # TextReplace/harness is the worked example of why: it was excluded when this
+      # workflow was written because it did not compile — UiShot.cs read a
       # ReplacementsWindow.EntryList the window had stopped owning when the editor
-      # became a view. That is fixed, so it is back in the list below. This rot is
-      # exactly what the step exists to catch.
-      - name: Compile the desktop-driving harnesses (without running them)
-        # Three projects in one step, with an explicit exit-code check after each:
-        # the shell only reports the LAST command's exit code, so a loop without
-        # this would let a broken first harness pass unnoticed.
+      # became a view. It is fixed, it is back, and it is the rot this step is for.
+      - name: Compile the live harnesses and probes (without running them)
+        # Each build's exit code is checked, because the shell reports only the
+        # LAST command's: a plain loop would let a broken first project pass. They
+        # all run, so one red run names every harness that has rotted rather than
+        # only the first.
         run: |
-          foreach ($harness in @(
-            'src/Islet.Modules.Snap/harness/Islet.Modules.Snap.Harness.csproj',
-            'src/Islet.Modules.TrayTidy/harness/Islet.Modules.TrayTidy.Harness.csproj',
-            'src/Islet.Modules.TextReplace/harness/Islet.Modules.TextReplace.Harness.csproj',
-            'src/Islet.Core/update-harness/Islet.Core.UpdateHarness.csproj'
-          )) {
-            dotnet build $harness -c Release
-            if ($LASTEXITCODE -ne 0) { throw "$harness does not compile." }
+          $projects = Get-ChildItem src -Recurse -Filter *.csproj |
+                      Where-Object { $_.Directory.Name -in 'harness', 'probe', 'update-harness' } |
+                      Sort-Object FullName
+
+          if ($projects.Count -eq 0) { throw 'No harness projects found. The glob in this workflow is wrong.' }
+
+          $failed = @()
+          foreach ($project in $projects) {
+            # Repo-relative with forward slashes, so the ::error annotation
+            # below lands on the right file in the pull request's Files tab.
+            $name = [IO.Path]::GetRelativePath($PWD, $project.FullName).Replace('\', '/')
+            Write-Host "::group::$name"
+            dotnet build $project.FullName -c Release
+            $code = $LASTEXITCODE
+            Write-Host '::endgroup::'
+
+            if ($code -ne 0) {
+              $failed += $name
+              Write-Host "::error file=$name::$name does not compile (exit $code)"
+            }
           }
+
+          if ($failed.Count -gt 0) {
+            throw ("Harnesses that no longer compile: " + ($failed -join ', '))
+          }
+          Write-Host "$($projects.Count) harnesses compile."

@@ -63,7 +63,9 @@ body:
         Islet writes module names, Windows version information and error messages
         to this file. It does not write what you type, what you copy, or your text
         replacements — but read it before you paste it, because an error message
-        can contain the name of a file you were converting.
+        can contain the name of a file you were converting, and this issue will be
+        public and searchable. Replace anything you would rather not publish with
+        [removed]; the line it was on is still useful without it.
       render: text
     validations:
       required: true

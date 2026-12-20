@@ -22,7 +22,17 @@ permissions:
   contents: write
 
 jobs:
+  # Everything build.yml does — the Release build with warnings as errors, the
+  # fourteen headless suites, the palette and update checks, and compiling every
+  # live harness. A tag can be pushed at a commit no branch build ever saw, so
+  # this is not a formality; it is the only thing between a bad commit and a
+  # published download. Calling the workflow rather than repeating four of its
+  # steps here means a suite added to CI guards releases the same day.
+  checks:
+    uses: ./.github/workflows/build.yml
+
   release:
+    needs: checks
     runs-on: windows-latest
 
     steps:
@@ -56,18 +66,17 @@ jobs:
           }
           Write-Host "Releasing $version."
 
-      - name: Text replacement checks
-        # The same suite build.yml runs. A tag can be pushed at a commit that was
-        # never built on a branch, so this is not redundant: it is the only thing
-        # standing between a bad commit and a published download.
-        run: pwsh -File src/Islet.Modules.TextReplace/run-checks.ps1
-
       - name: Update checks
         # More important here than anywhere. A bug in the update path does not reach
         # one person who pulled a bad commit; it reaches everyone who has the
         # previous release and has switched updating on, and it reaches them by
         # replacing a program that was working. Version comparison, checksum
         # verification and install-kind detection all gate on this step.
+        #
+        # It also runs inside the checks job above, and is repeated here on
+        # purpose: it is the one suite whose failure reaches people who are not
+        # watching this repository, so it is worth having in the same job as the
+        # thing it guards.
         run: pwsh -File src/Islet.Core/run-update-checks.ps1
 
       - name: Make sure Inno Setup is available
