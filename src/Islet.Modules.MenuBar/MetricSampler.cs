@@ -42,6 +42,17 @@ internal sealed class MetricSampler
     private PeripheralReading? _peripherals;
     private DateTime _peripheralsAt = DateTime.MinValue;
 
+    // USB is not polled. It changes when somebody plugs something in, and
+    // Windows says so; see InvalidateUsb.
+    private UsbReading? _usb;
+    private int _usbStale = 1;
+
+    // Free space moves slowly and costs a GetDiskFreeSpaceEx per drive, so it
+    // is cached while throughput, which must be sampled every tick to be a
+    // rate at all, is not.
+    private IReadOnlyList<DriveSample> _space = [];
+    private DateTime _spaceAt = DateTime.MinValue;
+
     private int _refreshing;
     private bool _stopped;
 
@@ -102,18 +113,15 @@ internal sealed class MetricSampler
             }
         }
 
-        double? diskUsed = null;
-        ulong diskFree = 0;
-
-        if (wanted.Disk)
-        {
-            var disk = DiskAndNetwork.Disk();
-            if (disk.TotalBytes > 0)
-            {
-                diskUsed = disk.UsedPercent;
-                diskFree = disk.FreeBytes;
-            }
-        }
+        // Drives are read here rather than on the background thread because
+        // throughput is a rate: it needs a sample on every tick, at a steady
+        // spacing, or the figure it produces is of an interval nobody chose.
+        // It is affordable there — a handle open, one buffered IOCTL and a
+        // close per drive, which is microseconds — but only when something is
+        // asking. Free space is slower and changes slowly, so it keeps a cache.
+        var drives = wanted.Drives
+            ? ReadDrives(wanted.DiskIo, utc)
+            : [];
 
         double? down = null;
         double? up = null;
@@ -156,6 +164,7 @@ internal sealed class MetricSampler
         BatteryReading? battery;
         FanReadings? fans;
         PeripheralReading? peripherals;
+        UsbReading? usb;
 
         lock (_gate)
         {
@@ -163,6 +172,7 @@ internal sealed class MetricSampler
             battery = Fresh(_batteryAt, utc) ? _battery : null;
             fans = Fresh(_fansAt, utc) ? _fans : null;
             peripherals = Fresh(_peripheralsAt, utc) ? _peripherals : null;
+            usb = _usb;
         }
 
         // The elevated helper's thermal zone is the same measurement as the
@@ -186,8 +196,7 @@ internal sealed class MetricSampler
             MemoryCommittedPercent = committedPercent,
             MemoryCommittedBytes = committedBytes,
 
-            DiskUsedPercent = diskUsed,
-            DiskFreeBytes = diskFree,
+            Drives = drives,
 
             NetDownBytesPerSecond = down,
             NetUpBytesPerSecond = up,
@@ -206,7 +215,60 @@ internal sealed class MetricSampler
             PeripheralName = peripherals?.LowestBatteryName,
 
             DeviceCount = peripherals?.ConnectedCount,
+
+            UsbCount = usb?.Count,
+            UsbNames = usb?.Names ?? [],
         };
+    }
+
+    /// <summary>
+    /// Windows says a device arrived or left. Marks the USB list for rebuilding
+    /// on the next background pass rather than rebuilding it here: the message
+    /// arrives on the UI thread, in bursts of several as one device enumerates,
+    /// and walking the device tree is not work for either of those.
+    /// </summary>
+    internal void InvalidateUsb() => Interlocked.Exchange(ref _usbStale, 1);
+
+    private static readonly TimeSpan UsbAtMost = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Free space, cached; throughput, every time it is asked for.
+    ///
+    /// The two are merged rather than read together because they have nothing
+    /// in common but the drive letter: one is a number that moves over hours,
+    /// the other is a rate that does not exist unless it is sampled regularly.
+    /// </summary>
+    private IReadOnlyList<DriveSample> ReadDrives(bool withThroughput, DateTime nowUtc)
+    {
+        if (nowUtc - _spaceAt >= TimeSpan.FromSeconds(15) || _space.Count == 0)
+        {
+            _space = Drives.Read(withThroughput: false);
+            _spaceAt = nowUtc;
+        }
+
+        if (!withThroughput) return _space;
+
+        var rates = Drives.Read(withThroughput: true);
+        var merged = new List<DriveSample>(rates.Count);
+
+        foreach (var drive in rates)
+        {
+            // The cached space is the fresher answer for size; this call asked
+            // for rates and took whatever the drive said about space in passing.
+            var cached = _space.FirstOrDefault(d =>
+                string.Equals(d.Letter, drive.Letter, StringComparison.OrdinalIgnoreCase));
+
+            merged.Add(cached is null
+                ? drive
+                : drive with
+                {
+                    UsedPercent = cached.UsedPercent,
+                    FreeBytes = cached.FreeBytes,
+                    TotalBytes = cached.TotalBytes,
+                });
+        }
+
+        return merged;
     }
 
     private static bool Fresh(DateTime takenUtc, DateTime nowUtc) =>
@@ -246,12 +308,14 @@ internal sealed class MetricSampler
         bool CpuTemp,
         bool Gpu,
         bool Memory,
-        bool Disk,
+        bool Drives,
+        bool DiskIo,
         bool Network,
         bool Power,
         bool BatteryDetail,
         bool Fans,
-        bool Peripherals);
+        bool Peripherals,
+        bool Usb);
 
     private static Needs Wanted(MenuBarOptions o)
     {
@@ -262,12 +326,14 @@ internal sealed class MetricSampler
             CpuTemp: On(ReadoutKind.CpuTemp),
             Gpu: On(ReadoutKind.Gpu) || On(ReadoutKind.GpuTemp),
             Memory: On(ReadoutKind.Memory),
-            Disk: On(ReadoutKind.Disk),
+            Drives: On(ReadoutKind.Disk) || On(ReadoutKind.DiskIo),
+            DiskIo: On(ReadoutKind.DiskIo),
             Network: On(ReadoutKind.Network),
             Power: On(ReadoutKind.Battery) || On(ReadoutKind.BatteryTime),
             BatteryDetail: On(ReadoutKind.BatteryTemp) || On(ReadoutKind.Power),
             Fans: On(ReadoutKind.Fan) || On(ReadoutKind.CpuTemp),
-            Peripherals: On(ReadoutKind.Peripheral) || On(ReadoutKind.Devices));
+            Peripherals: On(ReadoutKind.Peripheral) || On(ReadoutKind.Devices),
+            Usb: On(ReadoutKind.Usb));
     }
 
     // ------------------------------------------------------------------
@@ -351,6 +417,19 @@ internal sealed class MetricSampler
             }
         }
 
+        // Rebuilt when Windows reported a device change, and otherwise at a
+        // long interval in case a message was missed — not polled, because
+        // walking the device tree every tick to learn nothing is exactly the
+        // kind of cost the refresh-rate setting is wrongly blamed for.
+        if (wanted.Usb &&
+            (Interlocked.Exchange(ref _usbStale, 0) == 1 || now - _usbTried >= UsbAtMost))
+        {
+            _usbTried = now;
+
+            var reading = Peripherals.ReadUsb();
+            if (reading.Count is not null) lock (_gate) _usb = reading;
+        }
+
         if (wanted.Peripherals && Due(ref _peripheralsTried, PeripheralsEvery, now))
         {
             var reading = Peripherals.Read();
@@ -367,6 +446,7 @@ internal sealed class MetricSampler
     private DateTime _batteryTried = DateTime.MinValue;
     private DateTime _fansTried = DateTime.MinValue;
     private DateTime _peripheralsTried = DateTime.MinValue;
+    private DateTime _usbTried = DateTime.MinValue;
 
     private static bool Due(ref DateTime lastAttempt, TimeSpan every, DateTime now)
     {

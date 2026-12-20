@@ -15,6 +15,7 @@ internal enum ReadoutKind
     GpuTemp,
     Memory,
     Disk,
+    DiskIo,
     Network,
     Fan,
     Power,
@@ -23,6 +24,7 @@ internal enum ReadoutKind
     BatteryTemp,
     Peripheral,
     Devices,
+    Usb,
     Date,
     Clock,
 
@@ -121,8 +123,14 @@ internal sealed record MenuBarSample
     public double? MemoryCommittedPercent { get; init; }
     public ulong MemoryCommittedBytes { get; init; }
 
-    public double? DiskUsedPercent { get; init; }
-    public ulong DiskFreeBytes { get; init; }
+    /// <summary>
+    /// One entry per fixed drive that answered. A drive that did not answer is
+    /// absent from the list rather than present with zeroes in it.
+    /// </summary>
+    public IReadOnlyList<DriveSample> Drives { get; init; } = [];
+
+    public int? UsbCount { get; init; }
+    public IReadOnlyList<string> UsbNames { get; init; } = [];
 
     public double? NetDownBytesPerSecond { get; init; }
     public double? NetUpBytesPerSecond { get; init; }
@@ -345,6 +353,7 @@ internal static class Readouts
         ReadoutKind.Memory => memory == MemoryBasis.Committed ? "COMMIT" : "RAM",
 
         ReadoutKind.Disk => "DISK",
+        ReadoutKind.DiskIo => "I/O",
         ReadoutKind.Network => "NET",
         ReadoutKind.Fan => "FAN",
         ReadoutKind.Power => "PWR",
@@ -353,6 +362,7 @@ internal static class Readouts
         ReadoutKind.BatteryTemp => "BAT°",
         ReadoutKind.Peripheral => "DEV",
         ReadoutKind.Devices => "BT",
+        ReadoutKind.Usb => "USB",
         ReadoutKind.Date => "",
         ReadoutKind.Clock => "",
         _ => "",
@@ -372,6 +382,8 @@ internal static class Readouts
         ReadoutKind.CpuTemp or ReadoutKind.GpuTemp => 100,
         ReadoutKind.BatteryTemp => 60,
         ReadoutKind.Network => options.NetworkFullScale,
+        ReadoutKind.DiskIo => options.DiskFullScale,
+        ReadoutKind.Usb => 8,
         ReadoutKind.Fan => 6000,
         ReadoutKind.Power => 80,
         ReadoutKind.BatteryTime => 240,
@@ -393,7 +405,7 @@ internal static class Readouts
         ReadoutKind.Gpu => s.GpuPercent,
         ReadoutKind.GpuTemp => s.GpuTempC,
         ReadoutKind.Memory => o.Memory == MemoryBasis.Committed ? s.MemoryCommittedPercent : s.MemoryInUsePercent,
-        ReadoutKind.Disk => s.DiskUsedPercent,
+        ReadoutKind.Usb => s.UsbCount,
         ReadoutKind.Network => Busiest(s) is { } b ? ToMegabytesPerSecond(b) : null,
         ReadoutKind.Fan => s.FanRpm,
         ReadoutKind.Power => s.PowerWatts,
@@ -446,13 +458,14 @@ internal static class Readouts
                 return bytes > 0 ? Percent(percent) + "  " + Bytes(bytes) : Percent(percent);
             }
 
+            // Disk and DiskIo are not handled here: they produce one item per
+            // drive rather than one item, so Build calls DriveText directly.
             case ReadoutKind.Disk:
-            {
-                if (s.DiskUsedPercent is null) return Absent;
-                return s.DiskFreeBytes > 0
-                    ? Percent(s.DiskUsedPercent) + "  " + Bytes(s.DiskFreeBytes) + " free"
-                    : Percent(s.DiskUsedPercent);
-            }
+            case ReadoutKind.DiskIo:
+                return Absent;
+
+            case ReadoutKind.Usb:
+                return Count(s.UsbCount);
 
             case ReadoutKind.Network:
             {
@@ -510,7 +523,11 @@ internal static class Readouts
         ReadoutKind.Memory => o.Memory == MemoryBasis.Committed
             ? "Commit charge — memory applications have asked for. Can exceed installed RAM."
             : "Physical memory in use, including what Windows is holding as cache",
-        ReadoutKind.Disk => "System drive: share used, and free space",
+        ReadoutKind.Disk => "Share used, and free space",
+        ReadoutKind.DiskIo => "Read and write throughput, in megabytes per second",
+        ReadoutKind.Usb => s.UsbNames.Count > 0
+            ? "USB devices attached:\n• " + string.Join("\n• ", s.UsbNames)
+            : "USB devices attached",
         ReadoutKind.Network => o.Network == NetworkUnit.Megabits
             ? "Network throughput in megabits per second"
             : "Network throughput in megabytes per second",
@@ -589,6 +606,15 @@ internal static class Readouts
             var settings = options.For(kind);
             if (!settings.Enabled) continue;
 
+            // The two disk readouts answer once per drive. "Disk 40%" on a
+            // machine with two drives is a confident answer to a question
+            // nobody asked, so each drive gets its own item.
+            if (kind is ReadoutKind.Disk or ReadoutKind.DiskIo)
+            {
+                AddDrives(items, kind, sample, options, settings);
+                continue;
+            }
+
             var text = TextFor(kind, sample, options);
             if (text.Length == 0) continue;
 
@@ -626,5 +652,104 @@ internal static class Readouts
         }
 
         return items;
+    }
+
+    /// <summary>
+    /// One item per drive that answered.
+    ///
+    /// A drive that has stopped responding is not in <see cref="MenuBarSample.Drives"/>
+    /// at all, so it is not here either — it leaves the bar rather than
+    /// appearing at zero, which is the same promise every other readout makes.
+    ///
+    /// With one drive the item is labelled as it always was, DISK and I/O. With
+    /// more than one the label becomes the drive letter, because "DISK 21%"
+    /// twice over says nothing. The letter also moves into the text when labels
+    /// are switched off, since two unlabelled percentages side by side are
+    /// worse than useless.
+    /// </summary>
+    private static void AddDrives(
+        List<ReadoutItem> items,
+        ReadoutKind kind,
+        MenuBarSample sample,
+        MenuBarOptions options,
+        ReadoutSettings settings)
+    {
+        var many = sample.Drives.Count > 1;
+        var scale = ScaleFor(kind, options);
+
+        foreach (var drive in sample.Drives)
+        {
+            var level = kind == ReadoutKind.Disk ? drive.UsedPercent : BusiestOf(drive);
+            var text = DriveText(kind, drive);
+
+            if (text.Length == 0) continue;
+
+            if (many && !options.ShowLabels) text = drive.Letter + " " + text;
+
+            var band = level is { } v
+                ? BandFor(v, settings.Medium, settings.High, LowIsBad(kind))
+                : Band.Normal;
+
+            var fraction = Fraction(level, scale);
+            var wantsBar = settings.Show is ShowAs.Bar or ShowAs.Both && fraction is not null;
+            var wantsValue = settings.Show is ShowAs.Value or ShowAs.Both || !wantsBar;
+
+            var label = !options.ShowLabels ? string.Empty
+                : many ? drive.Letter
+                : LabelFor(kind, options.Memory);
+
+            items.Add(new ReadoutItem(
+                Kind: kind,
+                Label: label,
+                Text: text,
+                Fraction: fraction,
+                Band: band,
+                ShowValue: wantsValue,
+                ShowBar: wantsBar,
+                Tooltip: DriveTooltip(kind, drive)));
+        }
+    }
+
+    /// <summary>
+    /// The rate the bar is judged on: whichever of reading and writing is
+    /// busier, in megabytes per second. Null only when neither was measured —
+    /// a drive doing nothing measures zero, which is a reading.
+    /// </summary>
+    internal static double? BusiestOf(DriveSample drive)
+    {
+        if (drive.ReadBytesPerSecond is null && drive.WriteBytesPerSecond is null) return null;
+
+        return ToMegabytesPerSecond(
+            Math.Max(drive.ReadBytesPerSecond ?? 0, drive.WriteBytesPerSecond ?? 0));
+    }
+
+    /// <summary>
+    /// What one drive prints. Disk throughput is always in megabytes per
+    /// second: unlike a network link, nobody has ever quoted a disk in bits.
+    /// </summary>
+    internal static string DriveText(ReadoutKind kind, DriveSample drive)
+    {
+        if (kind == ReadoutKind.Disk)
+        {
+            if (drive.UsedPercent is null) return Absent;
+
+            return drive.FreeBytes > 0
+                ? Percent(drive.UsedPercent) + "  " + Bytes(drive.FreeBytes) + " free"
+                : Percent(drive.UsedPercent);
+        }
+
+        if (drive.ReadBytesPerSecond is null && drive.WriteBytesPerSecond is null) return Absent;
+
+        return "R " + NetworkRate(drive.ReadBytesPerSecond ?? 0, NetworkUnit.MegabytesPerSecond) +
+               "  W " + NetworkRate(drive.WriteBytesPerSecond ?? 0, NetworkUnit.MegabytesPerSecond);
+    }
+
+    private static string DriveTooltip(ReadoutKind kind, DriveSample drive)
+    {
+        var where = "Drive " + drive.Letter + ":";
+
+        return kind == ReadoutKind.Disk
+            ? where + " " + Bytes(drive.FreeBytes) + " free of " + Bytes(drive.TotalBytes)
+            : where + " read and write throughput";
     }
 }

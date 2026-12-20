@@ -123,6 +123,17 @@
                 </StackPanel>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
                            Text="The rate at which a network bar is completely full. Set it near what this connection actually manages, or the bar will never leave the left-hand end." />
+
+                <TextBlock Text="Disk bar full at" Margin="0,16,0,4" FontSize="12" />
+                <StackPanel Orientation="Horizontal">
+                    <Slider x:Name="DiskScale" Width="200" Minimum="25" Maximum="4000"
+                            TickFrequency="25" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            AutomationProperties.Name="Disk bar full at, in megabytes per second" />
+                    <TextBlock x:Name="DiskScaleValue" Margin="12,0,0,0"
+                               VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                           Text="The same, for the disk read and write bars. An NVMe drive will manage thousands; a spinning disk a hundred or so." />
             </StackPanel>
         </Border>
 

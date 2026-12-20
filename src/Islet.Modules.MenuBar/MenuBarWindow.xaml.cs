@@ -268,6 +268,8 @@ public partial class MenuBarWindow : Window
     {
         const int WmDisplayChange = 0x007E;
         const int WmDpiChanged = 0x02E0;
+        const int WmDeviceChange = 0x0219;
+        const int DbtDevnodesChanged = 0x0007;
 
         // Windows tells appbars when the taskbar moves, the resolution changes or a
         // full-screen app takes over. Re-reserving is the only way to stay correct.
@@ -279,6 +281,14 @@ public partial class MenuBarWindow : Window
             handled = true;
             return IntPtr.Zero;
         }
+
+        // Something was plugged in or pulled out. Windows broadcasts this to
+        // every top-level window, which is what lets the USB readout be
+        // event-driven instead of re-walking the device tree on a timer. The
+        // sampler only marks the list stale here; the walk happens on its
+        // background pass, because this arrives in bursts as one device
+        // enumerates its interfaces.
+        if (msg == WmDeviceChange && wParam.ToInt32() == DbtDevnodesChanged) _sampler.InvalidateUsb();
 
         // A monitor arriving or leaving, or this one being rescaled. Left unhandled on
         // purpose: WPF needs WM_DPICHANGED itself to re-scale what is on the bar.

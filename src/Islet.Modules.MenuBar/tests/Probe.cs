@@ -47,8 +47,19 @@ internal static class Probe
         Line("Memory in use bytes", sample.MemoryInUseBytes);
         Line("Committed %", sample.MemoryCommittedPercent);
         Line("Committed bytes", sample.MemoryCommittedBytes);
-        Line("Disk used %", sample.DiskUsedPercent);
-        Line("Disk free bytes", sample.DiskFreeBytes);
+        Line("Fixed drives found", sample.Drives.Count);
+
+        foreach (var drive in sample.Drives)
+        {
+            Line($"  {drive.Letter}: used %", drive.UsedPercent);
+            Line($"  {drive.Letter}: free bytes", drive.FreeBytes);
+            Line($"  {drive.Letter}: total bytes", drive.TotalBytes);
+            Line($"  {drive.Letter}: read B/s", drive.ReadBytesPerSecond);
+            Line($"  {drive.Letter}: write B/s", drive.WriteBytesPerSecond);
+        }
+
+        Line("USB devices", sample.UsbCount);
+        Line("USB names", sample.UsbNames.Count == 0 ? null : string.Join(", ", sample.UsbNames));
         Line("Network down B/s", sample.NetDownBytesPerSecond);
         Line("Network up B/s", sample.NetUpBytesPerSecond);
         Line("Fan rpm", sample.FanRpm);

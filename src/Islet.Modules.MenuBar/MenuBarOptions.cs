@@ -86,6 +86,12 @@ internal sealed class MenuBarOptions
     /// </summary>
     public double NetworkFullScale { get; set; } = 12.5;
 
+    /// <summary>
+    /// The rate at which a disk bar is full, in megabytes per second. 500 is a
+    /// sedate figure for an NVMe drive and a generous one for anything older.
+    /// </summary>
+    public double DiskFullScale { get; set; } = 500;
+
     public bool Use24Hour { get; set; } = true;
 
     /// <summary>
@@ -133,6 +139,7 @@ internal sealed class MenuBarOptions
         ReadoutKind.GpuTemp => new ReadoutSettings { Show = ShowAs.Value, Medium = 70, High = 85 },
         ReadoutKind.Memory => new ReadoutSettings { Enabled = true, Show = ShowAs.Value, Medium = 70, High = 88 },
         ReadoutKind.Disk => new ReadoutSettings { Show = ShowAs.Value, Medium = 80, High = 92 },
+        ReadoutKind.DiskIo => new ReadoutSettings { Show = ShowAs.Value, Medium = 100, High = 400 },
         ReadoutKind.Network => new ReadoutSettings { Show = ShowAs.Value, Medium = 5, High = 25 },
         ReadoutKind.Fan => new ReadoutSettings { Show = ShowAs.Value, Medium = 3000, High = 4500 },
         ReadoutKind.Power => new ReadoutSettings { Show = ShowAs.Value, Medium = 30, High = 55 },
@@ -144,6 +151,7 @@ internal sealed class MenuBarOptions
 
         ReadoutKind.BatteryTemp => new ReadoutSettings { Show = ShowAs.Value, Medium = 40, High = 48 },
         ReadoutKind.Devices => new ReadoutSettings { Show = ShowAs.Value, Medium = 6, High = 10 },
+        ReadoutKind.Usb => new ReadoutSettings { Show = ShowAs.Value, Medium = 6, High = 10 },
         ReadoutKind.Date => new ReadoutSettings { Show = ShowAs.Value },
         ReadoutKind.Clock => new ReadoutSettings { Enabled = true, Show = ShowAs.Value },
         _ => new ReadoutSettings { Show = ShowAs.Value },
@@ -180,6 +188,7 @@ internal sealed class MenuBarOptions
         Spacing = Math.Clamp(Spacing, 2, 48);
         BarWidth = Math.Clamp(BarWidth, 10, 120);
         NetworkFullScale = Math.Clamp(NetworkFullScale, 0.1, 1250);
+        DiskFullScale = Math.Clamp(DiskFullScale, 1, 8000);
 
         Readouts ??= [];
 

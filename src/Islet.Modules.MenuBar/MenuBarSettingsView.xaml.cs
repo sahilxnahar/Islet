@@ -92,6 +92,12 @@ public partial class MenuBarSettingsView : UserControl
             NetScaleValue.Text = NetScaleText(NetScale.Value);
             OnChanged();
         };
+
+        DiskScale.ValueChanged += (_, _) =>
+        {
+            DiskScaleValue.Text = DiskScaleText(DiskScale.Value);
+            OnChanged();
+        };
     }
 
     // ------------------------------------------------------------------
@@ -107,6 +113,7 @@ public partial class MenuBarSettingsView : UserControl
         ReadoutKind.GpuTemp => "GPU temperature",
         ReadoutKind.Memory => "Memory",
         ReadoutKind.Disk => "Disk usage",
+        ReadoutKind.DiskIo => "Disk read and write",
         ReadoutKind.Network => "Network",
         ReadoutKind.Fan => "Fan speed",
         ReadoutKind.Power => "Power draw",
@@ -114,7 +121,8 @@ public partial class MenuBarSettingsView : UserControl
         ReadoutKind.BatteryTime => "Battery time remaining",
         ReadoutKind.BatteryTemp => "Battery temperature",
         ReadoutKind.Peripheral => "Peripheral battery",
-        ReadoutKind.Devices => "Connected devices",
+        ReadoutKind.Devices => "Bluetooth devices",
+        ReadoutKind.Usb => "USB devices",
         ReadoutKind.Date => "Date",
         ReadoutKind.Clock => "Clock",
         _ => kind.ToString(),
@@ -124,11 +132,11 @@ public partial class MenuBarSettingsView : UserControl
     private static string UnitOf(ReadoutKind kind) => kind switch
     {
         ReadoutKind.CpuTemp or ReadoutKind.GpuTemp or ReadoutKind.BatteryTemp => "°C",
-        ReadoutKind.Network => "MB/s",
+        ReadoutKind.Network or ReadoutKind.DiskIo => "MB/s",
         ReadoutKind.Fan => "rpm",
         ReadoutKind.Power => "W",
         ReadoutKind.BatteryTime => "minutes",
-        ReadoutKind.Devices => "devices",
+        ReadoutKind.Devices or ReadoutKind.Usb => "devices",
         ReadoutKind.Date or ReadoutKind.Clock => "",
         _ => "%",
     };
@@ -182,6 +190,9 @@ public partial class MenuBarSettingsView : UserControl
         ReadoutKind.BatteryTemp => "Few laptops implement this. Where one does not, the readout stays off the bar.",
         ReadoutKind.Peripheral => "The emptiest Bluetooth peripheral that reports a battery level.",
         ReadoutKind.Devices => "How many Bluetooth devices are connected right now.",
+        ReadoutKind.Disk => "One item per fixed drive. A drive that stops answering leaves the bar rather than reading zero.",
+        ReadoutKind.DiskIo => "Read and write throughput per drive, from the volume's own performance counters.",
+        ReadoutKind.Usb => "Physical USB devices attached, hubs and interfaces excluded. Hover the readout for the list.",
         ReadoutKind.Memory => "Which number this is depends on the Memory choice under Units.",
         _ => "",
     };
@@ -386,6 +397,9 @@ public partial class MenuBarSettingsView : UserControl
         NetScale.Value = _options.NetworkFullScale;
         NetScaleValue.Text = NetScaleText(_options.NetworkFullScale);
 
+        DiskScale.Value = _options.DiskFullScale;
+        DiskScaleValue.Text = DiskScaleText(_options.DiskFullScale);
+
         Rate1.IsChecked = _options.UpdateSeconds == 1;
         Rate2.IsChecked = _options.UpdateSeconds == 2;
         Rate5.IsChecked = _options.UpdateSeconds == 5;
@@ -430,6 +444,7 @@ public partial class MenuBarSettingsView : UserControl
         _options.Spacing = BarSpacing.Value;
         _options.BarWidth = BarWidth.Value;
         _options.NetworkFullScale = NetScale.Value;
+        _options.DiskFullScale = DiskScale.Value;
 
         _options.UpdateSeconds =
             Rate1.IsChecked == true ? 1 :
@@ -463,6 +478,11 @@ public partial class MenuBarSettingsView : UserControl
     private static string Number(double value) =>
         value.ToString(Math.Abs(value % 1) < 0.001 ? "0" : "0.##", CultureInfo.CurrentCulture);
 
+    private static string DiskScaleText(double megabytesPerSecond) =>
+        megabytesPerSecond >= 1000
+            ? string.Create(CultureInfo.CurrentCulture, $"{megabytesPerSecond / 1000:0.0} GB/s")
+            : string.Create(CultureInfo.CurrentCulture, $"{megabytesPerSecond:0} MB/s");
+
     private static string NetScaleText(double megabytesPerSecond)
     {
         var megabits = Readouts.ToMegabitsPerSecond(
@@ -479,13 +499,14 @@ public partial class MenuBarSettingsView : UserControl
     private static string RateCostText(int seconds) => seconds switch
     {
         1 => "Every second is the liveliest and the dearest. Measured on a twelve-core laptop with every " +
-             "readout switched on: about 1.1% of one core, which is a tenth of one per cent of the machine. " +
+             "readout switched on, drives and USB included: about one per cent of one core, which is a " +
+             "tenth of one per cent of the machine. " +
              Shared,
         2 => "Two seconds is the default: a readout nobody will notice lagging, for noticeably less work " +
              "than one second. " + Shared,
         5 => "Five seconds is comfortable for everything except watching a network transfer start. " + Shared,
-        _ => "Ten seconds is as cheap as this gets: about 0.6% of one core on the same laptop, a little " +
-             "over half the one-second figure. The clock still looks right; the rates will feel sluggish. " +
+        _ => "Ten seconds is as cheap as this gets: roughly a third off the one-second figure on the same " +
+             "laptop, not a tenth of it. The clock still looks right; the rates will feel sluggish. " +
              Shared,
     };
 
@@ -495,7 +516,8 @@ public partial class MenuBarSettingsView : UserControl
     /// </summary>
     private const string Shared =
         "Note that ten seconds is not ten times cheaper than one. The expensive sensors — the thermal " +
-        "zone, the battery detail, the fans, the Bluetooth sweep — keep their own slower schedules " +
-        "whatever is chosen here, so the real saving is switching off readouts you do not look at. " +
+        "zone, the battery detail, the fans, the Bluetooth sweep, the USB enumeration — keep their own " +
+        "slower schedules whatever is chosen here, or wait to be told the hardware changed. " +
+        "The real saving is switching off readouts you do not look at. " +
         "Applies straight away.";
 }

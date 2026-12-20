@@ -11,10 +11,11 @@ maximised window stops below it rather than hiding behind it.
 | `MenuBarWindow.xaml(.cs)` | The window and the appbar reservation. Knows nothing about what a readout means. |
 | `Readouts.cs` | All the logic that is arithmetic: units, colour bands, formatting, and which readouts belong on the bar. Pure, static, and the only part worth testing. |
 | `MetricSampler.cs` | Reads the machine. Cheap sources on the UI thread, dear ones on a background thread with their own cadences. |
-| `Peripherals.cs` | Bluetooth: how many devices are connected, and the emptiest battery among them. |
+| `Peripherals.cs` | Bluetooth: how many devices are connected, and the emptiest battery among them. Also the USB enumeration, which is SetupAPI and wants keeping off the fast path. |
+| `Drives.cs` | Per-drive free space, and per-drive read and write throughput through `IOCTL_DISK_PERFORMANCE`. |
 | `ReadoutStrip.cs` | Draws the row, and redraws it without rebuilding it. |
 | `MenuBarOptions.cs` | `%APPDATA%\Islet\menubar-settings.json`, plus the one-time migration out of the shared settings. |
-| `MenuBarSettingsView.xaml(.cs)` | The settings page. The sixteen readout rows are built from the enum, not written out. |
+| `MenuBarSettingsView.xaml(.cs)` | The settings page. The eighteen readout rows are built from the enum, not written out. |
 | `tests\` | Headless checks. `run-checks.ps1`. |
 | `preview\` | Development only: shows the real bar and renders it to a PNG. Ships with nothing. |
 
@@ -69,7 +70,8 @@ RTX-class NVIDIA GPU, Samsung NVMe, Windows 11 — with `run-checks.ps1 -Probe`.
 | GPU temperature | yes, 40 °C | `nvidia-smi` |
 | Memory, total in use | yes, 84% / 13.1 GB | `GlobalMemoryStatusEx` |
 | Memory, application | yes, 78% / 19.1 GB | commit charge — note it exceeds the 16 GB installed, which is the point |
-| Disk usage | yes | `DriveInfo` on the system drive |
+| Disk space, per drive | yes, C: 21% used / 751 GB free | `DriveInfo`, fixed drives only — **one fixed drive on this machine**, so the multi-drive case is correct by construction and unverified here |
+| Disk throughput, per drive | yes, C: R 64 KB/s W 338 KB/s | `IOCTL_DISK_PERFORMANCE` on `\\.\C:`, unelevated |
 | Network | yes | per-adapter IPv4 statistics |
 | Fan speed | yes, 5300 rpm | **only while `Islet.Sensors.exe` is running**; it is not started by this module |
 | Battery | yes, 100% | `GetSystemPowerStatus` |
@@ -77,11 +79,58 @@ RTX-class NVIDIA GPU, Samsung NVMe, Windows 11 — with `run-checks.ps1 -Probe`.
 | Battery temperature | **no** | this firmware does not implement `BatteryTemperature`; see `Islet.Core/Temperatures.md` |
 | Power draw | **no** | charge and discharge rates are both unknown on mains at 100%; it appears on battery |
 | Peripheral battery | yes, 63% (iPhone) | `DEVPKEY {104EA319-…} 2` over `BTHENUM` / `BTHLE` |
-| Connected devices | yes, 1 | `BluetoothFindFirstDevice` with `fReturnConnected` |
+| Connected devices | yes, 0–1 | `BluetoothFindFirstDevice` with `fReturnConnected` |
+| USB devices | yes, 2 (webcam, Bluetooth radio) | SetupAPI over the `USB` enumerator |
 
 The three that answered nothing are the three that depend on the battery being
 in use, plus the one this hardware genuinely does not have. All four stay off
 the bar rather than showing a dash, which is the behaviour the checks enforce.
+
+## Per drive, and the devices attached
+
+"Disk 40%" on a machine with an NVMe system drive and a dock attached is the
+wrong question answered confidently. Both disk readouts therefore answer **once
+per drive**: `DISK` is used space and free bytes, `I/O` is read and write
+throughput. With one drive the labels stay the words; with more than one the
+label becomes the drive letter, and if labels are switched off the letter moves
+into the text instead, because two unlabelled percentages side by side say
+nothing about which drive is which.
+
+A drive that stops answering is **not a drive at 0%**. `Drives.Read` skips a
+drive that is not ready or that throws rather than substituting zero, so it is
+absent from the sample and absent from the bar. The same holds one level down: a
+drive whose space reads but whose `IOCTL_DISK_PERFORMANCE` is refused keeps its
+`DISK` item and simply has no `I/O` item, and the first tick after start-up has
+no rate yet because a rate needs two samples. All of this is in the checks.
+
+**Nothing expensive hangs off the fast path.** The refresh rate the settings page
+offers is already a weaker promise than it looks — several dear sensors run on
+their own cadences underneath it — and these two readings were built not to make
+that worse:
+
+| Reading | Cost | When it runs |
+| --- | --- | --- |
+| Drive throughput | one `DeviceIoControl` per drive, microseconds | every tick, because a rate needs regular spacing |
+| Drive free space | `DriveInfo`, a few hundred microseconds | cached 15 s |
+| USB enumeration | SetupAPI, **4–17 ms measured** | event-driven: `WM_DEVICECHANGE` / `DBT_DEVNODES_CHANGED` marks it stale, a background thread rebuilds it, and it re-reads at most every 5 minutes otherwise |
+
+So plugging or unplugging anything updates the count within a tick, and a machine
+nobody touches enumerates USB twelve times an hour rather than 3 600.
+
+Two details in `Drives.cs` are load-bearing and easy to undo:
+
+- `CreateFile` on `\\.\C:` asks for **zero desired access**. `IOCTL_DISK_PERFORMANCE`
+  does not need read access, and asking for it is what makes the call demand
+  elevation.
+- `[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]` on
+  `DISK_PERFORMANCE`. Without `CharSet.Unicode` the `ByValTStr StorageManagerName[8]`
+  field marshals as ANSI, the struct comes out 80 bytes instead of 88, and every
+  call fails with `ERROR_INVALID_PARAMETER` (87).
+
+USB enumeration skips hubs and interface collections, and a composite parent
+named only "USB Composite Device" or "USB Input Device" borrows the name of a
+child found through `DEVPKEY_Device_Parent` — otherwise the list behind the count
+is a row of identical placeholders.
 
 ## What a tick costs
 
@@ -97,15 +146,29 @@ on the machine above (12 logical cores):
 
 | Build | Rate | CPU time per 120 s | Of one core | Of the machine |
 | --- | --- | --- | --- | --- |
-| Release | 1 s | 1 281 ms | **1.07%** | 0.089% |
-| Release | 10 s | 734 ms | **0.61%** | 0.051% |
-| Debug | 1 s | 1 406 ms | 1.17% | 0.098% |
-| Debug | 10 s | 906 ms | 0.76% | 0.063% |
+| Release | 1 s | 1 344 ms | **1.12%** | 0.093% |
+| Release | 10 s | 891 ms | **0.74%** | 0.062% |
+| Debug | 1 s | 1 047 ms | 0.87% | 0.073% |
+| Debug | 10 s | 797 ms | 0.66% | 0.055% |
 
-A tenfold slower tick buys a 43% saving, not a tenfold one. That is worth
+**Read that table with the spread in mind.** Debug came out *cheaper* than
+Release here, which it should not be, and an earlier run of the same Release
+measurement — before per-drive and USB existed — gave 1 281 ms and 734 ms. The
+run-to-run spread on a laptop that is also doing other things is comfortably
+±20%, which is wider than the gap between any two rows. What the measurement
+supports is the order of magnitude and nothing finer: **about one per cent of
+one core at a one-second tick, and well under a tenth of one per cent of the
+machine**. Anyone quoting the third significant figure is quoting noise.
+
+The two new readouts did not move that conclusion. Per-tick they are one
+`DeviceIoControl` per drive; everything else about them is cached or
+event-driven.
+
+A tenfold slower tick buys roughly a third off, not a tenfold saving. That is worth
 understanding rather than hiding: most of the cost is not the tick. The dear
 sensors run on their own schedules — the thermal zone and the fans every two
-seconds, the battery every five, the Bluetooth sweep every sixty — and Core
+seconds, the battery every five, the Bluetooth sweep every sixty, the USB
+enumeration only when the hardware changes — and Core
 refreshes `nvidia-smi` by spawning a process on its own staleness timer. Slowing
 the bar down slows the repaint and the cheap Win32 reads; it does not switch off
 the hardware underneath.
@@ -117,7 +180,7 @@ off readouts you do not look at.
 ## Checks
 
 ```
-.\run-checks.ps1          # 164 headless checks — this is the CI form
+.\run-checks.ps1          # 197 headless checks — this is the CI form
 .\run-checks.ps1 -Probe   # what this machine's sensors answer right now
 ```
 
@@ -138,3 +201,9 @@ colour band at and either side of its threshold (on the threshold counts as
 having reached it), formatting at zero and at absurd values, a battery estimate
 Windows invented, and that an unavailable readout is excluded rather than
 rendered empty.
+
+The per-drive and USB checks are the same promise in a new place: a drive
+missing from the sample produces no item, a drive whose throughput could not be
+read keeps its space item and grows no `I/O` item at zero, an idle drive
+measured at zero does print, and a USB count of zero prints while a USB count
+that was never taken does not.

@@ -51,6 +51,7 @@ internal static class Checks
         FractionChecks();
         FormatChecks();
         AvailabilityChecks();
+        DriveAndDeviceChecks();
         LayoutChecks();
         OptionChecks();
 
@@ -295,6 +296,7 @@ internal static class Checks
             BatteryPercent = 0,
             PeripheralPercent = 0,
             DeviceCount = 0,
+            UsbCount = 0,
             PowerWatts = 0,
         };
 
@@ -304,6 +306,7 @@ internal static class Checks
         {
             ReadoutKind.Cpu, ReadoutKind.Fan, ReadoutKind.Network,
             ReadoutKind.Battery, ReadoutKind.Peripheral, ReadoutKind.Devices,
+            ReadoutKind.Usb,
         })
         {
             Check($"{kind} at zero is still on the bar", zeroItems.Any(i => i.Kind == kind));
@@ -314,6 +317,152 @@ internal static class Checks
         // measurement of the system's draw. Here it is handed in as a literal 0
         // and must still print rather than vanish.
         Check("a measured zero watts prints", zeroItems.Any(i => i.Kind == ReadoutKind.Power));
+    }
+
+    // ------------------------------------------------------------------
+    // 4b. Per drive, and the devices attached
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// "Disk 40%" on a machine with an NVMe system drive and a dock is the
+    /// wrong question answered confidently, so each drive speaks for itself.
+    /// The rule these checks exist to hold is the one the rest of the bar
+    /// keeps: a drive that stops answering is not a drive at zero.
+    /// </summary>
+    private static void DriveAndDeviceChecks()
+    {
+        Section("Per drive, and devices");
+
+        var options = Everything();
+        options.SplitMetrics = true;
+
+        var one = Full();
+
+        // --- One drive: the labels stay the words, not the letter. ---
+
+        var single = Readouts.Build(one, options);
+        var disks = single.Where(i => i.Kind == ReadoutKind.Disk).ToList();
+        var io = single.Where(i => i.Kind == ReadoutKind.DiskIo).ToList();
+
+        Eq("one drive makes one space item", disks.Count, 1);
+        Eq("one drive makes one throughput item", io.Count, 1);
+        Eq("with one drive the space label is the word", disks[0].Label, "DISK");
+        Eq("with one drive the throughput label is the word", io[0].Label, "I/O");
+        Check("space names the free bytes", disks[0].Text.Contains("free", StringComparison.Ordinal));
+        Check("throughput separates read from write",
+            io[0].Text.StartsWith("R ", StringComparison.Ordinal) &&
+            io[0].Text.Contains("W ", StringComparison.Ordinal));
+
+        // --- Two drives: one item each, labelled by letter. ---
+
+        var two = one with
+        {
+            Drives =
+            [
+                new DriveSample("C", 72, 190_000_000_000, 680_000_000_000, 12_000_000, 3_000_000),
+                new DriveSample("D", 18, 1_600_000_000_000, 2_000_000_000_000, 0, 0),
+            ],
+        };
+
+        var pair = Readouts.Build(two, options);
+        var pairDisks = pair.Where(i => i.Kind == ReadoutKind.Disk).ToList();
+
+        Eq("two drives make two space items", pairDisks.Count, 2);
+        Eq("the first is labelled by its letter", pairDisks[0].Label, "C");
+        Eq("the second is labelled by its letter", pairDisks[1].Label, "D");
+        Check("the two drives do not print the same thing",
+            pairDisks[0].Text != pairDisks[1].Text);
+
+        // With labels off, two bare percentages side by side say nothing about
+        // which drive is which, so the letter moves into the text.
+        options.ShowLabels = false;
+        var unlabelled = Readouts.Build(two, options)
+            .Where(i => i.Kind == ReadoutKind.Disk).ToList();
+
+        Check("with labels off the letter joins the text",
+            unlabelled[0].Text.StartsWith("C ", StringComparison.Ordinal) &&
+            unlabelled[1].Text.StartsWith("D ", StringComparison.Ordinal));
+
+        // One drive and no labels: no letter, because there is nothing to tell apart.
+        var loneUnlabelled = Readouts.Build(one, options)
+            .Single(i => i.Kind == ReadoutKind.Disk);
+
+        Check("with one drive and no labels the letter stays away",
+            !loneUnlabelled.Text.StartsWith("C ", StringComparison.Ordinal));
+
+        options.ShowLabels = true;
+
+        // --- A drive that stops answering. ---
+
+        var gone = one with { Drives = [] };
+        var goneItems = Readouts.Build(gone, options);
+
+        Check("a drive that stops answering leaves the bar",
+            !goneItems.Any(i => i.Kind == ReadoutKind.Disk));
+        Check("and takes its throughput with it",
+            !goneItems.Any(i => i.Kind == ReadoutKind.DiskIo));
+        Check("a drive that stops answering is not a drive at 0%",
+            !goneItems.Any(i => i.Text.Contains("0%", StringComparison.Ordinal)));
+
+        // A drive can answer for space and not for throughput: the IOCTL is
+        // refused, or this is the first tick and there is no rate yet. The
+        // space item stays; the throughput item does not appear at zero.
+        var noRate = one with
+        {
+            Drives = [new DriveSample("C", 72, 190_000_000_000, 680_000_000_000, null, null)],
+        };
+
+        var noRateItems = Readouts.Build(noRate, options);
+
+        Check("space still shows when throughput cannot be read",
+            noRateItems.Any(i => i.Kind == ReadoutKind.Disk));
+        Check("unmeasured throughput is absent, not zero",
+            !noRateItems.Any(i => i.Kind == ReadoutKind.DiskIo));
+        Eq("an unmeasured rate has no bar to fill",
+            Readouts.BusiestOf(noRate.Drives[0]), (double?)null);
+
+        // The reverse: an idle drive measured at zero is a measurement.
+        var idle = new DriveSample("C", 72, 190_000_000_000, 680_000_000_000, 0, 0);
+        Eq("an idle drive measures zero, which is a reading", Readouts.BusiestOf(idle), (double?)0);
+
+        // And a drive whose space could not be read keeps its throughput.
+        var noSpace = one with
+        {
+            Drives = [new DriveSample("C", null, 0, 0, 12_000_000, 3_000_000)],
+        };
+
+        var noSpaceItems = Readouts.Build(noSpace, options);
+
+        Check("unreadable space is absent, not 0%",
+            !noSpaceItems.Any(i => i.Kind == ReadoutKind.Disk));
+        Check("throughput survives unreadable space",
+            noSpaceItems.Any(i => i.Kind == ReadoutKind.DiskIo));
+
+        // --- The band is taken from the busier direction. ---
+
+        Close("the busier direction sets the level",
+            Readouts.BusiestOf(new DriveSample("C", 10, 1, 2, 4_194_304, 1_048_576)) ?? -1, 4);
+        Close("reading alone still sets it",
+            Readouts.BusiestOf(new DriveSample("C", 10, 1, 2, 2_097_152, null)) ?? -1, 2);
+
+        // --- USB, which is the point of the thing: noticing the dock dropped. ---
+
+        var usb = single.Single(i => i.Kind == ReadoutKind.Usb);
+
+        Eq("the USB readout counts the devices", usb.Text, "3");
+        Eq("and labels itself", usb.Label, "USB");
+        Check("the list sits behind the count",
+            usb.Tooltip.Contains("Dock", StringComparison.Ordinal) &&
+            usb.Tooltip.Contains("Keyboard", StringComparison.Ordinal));
+
+        // Nothing attached is a fact worth printing. Not having looked is not.
+        var noneAttached = one with { UsbCount = 0, UsbNames = [] };
+        Check("zero devices attached still prints",
+            Readouts.Build(noneAttached, options).Any(i => i.Kind == ReadoutKind.Usb));
+
+        var notAsked = one with { UsbCount = null, UsbNames = [] };
+        Check("an unread USB count stays off the bar",
+            !Readouts.Build(notAsked, options).Any(i => i.Kind == ReadoutKind.Usb));
     }
 
     // ------------------------------------------------------------------
@@ -513,8 +662,9 @@ internal static class Checks
         MemoryInUseBytes = 5_200_000_000,
         MemoryCommittedPercent = 48,
         MemoryCommittedBytes = 7_400_000_000,
-        DiskUsedPercent = 72,
-        DiskFreeBytes = 190_000_000_000,
+        Drives = [new DriveSample("C", 72, 190_000_000_000, 680_000_000_000, 12_000_000, 3_000_000)],
+        UsbCount = 3,
+        UsbNames = ["Keyboard", "Dock", "Webcam"],
         NetDownBytesPerSecond = 2_400_000,
         NetUpBytesPerSecond = 180_000,
         FanRpm = 2600,
