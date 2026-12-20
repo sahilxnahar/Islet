@@ -4,11 +4,25 @@
 <#
     Builds and runs the module's live checks.
 
-    THIS MOVES REAL WINDOWS. It opens Notepad and a File Explorer window, snaps
-    each of them to every position, measures where they landed against the work
-    area of the monitor they are on, and closes them again. It also presses a real
-    Ctrl+Alt+Left and Ctrl+Alt+Right through SendInput, so do not type anything
-    while it runs — it takes about a minute.
+    THIS MOVES REAL WINDOWS AND USES YOUR REAL MOUSE AND KEYBOARD. It opens
+    Notepad and a File Explorer window, snaps each of them to every position,
+    measures where they landed against the work area of the monitor they are on,
+    and closes them again. It then opens two probe windows of its own and drives
+    the switcher and the tab strip against those.
+
+    While it runs it will, through SendInput:
+
+      - press Ctrl+Alt+Left and Ctrl+Alt+Right;
+      - register a shortcut of its own on the first free one of Ctrl+Alt+F9 to
+        F12, press it, and put your shortcuts.json back the way it found it;
+      - move the pointer and click, on a row of the switcher and on a tab of the
+        strip. Every click re-checks immediately beforehand that the window it
+        means to click is both in front and the window actually at that point,
+        and skips the click rather than guessing if it is not.
+
+    So do not type or use the mouse while it runs — it takes about two minutes.
+
+    It ends one process: a probe it started itself. It never ends any other.
 
     None of this can be checked headlessly: the invisible resize border only has a
     size when DWM is composing one, the work area only shrinks when there is a task
