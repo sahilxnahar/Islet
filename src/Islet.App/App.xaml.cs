@@ -46,6 +46,9 @@ public partial class App : System.Windows.Application
     /// </summary>
     private static Mutex? _singleInstance;
 
+    /// <summary>Set once this copy got past the single-instance check and really started.</summary>
+    private bool _startedUp;
+
     /// <summary>Named so a second copy of Islet can ask this one to show itself.</summary>
 
     private ModuleHost? _host;
@@ -288,6 +291,7 @@ public partial class App : System.Windows.Application
         RegisterShortcuts();
 
         Log.Write($"Islet started on {WindowsVersion.Describe()}");
+        _startedUp = true;
 
         // Plain `Islet.exe` opens the app window, as does --open (or --settings,
         // which people will try). --tray is what the sign-in shortcut passes, and
@@ -432,6 +436,20 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // A second copy, which found the mutex taken, asked the running one to
+        // show itself and is now leaving. It started nothing, so there is nothing
+        // to tear down — and running the teardown anyway wrote "Hot keys:
+        // released", "Sensor helper stopped" and "Islet exited" into the log the
+        // running copy shares, which reads exactly like the app shutting down.
+        // Someone diagnosing from the log sees a shutdown that never happened.
+        // Nothing was actually destroyed: StopAll has no modules, and Sensors.Stop
+        // only kills a helper this process started, which is null here.
+        if (!_startedUp)
+        {
+            base.OnExit(e);
+            return;
+        }
+
         _updateSchedule?.Dispose();
         _tray?.Dispose();
         _host?.StopAll();
