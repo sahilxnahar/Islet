@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using System.Globalization;
+using System.Windows.Threading;
+using Microsoft.Win32;
 using Islet.Modules.Clipboard;
 
 namespace Islet.Modules.Clipboard.Tests;
@@ -18,9 +20,11 @@ namespace Islet.Modules.Clipboard.Tests;
 /// <c>…ForChecks()</c> rather than a copy of them — a name added to the module is
 /// covered the moment it is added, and cannot be forgotten here.</para>
 ///
-/// <para>Nothing in here touches the real clipboard, opens a window, registers a
-/// hot key or hooks a session or power event. It is safe to run while Islet is
-/// live. Run it with run-checks.ps1.</para>
+/// <para>Nothing in here touches the real clipboard, opens a window or registers a
+/// hot key. One section does attach to <see cref="Microsoft.Win32.SystemEvents"/>
+/// and detach again — that is the thing it is checking — but in this process only,
+/// and nothing in it is ever armed, so no clear can fire. It is safe to run while
+/// Islet is live. Run it with run-checks.ps1.</para>
 /// </summary>
 internal static class Checks
 {
@@ -62,6 +66,9 @@ internal static class Checks
 
         Section("Settings round-trip");
         OptionsRoundTrip();
+
+        Section("The session and power hooks are let go of");
+        HooksAreReleased();
 
         Console.WriteLine();
         Console.WriteLine($"{_passed} passed, {_failed} failed.");
@@ -445,6 +452,60 @@ internal static class Checks
             new ClipboardOptions { AutoClearAfterSeconds = 90 }.AnyAutoClear);
         Check("a zero timer is not",
             !new ClipboardOptions { AutoClearAfterSeconds = 0 }.AnyAutoClear);
+    }
+
+    /// <summary>
+    /// <see cref="ClipboardAutoClear"/> attaches to <see cref="SystemEvents"/>, which
+    /// is static, so a subscription it forgets to drop outlives the module: the
+    /// window is closed, the module reports itself stopped, and the clipboard still
+    /// gets emptied on every lock until the process exits. There is nothing in that
+    /// failure to point a debugger at, so it gets a check.
+    ///
+    /// <para>This is the one section that touches <see cref="SystemEvents"/> at all.
+    /// It attaches and detaches in its own process, within a few microseconds, and
+    /// asserts that it ends attached to nothing. It never clears a clipboard: no
+    /// trigger is ever allowed to fire, because nothing arms it.</para>
+    /// </summary>
+    private static void HooksAreReleased()
+    {
+        var on = new ClipboardOptions { AutoClearOnLock = true, AutoClearOnSleep = true };
+        var off = new ClipboardOptions();
+
+        using (var autoClear = new ClipboardAutoClear(
+            off, Dispatcher.CurrentDispatcher, () => false, () => { }))
+        {
+            Check("nothing is hooked before Refresh", !autoClear.HookedForChecks);
+
+            autoClear.Refresh(off);
+            Check("still nothing hooked with every trigger off", !autoClear.HookedForChecks);
+
+            autoClear.Refresh(on);
+            Check("hooked once a trigger is on", autoClear.HookedForChecks);
+
+            autoClear.Refresh(on);
+            Check("hooking twice is not two subscriptions", autoClear.HookedForChecks);
+
+            // The path that matters most in daily use: the user unticks the last box
+            // in settings. Save calls Refresh, and Refresh must let go.
+            autoClear.Refresh(off);
+            Check("turning the last trigger off unhooks", !autoClear.HookedForChecks);
+
+            // And back on, so Dispose below has something to release.
+            autoClear.Refresh(on);
+            Check("hooked again", autoClear.HookedForChecks);
+        }
+
+        // Dispose is what ClipboardModule.Stop calls. Proven separately because it
+        // is the path a stopped module depends on, and the one nobody watches.
+        var disposed = new ClipboardAutoClear(on, Dispatcher.CurrentDispatcher, () => false, () => { });
+        disposed.Refresh(on);
+        Check("hooked, ready to dispose", disposed.HookedForChecks);
+
+        disposed.Dispose();
+        Check("Dispose detaches both handlers", !disposed.HookedForChecks);
+
+        disposed.Dispose();
+        Check("disposing twice is harmless", !disposed.HookedForChecks);
     }
 
     // ------------------------------------------------------------------

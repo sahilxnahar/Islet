@@ -112,6 +112,18 @@ internal sealed class ClipboardAutoClear : IDisposable
     }
 
     /// <summary>
+    /// Whether the session and power handlers are currently attached to
+    /// <see cref="SystemEvents"/>. For the checks only.
+    ///
+    /// <para>This exists because a leaked <see cref="SystemEvents"/> subscription is
+    /// invisible: the module looks stopped, the window is closed, and it goes on
+    /// emptying the clipboard on every lock for the life of the process. Nothing
+    /// about that failure points at this class, so it is worth a check that can
+    /// see it.</para>
+    /// </summary>
+    internal bool HookedForChecks => _hooked;
+
+    /// <summary>
     /// Attaches the session and power hooks if any trigger is on, and detaches them
     /// again if none is. Called at start-up and every time settings are saved, so
     /// turning the last trigger off really does leave nothing hooked.

@@ -164,7 +164,8 @@ This is the part that had to be right.
 
 - **The log never sees clipboard contents.** Only module state, counts and
   exception type names. Grep the module for `Log.Write` — no call takes text, a
-  window title or an entry's content.
+  window title or an entry's content. Audited line by line; see *[What the log is
+  allowed to say](#what-the-log-is-allowed-to-say)* below.
 - **`ExcludeClipboardContentFromMonitorProcessing`** — if an app puts this format
   on the clipboard, the copy is not recorded at all. Presence is the whole
   signal.
@@ -182,6 +183,52 @@ This is the part that had to be right.
 - Nothing leaves the machine. No network calls, no telemetry, no administrator.
 - *Forget everything* empties the list and deletes every stored PNG. Orphaned
   PNGs are deleted on every save, so an image the user removed does not linger.
+
+### What the log is allowed to say
+
+`log.txt` is the file users paste into bug reports, so it is the one place a
+clipboard manager can leak everything at once. Every `Log.Write` in the module was
+read, not grepped-and-assumed. `Islet.Core.Log.Write` is the only sink — the module
+has no `Console`, `Debug` or `Trace` writer, and the only files it writes are
+`clipboard.json`, `clipboard-settings.json` and the thumbnail PNGs.
+
+On the two new paths, every log line is a literal string plus, at most, an
+exception *type* name or an integer:
+
+- **Link cleaning** logs `cleaned a copied link, N tracking parameter(s) removed`.
+  The count and nothing else — not the URL, not the host, and deliberately not the
+  parameter names, because a host-scoped name such as `igshid` or `_trksid` would
+  say which site the user was on. The toast shows the names on screen, where they
+  are useful and not written down.
+- **Auto-clear** logs only `cleared automatically (reason)` and the four skip and
+  failure lines, where `reason` is one of three fixed strings — `timer`, `lock`,
+  `sleep` — chosen at the call site, never derived from anything. Note what the
+  sequence-number guard buys here as well: the comparison that decides whether to
+  clear is between two integers, so the code never holds the content in a variable
+  it could log by accident.
+- **Both paths' exception handlers** use `ex.GetType().Name`, not `ex.Message`.
+  `WpfClipboard.SetText` throws `ExternalException` with the clipboard string
+  nowhere near the message, but the type name is all that is wanted anyway and it
+  cannot be wrong.
+
+Seven pre-existing lines elsewhere in the module do interpolate `ex.Message`
+(`grep -n 'ex\.Message' *.cs`). All seven were read, because two of them are on the
+paths that handle the files which *do* hold clipboard content:
+
+- `ClipboardStore.Load`/`Save` and `ClipboardOptions.Load`/`Save` — serialising
+  `clipboard.json`. `System.Text.Json` excludes the offending value from
+  `JsonException.Message` by design, giving the JSON path and byte position
+  instead, so the worst case is a string like `$.entries[7].text`. The
+  `IOException` cases give a file path under `%APPDATA%\Islet`.
+- The three image lines — thumbnail decode, deleting a stored PNG, tidying the
+  image folder — carry a codec error or a file path. No pixels, and nothing
+  derived from an entry's text.
+
+None of them reaches the content, which is why they have been left as they are
+rather than churned. They are written down here so the next person knows they were
+looked at and does not have to re-derive it, and so the rule stays legible: **on
+any path that has touched clipboard content, log the exception's type, not its
+message.** The two new features follow it without exception.
 
 ## What I verified by running it
 
@@ -260,12 +307,10 @@ Two real bugs came out of that run and are fixed:
 
 ## What I could not verify
 
-- **Clearing on lock, and clearing on sleep.** The handlers are written, wired and
-  detached correctly, and `harness -lock` exists to prove them, but running it
-  locks this workstation — which would interrupt the user and break the other
-  sessions driving this desktop — so it has not been run. **This is the one thing
-  in these two features that has never executed.** `.\harness` with `-lock` is one
-  command and reports in full.
+- **Clearing on lock, and clearing on sleep.** See *[The two paths that have never
+  run](#the-two-paths-that-have-never-run)* below, which says exactly what was and
+  was not executed and how to debug it. **These are the only lines in these two
+  features that have never run.**
 - **A paste genuinely in flight.** The *signals* the deferral rests on were
   confirmed live; a real third-party paste colliding with a timer tick was not
   staged.
@@ -300,6 +345,92 @@ Two real bugs came out of that run and are fixed:
 - **Long-run memory.** The design keeps it small — no image pixels in memory,
   thumbnails released on close — but nothing ran for hours.
 
+## The two paths that have never run
+
+Everything else in these two features was executed against the real Win32
+clipboard. These two were not, and anyone debugging a clipboard that did not clear
+should start here rather than assume the feature works.
+
+**What has never executed:** the bodies of `OnSessionSwitch` and
+`OnPowerModeChanged` in `ClipboardAutoClear.cs`, and the `TryClear("lock")` /
+`TryClear("sleep")` calls they make. That is perhaps twenty lines.
+
+**What *has* been executed, and should not be re-debugged:** `TryClear` itself,
+including the sequence-number guard, the `_beforeClear` call and
+`WpfClipboard.Clear()` — the timer path runs all of it and was proven live,
+clearing what Islet watched arrive and refusing what it did not. `Hook`, `Unhook`,
+`Refresh` and `Dispose` are covered by the checks. So a lock that does not clear is
+a problem in *delivery* — the event not arriving, or not getting to the UI thread —
+not in the clearing.
+
+**Why it was not run:** `harness -lock` calls `LockWorkStation()`. That locks this
+machine, interrupting the user and the other sessions driving this desktop. Sleep
+has no harness phase at all; proving it means genuinely suspending the machine.
+
+### What would prove them
+
+```powershell
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" run --project "src\Islet.Modules.Clipboard\harness\Islet.Modules.Clipboard.Harness.csproj" -c Debug -- -lock
+```
+
+It puts a known string on the clipboard, waits for the watcher to arm, locks the
+workstation, and on unlock reports whether the clipboard was emptied. One command,
+reports in full, and it will lock your screen. There is no equivalent for sleep;
+the honest test is to switch *Empty on sleep* on, copy something, suspend the
+machine, wake it and look at the clipboard.
+
+### If it is not firing, check these, in this order
+
+1. **Is anything hooked, and is the right trigger on?** Two separate gates, and
+   both have to pass. Nothing is attached to `SystemEvents` until *some* trigger is
+   on — `Refresh` is called from `Start` and from every settings Save, so if the
+   module started with all three off and settings were never saved, `Hook()` has
+   never run; `HookedForChecks` is the field to watch. But each handler *also*
+   checks its own option first: with only the timer on, the hooks are attached, the
+   lock event arrives, and `OnSessionSwitch` returns immediately on
+   `!_options.AutoClearOnLock`. A lock that does nothing while the timer works is
+   this, far more often than anything below.
+2. **Is the event arriving with the right reason code?** `OnSessionSwitch` acts on
+   `SessionSwitchReason.SessionLock` and `RemoteDisconnect` only. It deliberately
+   ignores `SessionLogoff`, `ConsoleDisconnect` and the rest. Windows can deliver
+   `ConsoleDisconnect` rather than `SessionLock` in some remote and fast-user-switch
+   configurations, and that is a filter miss, not a clearing bug. Break on the
+   handler and read `e.Reason` before changing anything else. `OnPowerModeChanged`
+   is the same shape: `PowerModes.Suspend` only, never `StatusChange`.
+3. **Did it reach the UI thread in time?** Both handlers arrive on the
+   `SystemEvents` thread and marshal to the dispatcher, because WPF's clipboard is
+   STA-only. The suspend path blocks on that with a 1.5-second budget, since
+   Windows gives roughly two seconds' notice. Missing the budget logs *"auto-clear
+   did not finish before the deadline"* — that line in `log.txt` means delivery
+   worked and timing did not.
+4. **Did a guard refuse, on purpose?** The log distinguishes them, and the
+   distinction is the whole diagnosis: *"skipped, the clipboard changed behind us"*
+   means the sequence number moved, so the clipboard no longer holds what Islet
+   watched arrive and clearing it was never allowed. *"skipped, could not read the
+   clipboard state"* means `GetClipboardSequenceNumber` returned 0, which does
+   happen on a locked workstation in some configurations — and is itself a
+   plausible reason for lock-clearing to fail on a machine where the timer works
+   fine. That is the first thing to suspect, and the reason the untested path is
+   worth testing rather than assumed.
+
+### Both handlers are detached in `Stop`
+
+Confirmed, in the code and in the checks. `ClipboardModule.Stop()` calls
+`_autoClear.Dispose()`, which calls `Unhook()`, which does
+`SystemEvents.SessionSwitch -= OnSessionSwitch` and
+`SystemEvents.PowerModeChanged -= OnPowerModeChanged`. `Refresh` calls the same
+`Unhook` the moment the last trigger is switched off, so unticking all three boxes
+leaves nothing attached without needing a restart.
+
+This matters more than it looks. `SystemEvents` is **static**: a subscription it
+keeps outlives the module entirely. A leak here would show up as a module that
+reports itself stopped, with its window closed and its watcher disposed, still
+quietly emptying the clipboard on every lock until the process exits — and nothing
+about that symptom points at this class. The *Session and power hooks are let go
+of* section of `run-checks.ps1` asserts the full cycle: not hooked before
+`Refresh`, hooked when a trigger goes on, unhooked when the last one goes off,
+unhooked after `Dispose`, and `Dispose` twice doing no harm.
+
 ## Files
 
 | | |
@@ -321,7 +452,7 @@ Two real bugs came out of that run and are fixed:
 
 ## Checking it
 
-`.\run-checks.ps1` — 583 table checks, about two seconds. Every name on the
+`.\run-checks.ps1` — 592 checks, about two seconds. Every name on the
 removal list, every host-scoped name both on its own host and off it, every
 exception, every redirector, URLs with no query, with a fragment, with a `?`
 inside the fragment, malformed ones, things that are not URLs, and the case where
@@ -331,8 +462,13 @@ checked the moment it is added and cannot be quietly forgotten. There is also a
 guard asserting that a list of dangerously generic names — `id`, `ref`, `q`, `s`,
 `t`, `si`, `code`, `state`, `token` and the rest — is **not** on the global list,
 because promoting one of those is the single most likely bad edit this file will
-ever receive. Nothing it does touches the clipboard, a window, a hot key or a
-session hook; safe to run while Islet is live.
+ever receive. The last section is not about URLs at all: it attaches and detaches
+`ClipboardAutoClear` from `SystemEvents` and asserts it ends attached to nothing,
+because a leaked subscription there is invisible from the outside.
+
+Nothing it does touches the clipboard, opens a window or claims a hot key, and
+nothing in it is ever armed, so no clear can fire; safe to run while Islet is
+live.
 
 `dotnet run --project harness` — the live harness. The real watcher and real
 auto-clear, outside the Islet host, against the real Windows clipboard. **It
