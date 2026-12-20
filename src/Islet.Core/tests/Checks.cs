@@ -56,6 +56,7 @@ internal static class Checks
         HotKeyParseChecks();
         HotKeyFormatChecks();
         HotKeyRoundTripChecks();
+        ThrottlingChecks();
 
         ModuleChecks.Run();
 
@@ -1199,5 +1200,74 @@ internal static class Checks
         if (!HotKey.TryParse(first.ToString(), out var second)) return false;
 
         return first == second && string.Equals(first.ToString(), second.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Throttle reporting. The interesting cases are the ones this machine will
+    /// not produce on demand — a throttling machine, and a machine with no such
+    /// counters — so the record struct is exercised directly with made-up values
+    /// rather than only reading the live one. A check that merely reads a healthy
+    /// laptop and sees "not throttled" would pass just as happily if Describe()
+    /// returned nonsense for every throttled state, which is the only state
+    /// anybody will ever read it in.
+    /// </summary>
+    private static void ThrottlingChecks()
+    {
+        Section("Throttling");
+
+        // The interesting states are the ones this machine will not produce on
+        // demand — a throttling machine, and a machine with no such counters — so
+        // the reading is exercised directly with made-up values. A check that only
+        // read a healthy laptop and saw "not throttled" would pass just as happily
+        // if Describe() returned nonsense for every throttled state, which is the
+        // only state anybody will ever read it in.
+        var calm = new Throttling.Reading(0, 100);
+        Check("idle machine is not throttled", !calm.IsThrottled);
+        Check("idle machine describes nothing", calm.Describe() is null);
+
+        // Unavailable is not the same statement as healthy and must not read as one.
+        var blind = new Throttling.Reading(null, null);
+        Check("no counters is not reported as throttling", !blind.IsThrottled);
+        Check("no counters describes nothing", blind.Describe() is null);
+
+        Check("hot processor is named",
+            new Throttling.Reading(0x1, 100).Describe() == "the processor is too hot");
+        Check("power budget is named",
+            new Throttling.Reading(0x2, 100).Describe() == "a power budget is being enforced");
+        Check("current limit is named",
+            new Throttling.Reading(0x4, 100).Describe() == "the current limit was reached");
+        Check("reduced power policy is named",
+            new Throttling.Reading(0x8, 100).Describe() == "the system is on a reduced power policy");
+
+        // Several at once read as a list, not as the first one found.
+        var both = new Throttling.Reading(0x3, 100).Describe();
+        Check("two reasons are both reported",
+            both is not null
+            && both.Contains("too hot", StringComparison.Ordinal)
+            && both.Contains("power budget", StringComparison.Ordinal),
+            both);
+
+        // An unknown bit is reported honestly rather than given a borrowed label.
+        var odd = new Throttling.Reading(0x40, 100).Describe();
+        Check("an unrecognised reason is not invented",
+            odd is not null && odd.Contains("0x40", StringComparison.Ordinal), odd);
+
+        var passive = new Throttling.Reading(0, 62.5);
+        Check("a passive limit alone counts as throttling", passive.IsThrottled);
+        Check("the passive limit is quoted",
+            passive.Describe()?.Contains("62.5", StringComparison.Ordinal) == true,
+            passive.Describe());
+
+        // 100% means no limit applied. 99.6 is the same: these counters jitter, and
+        // a tenth of a percent is noise rather than a slow laptop.
+        Check("100% passive is not throttling", !new Throttling.Reading(0, 100).IsThrottled);
+        Check("99.6% passive is not throttling", !new Throttling.Reading(0, 99.6).IsThrottled);
+        Check("99.0% passive is throttling", new Throttling.Reading(0, 99.0).IsThrottled);
+
+        // And the live read, which must never throw whatever the hardware answers.
+        var live = Throttling.Read();
+        Check("reading this machine does not throw", true,
+            $"reasons={live.Reasons?.ToString(CultureInfo.InvariantCulture) ?? "unavailable"}, " +
+            $"passive={live.PassiveLimitPercent?.ToString("0.#", CultureInfo.InvariantCulture) ?? "unavailable"}");
     }
 }
