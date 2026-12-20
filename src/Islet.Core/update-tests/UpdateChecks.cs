@@ -50,6 +50,7 @@ internal static class UpdateChecks
         UserAgentChecks();
         EndpointChecks();
         ChooseChecks();
+        PublishedReleaseChecks();
         ReleaseParsingChecks();
         SwapScriptChecks();
         ProgressChecks();
@@ -564,6 +565,81 @@ internal static class UpdateChecks
     }
 
     // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
+    // The release that is actually published, as GitHub actually returns it.
+
+    private static void PublishedReleaseChecks()
+    {
+        Section("The real release on GitHub");
+
+        static JsonElement Json(string text) => JsonElement.Parse(text).Clone();
+
+        // Every name and URL below was copied from the live v0.1.0 release, which
+        // packaging\publish.ps1 produced and the release workflow uploaded. Only the
+        // tag is raised, and the reason is the point of this whole section:
+        //
+        //   Parse refuses a release that is not newer than what is running, so the
+        //   real release can never exercise asset discovery from a machine running
+        //   that same version. The only release there is, is the version installed.
+        //
+        // That is correct behaviour and it leaves a permanent hole: the half of the
+        // updater an upgrade depends on — finding the installer and its checksum
+        // among the files on the page — would never run under test. Raising the tag
+        // closes it without pretending the version comparison is different.
+        //
+        // This is a contract between two files that know nothing about each other:
+        // what Islet.iss and publish.ps1 NAME the outputs, and what Pick() LOOKS FOR.
+        // Rename the installer in either and this fails, which is the entire value.
+        const string Published = """
+            [{"tag_name":"v9.9.9","draft":false,"prerelease":false,
+              "html_url":"https://github.com/sahilxnahar/Islet/releases/tag/v0.1.0",
+              "body":"Islet 0.1.0 - the first release",
+              "assets":[
+                {"name":"Islet-0.1.0-win-x64.zip",
+                 "browser_download_url":"https://github.com/sahilxnahar/Islet/releases/download/v0.1.0/Islet-0.1.0-win-x64.zip"},
+                {"name":"Islet-0.1.0-win-x64.zip.sha256",
+                 "browser_download_url":"https://github.com/sahilxnahar/Islet/releases/download/v0.1.0/Islet-0.1.0-win-x64.zip.sha256"},
+                {"name":"Islet-Setup-0.1.0.exe",
+                 "browser_download_url":"https://github.com/sahilxnahar/Islet/releases/download/v0.1.0/Islet-Setup-0.1.0.exe"},
+                {"name":"Islet-Setup-0.1.0.exe.sha256",
+                 "browser_download_url":"https://github.com/sahilxnahar/Islet/releases/download/v0.1.0/Islet-Setup-0.1.0.exe.sha256"}]}]
+            """;
+
+        var release = Updater.Choose(Json(Published));
+        Check("the published release is read at all", release is not null);
+        if (release is null) return;
+
+        // Both matchers are prefix-and-suffix, and the .sha256 files sit in the same
+        // list with the same prefixes. Picking one of those as the download would
+        // hand the user an 89-byte text file named like a program.
+        Eq("the installer is found", "Islet-Setup-0.1.0.exe", release.Installer?.Name ?? "");
+        Eq("the portable zip is found", "Islet-0.1.0-win-x64.zip", release.Portable?.Name ?? "");
+
+        // Pick returns nothing when two assets match, so a found asset also proves
+        // the .sha256 beside it did not match the same pattern.
+        Check("the installer's checksum is found beside it",
+            release.Installer?.ChecksumUrl?.AbsoluteUri.EndsWith(
+                "Islet-Setup-0.1.0.exe.sha256", StringComparison.Ordinal) == true);
+        Check("the zip's checksum is found beside it",
+            release.Portable?.ChecksumUrl?.AbsoluteUri.EndsWith(
+                "Islet-0.1.0-win-x64.zip.sha256", StringComparison.Ordinal) == true);
+
+        // An update with no checksum is an executable downloaded over the internet
+        // and run with nothing checked. The updater would refuse it; better that the
+        // release never reaches that state.
+        Check("neither download would be run unverified",
+            release.Installer?.ChecksumUrl is not null && release.Portable?.ChecksumUrl is not null);
+
+        // And the behaviour that makes all of the above untestable without the raise,
+        // asserted rather than left as a surprise for the next person to read it.
+        var sameVersion = Published.Replace(
+            "\"tag_name\":\"v9.9.9\"",
+            $"\"tag_name\":\"v{Updater.Current.ToString(3)}\"",
+            StringComparison.Ordinal);
+        Check("the version that is already running is not offered as an update",
+            Updater.Choose(Json(sameVersion)) is null);
+    }
+
     // Reading a release, and finding the files on it.
 
     private static void ReleaseParsingChecks()
