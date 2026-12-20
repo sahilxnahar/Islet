@@ -29,10 +29,20 @@ public partial class ConvertWindow : Window
     {
         ArgumentNullException.ThrowIfNull(e);
 
-        if (!ClosingForReal)
+        if (ClosingForReal)
         {
-            e.Cancel = true;
+            // The module is being switched off and this window goes with it. Now the
+            // conversion does have to stop: there will be nothing left to report
+            // progress to, and an ffmpeg child process would outlive the parent that
+            // started it.
             View.CancelWork();
+        }
+        else
+        {
+            // Hiding only. The batch runs on, which is what IRetainsWork promises on
+            // the view's behalf — and the window is hidden, not destroyed, so the
+            // rows keep filling in and the tray entry brings it all back.
+            e.Cancel = true;
             Hide();
         }
 
