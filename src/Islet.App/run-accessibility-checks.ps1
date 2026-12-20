@@ -20,6 +20,24 @@
     area U+E000-U+F8FF (an icon font glyph, which Narrator reads as nothing or
     as the codepoint), or if it is punctuation alone.
 
+    A THIRD KIND OF DEFECT THIS CANNOT FIND, and probably no script can. A name
+    that is present, well formed, and says the wrong thing. Every row of the
+    replacements list once announced as
+
+        Replacement { Trigger = ..., Expansion = ..., Enabled = True, ... }
+
+    because a ListBoxItem with no name of its own falls back to the bound
+    object's ToString, and the bound object was a record, so that was the
+    compiler's. It is full of letters and digits, so the speakability rule below
+    would wave it through, and ListItem is not in the list of types asked about
+    anyway. Both would have had to be wrong for it to be caught, and fixing
+    either would not have been enough.
+
+    This is the argument for the glyph pass reporting rather than failing, and
+    for reading the automation tree of a page you have just changed with your own
+    eyes. That habit has now found two defects — this one and an unnamed charging
+    icon — that several thousand lines of checking did not.
+
     WHAT THIS DOES NOT COVER, which matters as much as what it does. It walks the
     pages of the app window, reached by selecting each entry in the sidebar. It
     never sees a window that is not that one: the quick panel, the clipboard
@@ -134,7 +152,29 @@ foreach ($page in $pages) {
         {
             $t = $el.Current.Name
             if ($t -and $t.Trim().Length -le 2 -and $t.Trim() -notmatch '[\p{L}\p{N}]') {
-                $mute += [pscustomobject]@{ Page = $page; Text = $t.Trim() }
+                # Never quote text that came out of a list row. That is the
+                # person's own data — this machine's replacements list holds bank
+                # account numbers and home addresses — and a check has no business
+                # putting any of it on stdout, still less into a CI log. The length
+                # filter above makes a real leak unlikely rather than impossible,
+                # and "unlikely" is the wrong standard for somebody else's data.
+                # So a row reports as a location and a count; only chrome is quoted.
+                $inRow = $false
+                $up = $el
+                for ($hop = 0; $hop -lt 8 -and $up; $hop++) {
+                    $up = [System.Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($up)
+                    if ($up -and $up.Current.ControlType -in @(
+                            [System.Windows.Automation.ControlType]::List,
+                            [System.Windows.Automation.ControlType]::DataItem,
+                            [System.Windows.Automation.ControlType]::ListItem)) {
+                        $inRow = $true; break
+                    }
+                }
+                $mute += [pscustomobject]@{
+                    Page   = $page
+                    Text   = if ($inRow) { $null } else { $t.Trim() }
+                    InData = $inRow
+                }
             }
             continue
         }
@@ -169,7 +209,7 @@ if ($mute.Count -gt 0) {
     ""
     "{0} glyph(s) with no words, which a screen reader reads as nothing:" -f $mute.Count
     $mute | Group-Object Page | ForEach-Object {
-        "  {0}: {1}" -f $_.Name, (($_.Group | ForEach-Object { $_.Text } | Select-Object -Unique) -join ' ')
+        "  {0}: {1}" -f $_.Name, (($_.Group | ForEach-Object { if ($_.InData) { "<a row of your own data>" } else { $_.Text } } | Select-Object -Unique) -join " ")
     }
     "Each is a defect only if it carries a fact no nearby text repeats. Where it"
     "does, give it AutomationProperties.Name saying the fact, not the shape."
@@ -208,7 +248,7 @@ if ($mute.Count -gt 0) {
     ""
     "{0} glyph(s) with no words, which a screen reader reads as nothing:" -f $mute.Count
     $mute | Group-Object Page | ForEach-Object {
-        "  {0}: {1}" -f $_.Name, (($_.Group | ForEach-Object { $_.Text } | Select-Object -Unique) -join ' ')
+        "  {0}: {1}" -f $_.Name, (($_.Group | ForEach-Object { if ($_.InData) { "<a row of your own data>" } else { $_.Text } } | Select-Object -Unique) -join " ")
     }
     "Each is a defect only if it carries a fact no nearby text repeats. Where it"
     "does, give it AutomationProperties.Name saying the fact, not the shape."
