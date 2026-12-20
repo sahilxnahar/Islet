@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Text;
+using Islet.Core;
 using Islet.Modules.Alerts;
 
 namespace Islet.Modules.Alerts.Tests;
@@ -45,6 +46,7 @@ internal static class Checks
         DisabledRuleChecks();
         DirectionChecks();
         BatteryChecks();
+        AccessoryChecks();
         IndependenceChecks();
         DefaultsChecks();
         RealWorldTraceChecks();
@@ -81,6 +83,10 @@ internal static class Checks
         public int Count(AlertKind kind) => _fired.Count(a => a.Kind == kind);
 
         public bool IsLatched(AlertKind kind) => _engine.IsLatched(kind);
+
+        public bool IsAccessoryLatched(string id) => _engine.IsAccessoryLatched(id);
+
+        public int TrackedAccessories => _engine.TrackedAccessories;
 
         /// <summary>One sample at the current time, then the clock moves on by one step.</summary>
         public void Tick(AlertSample sample)
@@ -128,6 +134,39 @@ internal static class Checks
 
     private static AlertSample Battery(double percent, bool onMains) =>
         new(default, BatteryPercent: percent, OnMains: onMains);
+
+    // ------------------------------------------------------------------
+    // Accessories
+    // ------------------------------------------------------------------
+
+    private const string MouseId = "mouse-1";
+    private const string PadId = "pad-1";
+
+    private static Accessory Mouse(int? percent, string id = MouseId) =>
+        new(id, "Wireless Mouse", AccessoryKind.Mouse, percent);
+
+    private static Accessory Pad(int? percent, string id = PadId) =>
+        new(id, "Game Controller", AccessoryKind.Controller, percent);
+
+    private static Accessory Phone(int? percent, string id = "phone-1") =>
+        new(id, "A Phone", AccessoryKind.Phone, percent);
+
+    /// <summary>A tick carrying a sweep.</summary>
+    private static AlertSample Seen(params Accessory[] devices) =>
+        new(default, Accessories: devices);
+
+    /// <summary>A tick carrying no sweep at all — eleven ticks in twelve, as shipped.</summary>
+    private static AlertSample NotSwept() => new(default);
+
+    /// <summary>A driver with only the accessory rule armed, at the shipped defaults.</summary>
+    private static Driver AccessoryDriver()
+    {
+        var driver = new Driver();
+        driver.Rules.Accessory.Enabled = true;
+        driver.Rules.Accessory.Threshold = 20;
+        driver.Rules.Accessory.SustainSeconds = 120;
+        return driver;
+    }
 
     // ------------------------------------------------------------------
 
@@ -581,9 +620,12 @@ internal static class Checks
         var trouble = new Driver { Rules = new RuleSet() };
         trouble.Hold(TimeSpan.FromMinutes(30), new AlertSample(
             default, CpuPercent: 99, MemoryPercent: 96, TemperatureCelsius: 97,
-            DiskFreeGigabytes: 2, BatteryPercent: 11, OnMains: false));
+            DiskFreeGigabytes: 2, BatteryPercent: 11, OnMains: false,
+            // A flat mouse on the same bad night, so that "every rule" means every
+            // rule. Not a phone: those are off by default and would fire nothing.
+            Accessories: [new Accessory("mouse", "Wireless Mouse", AccessoryKind.Mouse, 4)]));
 
-        Eq("a machine in real trouble reports every rule once", 5, trouble.Fired.Count);
+        Eq("a machine in real trouble reports every rule once", 6, trouble.Fired.Count);
         foreach (var kind in RuleSet.AllKinds)
             Eq($"{kind} reported exactly once", 1, trouble.Count(kind));
     }
@@ -678,6 +720,280 @@ internal static class Checks
     }
 
     // ------------------------------------------------------------------
+
+    /// <summary>
+    /// The accessory rule, which is the only one in the engine that keeps state per
+    /// device rather than per rule.
+    ///
+    /// Three of these checks exist because of one sentence in the brief: a device
+    /// that is switched off must not fire anything, must not go on firing when it
+    /// comes back, and must not be remembered for ever. They pull in opposite
+    /// directions — the first two want the latch kept while the device is away, the
+    /// third wants it dropped — and the engine resolves them with a forget window.
+    /// </summary>
+    private static void AccessoryChecks()
+    {
+        Section("Accessories");
+
+        // --- the ordinary cases ----------------------------------------
+
+        var healthy = AccessoryDriver();
+        healthy.Hold(TimeSpan.FromHours(2), Seen(Mouse(80)));
+        Eq("a mouse at 80% fires nothing", 0, healthy.Count(AlertKind.AccessoryBattery));
+
+        var flat = AccessoryDriver();
+        flat.Hold(TimeSpan.FromSeconds(115), Seen(Mouse(15)));
+        Eq("under the threshold but not yet for long enough is silent",
+            0, flat.Count(AlertKind.AccessoryBattery));
+
+        flat.Hold(TimeSpan.FromSeconds(30), Seen(Mouse(15)));
+        Eq("two minutes under the threshold fires once", 1, flat.Count(AlertKind.AccessoryBattery));
+
+        flat.Hold(TimeSpan.FromHours(6), Seen(Mouse(15)));
+        Eq("and says nothing more for the next six hours",
+            1, flat.Count(AlertKind.AccessoryBattery));
+        Check("the device is latched", flat.IsAccessoryLatched(MouseId));
+
+        // At the shipped cadence rather than every tick: a sweep once a minute with
+        // eleven bare ticks between, which is what the module actually does. A bare
+        // tick must not be read as the device having gone.
+        var cadence = AccessoryDriver();
+        for (var i = 0; i < 12 * 4; i++) cadence.Tick(i % 12 == 0 ? Seen(Mouse(12)) : NotSwept());
+        Eq("one sweep a minute still fires, exactly once", 1, cadence.Count(AlertKind.AccessoryBattery));
+
+        // --- a level that is not reported ------------------------------
+
+        var silent = AccessoryDriver();
+        silent.Hold(TimeSpan.FromHours(3), Seen(Mouse(null)));
+        Eq("a device that reports no level never fires", 0, silent.Count(AlertKind.AccessoryBattery));
+        Check("and is not latched either", !silent.IsAccessoryLatched(MouseId));
+
+        // The failure this is really guarding against: null read as zero. Zero is
+        // the worst possible reading and would fire within two minutes.
+        var nullNotZero = AccessoryDriver();
+        nullNotZero.Rules.Accessory.Threshold = 1;
+        nullNotZero.Hold(TimeSpan.FromHours(1), Seen(Mouse(null)));
+        Eq("a missing level is not a reading of zero, even at a threshold of 1%",
+            0, nullNotZero.Count(AlertKind.AccessoryBattery));
+
+        // Zero itself is real, and must still fire.
+        var reallyFlat = AccessoryDriver();
+        reallyFlat.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(0)));
+        Eq("a genuine zero per cent does fire", 1, reallyFlat.Count(AlertKind.AccessoryBattery));
+
+        // --- switched off, out of range --------------------------------
+
+        var vanishes = AccessoryDriver();
+        vanishes.Hold(TimeSpan.FromSeconds(60), Seen(Mouse(15)));
+        vanishes.Hold(TimeSpan.FromHours(3), Seen());
+        Eq("a device that disappears mid-streak fires nothing",
+            0, vanishes.Count(AlertKind.AccessoryBattery));
+
+        // It comes back, still flat. The streak it was half-way through is gone, so
+        // it has to earn the alert again from scratch — but it does earn it.
+        vanishes.Hold(TimeSpan.FromSeconds(60), Seen(Mouse(15)));
+        Eq("one minute back is not two minutes of history",
+            0, vanishes.Count(AlertKind.AccessoryBattery));
+        vanishes.Hold(TimeSpan.FromSeconds(70), Seen(Mouse(15)));
+        Eq("a full two minutes after it returns does fire",
+            1, vanishes.Count(AlertKind.AccessoryBattery));
+
+        // The anti-spam requirement, stated plainly: a headset that was warned
+        // about, switched off, and switched on again still flat must stay quiet.
+        var flapping = AccessoryDriver();
+        flapping.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        Eq("the first warning is given", 1, flapping.Count(AlertKind.AccessoryBattery));
+
+        for (var i = 0; i < 10; i++)
+        {
+            flapping.Hold(TimeSpan.FromMinutes(2), Seen());
+            flapping.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        }
+
+        Eq("ten off-and-on cycles at the same level add nothing",
+            1, flapping.Count(AlertKind.AccessoryBattery));
+        Check("it is still latched after all that", flapping.IsAccessoryLatched(MouseId));
+
+        // --- but not latched for ever ----------------------------------
+
+        var nextWeek = AccessoryDriver();
+        nextWeek.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        Eq("warned once", 1, nextWeek.Count(AlertKind.AccessoryBattery));
+
+        nextWeek.Blackout(AlertEngine.AccessoryForget + TimeSpan.FromHours(1));
+        nextWeek.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        Eq("a day later, a device still flat is worth saying again",
+            2, nextWeek.Count(AlertKind.AccessoryBattery));
+
+        // Just under the window, it is still the same episode.
+        var sameDay = AccessoryDriver();
+        sameDay.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        sameDay.Blackout(AlertEngine.AccessoryForget - TimeSpan.FromHours(1));
+        sameDay.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        Eq("an hour inside the window is still the same episode",
+            1, sameDay.Count(AlertKind.AccessoryBattery));
+
+        // --- time away is not time observed ----------------------------
+
+        // Seen once at 15%, gone for an hour, seen again at 15%. Two readings an
+        // hour apart are not an hour of sustained observation.
+        var sparse = AccessoryDriver();
+        sparse.Tick(Seen(Mouse(15)));
+        sparse.Blackout(TimeSpan.FromHours(1));
+        sparse.Tick(Seen(Mouse(15)));
+        Eq("two readings an hour apart do not make a sustained breach",
+            0, sparse.Count(AlertKind.AccessoryBattery));
+
+        // --- recovery --------------------------------------------------
+
+        var charged = AccessoryDriver();
+        charged.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        Eq("flat, and reported", 1, charged.Count(AlertKind.AccessoryBattery));
+
+        charged.Hold(TimeSpan.FromSeconds(30), Seen(Mouse(90)));
+        Check("a charge of thirty seconds has not re-armed it yet",
+            charged.IsAccessoryLatched(MouseId));
+
+        charged.Hold(TimeSpan.FromMinutes(2), Seen(Mouse(90)));
+        Check("held past the settle period, it re-arms", !charged.IsAccessoryLatched(MouseId));
+
+        charged.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        Eq("and the next time it runs down it is reported again",
+            2, charged.Count(AlertKind.AccessoryBattery));
+
+        // A reading just over the threshold is not a recovery: without the margin
+        // a device sitting on 20/21/20/21 would re-arm and re-fire on its own noise.
+        var onTheLine = AccessoryDriver();
+        onTheLine.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(20)));
+        onTheLine.Hold(TimeSpan.FromMinutes(10), Seen(Mouse(21)));
+        Check("21% does not re-arm a rule latched at 20%", onTheLine.IsAccessoryLatched(MouseId));
+
+        // --- no sweep is not an empty sweep ----------------------------
+
+        // Two hours of ticks that carried no sweep say nothing about any device, so
+        // nothing fires on them and nothing is forgotten because of them.
+        var noSweep = AccessoryDriver();
+        noSweep.Hold(TimeSpan.FromSeconds(60), Seen(Mouse(15)));
+        noSweep.Hold(TimeSpan.FromHours(2), NotSwept());
+
+        Eq("two hours of unswept ticks fire nothing", 0, noSweep.Count(AlertKind.AccessoryBattery));
+        Eq("and the device is still tracked", 1, noSweep.TrackedAccessories);
+
+        // The hours did pass, though, so the half-finished streak from before them
+        // is not credited: the alert has to be earned again from scratch.
+        noSweep.Hold(TimeSpan.FromSeconds(65), Seen(Mouse(15)));
+        Eq("a minute back is not the two it needs", 0, noSweep.Count(AlertKind.AccessoryBattery));
+
+        noSweep.Hold(TimeSpan.FromSeconds(70), Seen(Mouse(15)));
+        Eq("a fresh two minutes fires", 1, noSweep.Count(AlertKind.AccessoryBattery));
+
+        // --- phones ----------------------------------------------------
+
+        var phone = AccessoryDriver();
+        phone.Hold(TimeSpan.FromHours(2), Seen(Phone(5)));
+        Eq("a phone at 5% is ignored by default", 0, phone.Count(AlertKind.AccessoryBattery));
+        Eq("and is not even tracked", 0, phone.TrackedAccessories);
+
+        var phoneOn = AccessoryDriver();
+        phoneOn.Rules.AccessoryIncludePhones = true;
+        phoneOn.Hold(TimeSpan.FromMinutes(5), Seen(Phone(5)));
+        Eq("switching phones on reports them", 1, phoneOn.Count(AlertKind.AccessoryBattery));
+
+        // --- several devices at once -----------------------------------
+
+        var two = AccessoryDriver();
+        two.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15), Pad(80)));
+        Eq("the flat one fires", 1, two.Count(AlertKind.AccessoryBattery));
+        Check("the flat one is latched", two.IsAccessoryLatched(MouseId));
+        Check("the healthy one is not", !two.IsAccessoryLatched(PadId));
+
+        two.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15), Pad(9)));
+        Eq("and then the other one fires on its own account",
+            2, two.Count(AlertKind.AccessoryBattery));
+
+        // A device with no id cannot have state kept for it, so it is passed over
+        // rather than being given a shared empty-string slot that every other
+        // nameless device would then share.
+        var noId = AccessoryDriver();
+        noId.Hold(TimeSpan.FromMinutes(5), Seen(new Accessory(string.Empty, "Nameless", AccessoryKind.Mouse, 2)));
+        Eq("a device with no id fires nothing", 0, noId.Count(AlertKind.AccessoryBattery));
+        Eq("and is not tracked", 0, noId.TrackedAccessories);
+
+        // --- the rule switched off --------------------------------------
+
+        var off = AccessoryDriver();
+        off.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        Eq("armed, it fires", 1, off.Count(AlertKind.AccessoryBattery));
+        off.Rules.Accessory.Enabled = false;
+        off.Tick(Seen(Mouse(15)));
+        Eq("switched off, it forgets every device", 0, off.TrackedAccessories);
+        off.Rules.Accessory.Enabled = true;
+        off.Hold(TimeSpan.FromMinutes(5), Seen(Mouse(15)));
+        Eq("and switching it back on starts from a clean sheet",
+            2, off.Count(AlertKind.AccessoryBattery));
+
+        // --- the dictionary cannot grow without bound --------------------
+
+        var crowd = AccessoryDriver();
+        var many = new Accessory[AlertEngine.MaxTrackedAccessories + 20];
+        for (var i = 0; i < many.Length; i++)
+            many[i] = new Accessory($"dev-{i}", $"Device {i}", AccessoryKind.Headset, 90);
+
+        crowd.Hold(TimeSpan.FromMinutes(2), Seen(many));
+
+        // Two clauses, and the first is the one that matters. Comparing only against
+        // MaxTrackedAccessories would be a check that cannot fail: raise the
+        // constant and the assertion rises with it. The absolute bound is what
+        // actually catches the trim being dropped.
+        Check("tracking does not simply keep everything it sees",
+            crowd.TrackedAccessories < many.Length,
+            $"tracked {crowd.TrackedAccessories} of {many.Length}");
+        Eq("and it stops at the documented cap",
+            AlertEngine.MaxTrackedAccessories, crowd.TrackedAccessories);
+
+        // --- what it says, and what it writes down -----------------------
+
+        var said = AccessoryDriver();
+        said.Hold(TimeSpan.FromMinutes(5), Seen(new Accessory("h", "Sam’s headphones", AccessoryKind.Headset, 14)));
+
+        var alert = said.Fired.Single(a => a.Kind == AlertKind.AccessoryBattery);
+        Eq("the headline names the kind", "Headset battery is low", alert.Title);
+        Check("the message names the device", alert.Message.Contains("Sam’s headphones", StringComparison.Ordinal),
+            alert.Message);
+        Check("the message gives the reading", alert.Message.Contains("14%", StringComparison.Ordinal),
+            alert.Message);
+
+        // The privacy one. The log is a file that outlives the notification, and a
+        // device name is the user's own.
+        Check("there is a separate line for the log", alert.LogMessage is not null);
+        Check("and it does not carry the device name",
+            alert.LogMessage?.Contains("Sam’s headphones", StringComparison.Ordinal) == false,
+            alert.LogMessage);
+        Check("but it does carry the reading",
+            alert.LogMessage?.Contains("14%", StringComparison.Ordinal) == true,
+            alert.LogMessage);
+
+        // And the line that is actually written, not just the field it comes from.
+        // Without this, removing the LogMessage from AlertNotifier would put the
+        // device name straight into the log and every check above would still pass.
+        var line = AlertNotifier.LogLineFor(alert);
+        Check("the line the log actually gets has no device name in it",
+            !line.Contains("Sam’s headphones", StringComparison.Ordinal), line);
+        Check("and it still says what happened",
+            line.Contains("14%", StringComparison.Ordinal), line);
+
+        // A rule with nothing to hide logs its own message, as it always has.
+        var plain = new AlertEvent(AlertKind.DiskSpace, default, 2, "Disk is nearly full", "2.0 GB free.");
+        Check("an ordinary alert still logs its message",
+            AlertNotifier.LogLineFor(plain).Contains("2.0 GB free.", StringComparison.Ordinal));
+
+        // An unclassified device still reads properly.
+        var vague = AccessoryDriver();
+        vague.Hold(TimeSpan.FromMinutes(5), Seen(new Accessory("u", "Thing", AccessoryKind.Unknown, 3)));
+        Eq("an unclassified device gets a plain headline",
+            "Accessory battery is low",
+            vague.Fired.Single(a => a.Kind == AlertKind.AccessoryBattery).Title);
+    }
 
     private static void Check(string name, bool condition, string? detail = null)
     {

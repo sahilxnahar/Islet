@@ -150,6 +150,53 @@
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
+                <TextBlock Text="ACCESSORY BATTERIES" Style="{StaticResource Heading}" />
+                <CheckBox x:Name="AccessoryOn" Content="Tell me when a wireless accessory is nearly flat" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                           Text="Mice, keyboards, headsets and controllers that report their charge to Windows. Many do not report it at all, and those can only be listed, never warned about. Windows caches these levels rather than reading them live, so a reading can be a few hours old." />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <Slider x:Name="AccessoryThreshold" Width="200" Minimum="5" Maximum="50"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            SmallChange="1" LargeChange="5"
+                            AutomationProperties.Name="Accessory battery threshold, percent"
+                            AutomationProperties.HelpText="Notifies you when a wireless accessory stays at or below this percentage for the whole of the sustained period below." />
+                    <TextBlock x:Name="AccessoryThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Slider x:Name="AccessoryMinutes" Width="200" Minimum="1" Maximum="30"
+                            TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            SmallChange="1" LargeChange="5"
+                            AutomationProperties.Name="Accessory battery sustained for, minutes"
+                            AutomationProperties.HelpText="How long an accessory must stay at or below its threshold before you are notified." />
+                    <TextBlock x:Name="AccessoryMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                </StackPanel>
+                <CheckBox x:Name="AccessoryPhones" Margin="0,12,0,0"
+                          Content="Include paired phones"
+                          AutomationProperties.HelpText="Off by default: a phone already warns you about its own battery, so an alert here would be the second one." />
+
+                <TextBlock Text="WHAT ISLET CAN SEE" Style="{StaticResource Heading}" Margin="0,18,0,0" />
+                <TextBlock x:Name="AccessoryEmpty" Style="{StaticResource Hint}"
+                           Text="Nothing paired that Windows will report a level for. That is the usual answer on a desktop with wired peripherals, and it is not an error." />
+                <ItemsControl x:Name="AccessoryList" Margin="0,4,0,0"
+                              AutomationProperties.Name="Wireless accessories Islet can see"
+                              AutomationProperties.HelpText="Read from Windows when this page opened. Nothing here is saved to disk.">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="{Binding Headline}" FontSize="12.5" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button x:Name="AccessoryRefresh" Content="Look again"
+                        AutomationProperties.HelpText="Reads the accessory list from Windows again. Changes nothing."
+                        Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
                 <TextBlock Text="WHAT HAS FIRED" Style="{StaticResource Heading}" />
                 <TextBlock x:Name="HistoryEmpty" Style="{StaticResource Hint}"
                            Text="Nothing yet. This list is kept in memory and starts empty each time Islet starts." />

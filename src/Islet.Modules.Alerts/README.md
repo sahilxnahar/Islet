@@ -17,6 +17,7 @@ nothing unless you happen to be looking at it.
 | Memory | 90% for 5 minutes | Windows will sit at 85% all day with cache it would hand back the moment anything asked. |
 | Free disk | under 10 GB for 10 minutes | Gigabytes, not per cent: 5% of a 2 TB disk is a hundred gigabytes and nothing to report, while 5% of a 128 GB tablet is six and far too late. |
 | Battery | under 20%, on battery, for 2 minutes | Earlier than the 10% at which Windows puts up its own warning. Never while plugged in. |
+| Accessory battery | under 20% for 2 minutes | A wireless mouse, keyboard, headset or controller, per device. Paired phones are excluded by default. See below. |
 
 Temperature is the hotter of the GPU and the processor's thermal zone. Drives are
 deliberately **not** included: a drive is in trouble at around 70 °C, nowhere near
@@ -51,6 +52,121 @@ stopped answering is not evidence that anything got better, and a latched rule s
 latched until a real reading says otherwise. A gap between samples longer than a
 minute — sleep, hibernation, the clock being set — restarts every streak, because
 nothing was observed in between.
+
+## Accessory batteries
+
+The charge left in wireless mice, keyboards, headsets and controllers. The sensor
+is `Islet.Core\AccessoryBattery.cs`; this module adds the rule.
+
+### Where the number comes from
+
+The undocumented device property `{104EA319-6EE2-4701-BD47-8DDBF425BBE5}` property 2,
+read through SetupAPI. It is the number Windows Settings itself prints beside a
+Bluetooth device, it needs no elevation and no capability declaration, and a sweep of
+every present device node costs about six milliseconds.
+
+Two things about it are worth knowing before trusting it.
+
+**It is a cached value, not a live reading.** A neighbouring property under the same
+key holds the time the level was last updated. On the development machine that
+timestamp was nine hours old while the device sat connected throughout. Windows
+refreshes the level when the device volunteers it, which for most accessories is
+minutes to hours apart. So the module sweeps once a minute rather than every tick,
+and the two-minute sustain is not filtering a spike the way the processor rule does —
+there are no spikes — it is guarding against a single bad read while a device
+reconnects.
+
+**One accessory is many device nodes.** The one Bluetooth device paired to the
+development machine spread itself over twenty-three nodes: a GATT node, nine
+identically named service children, a hands-free node, two transport nodes. All
+twenty-three carried the same container id, one carried the battery level, and a
+different one carried the category. Reported node by node that is twenty-three
+accessories, twenty-two of them junk. So nodes are grouped by container id, and the
+container id is also the key the rule keeps its per-device state under, because it
+survives the device being switched off.
+
+### What it does not cover
+
+Only devices that report this property. A classic Bluetooth mouse often does not, and
+a mouse on a vendor dongle usually does not. Those need either the HID power usage
+page through `HidP_GetUsageValue` or the GATT battery service through
+`Windows.Devices.Bluetooth` — both a great deal more code, and both still unable to
+help a device that simply does not measure its own cell. That is the honest argument
+for adding them later; it is not an argument for pretending the property covers them.
+
+A device that reports nothing is still **listed** on the settings page, with "does
+not report a level" against it, so the answer to "is Islet seeing my mouse" is on the
+page. It is never warned about, and its level is never a zero. Those are different
+things and the code keeps them different: `Accessory.Percent` is nullable, a property
+value above 100 (255 is the usual driver filler) becomes null rather than being
+clamped to 100, and the engine treats a null exactly as it treats every other missing
+reading — it breaks the streak and never counts as recovery.
+
+### Switched off, out of range
+
+Three requirements that pull against each other, and one mechanism that satisfies all
+three:
+
+- A device that disappears has no reading, so it cannot fire while it is away.
+- A missing reading never counts as recovery, so a device warned about at 15% and
+  switched off **stays latched** — switching it on again says nothing. Without that,
+  a headset that is toggled on and off announces itself every time.
+- A device unseen for 24 hours is forgotten, latch and all, so one that comes back
+  the next day still flat can say so. A latch is not a life sentence.
+
+Continuity is measured per device, not against the sample stream, because the stream
+runs perfectly well while one device is absent from it. Without that, a device seen
+at 15%, gone for an hour, and seen again at 15% would have an hour-long "sustained"
+breach built out of two readings.
+
+### Phones
+
+A phone reports its level over Bluetooth exactly as a headset does, so it arrives
+through the same sensor. It is excluded from alerts by default, and there is a switch
+on the page. The reason is editorial rather than technical: a phone already has an
+operating system of its own shouting about its battery, and a second warning on the
+laptop is noise. A mouse dying mid-sentence has nobody else to speak for it.
+
+### Privacy
+
+A device name is the user's own and an id is derived from the hardware address.
+Neither is written to a settings file, and neither reaches the log: `AlertEvent`
+carries a separate `LogMessage` for this one rule, and `AlertNotifier.LogLineFor`
+prefers it, so the notification says "Sam's headphones is down to 14%" and the line
+on disk says "headset battery at 14% (device name withheld)". There is a check on
+that, because it is the kind of thing only ever noticed afterwards.
+
+### For the menu bar
+
+`src\Islet.Modules.MenuBar\Peripherals.cs` already reads this property for its own
+readout, and its README says that if a second module ever wants it, it belongs in
+Core and should be moved rather than copied. This is that second module, and Core now
+has it. **Nothing in the MenuBar module was edited** — that module belongs to another
+session. When its owner wants to make the swap, the battery half of `Peripherals.cs`
+(`LowestBattery`, `BatteriesUnder`, `ReadByteProperty`, `ReadStringProperty`,
+`BatteryKey`, `NameKey`, and the four SetupAPI imports) can be deleted and replaced
+with:
+
+```csharp
+using Islet.Core;
+
+// Lowest-charged accessory, for the bar. Core sweeps every present device node
+// rather than guessing enumerator names, groups nodes by container so one device
+// is one entry, and returns the list emptiest first.
+var accessories = AccessoryBattery.Read();
+var lowest = accessories.FirstOrDefault(a => a.Percent is not null);
+
+int? percent = lowest.Percent;
+string? name = lowest.Percent is null ? null : lowest.Name;
+```
+
+The Bluetooth *count* half of that file (`CountConnected`) answers a different
+question and is not duplicated in Core; leave it where it is.
+
+Two differences the owner should know about. Core sweeps **all** enumerators, not
+`BTHENUM`/`BTHLE`/`BTHLEDEVICE`, which costs about five more milliseconds and picks up
+anything on a dongle that reports the property. And Core groups by container, so a
+device whose nodes disagree reports the lowest of them once instead of several times.
 
 ## What it costs
 
@@ -114,7 +230,7 @@ raised, still logged, and still in the module's own history on its settings page
 ## Settings and history
 
 Settings live in `%APPDATA%\Islet\alerts-settings.json`, this module's own file rather
-than a corner of `Islet.Core`'s shared one — five rules with a threshold and a
+than a corner of `Islet.Core`'s shared one — six rules with a threshold and a
 duration each is a shape nobody else in the suite needs to carry.
 
 History is in memory, newest first, capped at fifty entries, and starts empty each
@@ -127,9 +243,17 @@ would mean this module left something behind on a disk it is meant to be watchin
 .\run-checks.ps1
 ```
 
-97 checks, none of which touch a sensor or wait a real five minutes: the engine is
+152 checks, none of which touch a sensor or wait a real five minutes: the engine is
 pure logic over a clock it is handed, so a twelve-hour full disk runs in
 milliseconds. The ones worth reading are in `tests\Checks.cs` under "A spike is not
 an alert" and "An ordinary day fires nothing" — two hours of gaming in the
 mid-eighties, a three-minute build, and an afternoon on battery, every one of which
-must be silent at the shipped defaults.
+must be silent at the shipped defaults. The accessory ones are under "Accessories": a
+device switched off and on again ten times at the same level must add nothing to the
+first warning, and a missing level must not read as zero even at a threshold of 1%.
+
+Every one of these was checked by breaking the thing it tests and watching it go
+red — sixteen deliberate mutations of the engine and the sensor, each of which
+produced a failure naming the guarantee it broke. Two did not, first time round: a
+cap check that compared against the very constant the mutation changed, and the
+notifier's choice of log line, which nothing exercised at all. Both are now covered.

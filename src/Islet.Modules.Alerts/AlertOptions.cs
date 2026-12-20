@@ -11,7 +11,7 @@ namespace Islet.Modules.Alerts;
 /// This module's settings, in <c>%APPDATA%\Islet\alerts-settings.json</c>.
 ///
 /// Its own file rather than a corner of Islet.Core's shared settings, for the same
-/// reason tray tidy has one: five rules with a threshold and a duration each is a
+/// reason tray tidy has one: six rules with a threshold and a duration each is a
 /// shape nobody else in the suite needs to carry, and a module ought to be able to
 /// grow a sixth rule without every other module's settings file changing.
 /// </summary>
@@ -28,7 +28,7 @@ internal sealed class AlertOptions
         "Islet",
         "alerts-settings.json");
 
-    /// <summary>The five rules, each with its own switch, threshold and duration.</summary>
+    /// <summary>The six rules, each with its own switch, threshold and duration.</summary>
     public RuleSet Rules { get; set; } = new();
 
     /// <summary>

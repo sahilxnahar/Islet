@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using Islet.Core;
 
 namespace Islet.Modules.Alerts;
 
@@ -32,11 +33,17 @@ public partial class AlertsSettingsView : UserControl
         Load();
         ShowHistory();
 
+        // A sweep when the page opens rather than whatever the last tick left: the
+        // module only looks once a minute, and this is the one moment someone is
+        // actually reading the list.
+        _module.RefreshAccessories();
+        ShowAccessories();
+
         SinkWarning.Visibility = AlertNotifier.IsAttached ? Visibility.Collapsed : Visibility.Visible;
 
         TestButton.Click += (_, _) => _module.SendTestAlert();
 
-        foreach (var box in new[] { CpuOn, TempOn, MemOn, DiskOn, BatteryOn })
+        foreach (var box in new[] { CpuOn, TempOn, MemOn, DiskOn, BatteryOn, AccessoryOn, AccessoryPhones })
         {
             box.Click += (_, _) => OnChanged();
         }
@@ -46,12 +53,21 @@ public partial class AlertsSettingsView : UserControl
         Wire(MemThreshold, MemThresholdValue, Percent);
         Wire(DiskThreshold, DiskThresholdValue, Gigabytes);
         Wire(BatteryThreshold, BatteryThresholdValue, Percent);
+        Wire(AccessoryThreshold, AccessoryThresholdValue, Percent);
 
         Wire(CpuMinutes, CpuMinutesValue, Minutes);
         Wire(TempMinutes, TempMinutesValue, Minutes);
         Wire(MemMinutes, MemMinutesValue, Minutes);
         Wire(DiskMinutes, DiskMinutesValue, Minutes);
         Wire(BatteryMinutes, BatteryMinutesValue, Minutes);
+        Wire(AccessoryMinutes, AccessoryMinutesValue, Minutes);
+
+        // A sweep is about six milliseconds, so looking again on demand is free.
+        AccessoryRefresh.Click += (_, _) =>
+        {
+            _module.RefreshAccessories();
+            ShowAccessories();
+        };
 
         Loaded += (_, _) => _module.HistoryChanged += OnHistoryChanged;
         Unloaded += (_, _) => _module.HistoryChanged -= OnHistoryChanged;
@@ -81,6 +97,8 @@ public partial class AlertsSettingsView : UserControl
         Fill(MemOn, MemThreshold, MemThresholdValue, MemMinutes, MemMinutesValue, rules.Memory, Percent);
         Fill(DiskOn, DiskThreshold, DiskThresholdValue, DiskMinutes, DiskMinutesValue, rules.DiskSpace, Gigabytes);
         Fill(BatteryOn, BatteryThreshold, BatteryThresholdValue, BatteryMinutes, BatteryMinutesValue, rules.Battery, Percent);
+        Fill(AccessoryOn, AccessoryThreshold, AccessoryThresholdValue, AccessoryMinutes, AccessoryMinutesValue, rules.Accessory, Percent);
+        AccessoryPhones.IsChecked = rules.AccessoryIncludePhones;
 
         _loading = false;
     }
@@ -122,9 +140,15 @@ public partial class AlertsSettingsView : UserControl
         Read(MemOn, MemThreshold, MemMinutes, rules.Memory);
         Read(DiskOn, DiskThreshold, DiskMinutes, rules.DiskSpace);
         Read(BatteryOn, BatteryThreshold, BatteryMinutes, rules.Battery);
+        Read(AccessoryOn, AccessoryThreshold, AccessoryMinutes, rules.Accessory);
+        rules.AccessoryIncludePhones = AccessoryPhones.IsChecked == true;
 
         // Saves the file and restarts the sampling timer against the new rules.
         _module.Apply();
+
+        // The list says which devices would be warned about, so it changes when the
+        // phone switch does.
+        ShowAccessories();
     }
 
     private static void Read(CheckBox box, Slider threshold, Slider minutes, RuleSetting rule)
@@ -144,6 +168,49 @@ public partial class AlertsSettingsView : UserControl
 
         HistoryList.ItemsSource = rows;
         HistoryEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// What the sweep found, so that "is Islet seeing my mouse at all" is answered
+    /// on the page instead of guessed at.
+    ///
+    /// The distinction this list exists to draw is between a device that says 8% and
+    /// a device that says nothing. Both are shown; only the first can ever produce
+    /// an alert, and saying so here is cheaper than a support question. The list is
+    /// built from the last sweep and is never written to disk — see the note on
+    /// privacy in AccessoryBattery.
+    /// </summary>
+    private void ShowAccessories()
+    {
+        var rules = _module.Options.Rules;
+
+        var rows = _module.Accessories
+            .Select(a => new HistoryRow(
+                a.Name,
+                Describe(a, rules)))
+            .ToList();
+
+        AccessoryList.ItemsSource = rows;
+        AccessoryEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static string Describe(Accessory accessory, RuleSet rules)
+    {
+        var kind = AccessoryBattery.LabelFor(accessory.Kind);
+
+        if (accessory.Percent is not { } percent)
+        {
+            return kind + " · does not report a level, so it cannot be warned about";
+        }
+
+        var reading = percent.ToString(CultureInfo.CurrentCulture) + "%";
+
+        if (accessory.Kind == AccessoryKind.Phone && !rules.AccessoryIncludePhones)
+        {
+            return $"{kind} · {reading} · not warned about, because phones are switched off above";
+        }
+
+        return $"{kind} · {reading}";
     }
 
     private static string Percent(double value) =>

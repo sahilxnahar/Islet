@@ -48,6 +48,19 @@ public sealed class AlertsModule : IModule, IConfigurableModule, IDisposable
     /// </summary>
     private const int TemperatureEveryNTicks = 6;
 
+    /// <summary>
+    /// Accessory levels are swept every twelfth tick — once a minute at the default
+    /// rate — and that is already generous.
+    ///
+    /// Windows does not read these levels when asked. It caches whatever the device
+    /// last volunteered over Bluetooth, and on the machine this was built on that
+    /// value was nine hours old while the device sat connected throughout. Sweeping
+    /// every five seconds would re-read the same byte twelve times a minute for no
+    /// new information. The sweep itself is about six milliseconds, so once a minute
+    /// is roughly one ten-thousandth of a core.
+    /// </summary>
+    private const int AccessoriesEveryNTicks = 12;
+
     private readonly List<AlertEvent> _history = [];
     private readonly AlertEngine _engine = new();
     private AlertOptions _options = new();
@@ -56,6 +69,13 @@ public sealed class AlertsModule : IModule, IConfigurableModule, IDisposable
     private int _tick;
     private double? _lastTemperature;
     private string? _lastTemperatureSensor;
+
+    /// <summary>
+    /// The last sweep, for the settings page to draw. In memory only, and never
+    /// saved: these entries carry device names and ids derived from hardware
+    /// addresses. See <see cref="AccessoryBattery"/> on privacy.
+    /// </summary>
+    private IReadOnlyList<Accessory> _lastAccessories = [];
 
     public string Id => "alerts";
 
@@ -84,6 +104,18 @@ public sealed class AlertsModule : IModule, IConfigurableModule, IDisposable
     /// <summary>Most recent first. The settings page reads this; nothing else should.</summary>
     internal IReadOnlyList<AlertEvent> History => _history;
 
+    /// <summary>
+    /// What the last sweep found. The settings page shows it so that the answer to
+    /// "is Islet seeing my mouse at all" is on the page rather than a guess.
+    /// </summary>
+    internal IReadOnlyList<Accessory> Accessories => _lastAccessories;
+
+    /// <summary>
+    /// Sweeps now rather than waiting up to a minute for the next tick. Called when
+    /// the settings page opens, which is the one moment someone is looking.
+    /// </summary>
+    internal IReadOnlyList<Accessory> RefreshAccessories() => _lastAccessories = AccessoryBattery.Read();
+
     /// <summary>Raised when something fires, so an open settings page can redraw its list.</summary>
     internal event EventHandler? HistoryChanged;
 
@@ -94,6 +126,7 @@ public sealed class AlertsModule : IModule, IConfigurableModule, IDisposable
         _tick = 0;
         _lastTemperature = null;
         _lastTemperatureSensor = null;
+        _lastAccessories = [];
         _running = true;
 
         StartTimer();
@@ -220,6 +253,21 @@ public sealed class AlertsModule : IModule, IConfigurableModule, IDisposable
             _lastTemperatureSensor = null;
         }
 
+        // Null on the eleven ticks in twelve where no sweep happens, and that is a
+        // meaningful null: the engine takes an empty list as "every device has gone"
+        // and a null as "nobody looked". Passing an empty list every tick would tell
+        // it every accessory had vanished and come back once a minute.
+        IReadOnlyList<Accessory>? accessories = null;
+        if (rules.Accessory.Enabled && _tick % AccessoriesEveryNTicks == 0)
+        {
+            accessories = AccessoryBattery.Read();
+            _lastAccessories = accessories;
+        }
+        else if (!rules.Accessory.Enabled)
+        {
+            _lastAccessories = [];
+        }
+
         _tick++;
 
         return new AlertSample(
@@ -231,7 +279,8 @@ public sealed class AlertsModule : IModule, IConfigurableModule, IDisposable
             DiskFreeGigabytes: disk,
             DiskName: diskName,
             BatteryPercent: battery,
-            OnMains: onMains);
+            OnMains: onMains,
+            Accessories: accessories);
     }
 
     /// <summary>

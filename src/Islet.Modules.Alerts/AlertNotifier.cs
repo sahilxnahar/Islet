@@ -45,6 +45,23 @@ public static class AlertNotifier
         get { lock (Gate) return _sink is not null; }
     }
 
+    /// <summary>
+    /// Exactly what goes in the log for an alert, as its own function so that it can
+    /// be checked.
+    ///
+    /// It takes <see cref="AlertEvent.LogMessage"/> where there is one. That matters
+    /// for one rule: an accessory alert names the device, the name is the user's own
+    /// ("Sam's headphones"), and the log is a file on disk that outlives the
+    /// notification by weeks. Writing the message here instead would put it there,
+    /// which is the kind of thing that is only ever noticed afterwards — hence a
+    /// seam, and a check that fails if anyone removes it.
+    /// </summary>
+    internal static string LogLineFor(AlertEvent alert)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        return $"alerts: {alert.Kind} — {alert.LogMessage ?? alert.Message}";
+    }
+
     internal static void Raise(AlertEvent alert)
     {
         Action<AlertEvent>? sink;
@@ -53,7 +70,7 @@ public static class AlertNotifier
         // One line per alert, and only per alert. Nothing writes a reading to the
         // log: at a sample every five seconds that would be seventeen thousand lines
         // a day and would push every real event out of a 512 KB file within hours.
-        Log.Write($"alerts: {alert.Kind} — {alert.Message}");
+        Log.Write(LogLineFor(alert));
 
         if (sink is null) return;
 
