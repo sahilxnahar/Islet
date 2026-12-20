@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The hardware probe: the half of this module that cannot be checked without
+    real devices. Its own program, like Islet.Modules.Input's probe, so that
+    nothing which touches a microphone can be run by accident as part of the
+    headless checks.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Audio.Probe</RootNamespace>
+    <AssemblyName>Islet.Modules.Audio.Probe</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Audio.csproj" />
+  </ItemGroup>
+
+</Project>

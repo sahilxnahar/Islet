@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Audio</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks and the hardware probe are their own programs; without this
+         the SDK glob pulls them into the module, which cannot compile because
+         they reference the module that would contain them. -->
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Compile Remove="probe\**" />
+    <None Remove="probe\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>
