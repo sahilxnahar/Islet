@@ -8,6 +8,7 @@ using Islet.Core;
 using Islet.Modules.Alerts;
 using Islet.Modules.Audio;
 using Islet.Modules.Agents;
+using Islet.Modules.Camera;
 using Islet.Modules.Clipboard;
 using Islet.Modules.Convert;
 using Islet.Modules.Display;
@@ -191,6 +192,13 @@ public partial class App : System.Windows.Application
         // output priority list, and keeping an unplug from being suddenly loud.
         // Off by default: it wants a hotkey and it changes which device plays.
         _host.Register(new AudioModule());
+
+        // A live picture of the webcam, on Ctrl+Alt+C. On by default, which is
+        // safe here for a reason worth stating: enabling this module registers a
+        // hot key and nothing else. The device is opened when the window opens
+        // and released when it closes, so Islet is never why an indicator light
+        // is on. If that ever stops being true, this default should change with it.
+        _host.Register(new CameraModule());
 
         // Brightness for every screen, including the external monitors Windows'
         // own slider cannot reach. On by default because it only reads until a

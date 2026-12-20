@@ -242,6 +242,7 @@ public sealed partial class MainWindow : Window
         "game-mode" => "\uE7FC",
         "alerts" => "\uE7BA",
         "audio" => "\uE720",          // microphone
+        "camera" => "\uE714",         // a camera, not a film reel
 
         "display" => "\uE706",
         "input" => "\uE962",
