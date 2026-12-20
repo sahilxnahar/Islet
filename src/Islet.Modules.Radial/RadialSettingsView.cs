@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 
 namespace Islet.Modules.Radial;
@@ -69,6 +70,7 @@ internal sealed class RadialSettingsView : UserControl
 
         panel.Children.Add(Slider(
             "Slots",
+            "Number of slots in the ring",
             _module.Options.Slots,
             RadialGeometry.MinimumSlots,
             RadialGeometry.MaximumSlots,
@@ -87,6 +89,7 @@ internal sealed class RadialSettingsView : UserControl
 
         panel.Children.Add(Slider(
             "Dead zone",
+            "Dead zone in the middle of the ring, pixels",
             _module.Options.DeadZone,
             RadialGeometry.MinimumDeadZone,
             RadialGeometry.MaximumDeadZone,
@@ -96,7 +99,12 @@ internal sealed class RadialSettingsView : UserControl
                 _module.Options.DeadZone = value;
                 _module.Options.Save();
             },
-            v => ((int)v).ToString(CultureInfo.CurrentCulture) + " px"));
+            v => ((int)v).ToString(CultureInfo.CurrentCulture) + " px",
+
+            // 16 to 160 pixels. An arrow key moves one, which is the precision the
+            // slider is for; Page Up and Page Down move sixteen, so the whole range
+            // is nine presses rather than thirty-six.
+            largeChange: 16));
 
         panel.Children.Add(Hint(
             "The circle in the middle where nothing is selected. It is the cancel that " +
@@ -181,9 +189,11 @@ internal sealed class RadialSettingsView : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(116) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+        var direction = DirectionName(index, _module.Options.Slots);
+
         var where = new TextBlock
         {
-            Text = DirectionName(index, _module.Options.Slots),
+            Text = direction,
             VerticalAlignment = VerticalAlignment.Center,
             Style = Find("Hint"),
         };
@@ -191,6 +201,12 @@ internal sealed class RadialSettingsView : UserControl
         grid.Children.Add(where);
 
         var picker = new ComboBox { VerticalAlignment = VerticalAlignment.Center };
+
+        // Named rather than linked to the label beside it. The label is the bare
+        // direction — "Up", "Left" — and read out on its own in front of the chosen
+        // action it is indistinguishable from an action called "Up". The direction
+        // comes from the same call that writes the label, so the two cannot drift.
+        AutomationProperties.SetName(picker, "Action for the " + direction + " slot");
 
         // Three kinds of entry, in the order somebody reaches for them: nothing,
         // the actions, and then the sub-ring that has to be built elsewhere.
@@ -302,9 +318,14 @@ internal sealed class RadialSettingsView : UserControl
 
     // ---- small builders, the same shape the display page uses ----
 
+    /// <summary>
+    /// A labelled slider. <paramref name="spoken"/> is what a screen reader says:
+    /// the label on its own is a noun with no unit, and a reader announces the
+    /// value without saying what the value counts.
+    /// </summary>
     private static Grid Slider(
-        string label, double value, double min, double max,
-        Action<double> apply, Func<double, string> format)
+        string label, string spoken, double value, double min, double max,
+        Action<double> apply, Func<double, string> format, double largeChange = 4)
     {
         var grid = new Grid { Margin = new Thickness(0, 8, 0, 4) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
@@ -324,8 +345,9 @@ internal sealed class RadialSettingsView : UserControl
             TickFrequency = 1,
             IsMoveToPointEnabled = true,
             SmallChange = 1,
-            LargeChange = 4,
+            LargeChange = largeChange,
         };
+        AutomationProperties.SetName(slider, spoken);
         Grid.SetColumn(slider, 1);
 
         var readout = new TextBlock

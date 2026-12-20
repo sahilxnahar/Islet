@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Islet.Core;
@@ -145,7 +146,8 @@ internal sealed class InputSettingsView : UserControl
         panel.Children.Add(Switch("Smooth the trackpad too", _options.SmoothTouchpad,
             value => { _options.SmoothTouchpad = value; Apply(); }));
 
-        panel.Children.Add(Slider("Notch gap", _options.SmoothNotchGapMs,
+        panel.Children.Add(Slider("Notch gap", "Gap between notches of a glide, milliseconds",
+            _options.SmoothNotchGapMs,
             ScrollShaper.MinTickMs, ScrollShaper.MaxTickMs, 2, Milliseconds,
             value => { _options.SmoothNotchGapMs = (int)value; Apply(); }));
 
@@ -160,11 +162,13 @@ internal sealed class InputSettingsView : UserControl
         panel.Children.Add(Switch("Glide in fine steps", _options.SmoothFineSteps,
             value => { _options.SmoothFineSteps = value; Apply(); }));
 
-        panel.Children.Add(Slider("Step every", _options.SmoothTickMs,
+        panel.Children.Add(Slider("Step every", "Time between fine glide steps, milliseconds",
+            _options.SmoothTickMs,
             ScrollShaper.MinTickMs, ScrollShaper.MaxTickMs, 2, Milliseconds,
             value => { _options.SmoothTickMs = (int)value; Apply(); }));
 
-        panel.Children.Add(Slider("Catch-up", _options.SmoothDrainPercent,
+        panel.Children.Add(Slider("Catch-up", "Distance paid off by each glide step, percent",
+            _options.SmoothDrainPercent,
             ScrollShaper.MinDrainPercent, ScrollShaper.MaxDrainPercent, 5, Percent,
             value => { _options.SmoothDrainPercent = (int)value; Apply(); }));
 
@@ -178,9 +182,15 @@ internal sealed class InputSettingsView : UserControl
 
         panel.Children.Add(_glide);
 
-        panel.Children.Add(Hint("Programs to leave alone, one per line:"));
-        panel.Children.Add(Lines(_options.SmoothExclusions, 5,
-            value => { _options.SmoothExclusions = value; Apply(); }));
+        // Linked rather than named, so the box goes on being announced correctly if
+        // this sentence is ever reworded.
+        var exclusionsLabel = Hint("Programs to leave alone, one per line:");
+        var exclusions = Lines(_options.SmoothExclusions, 5,
+            value => { _options.SmoothExclusions = value; Apply(); });
+        AutomationProperties.SetLabeledBy(exclusions, exclusionsLabel);
+
+        panel.Children.Add(exclusionsLabel);
+        panel.Children.Add(exclusions);
 
         panel.Children.Add(Hint(
             "Browsers and Office smooth their own scrolling, and smoothing an already " +
@@ -210,7 +220,8 @@ internal sealed class InputSettingsView : UserControl
         panel.Children.Add(Switch("Focus follows the pointer", _options.FocusFollowsMouse,
             value => { _options.FocusFollowsMouse = value; Apply(); }));
 
-        panel.Children.Add(Slider("Rest for", _options.FocusFollowsMouseDelayMs,
+        panel.Children.Add(Slider("Rest for", "Pointer must rest this long before focus follows, milliseconds",
+            _options.FocusFollowsMouseDelayMs,
             PointerSystemSettings.MinTrackingDelayMs, PointerSystemSettings.MaxTrackingDelayMs,
             50, Milliseconds,
             value => { _options.FocusFollowsMouseDelayMs = (int)value; Apply(); }));
@@ -239,10 +250,10 @@ internal sealed class InputSettingsView : UserControl
 
         var targets = ShortcutTargets.All();
 
-        panel.Children.Add(Choice("Back button", targets, _options.X1Target,
+        panel.Children.Add(Choice("Back button", "What the mouse's back button does", targets, _options.X1Target,
             value => { _options.X1Target = value; Apply(); }));
 
-        panel.Children.Add(Choice("Forward button", targets, _options.X2Target,
+        panel.Children.Add(Choice("Forward button", "What the mouse's forward button does", targets, _options.X2Target,
             value => { _options.X2Target = value; Apply(); }));
 
         panel.Children.Add(Hint(
@@ -265,7 +276,8 @@ internal sealed class InputSettingsView : UserControl
             _options.FilterExtraClicks,
             value => { _options.FilterExtraClicks = value; Apply(); }));
 
-        panel.Children.Add(Slider("Ignore within", _options.ClickFilterMs,
+        panel.Children.Add(Slider("Ignore within", "Ignore a second mouse click within, milliseconds",
+            _options.ClickFilterMs,
             ClickFilter.MinThresholdMs, ClickFilter.MaxThresholdMs, 5, Milliseconds,
             value => { _options.ClickFilterMs = (int)value; Apply(); }));
 
@@ -290,7 +302,8 @@ internal sealed class InputSettingsView : UserControl
             _options.DebounceKeys,
             value => { _options.DebounceKeys = value; Apply(); }));
 
-        panel.Children.Add(Slider("Ignore within", _options.KeyDebounceMs,
+        panel.Children.Add(Slider("Ignore within", "Ignore a repeated key press within, milliseconds",
+            _options.KeyDebounceMs,
             KeyDebounce.MinThresholdMs, KeyDebounce.MaxThresholdMs, 5, Milliseconds,
             value => { _options.KeyDebounceMs = (int)value; Apply(); }));
 
@@ -304,10 +317,12 @@ internal sealed class InputSettingsView : UserControl
         panel.Children.Add(Switch("The Windows key on its own opens", _options.SuperKeyOpens,
             value => { _options.SuperKeyOpens = value; Apply(); }));
 
-        panel.Children.Add(Choice("Opens", ShortcutTargets.All(), _options.SuperKeyTarget,
+        panel.Children.Add(Choice("Opens", "What the Windows key on its own opens",
+            ShortcutTargets.All(), _options.SuperKeyTarget,
             value => { _options.SuperKeyTarget = value; Apply(); }));
 
-        panel.Children.Add(Slider("A tap is under", _options.SuperKeyTapMs,
+        panel.Children.Add(Slider("A tap is under", "A tap of the Windows key is under, milliseconds",
+            _options.SuperKeyTapMs,
             SuperKeyWatcher.MinTapMs, SuperKeyWatcher.MaxTapMs, 50, Milliseconds,
             value => { _options.SuperKeyTapMs = (int)value; Apply(); }));
 
@@ -500,7 +515,8 @@ internal sealed class InputSettingsView : UserControl
             "Switches the keyboard, mouse and trackpad off for a moment so you can wipe the " +
             "screen without typing into whatever is in front of you."));
 
-        panel.Children.Add(Slider("Lock for", _options.CleaningSeconds,
+        panel.Children.Add(Slider("Lock for", "Lock the keyboard and mouse for, seconds",
+            _options.CleaningSeconds,
             Countdown.MinimumSeconds, Countdown.MaximumSeconds, 5, Seconds,
             value => { _options.CleaningSeconds = Countdown.Clamp((int)value); Apply(); }));
 
@@ -546,12 +562,13 @@ internal sealed class InputSettingsView : UserControl
     /// shortcut is listed and says so rather than being hidden: somebody looking
     /// for it should find out why it cannot be chosen, not wonder where it went.
     /// </summary>
-    private static Grid Choice(string label, IReadOnlyList<ShortcutTarget> targets,
+    private static Grid Choice(string label, string spoken, IReadOnlyList<ShortcutTarget> targets,
         string? selected, Action<string> apply)
     {
         var grid = Row(label);
 
         var box = new ComboBox { VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(box, spoken);
         box.Items.Add(new ComboBoxItem { Content = "Nothing", Tag = ShortcutTargets.None });
 
         foreach (var target in targets)
@@ -594,6 +611,7 @@ internal sealed class InputSettingsView : UserControl
         var grid = Row("Holding");
 
         var box = new ComboBox { VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(box, "Key held down to turn a click into a middle click");
         (string Name, int Vk)[] keys =
         [
             ("Alt", NativeMethods.VkMenu),
@@ -647,7 +665,14 @@ internal sealed class InputSettingsView : UserControl
         return grid;
     }
 
-    private static Grid Slider(string label, double value, double min, double max,
+    /// <summary>
+    /// A labelled slider. <paramref name="label"/> is the short word in the left
+    /// column; <paramref name="spoken"/> is what a screen reader says, which has to
+    /// carry both the unit and enough of the card around it to tell two sliders
+    /// apart — "Ignore within" appears under BUTTONS and again under KEYBOARD, and
+    /// a reader that announced only the label could not distinguish them.
+    /// </summary>
+    private static Grid Slider(string label, string spoken, double value, double min, double max,
         double tick, Func<double, string> format, Action<double> apply)
     {
         var grid = Row(label);
@@ -665,6 +690,7 @@ internal sealed class InputSettingsView : UserControl
             LargeChange = tick * 6,
         };
 
+        AutomationProperties.SetName(slider, spoken);
         Grid.SetColumn(slider, 1);
 
         var readout = new TextBlock

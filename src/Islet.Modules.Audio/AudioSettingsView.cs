@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using Islet.Core.Audio;
 
@@ -102,6 +103,7 @@ internal sealed class AudioSettingsView : UserControl
 
         panel.Children.Add(Choice(
             "Badge position",
+            "Corner of the screen the muted-microphone badge sits in",
             ["Top centre", "Top left", "Top right", "Bottom right"],
             (int)_options.BadgePosition,
             index => { _options.BadgePosition = (BadgeCorner)index; Apply(); }));
@@ -339,6 +341,7 @@ internal sealed class AudioSettingsView : UserControl
 
         panel.Children.Add(Slider(
             "Quiet level",
+            "Level the other outputs are held at, percent",
             _options.DuckPercent,
             1,
             100,
@@ -392,7 +395,8 @@ internal sealed class AudioSettingsView : UserControl
         return box;
     }
 
-    private static Grid Choice(string label, string[] items, int selected, Action<int> apply)
+    private static Grid Choice(string label, string spoken, string[] items, int selected,
+        Action<int> apply)
     {
         var grid = new Grid { Margin = new Thickness(0, 10, 0, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
@@ -408,6 +412,8 @@ internal sealed class AudioSettingsView : UserControl
             MinWidth = 160,
         };
 
+        AutomationProperties.SetName(box, spoken);
+
         foreach (var item in items) box.Items.Add(item);
         box.SelectionChanged += (_, _) => apply(box.SelectedIndex);
         Grid.SetColumn(box, 1);
@@ -417,7 +423,8 @@ internal sealed class AudioSettingsView : UserControl
         return grid;
     }
 
-    private static Grid Slider(string label, double value, double min, double max, Action<double> apply)
+    private static Grid Slider(string label, string spoken, double value, double min, double max,
+        Action<double> apply)
     {
         var grid = new Grid { Margin = new Thickness(0, 12, 0, 4) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
@@ -440,6 +447,7 @@ internal sealed class AudioSettingsView : UserControl
             LargeChange = 10,
         };
 
+        AutomationProperties.SetName(slider, spoken);
         Grid.SetColumn(slider, 1);
 
         var readout = new TextBlock

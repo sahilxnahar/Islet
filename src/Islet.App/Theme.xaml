@@ -405,11 +405,23 @@
                                     </Thumb.Template>
                                 </Thumb>
                             </Track.Thumb>
+                            <!--
+                                Focusable="False" is what the stock WPF scroll bar
+                                sets on all four of its repeat buttons, and leaving
+                                it out put two invisible stops in the Tab order of
+                                every page that uses this style. A screen reader
+                                announced them as nothing: they have no content to
+                                name, and naming them would only make Tab stop twice
+                                on something nobody can use. Scrolling from the
+                                keyboard is the arrow and page keys, not Tab.
+                            -->
                             <Track.IncreaseRepeatButton>
-                                <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" />
+                                <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"
+                                              Focusable="False" IsTabStop="False" />
                             </Track.IncreaseRepeatButton>
                             <Track.DecreaseRepeatButton>
-                                <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" />
+                                <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"
+                                              Focusable="False" IsTabStop="False" />
                             </Track.DecreaseRepeatButton>
                         </Track>
                     </Grid>

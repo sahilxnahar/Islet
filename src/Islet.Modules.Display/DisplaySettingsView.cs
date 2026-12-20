@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using Islet.Core;
 using Microsoft.Win32;
@@ -111,7 +112,8 @@ internal sealed class DisplaySettingsView : UserControl
             panel.Children.Add(Hint(target.Kind == BrightnessKind.Internal
                 ? "The built-in panel, over WMI."
                 : $"Over DDC/CI. This monitor reports a range of {target.Minimum} to {target.Maximum}."));
-            panel.Children.Add(Slider("Brightness", now, 0, 100, value =>
+            panel.Children.Add(Slider("Brightness", $"{screen.Label} brightness, percent",
+                now, 0, 100, value =>
             {
                 if (!_module.SetBrightness(screen, (int)value))
                 {
@@ -127,7 +129,8 @@ internal sealed class DisplaySettingsView : UserControl
                 "own menu. Until then, only the software sheet below will work."));
         }
 
-        panel.Children.Add(Slider("Dim further", setting.Dim * 100, 0,
+        panel.Children.Add(Slider("Dim further", $"{screen.Label} extra dimming, percent",
+            setting.Dim * 100, 0,
             DimOverlay.MaximumDim * 100,
             value => _module.SetDim(screen, value / 100.0)));
 
@@ -163,7 +166,13 @@ internal sealed class DisplaySettingsView : UserControl
 
     // ---- small builders ----
 
-    private static Grid Slider(string label, double value, double min, double max, Action<double> apply)
+    /// <summary>
+    /// A labelled slider. <paramref name="spoken"/> is what a screen reader says: it
+    /// names the screen as well as the unit, because this page repeats the same two
+    /// sliders once per monitor and "Brightness" alone would be the same word twice.
+    /// </summary>
+    private static Grid Slider(string label, string spoken, double value, double min, double max,
+        Action<double> apply)
     {
         var grid = new Grid { Margin = new Thickness(0, 8, 0, 4) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
@@ -189,6 +198,7 @@ internal sealed class DisplaySettingsView : UserControl
             SmallChange = 1,
             LargeChange = 10,
         };
+        AutomationProperties.SetName(slider, spoken);
         Grid.SetColumn(slider, 1);
 
         var readout = new TextBlock
