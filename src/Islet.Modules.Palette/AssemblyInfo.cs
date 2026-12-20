@@ -10,3 +10,8 @@ using System.Runtime.CompilerServices;
 // of the palette part of its published surface for the sake of one caller inside
 // the same solution. Naming the caller is the smaller change.
 [assembly: InternalsVisibleTo("Islet.Modules.Radial")]
+
+// The harness under harness\ drives `Commands` and reads the settings page's own
+// controls, so that what it checks is what ships rather than a copy of it. It is
+// not in Islet.slnx and is not part of any release.
+[assembly: InternalsVisibleTo("Islet.Modules.Palette.Harness")]

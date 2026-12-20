@@ -52,7 +52,7 @@ public partial class PaletteSettingsView : UserControl
             ForgetButton.Content = "Forgotten";
         };
 
-        ShowResult(_module.LastShortcutResult);
+        RefreshShortcutStatus();
         _loading = false;
     }
 
@@ -103,39 +103,56 @@ public partial class PaletteSettingsView : UserControl
         _settings.Shortcut = shortcut;
 
         var result = _module.ApplyShortcut();
-        ShowResult(result);
 
         if (result.Ok || result.Outcome == HotKeyOutcome.Refused)
         {
             _settings.Save();
+            RefreshShortcutStatus();
             return;
         }
 
         // A clash leaves the old shortcut in place rather than leaving the palette
-        // with no way in at all.
+        // with no way in at all. The message about the combination that was refused
+        // would otherwise be lost by the re-registration below, which succeeds, so
+        // it is kept and shown against the shortcut the user is left with.
+        var refusal = result.Message;
+
         _settings.Shortcut = previous;
         ShortcutBox.Text = previous;
         _module.ApplyShortcut();
+
+        RefreshShortcutStatus();
+        ShortcutStatus.SetResourceReference(TextBlock.ForegroundProperty, "Warn");
+        ShortcutStatus.Text = refusal + $" Still on {previous}.";
     }
 
-    private void ShowResult(HotKeyResult result)
+    /// <summary>
+    /// Draws how the shortcut actually stands, asked of the module each time
+    /// rather than captured.
+    ///
+    /// This used to take a <see cref="HotKeyResult"/> and treat
+    /// <c>Outcome == Registered</c> as the good case. That is the struct's default,
+    /// so a page opened before the module had ever asked Windows for anything drew
+    /// the accent-coloured everything-is-fine line — the same defect the clipboard
+    /// module had, on the surface a user actually looks at. A settings page that
+    /// cannot say a setting is not in force is worse than no page, because it
+    /// answers the question wrongly instead of not at all.
+    /// </summary>
+    private void RefreshShortcutStatus()
     {
-        if (result.Outcome == HotKeyOutcome.Registered)
-        {
-            ShortcutStatus.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
-            ShortcutStatus.Text = "Click the box and press a combination to change it.";
-            return;
-        }
+        var state = _module.ShortcutState;
 
-        if (string.IsNullOrEmpty(result.Message))
+        // Three states, three colours. An amber warning for a combination the user
+        // chose to switch off would be crying wolf; silence about one another
+        // program has taken is the bug being fixed.
+        ShortcutStatus.SetResourceReference(TextBlock.ForegroundProperty, state switch
         {
-            ShortcutStatus.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
-            ShortcutStatus.Text = "Click the box and press a combination to change it.";
-            return;
-        }
+            PaletteShortcutState.Live => "Accent",
+            PaletteShortcutState.ModuleOff => "Faint",
+            _ => "Warn",
+        });
 
-        ShortcutStatus.SetResourceReference(TextBlock.ForegroundProperty, "Warn");
-        ShortcutStatus.Text = result.Message;
+        ShortcutStatus.Text = _module.ShortcutMessage;
     }
 
     private void SaveConfirm(bool on)

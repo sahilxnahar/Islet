@@ -7,6 +7,25 @@ using Islet.Core;
 namespace Islet.Modules.Palette;
 
 /// <summary>
+/// Whether the palette's shortcut is actually in force.
+///
+/// Three states, not two, because "off" and "blocked" need different words: the
+/// first is what the user chose and the second is something being done to them by
+/// another program.
+/// </summary>
+public enum PaletteShortcutState
+{
+    /// <summary>The module is off, so nothing is claimed — and nothing should be.</summary>
+    ModuleOff = 0,
+
+    /// <summary>Windows gave Islet the combination. Pressing it opens the palette.</summary>
+    Live = 1,
+
+    /// <summary>Wanted but refused, nearly always by another program holding it.</summary>
+    Blocked = 2,
+}
+
+/// <summary>
 /// A search box for the machine: press the shortcut, type a few letters, press
 /// Enter.
 ///
@@ -25,6 +44,13 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     private PaletteWindow? _window;
     private bool _running;
 
+    /// <summary>
+    /// Set only from what Windows actually answered, never from the default of
+    /// <see cref="LastShortcutResult"/> — which, being a struct, starts life
+    /// reading as a success nobody has had yet.
+    /// </summary>
+    private bool _shortcutClaimed;
+
     public PaletteModule() => _settings = PaletteSettings.Load();
 
     public string Id => "palette";
@@ -42,11 +68,47 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     public bool EnabledByDefault => false;
 
     /// <summary>
-    /// How the last attempt at taking the shortcut went, for the settings page to
-    /// show. A clash is not a failure to start — the module is still there, it just
-    /// has no way in until the shortcut is changed.
+    /// How the last attempt at taking the shortcut went. A clash is not a failure
+    /// to start — the module is still there, it just has no way in until the
+    /// shortcut is changed.
+    ///
+    /// Do not read this to decide whether the shortcut works: until Start has run
+    /// it is <c>default</c>, whose Outcome is <c>Registered</c> and whose
+    /// <c>Ok</c> is therefore true. Ask <see cref="ShortcutState"/> instead.
     /// </summary>
     public HotKeyResult LastShortcutResult { get; private set; }
+
+    /// <summary>
+    /// Whether the shortcut is in force, asked live rather than remembered.
+    ///
+    /// The settings page can be opened before the module starts, and the answer
+    /// changes the moment a new combination is saved, so a value captured once is
+    /// a value that goes stale while someone is looking at it.
+    /// </summary>
+    public PaletteShortcutState ShortcutState =>
+        !_running ? PaletteShortcutState.ModuleOff
+        : _shortcutClaimed ? PaletteShortcutState.Live
+        : PaletteShortcutState.Blocked;
+
+    /// <summary>
+    /// What to tell the user about the shortcut, in their words. Always names the
+    /// combination, so a page showing this can never render the same whether or
+    /// not Windows gave it to us.
+    /// </summary>
+    public string ShortcutMessage => ShortcutState switch
+    {
+        PaletteShortcutState.ModuleOff =>
+            $"Not in force: the command palette is switched off. It will ask for " +
+            $"{_settings.Shortcut} when you switch it on.",
+
+        PaletteShortcutState.Live =>
+            $"{_settings.Shortcut} opens the palette. Click the box and press a " +
+            "combination to change it.",
+
+        _ => string.IsNullOrEmpty(LastShortcutResult.Message)
+            ? $"{_settings.Shortcut} is not in force: Islet could not claim it."
+            : LastShortcutResult.Message,
+    };
 
     public PaletteSettings Settings => _settings;
 
@@ -62,6 +124,7 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     public void Stop()
     {
         _running = false;
+        _shortcutClaimed = false;
         HotKeys.Shared.Unregister(HotKeyId);
 
         // Close rather than hide: Stop means the module is giving everything back,
@@ -78,6 +141,7 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     {
         if (!_running)
         {
+            _shortcutClaimed = false;
             LastShortcutResult = new HotKeyResult(
                 HotKeyOutcome.Refused, default, "The palette is not running.");
             return LastShortcutResult;
@@ -95,6 +159,12 @@ public sealed class PaletteModule : IModule, IConfigurableModule
             HotKeyId,
             _settings.Shortcut,
             () => dispatcher.BeginInvoke(DispatcherPriority.Normal, Toggle));
+
+        // From the answer, not from the request. Logging or drawing the shortcut
+        // the user asked for, as though that settled whether they have it, is how
+        // the clipboard module came to write "could not claim Ctrl+Shift+V" and
+        // "hotkey Ctrl+Shift+V" on consecutive lines.
+        _shortcutClaimed = LastShortcutResult.Ok;
 
         return LastShortcutResult;
     }

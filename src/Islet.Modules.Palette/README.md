@@ -87,6 +87,57 @@ confirmation switch, how many results to show, and a way to forget the recent
 list. As of writing nothing in `Islet.App` calls `CreateSettingsView()`, so the
 page renders but is unreachable until `SettingsWindow` asks modules for one.
 
+### Saying whether the shortcut is actually in force
+
+Ask `PaletteModule.ShortcutState`, never `LastShortcutResult`. There are three
+answers, not two — `ModuleOff`, `Live`, `Blocked` — because "you switched it
+off" and "another program has taken it" need different words, and the page
+colours them differently for the same reason.
+
+This is a fixed bug rather than a design note. The page used to read
+`LastShortcutResult.Outcome == Registered`, which is the *default* of that
+struct: a page opened before the module had ever asked Windows for anything
+drew the accent-coloured everything-is-fine line. It is the same defect the
+clipboard module had on its own page, and it matters more there than in a log,
+because a settings page that cannot say a setting is not in force answers the
+question wrongly instead of not at all.
+
+Two things follow for anyone else holding a `HotKeyResult`:
+
+- `default(HotKeyResult).Ok` is **true**. `HotKeyOutcome.Registered` is zero, so
+  a result nobody has filled in reads as a success. Set the field from a real
+  answer before trusting it, or keep a separate flag as this module now does.
+- Ask live, do not capture. The page can be opened before `Start`, and the
+  answer changes the moment a new combination is saved.
+
+## Driven from the radial menu
+
+`Islet.Modules.Radial` builds its ring from this module's command list rather
+than keeping a second copy, which needs `InternalsVisibleTo` on this assembly —
+see `AssemblyInfo.cs`. One list beating two that drift apart is the right call,
+and the surface it reaches is small: `Commands.Build()`, and `Run()` on what
+comes back.
+
+What that boundary does and does not promise:
+
+- **No palette history crosses it.** `Commands.Build()` takes no arguments, so
+  it cannot see the recent-commands list, and nothing outside this module
+  references `PaletteSettings` or `PaletteWindow` at all. What a caller gets is
+  the state of the machine, not the state of the user.
+- **`InternalsVisibleTo` is assembly-wide**, not per-type. It grants more than
+  `Commands`; the narrowness above is a fact about the call sites, checked by
+  grep, not something the attribute enforces.
+- **`PaletteCommand.Confirm` is part of the command, not palette chrome.** A
+  non-null value means running it unasked destroys something, ends somebody's
+  process or sleeps the machine. Of the commands `Build()` offers, `sleep` and
+  `recycle-bin` carry one; the port-killers come from `ForQuery` and so are not
+  reachable from the ring at all. A surface that drops `Confirm` is choosing to
+  — which the radial menu does, deliberately and in writing.
+- **Use `RefillsSearchOnly`, not a list of ids.** Two entries exist only to put
+  a query back in the palette's search box and do nothing useful anywhere else.
+  They are flagged on the command. Matching `"ports"` and `"ports-all"` by
+  string works today and stops being right the moment a third is added.
+
 ## Adopting `HotKeys`
 
 `src\Islet.Core\HotKeys.cs` is new in this change and is meant to be the one
@@ -153,3 +204,32 @@ routes a person's:
 ---
 
 Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.
+
+## The harness
+
+`harness\` — a runnable program, not in `Islet.slnx`, following the same
+arrangement as the clipboard module's.
+
+```
+dotnet build src\Islet.Modules.Palette\harness\Islet.Modules.Palette.Harness.csproj -c Release
+src\Islet.Modules.Palette\harness\bin\Release\net10.0-windows10.0.19041.0\Islet.Modules.Palette.Harness.exe
+```
+
+Safe to run by reflex: it synthesises no key presses, and it points
+`Log.Directory` at a fresh folder under `TEMP` before anything touches it — so
+it writes no lines into the log people are sent to read, and cannot overwrite
+the user's own `palette-settings.json`. It aborts if that redirection did not
+take rather than carrying on into the real folder.
+
+It proves the shortcut states against a real Windows rather than a stub: a
+second `HotKeys` instance really claims the combination, the module really
+fails to get it, and the assertion is the shape of the bug itself — off,
+blocked and live must never read the same on the page.
+
+It tests on `Ctrl+Alt+Shift+F24`, not on the shipped `Ctrl+Space`. The first
+version used the real one and three checks failed, correctly: a running Islet
+already holds `Ctrl+Space`, so the rival could not take it and the live case
+was never exercised at all. A harness that borrows a shortcut the machine is
+using cannot tell "somebody else has it" from "we have it".
+
+17 checks, all passing. Clean builds in Debug and Release.

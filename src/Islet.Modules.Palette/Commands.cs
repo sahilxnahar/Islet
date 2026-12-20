@@ -50,8 +50,24 @@ public sealed record PaletteCommand
     /// <summary>
     /// Asked before the command runs, when confirmation is switched on. Null for
     /// anything that can simply be done again to undo it.
+    ///
+    /// Part of the command, not decoration on the palette's UI: a non-null value
+    /// means running this without asking destroys something, ends somebody's
+    /// process or puts the machine to sleep. Anything that drives these commands
+    /// from another surface either honours it or is choosing, knowingly, not to.
     /// </summary>
     public string? Confirm { get; init; }
+
+    /// <summary>
+    /// True for an entry whose whole effect is to refill the palette's own search
+    /// box — a way of starting a second search rather than an action.
+    ///
+    /// Exposed because the radial menu has to leave these out, and was doing it by
+    /// matching command ids: a list of strings in another module that silently
+    /// stops being right the moment a third such entry is added here. Asking the
+    /// command is a question that cannot go stale.
+    /// </summary>
+    public bool RefillsSearchOnly { get; init; }
 
     public required Func<CommandOutcome> Run { get; init; }
 }
@@ -206,6 +222,7 @@ internal static class Commands
                 Subtitle = "Type a number — port 3000 — to find what has it",
                 Glyph = GlyphNetwork,
                 Keywords = "port 3000 8080 address in use listening server node dev localhost tcp",
+                RefillsSearchOnly = true,
                 Run = () => CommandOutcome.Search("port "),
             },
             new()
@@ -215,6 +232,7 @@ internal static class Commands
                 Subtitle = PortSummary(),
                 Glyph = GlyphSearch,
                 Keywords = "ports netstat tcp open sockets listening",
+                RefillsSearchOnly = true,
                 Run = () => CommandOutcome.Search("port"),
             },
 

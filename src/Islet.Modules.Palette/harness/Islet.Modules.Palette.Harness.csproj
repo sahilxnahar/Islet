@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live harness: a real PaletteModule, a real hot key claimed off a real
+    Windows, and the module's own settings page built against both.
+
+    Not in Islet.slnx on purpose. It takes Ctrl+Space off whatever currently holds
+    it for a few seconds, so it is a thing to run deliberately rather than by
+    reflex.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Palette.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Palette.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Palette.csproj" />
+  </ItemGroup>
+
+</Project>
