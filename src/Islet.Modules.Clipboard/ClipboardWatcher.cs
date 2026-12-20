@@ -153,12 +153,29 @@ internal sealed class ClipboardWatcher : IDisposable
     }
 
     /// <summary>
-    /// Ignore the next clipboard change, briefly. Pasting from the history sets the
-    /// clipboard, and recording that would mean every paste looked like a fresh copy
-    /// from Islet itself.
+    /// Ignore the next clipboard change, briefly. Used before a write whose content
+    /// the watcher would discard anyway — clearing the clipboard — where the only
+    /// job is to keep the log and the store out of it.
+    ///
+    /// <para>Prefer <see cref="NoteSelfWrite"/> for a write that puts real content
+    /// on the clipboard: this guard clears itself on the first notification, and one
+    /// write raises two.</para>
     /// </summary>
     public void SuppressNextCapture() =>
         _suppressUntil = DateTimeOffset.UtcNow.AddSeconds(2);
+
+    /// <summary>
+    /// Records that Islet itself has just written to the clipboard, so the change
+    /// notifications for that write are not taken for a fresh copy.
+    ///
+    /// <para>Call it immediately <i>after</i> the write: the guard is the sequence
+    /// number the write produced, and the counter has already moved by the time
+    /// SetText returns. One <c>Clipboard.SetText</c> raises two WM_CLIPBOARDUPDATE
+    /// messages carrying that same number — measured, not assumed — which is why
+    /// this holds until the number moves rather than clearing on the first.</para>
+    /// </summary>
+    internal void NoteSelfWrite() =>
+        _selfWriteSequence = NativeMethods.GetClipboardSequenceNumber();
 
     private void RegisterHotkey()
     {

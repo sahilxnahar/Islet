@@ -257,11 +257,18 @@ public partial class ClipboardHistoryWindow : Window
     {
         if (HistoryList.SelectedItem is not ClipboardEntry entry) return;
 
+        if (!Paster.PlaceOnClipboard(entry, useOriginal)) return;
+
         // Our own write must not come back as a new entry: pasting is not copying,
         // and recording it would put "Islet" at the top of the user's history.
-        _watcher.SuppressNextCapture();
-
-        if (!Paster.PlaceOnClipboard(entry, useOriginal)) return;
+        //
+        // After the write, not before — the guard is the sequence number the write
+        // produced. The time-based guard that used to stand here cleared itself on
+        // the first notification and one write raises two, so the second landed as a
+        // fresh copy. For an ordinary paste that only re-dated the entry; for "paste
+        // the original" (Ctrl+Enter) the dirty link was recorded as a new entry and,
+        // with cleaning on, immediately cleaned again — the feature undoing itself.
+        _watcher.NoteSelfWrite();
 
         var target = _returnTo;
         HideWindow();

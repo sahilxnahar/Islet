@@ -566,10 +566,10 @@ internal static class UpdateChecks
         Section("Reading a release");
 
         var found = Parse(Release("v9.9.9", [
-            ("Islet-Setup-9.9.9.exe", "https://github.com/SahilNahar/Islet/releases/download/v9.9.9/Islet-Setup-9.9.9.exe"),
-            ("Islet-Setup-9.9.9.exe.sha256", "https://github.com/SahilNahar/Islet/releases/download/v9.9.9/Islet-Setup-9.9.9.exe.sha256"),
-            ("Islet-9.9.9-win-x64.zip", "https://github.com/SahilNahar/Islet/releases/download/v9.9.9/Islet-9.9.9-win-x64.zip"),
-            ("Islet-9.9.9-win-x64.zip.sha256", "https://github.com/SahilNahar/Islet/releases/download/v9.9.9/Islet-9.9.9-win-x64.zip.sha256"),
+            ("Islet-Setup-9.9.9.exe", "https://github.com/sahilxnahar/Islet/releases/download/v9.9.9/Islet-Setup-9.9.9.exe"),
+            ("Islet-Setup-9.9.9.exe.sha256", "https://github.com/sahilxnahar/Islet/releases/download/v9.9.9/Islet-Setup-9.9.9.exe.sha256"),
+            ("Islet-9.9.9-win-x64.zip", "https://github.com/sahilxnahar/Islet/releases/download/v9.9.9/Islet-9.9.9-win-x64.zip"),
+            ("Islet-9.9.9-win-x64.zip.sha256", "https://github.com/sahilxnahar/Islet/releases/download/v9.9.9/Islet-9.9.9-win-x64.zip.sha256"),
         ]));
 
         Check("a newer release is found", found is not null);
@@ -626,7 +626,7 @@ internal static class UpdateChecks
               "tag_name": "{{tag}}",
               "draft": {{(draft ? "true" : "false")}},
               "prerelease": {{(prerelease ? "true" : "false")}},
-              "html_url": "https://github.com/SahilNahar/Islet/releases/tag/{{tag}}",
+              "html_url": "https://github.com/sahilxnahar/Islet/releases/tag/{{tag}}",
               "body": "Notes.",
               "assets": [{{items}}]
             }
