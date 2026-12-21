@@ -217,6 +217,26 @@ public static class AudioMixer
 
     // ---- the overall output device ----
 
+    /// <summary>
+    /// Whether this machine has a default output device at all.
+    ///
+    /// It usually does, and on the one machine this suite was developed on it
+    /// always did. A server, a VM with no audio driver, an RDP session with sound
+    /// redirection off, or a desktop whose only speakers were just unplugged all
+    /// have none — and <see cref="MasterVolume"/> answers 0 for every one of them,
+    /// which is the same answer it gives for a machine turned all the way down.
+    /// A volume control that reads 0% and does nothing when dragged is the shape
+    /// that gets reported as "the app is broken".
+    ///
+    /// Ask this before showing a master volume: 0 means something only when the
+    /// answer here is true.
+    /// </summary>
+    public static bool HasOutput() => Endpoint() is not null;
+
+    /// <summary>
+    /// The master output level, 0 to 1 — or 0 when there is no output device.
+    /// See <see cref="HasOutput"/>: those two zeroes are not the same zero.
+    /// </summary>
     public static float MasterVolume()
     {
         var endpoint = Endpoint();

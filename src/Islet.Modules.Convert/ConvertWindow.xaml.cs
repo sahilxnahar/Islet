@@ -19,6 +19,19 @@ public partial class ConvertWindow : Window
     public ConvertWindow() => InitializeComponent();
 
     /// <summary>
+    /// 600×780 is the one window in the suite that does not fit an ordinary laptop
+    /// panel at ordinary settings: a 1366×768 screen at 100% has a work area 728
+    /// pixels tall and a 1280×800 one has 760, and this window asks for 780 on both.
+    /// It has a 520-tall minimum, so there is room to give.
+    /// </summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        Islet.Core.Screens.FitToWorkArea(
+            new System.Windows.Interop.WindowInteropHelper(this).Handle, MinWidth, MinHeight);
+    }
+
+    /// <summary>
     /// Set by the module when it really does want the window gone. Until then,
     /// closing only hides: a converter that forgets its queue because someone hit
     /// the X is a converter people stop trusting with a long batch.

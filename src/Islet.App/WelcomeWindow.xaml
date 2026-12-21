@@ -74,9 +74,22 @@
         </Style>
     </Window.Resources>
 
-    <StackPanel Margin="26,24,24,24">
+    <!--
+        A grid rather than one StackPanel, so that the two buttons keep their own
+        row. With SizeToContent="Height" the window grows to fit its content, and on
+        a short screen it grew past the bottom of it: on a 1366×768 panel the whole
+        buttons row sat under the taskbar, on the first window anybody ever sees.
+        The code-behind sets MaxHeight from the work area; the middle row then
+        scrolls and the buttons stay where they are.
+    -->
+    <Grid Margin="26,24,24,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
             <Border Width="38" Height="22" CornerRadius="11" Margin="0,0,12,0">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -91,6 +104,10 @@
                            Foreground="{DynamicResource Faint}" FontSize="{DynamicResource TypeCaption}" />
             </StackPanel>
         </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel>
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
@@ -120,13 +137,18 @@
             </StackPanel>
         </Border>
 
-        <CheckBox x:Name="StartWithWindows" Margin="2,4,0,0" Foreground="{DynamicResource InkSoft}"
- Content="Start Islet when I sign in" IsChecked="True" />
-
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button x:Name="QuitButton" Content="No thanks" Style="{StaticResource Quiet}"
-                    Margin="0,0,12,0" />
-            <Button x:Name="StartButton" Content="Get started" />
         </StackPanel>
-    </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2">
+            <CheckBox x:Name="StartWithWindows" Margin="2,4,0,0" Foreground="{DynamicResource InkSoft}"
+                      Content="Start Islet when I sign in" IsChecked="True" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button x:Name="QuitButton" Content="No thanks" Style="{StaticResource Quiet}"
+                        Margin="0,0,12,0" />
+                <Button x:Name="StartButton" Content="Get started" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
 </Window>

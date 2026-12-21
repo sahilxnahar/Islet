@@ -58,6 +58,7 @@ internal static class Checks
         HotKeyRoundTripChecks();
         ThrottlingChecks();
 
+        AbsenceChecks.Run();
         AccessoryChecks.Run();
         ModuleChecks.Run();
         ShadowChecks.Run();

@@ -123,6 +123,17 @@ ever reads — the command allowlist makes writing to the BIOS unrepresentable i
 the code — and it exits when Islet exits. If you never switch fan readings on, it
 never runs.
 
+## What it has not been tried on
+
+Islet has only ever run on one computer: a single 1920×1080 display at 125%, one
+drive, one battery, an NVIDIA GPU and an HP fan interface. Yours is probably not
+that. [OTHER-MACHINES.md](OTHER-MACHINES.md) says plainly which parts handle a
+desktop with no battery, a board with no fans, several drives or a second monitor
+because they were **tested** that way, which parts handle them because the code
+was **reasoned** that way and nobody has ever watched it, and which parts are
+still wrong. If something looks broken on your hardware, start there — it may
+already be on the list.
+
 ## Building it
 
 You need the .NET 10 SDK. It does not have to be on your PATH.

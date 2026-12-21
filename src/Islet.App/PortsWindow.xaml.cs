@@ -29,6 +29,14 @@ public partial class PortsWindow : Window
         Loaded += (_, _) => { Filter.Focus(); Load(); };
     }
 
+    /// <summary>560×620 fits every screen this was tried on and not a 1024×768 one,
+    /// where the work area is 728 tall. See <see cref="Screens.Fit"/>.</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        Screens.FitToWorkArea(new System.Windows.Interop.WindowInteropHelper(this).Handle, MinWidth, MinHeight);
+    }
+
     private void Load()
     {
         var rows = new List<PortRow>();

@@ -43,6 +43,19 @@ public partial class WelcomeWindow : Window
         QuitButton.Click += (_, _) => DialogResult = false;
 
         SourceInitialized += (_, _) =>
-            DarkTitleBar.Apply(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+        {
+            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            DarkTitleBar.Apply(handle);
+
+            // SizeToContent="Height" on the first window anyone ever sees: on a short
+            // screen it grows past the work area and the "Get started" button goes
+            // under the taskbar, which on a first run is the whole thing broken.
+            //
+            // A ceiling rather than a resize, because SizeToContent runs on every
+            // layout pass and would undo a SetWindowPos on the next one. WPF honours
+            // MaxHeight while sizing to content, so this is the one lever that holds.
+            if (Screens.FromWindow(handle) is { } screen && screen.Scale > 0)
+                MaxHeight = (screen.WorkArea.Height / screen.Scale) - 8;
+        };
     }
 }

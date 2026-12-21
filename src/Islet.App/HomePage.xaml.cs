@@ -259,7 +259,9 @@ public sealed partial class HomePage : UserControl, IDisposable
         var level = Level.Good;
         var headline = "Everything looks fine";
 
-        var freeDiskPercent = disk.TotalBytes == 0 ? 100 : disk.FreeBytes * 100.0 / disk.TotalBytes;
+        // No reading is not a full drive and not an empty one. 100 keeps the
+        // storage clauses below silent rather than announcing either.
+        var freeDiskPercent = disk.HasReading ? disk.FreeBytes * 100.0 / disk.TotalBytes : 100;
         var memory = _memory.MedianOfLast(5);
         var cpu = _cpu.Count >= 10 ? _cpu.MedianOfLast(10) : 0;
 
@@ -335,10 +337,25 @@ public sealed partial class HomePage : UserControl, IDisposable
         StatusCard.BorderThickness = new Thickness(level == Level.Good ? 1 : 1.5);
     }
 
+    /// <summary>
+    /// The evidence line.
+    ///
+    /// The storage clause is conditional because a drive that did not answer used
+    /// to render here as "0 MB free on " — a confident zero and a missing drive
+    /// letter in one sentence, and indistinguishable from a real reading on a
+    /// machine whose disk really was full.
+    /// </summary>
     private static string Evidence(Level level, SystemSnapshot system, DiskSnapshot disk)
     {
         var free = SystemStats.FormatBytes(system.MemoryTotalBytes - system.MemoryUsedBytes);
-        var space = SystemStats.FormatBytes(disk.FreeBytes);
+
+        // A drive that did not answer is left out of the sentence entirely. The
+        // storage tile says why; repeating it here would put the same apology in
+        // two places and leave the headline line making an excuse rather than a
+        // statement.
+        var space = disk.HasReading
+            ? $" · {SystemStats.FormatBytes(disk.FreeBytes)} free on {disk.Drive}"
+            : string.Empty;
 
         // Deliberately not "the processor has stayed under 26% for the last 14
         // seconds": that is already said under the graph two inches below, and a
@@ -346,8 +363,8 @@ public sealed partial class HomePage : UserControl, IDisposable
         // finishes reading — besides costing a full text layout of a wrapped line
         // on every tick. This one changes only when a figure does.
         return level == Level.Good
-            ? $"Nothing is close to a limit · {free} of memory free · {space} free on {disk.Drive}"
-            : $"{free} of memory free · {space} free on {disk.Drive} · nothing else is near a limit";
+            ? $"Nothing is close to a limit · {free} of memory free{space}"
+            : $"{free} of memory free{space} · nothing else is near a limit";
     }
 
     // ===================================================================== //
@@ -389,7 +406,18 @@ public sealed partial class HomePage : UserControl, IDisposable
 
     private void ShowStorage(DiskSnapshot disk)
     {
-        if (disk.TotalBytes == 0) return;
+        // Returning here used to leave the tile on whatever the XAML last said,
+        // which on the first frame is nothing and after a drive goes away is a
+        // stale number with no warning on it. A drive that will not answer is a
+        // state worth naming, not a gap.
+        if (!disk.HasReading)
+        {
+            Set(DiskValue, "");
+            Set(DiskNote, "No drive answered");
+            Set(DiskSub, "Windows would not report free space.");
+            SetBar(DiskUsedColumn, DiskFreeColumn, 0);
+            return;
+        }
 
         var used = (disk.TotalBytes - disk.FreeBytes) * 100.0 / disk.TotalBytes;
         Set(DiskValue, $"{used:0}%");
@@ -400,6 +428,17 @@ public sealed partial class HomePage : UserControl, IDisposable
 
     private void ShowNetwork(NetworkSnapshot net)
     {
+        // No adapter up at all is not a quiet network, and 0 KB/s cannot say the
+        // difference. Wi-Fi off, cable out, or every adapter disabled: say so.
+        if (!net.HasLink)
+        {
+            Set(NetValue, "");
+            Set(NetNote, "No network");
+            Set(NetSub, "Nothing is connected.");
+            NetLine.Data = null;
+            return;
+        }
+
         // FormatRate says "0" for nothing at all, which as the biggest number on a
         // tile reads as a broken reading rather than a quiet network.
         Set(NetValue, Rate(net.DownBytesPerSecond));
@@ -445,13 +484,10 @@ public sealed partial class HomePage : UserControl, IDisposable
             _ => "Good",
         });
 
-        // A full laptop on mains reports neither charging nor a time remaining,
-        // so asking only those two questions labelled a plugged-in machine
-        // "On battery". The power source is the thing actually being asked.
-        Set(BatteryNote, battery.IsCharging ? "Charging"
-            : battery.Source == PowerSource.Mains ? "Plugged in"
-            : battery.TimeRemaining is { } left ? $"About {left.Hours}h {left.Minutes}m left"
-            : "On battery");
+        // One rule, in Power.Describe, shared with anything else that prints this
+        // line. It used to be written out here and again in the island, and the two
+        // copies had already drifted — the thing a headless check could never see.
+        Set(BatteryNote, battery.Describe());
     }
 
     // ===================================================================== //

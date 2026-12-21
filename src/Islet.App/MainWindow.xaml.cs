@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using Islet.Core;
 
 namespace Islet.App;
@@ -55,6 +56,23 @@ public sealed partial class MainWindow : Window
         VersionLabel.Text = $"Islet {Updater.Current.ToString(3)}";
 
         BuildNavigation();
+    }
+
+    /// <summary>
+    /// 1080×720 is a comfortable window on the one screen this was written on. On a
+    /// 1920×1080 panel at 150% the work area is 1280×680 and that window is taller
+    /// than the whole of it; on a 1366×768 laptop it clears the taskbar by eight
+    /// pixels. Both open with the resize grip underneath the taskbar.
+    ///
+    /// Here rather than in the constructor because the window has no handle and no
+    /// monitor until the source exists, and WindowStartupLocation has not run yet
+    /// either — this is the first moment at which "which screen, and how big is it"
+    /// has an answer. On a screen with room it changes nothing.
+    /// </summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        Screens.FitToWorkArea(new WindowInteropHelper(this).Handle, MinWidth, MinHeight);
     }
 
     /// <summary>

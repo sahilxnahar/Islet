@@ -42,6 +42,12 @@ public partial class ReplacementsWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         DarkTitleBar.Apply(handle);
         DarkTitleBar.ApplyRoundedCorners(handle);
+
+        // 980×700 is comfortable on a 1920×1080 screen at 125%, where the work area
+        // is about 1536×784. At 150% on the same screen the work area is 1280×680
+        // and this window is 1050 physical pixels tall into 1020 — it opens with its
+        // bottom edge under the taskbar. Nothing happens on a screen with room.
+        Screens.FitToWorkArea(handle, MinWidth, MinHeight);
     }
 
     protected override void OnClosing(CancelEventArgs e)

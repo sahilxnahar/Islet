@@ -23,6 +23,10 @@ public readonly record struct ScreenRect(int Left, int Top, int Right, int Botto
     public int Height => Bottom - Top;
 
     public bool Contains(int x, int y) => x >= Left && x < Right && y >= Top && y < Bottom;
+
+    /// <summary>Whether this rectangle fits entirely inside <paramref name="outer"/>.</summary>
+    public bool FitsInside(ScreenRect outer) =>
+        Left >= outer.Left && Top >= outer.Top && Right <= outer.Right && Bottom <= outer.Bottom;
 }
 
 /// <summary>One monitor, as Windows currently sees it.</summary>
@@ -287,6 +291,93 @@ public static class Screens
             window, IntPtr.Zero, screen.WorkArea.Left, screen.WorkArea.Top, 0, 0, Flags);
     }
 
+    /// <summary>
+    /// The largest version of <paramref name="window"/> that fits inside
+    /// <paramref name="work"/>: kept as it is where it already fits, shrunk and
+    /// moved back on screen where it does not.
+    ///
+    /// This exists because a window's size is written once, in XAML, in
+    /// device-independent units, by somebody looking at one screen. 1080×720 is a
+    /// comfortable window on a 1920×1080 panel at 125% — the work area there is
+    /// about 1536×784 — and it is taller than the entire work area on the same
+    /// panel at 150%, where it is 1280×680. The window then opens with its bottom
+    /// edge, and its resize grip, underneath the taskbar, and there is no gesture
+    /// that recovers it other than knowing about Win+Up.
+    ///
+    /// Shrinking stops at <paramref name="minWidth"/> / <paramref name="minHeight"/>:
+    /// a window squeezed past its own minimum is broken in a different way. On a
+    /// screen too small even for that minimum the window keeps it and is pinned to
+    /// the top-left of the work area, so the parts a person needs first are the
+    /// parts that are on screen.
+    ///
+    /// Pure, and in physical pixels on both sides — which is what makes it testable
+    /// against screen shapes this machine does not have.
+    /// </summary>
+    public static ScreenRect Fit(ScreenRect window, ScreenRect work, int minWidth = 0, int minHeight = 0)
+    {
+        if (work.Width <= 0 || work.Height <= 0) return window;
+
+        var width = Math.Min(window.Width, work.Width);
+        var height = Math.Min(window.Height, work.Height);
+
+        // A minimum larger than the work area wins over the work area: a 440-wide
+        // dialog clipped to 300 is not a narrower dialog, it is an unusable one.
+        if (width < minWidth) width = minWidth;
+        if (height < minHeight) height = minHeight;
+
+        var left = window.Left;
+        var top = window.Top;
+
+        // The far edge is pulled back first and the near edge second, so a window
+        // that is wider than the work area ends up flush with the left of it rather
+        // than flush with the right.
+        if (left + width > work.Right) left = work.Right - width;
+        if (top + height > work.Bottom) top = work.Bottom - height;
+        if (left < work.Left) left = work.Left;
+        if (top < work.Top) top = work.Top;
+
+        return new ScreenRect(left, top, left + width, top + height);
+    }
+
+    /// <summary>
+    /// Applies <see cref="Fit"/> to a live window, against the work area of the
+    /// monitor it is on. Returns false when nothing needed changing, which is the
+    /// usual answer on a roomy screen.
+    ///
+    /// Win32 rather than WPF's <c>Left</c>/<c>Width</c> for the same reason
+    /// <see cref="MoveWindowTo"/> is: these are physical pixels, and WPF would
+    /// convert them using the DPI of whichever monitor the window happens to be on.
+    /// The minimums are given in device-independent units because that is how a WPF
+    /// window states them, and they are scaled here by the monitor being fitted to.
+    /// </summary>
+    public static bool FitToWorkArea(IntPtr window, double minWidthDiu = 0, double minHeightDiu = 0)
+    {
+        if (window == IntPtr.Zero) return false;
+        if (!NativeMethods.GetWindowRect(window, out var raw)) return false;
+
+        var screen = FromWindow(window);
+        if (screen is null) return false;
+
+        var current = ToRect(raw);
+        var wanted = Fit(
+            current,
+            screen.WorkArea,
+            (int)Math.Round(minWidthDiu * screen.Scale),
+            (int)Math.Round(minHeightDiu * screen.Scale));
+
+        if (wanted == current) return false;
+
+        const uint Flags = NativeMethods.SwpNozorder | NativeMethods.SwpNoactivate |
+                           NativeMethods.SwpNoownerzorder;
+
+        Log.Write($"Window {current.Width}×{current.Height} did not fit a " +
+                  $"{screen.WorkArea.Width}×{screen.WorkArea.Height} work area; " +
+                  $"fitted to {wanted.Width}×{wanted.Height}");
+
+        return NativeMethods.SetWindowPos(
+            window, IntPtr.Zero, wanted.Left, wanted.Top, wanted.Width, wanted.Height, Flags);
+    }
+
     // ------------------------------------------------------------------
 
     private static ScreenInfo? Describe(IntPtr handle)
@@ -465,6 +556,10 @@ public static class Screens
 
         [DllImport("user32.dll")]
         internal static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetWindowRect(IntPtr window, out Rect rect);
 
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]

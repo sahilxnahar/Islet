@@ -3,6 +3,8 @@
 
 using System.Globalization;
 using System.Text;
+using System.Windows;
+using System.Windows.Controls;
 using Islet.Modules.MenuBar;
 
 namespace Islet.Modules.MenuBar.Tests;
@@ -54,6 +56,7 @@ internal static class Checks
         DriveAndDeviceChecks();
         LayoutChecks();
         OptionChecks();
+        StripWidthChecks();
 
         Console.WriteLine();
         Console.WriteLine(_failed == 0
@@ -637,6 +640,96 @@ internal static class Checks
 
     // ------------------------------------------------------------------
     // Fixtures
+    // ------------------------------------------------------------------
+    // Does it fit? — measured, on screens this machine does not have
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// How wide the row of readouts actually wants to be.
+    ///
+    /// A real WPF measure pass over the real <see cref="ReadoutStrip"/>, not an
+    /// estimate: the strip is built from TextBlocks at the shipped caption size
+    /// and the widths that matter are the ones Segoe produces. Nothing is shown —
+    /// a StackPanel measured against infinity needs no window and no appbar, which
+    /// also means this is safe to run while Islet is live and while other people
+    /// are using the desktop.
+    ///
+    /// The bar sizes itself to the monitor, so the question is never "is the window
+    /// wide enough"; it is whether the readouts fit inside it. The window's Grid is
+    /// Auto / star / Auto with the readouts in the third column, so when they do not
+    /// fit, the star column collapses to nothing and the readouts run off the right
+    /// edge — taking the clock, which is last and is the one thing on the bar people
+    /// look at without meaning to.
+    /// </summary>
+    private static double StripWidth(MenuBarOptions options, MenuBarSample sample)
+    {
+        var host = new StackPanel { Orientation = Orientation.Horizontal };
+        var resources = new Border();
+
+        new ReadoutStrip(host, resources).Update(Readouts.Build(sample, options), options);
+
+        host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return host.DesiredSize.Width;
+    }
+
+    private static void StripWidthChecks()
+    {
+        Section("Fitting a narrow screen");
+
+        // The logo, the window's 12 px margins and a little air between the name on
+        // the left and the readouts on the right. Measured off MenuBarWindow.xaml:
+        // an 18 px mark, an 8 px gap, "Islet" at caption size, 12 px either side.
+        const double Furniture = 90;
+
+        var full = Full();
+
+        var everything = StripWidth(Everything(), full);
+        var shipped = StripWidth(Shipped(), full);
+
+        Console.WriteLine($"        every readout on: {everything:0} DIU; " +
+                          $"the shipped set: {shipped:0} DIU (plus about {Furniture} of furniture)");
+
+        // The screens worth being right on, as width in device-independent units —
+        // which is what the strip is measured in. A 1366×768 panel at 100% gives
+        // 1366; the same panel at 125% gives 1093, and that is the narrow case.
+        (string Name, double Diu)[] screens =
+        [
+            ("1920×1080 at 125% (the machine this was written on)", 1920 / 1.25),
+            ("1920×1080 at 150%", 1920 / 1.5),
+            ("1366×768 at 100%", 1366),
+            ("1366×768 at 125%", 1366 / 1.25),
+            ("1280×800 at 100%", 1280),
+            ("1080×1920 portrait at 100%", 1080),
+        ];
+
+        foreach (var screen in screens)
+        {
+            Check($"the shipped set of readouts fits {screen.Name}",
+                  shipped + Furniture <= screen.Diu);
+
+            if (everything + Furniture > screen.Diu)
+            {
+                Console.WriteLine($"        with every readout on, {screen.Name} is " +
+                                  $"{everything + Furniture - screen.Diu:0} DIU short");
+            }
+        }
+
+        // Switching every readout on is a thing a person can do from the settings
+        // page, so the page has to be able to warn them. This is the number it
+        // would warn about; if the strip ever gets narrower than the shipped set
+        // this check is the one that notices.
+        Check("the shipped set is narrower than every readout at once", shipped < everything);
+        Check("and the shipped set is not itself enormous", shipped < 700);
+    }
+
+    /// <summary>The readouts a fresh install actually turns on.</summary>
+    private static MenuBarOptions Shipped()
+    {
+        var options = new MenuBarOptions { Migrated = true };
+        options.Sanitise();
+        return options;
+    }
+
     // ------------------------------------------------------------------
 
     /// <summary>Every readout switched on, so nothing is excluded by a setting.</summary>
