@@ -17,7 +17,7 @@ each time it listed as missing something that had shipped hours earlier — so i
 now carries where each one lives, and the date it was last checked against the
 repository rather than against memory.
 
-Last checked against the tree: 20 December 2026.
+Last checked against the tree: 22 December 2026.
 
 | Feature | State | Where |
 |---|---|---|
@@ -28,7 +28,9 @@ Last checked against the tree: 20 December 2026.
 | **Connected devices** | Built | the menu bar's `MetricSampler` |
 | **Disks** | Built | `src/Islet.Modules.MenuBar/Drives.cs` |
 | **Wallpaper** | Built | `src/Islet.Modules.Wallpaper` |
-| **Lyrics / Up next / reactive bars** | In progress | the island |
+| **Reactive bars** | Built | `LevelBars.cs`, `AudioLevelMeter.cs` in the island |
+| **Lyrics** | Not built | no code; needs a lyrics source, which is the hard part |
+| **Up next** | Not built | no code; the media session API exposes no queue |
 | **Companion** | Not built | a character in the island; delight, no utility |
 | **Gestures** | Not built | swipes and drags on the island itself |
 

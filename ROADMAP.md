@@ -11,6 +11,26 @@ already in Windows, and a handful are the real opportunities.
 **Status key:** ✅ built · 🔨 worth building · 🪟 Windows already does this ·
 🚫 not applicable to Windows · ⚠️ possible but costly
 
+> **The tick column below is stale, and understates the app.** Audited on
+> 22 December 2026 against the tree and against a running Islet. It counts
+> 14 of 66 built; at least thirty are in fact shipping. Radial menu, scratchpad,
+> shelf, camera preview, AI agents, command bar, cleaner, uninstaller, app
+> updates, clean URL, extra brightness, key debounce, super key, middle click,
+> maximise, quit-on-close and the scrolling settings are all marked unbuilt
+> here, and every one of them has a module that starts in the log.
+>
+> The exact number is deliberately not given, because trying to settle it by
+> searching the tree for each feature's name gave wrong answers in both
+> directions: "Switch" matched `switch` statements and "Ignore" matched
+> `OrdinalIgnoreCase`, so features looked built that were not; and microphone
+> muting (`MicMuter.cs`), output priority (`OutputPolicy.cs`) and cleaning mode
+> (`CleaningOverlay.cs`) all looked absent because the class is not named after
+> the feature. A name is not evidence either way. Each row needs opening the
+> module and using it, which is a job of its own and has not been done.
+>
+> Until then, treat the module list and `ESSENTIALS.md` as the truth and this
+> column as a rough guide only.
+
 ---
 
 ## Sound (5)
