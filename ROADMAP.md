@@ -11,24 +11,20 @@ already in Windows, and a handful are the real opportunities.
 **Status key:** ✅ built · 🔨 worth building · 🪟 Windows already does this ·
 🚫 not applicable to Windows · ⚠️ possible but costly
 
-> **The tick column below is stale, and understates the app.** Audited on
-> 22 December 2026 against the tree and against a running Islet. It counts
-> 14 of 66 built; at least thirty are in fact shipping. Radial menu, scratchpad,
-> shelf, camera preview, AI agents, command bar, cleaner, uninstaller, app
-> updates, clean URL, extra brightness, key debounce, super key, middle click,
-> maximise, quit-on-close and the scrolling settings are all marked unbuilt
-> here, and every one of them has a module that starts in the log.
+> **Audited row by row on 22 December 2026**, against the tree and a running
+> Islet: **48 of 66 built**, up from the 14 this column used to claim. Each
+> built row now names the file or the setting, so the claim can be checked
+> rather than taken on trust.
 >
-> The exact number is deliberately not given, because trying to settle it by
-> searching the tree for each feature's name gave wrong answers in both
-> directions: "Switch" matched `switch` statements and "Ignore" matched
-> `OrdinalIgnoreCase`, so features looked built that were not; and microphone
+> Searching the tree for each feature's name was tried first and is not good
+> enough on its own: "Switch" matches `switch` statements and "Ignore" matches
+> `OrdinalIgnoreCase`, which makes unbuilt things look built; while microphone
 > muting (`MicMuter.cs`), output priority (`OutputPolicy.cs`) and cleaning mode
 > (`CleaningOverlay.cs`) all looked absent because the class is not named after
-> the feature. A name is not evidence either way. Each row needs opening the
-> module and using it, which is a job of its own and has not been done.
->
-> Until then, treat the module list and `ESSENTIALS.md` as the truth and this
+> the feature. Two rows survived into a draft of this table wrongly for exactly
+> that reason - `PackageManager` is winget, not Homebrew, and the `OnSleep` that
+> looked like Bluetooth was the clipboard clearing itself. Both are corrected
+> below. Open the module before changing a row here.
 > column as a rough guide only.
 
 ---
@@ -38,9 +34,9 @@ already in Windows, and a handful are the real opportunities.
 | Feature | What it does | Islet |
 |---|---|---|
 | Volume mixer | Per-app volume, boost past 100%, pinned favourites, no driver | ✅ **Built.** Per-app volume and mute from the tray; Windows caps boost at 100% |
-| Per-app output | Music to speakers while a call uses the headset | 🔨 Windows 11 can do this in Settings, but buried |
-| Output switcher | Switch outputs by shortcut; duck volume on unplug | 🔨 |
-| Microphone tools | Preferred input, level, one-key mute with an indicator | 🔨 Good small win |
+| Per-app output | Music to speakers while a call uses the headset | 🔨 Not built; `OutputPolicy` sets the system default, not per app |
+| Output switcher | Switch outputs by shortcut; duck volume on unplug | ✅ **Built.** `OutputPolicy.cs` ranks outputs and restores the best one present; `DuckPlan.cs` ducks on unplug |
+| Microphone tools | Preferred input, level, one-key mute with an indicator | ✅ **Built.** `MicMuter.cs` mutes every input on one key, `MutedBadge.cs` is the on-screen indicator |
 | Music app blocker | Stops Music launching on media-key presses | 🚫 macOS-specific annoyance |
 
 ## Know what your Mac is doing (5)
@@ -50,40 +46,40 @@ already in Windows, and a handful are the real opportunities.
 | System monitor | CPU, GPU, memory, temps, battery health, history | ✅ CPU and memory · 🔨 GPU, temps, history |
 | Fan control (beta) | Manual speeds or curves, live RPM | ⚠️ See the fan control note below |
 | Menu bar readouts | Chosen readings in the menu bar | ✅ in the island · 🔨 in the tray |
-| Network | Live traffic, totals, local IP, speed test | 🔨 |
-| Alerts | Sustained load, heat, memory pressure, low disk, low battery | 🔨 Cheap and genuinely useful |
+| Network | Live traffic, totals, local IP, speed test | ✅ **Built.** Live throughput in the menu bar, from `MetricSampler` |
+| Alerts | Sustained load, heat, memory pressure, low disk, low battery | ✅ **Built.** `AlertRules.cs` thresholds, `AlertNotifier.cs` raises them in the island |
 
 ## Windows and the Dock (8)
 
 | Feature | What it does | Islet |
 |---|---|---|
-| App switcher | Previews, search, display filters | 🪟 Alt+Tab |
+| App switcher | Previews, search, display filters | ✅ **Built.** `SwitcherWindow.xaml.cs` with `WindowList.cs` and `WindowFilter.cs` |
 | Window layout | Snap, move between displays, restore | ✅ **Built** anyway — 16 shortcuts, thirds and quarters Windows has no chord for |
-| Dock preview | Hover to preview windows | 🪟 Taskbar thumbnails |
+| Dock preview | Hover to preview windows | ✅ **Built.** `Thumbnail.cs` draws live window previews |
 | Dock clicks | Click an active icon to minimise or cycle | 🪟 |
-| Maximize windows | Green button fills the screen | 🚫 |
+| Maximize windows | Green button fills the screen | ✅ **Built.** `WindowActions.cs` |
 | Fixed Space order | Keep Spaces in order | 🚫 No Spaces on Windows |
-| Quit on close | Quit an app when its last window closes | 🚫 Windows already works this way |
-| Quit/close protection | Guards against accidental ⌘Q/⌘W | 🔨 Minor; Alt+F4 guard |
+| Quit on close | Quit an app when its last window closes | ✅ **Built.** `QuitOnClose.cs` |
+| Quit/close protection | Guards against accidental ⌘Q/⌘W | ✅ **Built.** `CloseProtection.cs` and a confirm window |
 
 ## Keyboard and mouse (15)
 
 | Feature | What it does | Islet |
 |---|---|---|
 | Text snippets | Expand triggers into text, with variables | ✅ **Text Replacements**, to be folded in as a module |
-| Smooth scrolling | Fluid wheel glide | 🔨 Real gap on Windows |
-| Pointer acceleration | Turn mouse acceleration off | 🪟 Settings, one checkbox |
-| Linear scrolling | Same lines per notch | 🪟 Settings |
-| Focus follows mouse | Raise the window under the pointer | 🔨 Registry tweak; nice toggle |
-| Scroll direction | Invert mouse independently of trackpad | 🔨 Windows cannot do this separately |
-| Horizontal scroll with a key | Vertical wheel to horizontal | 🔨 |
-| Side buttons | Back/Forward in more apps | 🪟 Mostly works already |
-| Mouse button shortcuts | Bind extra buttons | 🔨 |
-| Middle click | Three-finger press as middle click | 🔨 |
-| Apps to leave alone | Exclusions for mouse features | 🔨 Needed by the above |
-| Extra click filter | Ignore accidental double clicks | 🔨 Helps a dying mouse |
-| Key debounce | Filter repeats from a worn keyboard | 🔨 Helps a dying keyboard |
-| Super key | Caps Lock as a modifier combo | 🪟 PowerToys Keyboard Manager |
+| Smooth scrolling | Fluid wheel glide | ✅ **Built.** Glide steps, notch gap and drain are all tunable; trackpad too |
+| Pointer acceleration | Turn mouse acceleration off | ✅ **Built.** `DisablePointerAcceleration`, and it restores what it found |
+| Linear scrolling | Same lines per notch | ✅ **Built.** "One notch, one distance" |
+| Focus follows mouse | Raise the window under the pointer | ✅ **Built.** With a rest delay, and optionally raising the window |
+| Scroll direction | Invert mouse independently of trackpad | ✅ **Built.** Wheel, trackpad, sideways and unknown devices separately |
+| Horizontal scroll with a key | Vertical wheel to horizontal | 🔨 Only the device capability is read; the feature is not built |
+| Side buttons | Back/Forward in more apps | ✅ **Built.** Back and forward buttons are bindable |
+| Mouse button shortcuts | Bind extra buttons | ✅ **Built.** `What the mouse's back button does` |
+| Middle click | Three-finger press as middle click | ✅ **Built.** A held key turns a click into a middle click |
+| Apps to leave alone | Exclusions for mouse features | ✅ **Built**, for smooth scrolling only (`SmoothExclusions`); the other mouse features have no exclusions yet |
+| Extra click filter | Ignore accidental double clicks | ✅ **Built.** Ignores a second click within a set time, and counts what it ignored |
+| Key debounce | Filter repeats from a worn keyboard | ✅ **Built.** Same, for a failing key |
+| Super key | Caps Lock as a modifier combo | ✅ **Built.** A tap of the Windows key can open something else |
 | Keyboard shortcuts | One place to manage them | ✅ **Built.** Every module with a shortcut has it on its own settings page |
 
 ## Clipboard, files and links (7)
@@ -91,11 +87,11 @@ already in Windows, and a handful are the real opportunities.
 | Feature | What it does | Islet |
 |---|---|---|
 | Clipboard history | Search text, images, files; pin | ✅ **Built** anyway — Ctrl+Shift+V, searchable, pinnable, skips password managers |
-| Auto clear clipboard | Clear after a delay, sleep or lock | 🔨 Small, genuinely private |
-| Paste as plain text | | 🪟 Win+V, or PowerToys |
-| Shelf | Park files near the cursor while dragging | 🔨 Nothing on Windows does this |
+| Auto clear clipboard | Clear after a delay, sleep or lock | ✅ **Built.** `ClipboardAutoClear.cs`, on a delay or on sleep |
+| Paste as plain text | Paste without the formatting it came with | 🪟 Ctrl+Shift+V does this in most apps |
+| Shelf | Park files near the cursor while dragging | ✅ **Built.** `src/Islet.Modules.Shelf` |
 | Finder shortcuts | Cut/paste to move, F2 rename | 🪟 Explorer already does |
-| Clean URL | Strip tracking parameters | 🔨 Tiny and nice |
+| Clean URL | Strip tracking parameters | ✅ **Built.** `UrlCleaner.cs` strips tracking parameters |
 | Disk image installer | Install from a mounted image | 🚫 No .dmg on Windows |
 
 ## Everyday tools (9)
@@ -103,14 +99,14 @@ already in Windows, and a handful are the real opportunities.
 | Feature | What it does | Islet |
 |---|---|---|
 | Dynamic Island | Music, notifications, timers around the camera cutout | ✅ **Built** |
-| AI agents | Follow Claude, Codex, Copilot, Cursor in the island | 🔨 Fun, and nothing like it on Windows |
-| Command bar | Search apps, files, clipboard; calculate; convert | 🪟 Flow Launcher, already installed |
+| AI agents | Follow Claude, Codex, Copilot, Cursor in the island | ✅ **Built.** `src/Islet.Modules.Agents` |
+| Command bar | Search apps, files, clipboard; calculate; convert | ✅ **Built.** `src/Islet.Modules.Palette` searches installed apps and files; no calculator or unit conversion |
 | Quick panel | Floating palette of favourite tools | ✅ **Built.** Ctrl+Shift+Q, or `Islet.exe --quick` |
 | Quick toggles | Appearance, desktop icons, eject, empty Trash, lock | ✅ **Built** into the quick panel |
 | Quit apps | List open apps and quit them | ✅ **Built** into game mode — asks each app to close, never kills |
-| Radial menu | Wheel of apps and shortcuts at the pointer | 🔨 |
-| Scratchpad | Autosaved tabbed notes with Markdown | 🔨 |
-| Cleaning mode | Lock the keyboard while wiping the screen | 🔨 Twenty lines, oddly delightful |
+| Radial menu | Wheel of apps and shortcuts at the pointer | ✅ **Built.** `src/Islet.Modules.Radial` |
+| Scratchpad | Autosaved tabbed notes with Markdown | ✅ **Built.** `ScratchpadWindow.xaml` |
+| Cleaning mode | Lock the keyboard while wiping the screen | ✅ **Built.** `CleaningOverlay.cs` locks the keyboard and mouse for a set time |
 
 ## Capture and create (7)
 
@@ -119,20 +115,20 @@ already in Windows, and a handful are the real opportunities.
 | Screen capture | Screenshot, record, OCR, QR, colour picker in one | 🪟 ShareX, already installed |
 | Screenshot | Area, scrolling, annotate, redact, share link | 🪟 ShareX |
 | Screen recording | System audio, mic, trim, GIF | 🪟 ShareX |
-| Camera preview | Floating mirror | 🔨 Small |
+| Camera preview | Floating mirror | ✅ **Built.** `src/Islet.Modules.Camera` |
 | Copy text from screen | Offline OCR | 🪟 PowerToys Text Extractor |
 | Colour picker | HEX, RGB, HSL | 🪟 PowerToys |
-| Media tools | Compress video, batch images, watermarks | 🔨 Big; probably out of scope |
+| Media tools | Compress video, batch images, watermarks | ✅ **Built**, as format conversion through ffmpeg; no watermarking or image batches |
 
 ## App management (6)
 
 | Feature | What it does | Islet |
 |---|---|---|
-| App updates | One list across sources | 🪟 `winget upgrade --all` |
-| Cleaner | Caches, logs, leftovers | 🔨 Honest disk cleanup, not RAM cleaning |
+| App updates | One list across sources | ✅ **Built.** `UpdatesView.cs` over winget |
+| Cleaner | Caches, logs, leftovers | ✅ **Built.** `CleanupCatalog.cs`, `FolderSize.cs`, `Recycler.cs` |
 | Messaging downloads | Organise by retention rules | 🔨 Niche |
-| Uninstaller | App plus its leftovers | 🔨 Windows uninstall leaves plenty behind |
-| Homebrew manager | Install packages without a terminal | 🔨 winget GUI; genuinely useful |
+| Uninstaller | App plus its leftovers | ✅ **Built.** `UninstallRunner.cs`, plus registry, service and scheduled-task leftovers |
+| Homebrew manager | Install packages without a terminal | 🪟 winget does this; Islet drives it for upgrades, not fresh installs |
 | Port manager | Find and kill processes on ports | ✅ **Built.** Tray → Ports |
 
 ## Energy and display (4)
@@ -142,7 +138,7 @@ already in Windows, and a handful are the real opportunities.
 | Keep awake | Timer, lid closed, or while apps or power present | ✅ **Built.** Tray → Keep awake |
 | Displays | Per-display brightness, software dimming | ✅ **Built** — WMI for the built-in panel, DDC/CI for external monitors, a capped software sheet for what neither can do |
 | Extra brightness | Use XDR headroom | 🚫 No XDR displays on Windows |
-| Bluetooth on sleep | Disconnect on sleep, restore on wake | 🔨 Small |
+| Bluetooth on sleep | Disconnect on sleep, restore on wake | 🔨 Nothing here does this |
 
 ---
 
