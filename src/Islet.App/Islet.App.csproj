@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
     <ProjectReference Include="..\Islet.Modules.Alerts\Islet.Modules.Alerts.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Bluetooth\Islet.Modules.Bluetooth.csproj" />
     <ProjectReference Include="..\Islet.Modules.Audio\Islet.Modules.Audio.csproj" />
     <ProjectReference Include="..\Islet.Modules.Agents\Islet.Modules.Agents.csproj" />
     <ProjectReference Include="..\Islet.Modules.Camera\Islet.Modules.Camera.csproj" />

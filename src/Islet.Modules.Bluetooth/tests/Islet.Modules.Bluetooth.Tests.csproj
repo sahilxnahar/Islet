@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, not a test-framework project — the same shape as
+    tests\Islet.Modules.Alerts.Tests.csproj. No packages, no adapter, no restore
+    beyond the module it checks.
+
+    Everything in here is pure logic over device rows written by hand, so it runs in
+    milliseconds and needs no radio. That is not a convenience: the machine this was
+    written on has one paired Bluetooth device and it was switched off throughout,
+    so a check that went through the real radio would pass vacuously for ever and
+    look like coverage.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Bluetooth.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Bluetooth.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Bluetooth.csproj" />
+  </ItemGroup>
+
+</Project>

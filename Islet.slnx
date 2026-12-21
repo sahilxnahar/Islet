@@ -3,6 +3,7 @@
     <Project Path="src/Islet.App/Islet.App.csproj" />
     <Project Path="src/Islet.Core/Islet.Core.csproj" />
     <Project Path="src/Islet.Modules.Alerts/Islet.Modules.Alerts.csproj" />
+    <Project Path="src/Islet.Modules.Bluetooth/Islet.Modules.Bluetooth.csproj" />
     <Project Path="src/Islet.Modules.Audio/Islet.Modules.Audio.csproj" />
     <Project Path="src/Islet.Modules.Agents/Islet.Modules.Agents.csproj" />
     <Project Path="src/Islet.Modules.Camera/Islet.Modules.Camera.csproj" />

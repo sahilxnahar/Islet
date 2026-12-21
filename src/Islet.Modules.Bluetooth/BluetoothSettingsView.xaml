@@ -1,0 +1,96 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+    Every colour and size here comes from the app's theme resources rather than a
+    literal, so this page follows the rest of Islet wherever the theme goes.
+-->
+<UserControl x:Class="Islet.Modules.Bluetooth.BluetoothSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             TextOptions.TextFormattingMode="Display"
+             UseLayoutRounding="True"
+             Background="Transparent"
+             FontFamily="Segoe UI Variable Text, Segoe UI">
+    <StackPanel>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="WHAT THIS DOES" Style="{StaticResource Heading}" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
+                           Text="When the machine goes to sleep, the devices you tick below are disconnected, so headphones fall back to your phone instead of staying attached to a machine that is not playing anything. When it wakes, whatever was connected at the moment it slept is asked to come back — not everything in the list, so a device you had already switched off stays off." />
+
+                <CheckBox x:Name="OnSleep" Content="Disconnect the ticked devices when the machine sleeps"
+                          AutomationProperties.HelpText="Nothing happens until you also tick at least one device below." />
+
+                <CheckBox x:Name="OnWake" Margin="0,12,0,0"
+                          Content="Ask them to reconnect when it wakes"
+                          AutomationProperties.HelpText="Windows and the device negotiate this between them. A headset that has since attached itself to your phone will stay there." />
+
+                <TextBlock Style="{StaticResource Hint}" Margin="0,12,0,0"
+                           Text="Disconnecting is a single instruction to the Bluetooth driver and either works or reports why. Reconnecting is a nudge: it asks Windows to re-establish the profiles, and the device has the last word." />
+
+                <TextBlock x:Name="LastRunLine" Style="{StaticResource Hint}" Margin="0,12,0,0" Visibility="Collapsed" />
+                <TextBlock x:Name="ErrorLine" Style="{StaticResource Hint}" Margin="0,8,0,0" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="DEVICES" Style="{StaticResource Heading}" />
+
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
+                           Text="Nothing is ticked to begin with, and nothing should be: the right answer is your headphones, and Windows has no way of knowing which of your devices those are. Devices that are switched off still appear, because that is when you are most likely to be setting this up." />
+
+                <TextBlock x:Name="EmptyLine" Style="{StaticResource Hint}" Visibility="Collapsed"
+                           Text="No Bluetooth devices are paired with this machine." />
+
+                <ItemsControl x:Name="DeviceList" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="0,0,0,10" Padding="0">
+                                <StackPanel>
+                                    <CheckBox Content="{Binding Title}"
+                                              IsChecked="{Binding Chosen, Mode=TwoWay}"
+                                              AutomationProperties.Name="{Binding Spoken}"
+                                              AutomationProperties.HelpText="{Binding Help}" />
+                                    <TextBlock Text="{Binding Warning}"
+                                               Style="{StaticResource Hint}"
+                                               Margin="28,4,0,0"
+                                               TextWrapping="Wrap"
+                                               Visibility="{Binding WarningVisibility}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button x:Name="RefreshButton" Content="Look again"
+                            Style="{StaticResource GhostButton}"
+                            AutomationProperties.HelpText="Sweeps the paired devices again, so one you have just switched on appears with its real description." />
+                    <Button x:Name="SelectAudioButton" Content="Tick every audio device"
+                            Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                            AutomationProperties.HelpText="Ticks the headphones and speakers. Keyboards and mice are never included: those have to be ticked one at a time." />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="KEYBOARDS AND MICE" Style="{StaticResource Heading}" />
+                <TextBlock Style="{StaticResource Hint}"
+                           Text="A Bluetooth keyboard disconnected on sleep is a machine you cannot wake with a keypress, and a disconnected mouse saves nobody anything. So they are never swept up by a button that ticks several things at once, and ticking one is a decision about that device. If a device turns out to be a keyboard later — the class of device is not readable while it is out of range — it is dropped from the plan at the moment of sleep rather than going through on a tick from when nothing was known about it." />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="WHAT IS NOT COVERED" Style="{StaticResource Heading}" />
+                <TextBlock x:Name="LimitsLine" Style="{StaticResource Hint}"
+                           Text="Devices paired only over Bluetooth Low Energy — fitness bands, some trackers, and the Low Energy half of a phone — are not listed here, because Windows offers no way for an ordinary program to disconnect them. Headphones and headsets are not affected: those use classic Bluetooth and are listed." />
+            </StackPanel>
+        </Border>
+
+    </StackPanel>
+</UserControl>

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Windows;
 using Islet.Core;
 using Islet.Modules.Alerts;
+using Islet.Modules.Bluetooth;
 using Islet.Modules.Audio;
 using Islet.Modules.Agents;
 using Islet.Modules.Camera;
@@ -186,6 +187,7 @@ public partial class App : System.Windows.Application
         // machine has been in trouble for a while. Off until asked for: it is the
         // one module that can interrupt you.
         _host.Register(new AlertsModule());
+        _host.Register(new BluetoothModule());
 
         // Mute every microphone at once. The mute key and Win+Alt+K only reach the
         // default device, so on a call with the laptop open and a headset plugged
