@@ -183,6 +183,16 @@ internal sealed class InputOptions
     /// </summary>
     public int MiddleClickModifier { get; set; } = NativeMethods.VkMenu;
 
+    /// <summary>
+    /// Turn the wheel sideways while a key is held. Off by default: Shift and the
+    /// wheel already do this in most programs, so this is for the ones that never
+    /// implemented it rather than a gap in Windows.
+    /// </summary>
+    public bool SidewaysScroll { get; set; }
+
+    /// <summary>The key held to mean sideways. Shift, to match what already works.</summary>
+    public int SidewaysScrollModifier { get; set; } = NativeMethods.VkShift;
+
     // ---- keyboard -------------------------------------------------------
 
     /// <summary>Drop the second press of a failing key.</summary>

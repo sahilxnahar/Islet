@@ -85,6 +85,10 @@ internal static class Program
                     WheelRun();
                     break;
 
+                case "sideways":
+                    Sideways();
+                    break;
+
                 case "scroll":
                     ScrollRun();
                     break;
@@ -104,18 +108,20 @@ internal static class Program
                 case "all":
                     WheelRun();
                     if (!_aborted) ScrollRun();
+                    if (!_aborted) Sideways();
                     if (!_aborted) Shots();
                     break;
 
                 default:
-                    Console.WriteLine("usage: Islet.Modules.Input.Harness [wheel|scroll|super|lock|shots|all]");
+                    Console.WriteLine("usage: Islet.Modules.Input.Harness [wheel|sideways|scroll|super|lock|shots|all]");
                     Console.WriteLine();
                     Console.WriteLine("  wheel   invert a real wheel event in a real window (no cursor movement)");
+                    Console.WriteLine("  sideways a held key turns a real wheel event into a real sideways one");
                     Console.WriteLine("  scroll  flatten and smooth a real scroll, and measure what the window got");
                     Console.WriteLine("  super   the Windows key against the real shell (the Start menu is opened once)");
                     Console.WriteLine("  lock    lock the real keyboard for three seconds, then prove it came back");
                     Console.WriteLine("  shots   render the settings page and the cleaning panel to PNG");
-                    Console.WriteLine("  all     wheel, scroll, then shots");
+                    Console.WriteLine("  all     wheel, scroll, sideways, then shots");
                     return 2;
             }
         }
@@ -947,6 +953,92 @@ internal static class Program
         }
     }
 
+
+    /// <summary>
+    /// The sideways-key feature, proved on a real wheel event in a real window.
+    ///
+    /// <para>The unit checks settle what <c>PlanWheel</c> decides. They cannot
+    /// settle whether the replacement actually leaves as a sideways message, because
+    /// that depends on the injector, on Windows routing and on the key really being
+    /// down when the hook looks. WPF raises no event for WM_MOUSEHWHEEL, so the
+    /// window counts those off its own window procedure.</para>
+    /// </summary>
+    private static void Sideways()
+    {
+        Section("Turning a real wheel event sideways while a key is held");
+
+        var target = TargetWindow.AtCursor();
+        try
+        {
+            if (!target.CoversCursor())
+            {
+                Abort("the harness window is not the one under the pointer");
+                return;
+            }
+
+            var classifier = new WheelClassifier();
+            using var watcher = new RawInputWatcher(classifier);
+            watcher.Start();
+
+            using var keys = new KeyInjector();
+            using var filter = new MouseFilter(classifier, watcher)
+            {
+                ProcessInjected = true,
+                InvertWheel = false,
+                InvertTouchpad = false,
+                InvertUnknown = false,
+                SmoothScroll = false,
+                LinearScroll = false,
+                SidewaysScroll = true,
+                SidewaysScrollModifier = NativeMethods.VkShift,
+            };
+            filter.Start();
+
+            // --- 1. Key up. The scroll must stay vertical, or the feature would be
+            // stealing every scroll rather than the ones asked for.
+            target.ResetCounters();
+            Stage("case 1: key up");
+            if (!InjectWheel(target, -120)) return;
+            Pump(300);
+
+            Eq("with the key up nothing goes sideways", 0, target.HorizontalWheels);
+            Check($"and the vertical scroll arrives ({target.WheelEvents} event(s))",
+                target.WheelEvents > 0);
+
+            // --- 2. Key down. The same injected event must arrive sideways instead.
+            target.ResetCounters();
+            Stage("case 2: Shift held");
+
+            if (!keys.Queue(new KeyStroke((ushort)NativeMethods.VkShift, true, false)))
+            {
+                Abort("could not press Shift");
+                return;
+            }
+
+            Pump(120);
+            var sent = InjectWheel(target, -120);
+            Pump(400);
+
+            // Released before anything is asserted. A harness that leaves Shift
+            // stuck down would wreck whatever the person does next.
+            keys.Queue(new KeyStroke((ushort)NativeMethods.VkShift, false, false));
+            Pump(120);
+
+            if (!sent) return;
+
+            Check($"the wheel left sideways ({target.HorizontalWheels} message(s))",
+                target.HorizontalWheels > 0);
+            Eq("and not also vertically", 0, target.WheelEvents);
+            Check($"the filter swallowed the original ({filter.SeenCount} seen)",
+                filter.SeenCount > 0);
+
+            Note("Shift was released; it is not left down.");
+        }
+        finally
+        {
+            target.Dispose();
+        }
+    }
     // =====================================================================
     //  Pictures
     // =====================================================================
@@ -1202,6 +1294,14 @@ internal sealed partial class TargetWindow : IDisposable
     /// <summary>How many wheel events the window saw, which is what smoothing changes.</summary>
     internal int WheelEvents { get; private set; }
 
+    /// <summary>
+    /// Sideways wheel messages the window received. WPF raises no event for
+    /// WM_MOUSEHWHEEL, so this is counted straight off the window procedure.
+    /// It is the only way to prove a vertical gesture really left as a sideways
+    /// one rather than merely being swallowed.
+    /// </summary>
+    internal int HorizontalWheels { get; private set; }
+
     /// <summary>Their deltas added up. A glide has to add up to the notch it replaced.</summary>
     internal int WheelDeltaTotal { get; private set; }
 
@@ -1211,6 +1311,7 @@ internal sealed partial class TargetWindow : IDisposable
         WheelsReceived = 0;
         WheelEvents = 0;
         WheelDeltaTotal = 0;
+        HorizontalWheels = 0;
     }
 
     private TargetWindow(Window window, ScrollViewer? scroller, TextBox? box)
@@ -1312,6 +1413,18 @@ internal sealed partial class TargetWindow : IDisposable
     {
         _window.Show();
         Handle = new WindowInteropHelper(_window).Handle;
+
+        // WPF has no event for a sideways wheel, so it is taken off the window
+        // procedure directly. Nothing is handled here: the message is counted and
+        // passed on exactly as it arrived.
+        if (Handle != IntPtr.Zero && HwndSource.FromHwnd(Handle) is { } source)
+        {
+            source.AddHook((IntPtr _, int msg, IntPtr _, IntPtr _, ref bool _) =>
+            {
+                if (msg == 0x020E) HorizontalWheels++;
+                return IntPtr.Zero;
+            });
+        }
 
         if (!GetCursorPos(out var cursor)) return;
 

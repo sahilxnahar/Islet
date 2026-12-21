@@ -12,7 +12,8 @@ namespace Islet.Modules.Input;
 /// <param name="Glide">Whether that happens as a glide rather than in one go.</param>
 /// <param name="Inverted">Whether the direction was reversed.</param>
 /// <param name="Flattened">Whether an accelerated notch was cut back to one.</param>
-internal readonly record struct WheelPlan(bool Swallow, int Delta, bool Glide, bool Inverted, bool Flattened)
+/// <param name="AsHorizontal">True when a vertical gesture is to go out sideways.</param>
+internal readonly record struct WheelPlan(bool Swallow, int Delta, bool Glide, bool Inverted, bool Flattened, bool AsHorizontal = false)
 {
     /// <summary>Leave it exactly as Windows produced it.</summary>
     internal static WheelPlan Untouched => default;
@@ -151,6 +152,20 @@ internal sealed class MouseFilter : IDisposable
     /// <summary>The key that turns a click into a middle click. A virtual-key code.</summary>
     internal int MiddleClickModifier { get; set; } = NativeMethods.VkMenu;
 
+    /// <summary>
+    /// Turn a vertical wheel into a sideways one while a key is held.
+    ///
+    /// <para>Off by default, and deliberately so. Shift and the wheel together
+    /// already scroll sideways in browsers, editors and most list controls, which
+    /// means this is not a missing capability so much as a missing one in the
+    /// programs that never implemented it. Somebody who turns it on is saying they
+    /// want it everywhere; somebody who leaves it off loses nothing.</para>
+    /// </summary>
+    internal bool SidewaysScroll { get; set; }
+
+    /// <summary>The key held to mean sideways. See <see cref="SidewaysScroll"/>.</summary>
+    internal int SidewaysScrollModifier { get; set; } = NativeMethods.VkShift;
+
     /// <summary>What the back side button points at, as a shortcut action id.</summary>
     internal string X1Target { get; set; } = ShortcutTargets.None;
 
@@ -248,6 +263,7 @@ internal sealed class MouseFilter : IDisposable
     internal bool WantsHook =>
         InvertWheel || InvertTouchpad || InvertUnknown ||
         LinearScroll || SmoothScroll || FilterExtraClicks || MiddleClickFromModifier ||
+        SidewaysScroll ||
         !string.IsNullOrEmpty(X1Target) || !string.IsNullOrEmpty(X2Target) ||
         OnButtonDown is not null;
 
@@ -305,9 +321,35 @@ internal sealed class MouseFilter : IDisposable
     /// <param name="horizontal">A sideways scroll.</param>
     /// <param name="kind">What the classifier made of it.</param>
     /// <param name="excluded">Whether the program under the pointer smooths its own.</param>
-    internal WheelPlan PlanWheel(int delta, bool horizontal, PointerKind kind, bool excluded)
+    /// <param name="sideways">Whether the sideways key was down. Read by the caller,
+    /// not here, so that this stays a function of its arguments and can be tested
+    /// without a keyboard.</param>
+    internal WheelPlan PlanWheel(int delta, bool horizontal, PointerKind kind, bool excluded,
+        bool sideways = false)
     {
         if (delta == 0) return WheelPlan.Untouched;
+
+        // A held key turns the wheel sideways. This runs before the sideways
+        // early-out below, because that one is about events Windows already called
+        // horizontal, and this one is about making a vertical event into one.
+        //
+        // Down means right, which is what Shift and the wheel do in every program
+        // that implements it, so this matches rather than contradicts them. The
+        // vertical inversion setting is deliberately not consulted: the gesture is
+        // no longer a vertical scroll, and InvertHorizontal is the setting that
+        // exists to say which way sideways should go.
+        if (SidewaysScroll && sideways && !horizontal)
+        {
+            var across = InvertHorizontal ? delta : -delta;
+
+            if (LinearScroll && kind == PointerKind.Wheel) across = ScrollShaper.Linear(across);
+
+            var acrossGlide = SmoothScroll && (kind != PointerKind.Touchpad || SmoothTouchpad) && !excluded;
+
+            // Always swallowed, even when the number is unchanged: the axis is
+            // changing, so letting the original through would scroll both ways.
+            return new WheelPlan(true, across, acrossGlide, InvertHorizontal, false, true);
+        }
 
         // Sideways scrolling that is not being inverted is not shaped either: a
         // sideways flick is rare enough that the honest thing is to leave it as
@@ -358,7 +400,17 @@ internal sealed class MouseFilter : IDisposable
         // The exclusion lookup is the only part of the decision that costs a
         // syscall, so it is only asked for when smoothing could actually apply.
         var excluded = SmoothScroll && _exclusions.IsExcluded(data.pt);
-        var plan = PlanWheel(delta, horizontal, verdict.Kind, excluded);
+        // GetAsyncKeyState is a syscall, so it is only paid for when the feature
+        // that needs it is switched on. Everything in this callback runs on every
+        // wheel event the machine produces.
+        var sideways = SidewaysScroll && !horizontal
+            && (NativeMethods.GetAsyncKeyState(SidewaysScrollModifier) & 0x8000) != 0;
+
+        var plan = PlanWheel(delta, horizontal, verdict.Kind, excluded, sideways);
+
+        // The axis the replacement goes out on, which is not the axis it came in on
+        // when the sideways key was down.
+        var outHorizontal = horizontal || plan.AsHorizontal;
 
         if (!plan.Swallow)
         {
@@ -370,8 +422,8 @@ internal sealed class MouseFilter : IDisposable
         // the original is let through: a scroll that does nothing at all is a worse
         // failure than one that goes the wrong way.
         var queued = plan.Glide
-            ? _injector.Glide(plan.Delta, horizontal, Environment.TickCount64)
-            : _injector.Queue(plan.Delta, horizontal);
+            ? _injector.Glide(plan.Delta, outHorizontal, Environment.TickCount64)
+            : _injector.Queue(plan.Delta, outHorizontal);
 
         if (!queued)
         {

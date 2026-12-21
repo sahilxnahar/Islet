@@ -112,6 +112,20 @@ internal sealed class InputSettingsView : UserControl
         panel.Children.Add(Switch("Reverse sideways scrolling too", _options.InvertHorizontal,
             value => { _options.InvertHorizontal = value; Apply(); }));
 
+
+        panel.Children.Add(Switch("Hold a key to scroll sideways", _options.SidewaysScroll,
+            value => { _options.SidewaysScroll = value; Apply(); }));
+
+        panel.Children.Add(Modifiers(_options.SidewaysScrollModifier,
+            value => { _options.SidewaysScrollModifier = value; Apply(); },
+            "Sideways key", "Key held down to turn the wheel sideways"));
+
+        panel.Children.Add(Hint(
+            "Browsers, editors and most lists already scroll sideways when you hold Shift " +
+            "and turn the wheel. This does it everywhere, including in the programs that " +
+            "never implemented it. Down scrolls right, as it does in those programs; tick " +
+            "\"Reverse sideways scrolling too\" above to swap that. Ctrl is a poor choice " +
+            "here, because Ctrl and the wheel is how most programs zoom."));
         panel.Children.Add(Switch("Reverse scrolling Islet cannot identify", _options.InvertUnknown,
             value => { _options.InvertUnknown = value; Apply(); }));
 
@@ -607,12 +621,13 @@ internal sealed class InputSettingsView : UserControl
     }
 
     /// <summary>The three modifiers a click can be added to without taking a meaning away.</summary>
-    private static Grid Modifiers(int selected, Action<int> apply)
+    private static Grid Modifiers(int selected, Action<int> apply, string label = "Holding",
+        string spoken = "Key held down to turn a click into a middle click")
     {
-        var grid = Row("Holding");
+        var grid = Row(label);
 
         var box = new ComboBox { VerticalAlignment = VerticalAlignment.Center };
-        AutomationProperties.SetName(box, "Key held down to turn a click into a middle click");
+        AutomationProperties.SetName(box, spoken);
         (string Name, int Vk)[] keys =
         [
             ("Alt", NativeMethods.VkMenu),

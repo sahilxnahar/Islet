@@ -200,6 +200,8 @@ public sealed class InputModule : IModule, IConfigurableModule, IDisposable
 
             _mouse.MiddleClickFromModifier = _options.MiddleClickFromModifier;
             _mouse.MiddleClickModifier = _options.MiddleClickModifier;
+            _mouse.SidewaysScroll = _options.SidewaysScroll;
+            _mouse.SidewaysScrollModifier = _options.SidewaysScrollModifier;
 
             _mouse.X1Target = _options.X1Target;
             _mouse.X2Target = _options.X2Target;

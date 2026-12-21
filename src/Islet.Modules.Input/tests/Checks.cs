@@ -873,6 +873,64 @@ internal static class Checks
         Eq("and then it inverts", -120, filter.PlanWheel(120, true, PointerKind.Wheel, false).Delta);
         filter.InvertHorizontal = false;
 
+        // ---- the wheel turned sideways by a held key ----------------------
+        Section("Holding a key to scroll sideways");
+
+        // Everything off to start with, or the inversion that is on by default
+        // would swallow these scrolls and the sideways checks would prove nothing.
+        using var side = new MouseFilter(classifier, watcher)
+        {
+            InvertWheel = false, InvertTouchpad = false, InvertUnknown = false,
+            LinearScroll = false, SmoothScroll = false,
+        };
+        Check("off, a vertical scroll is untouched even with the key down",
+            !side.PlanWheel(120, false, PointerKind.Wheel, false, sideways: true).Swallow);
+        Check("and the hook is not wanted for it", !side.WantsHook);
+
+        side.SidewaysScroll = true;
+        Check("on, the hook is wanted", side.WantsHook);
+        Check("but nothing happens while the key is up",
+            !side.PlanWheel(120, false, PointerKind.Wheel, false, sideways: false).Swallow);
+
+        var across = side.PlanWheel(120, false, PointerKind.Wheel, false, sideways: true);
+        Check("with the key down it is swallowed", across.Swallow);
+        Check("and goes out sideways", across.AsHorizontal);
+        // Up is left and down is right, which is what Shift and the wheel already
+        // do everywhere they are implemented. Getting this backwards is the whole
+        // risk of the feature, so both directions are pinned.
+        Eq("scrolling up goes left", -120, across.Delta);
+        Eq("scrolling down goes right", 120,
+            side.PlanWheel(-120, false, PointerKind.Wheel, false, sideways: true).Delta);
+
+        // An event Windows already called horizontal must not be turned again.
+        Check("a real sideways scroll is left alone",
+            !side.PlanWheel(120, horizontal: true, PointerKind.Wheel, false, sideways: true).Swallow);
+
+        // The axis has changed, so the original must never also go through, even
+        // when the number that comes back happens to equal the one that went in.
+        side.InvertHorizontal = true;
+        var swapped = side.PlanWheel(120, false, PointerKind.Wheel, false, sideways: true);
+        Eq("the sideways inversion setting swaps it", 120, swapped.Delta);
+        Check("and it is still swallowed, unchanged number or not", swapped.Swallow);
+        Check("and still sideways", swapped.AsHorizontal);
+        side.InvertHorizontal = false;
+
+        // The vertical inversion setting governs vertical scrolling, and this is
+        // no longer one. If it leaked in, natural scrolling would silently reverse
+        // the sideways direction as well.
+        side.InvertWheel = true;
+        Eq("reversing the wheel does not reverse sideways", -120,
+            side.PlanWheel(120, false, PointerKind.Wheel, false, sideways: true).Delta);
+        side.InvertWheel = false;
+
+        // A trackpad's two-finger drag arrives as the same message. Turning that
+        // sideways on a held key is as reasonable as doing it to a wheel.
+        Check("a trackpad gesture turns too",
+            side.PlanWheel(120, false, PointerKind.Touchpad, false, sideways: true).AsHorizontal);
+
+        Check("a zero delta is still nothing",
+            !side.PlanWheel(0, false, PointerKind.Wheel, false, sideways: true).Swallow);
+
         // Flattening on its own, with inversion off, so the two cannot hide each
         // other's work.
         filter.InvertWheel = false;
