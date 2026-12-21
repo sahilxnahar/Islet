@@ -12,7 +12,7 @@ already in Windows, and a handful are the real opportunities.
 🚫 not applicable to Windows · ⚠️ possible but costly
 
 > **Audited row by row on 22 December 2026**, against the tree and a running
-> Islet: **48 of 66 built**, up from the 14 this column used to claim. Each
+> Islet: **49 of 66 built**, up from the 14 this column used to claim. Each
 > built row now names the file or the setting, so the claim can be checked
 > rather than taken on trust.
 >
@@ -72,7 +72,7 @@ already in Windows, and a handful are the real opportunities.
 | Linear scrolling | Same lines per notch | ✅ **Built.** "One notch, one distance" |
 | Focus follows mouse | Raise the window under the pointer | ✅ **Built.** With a rest delay, and optionally raising the window |
 | Scroll direction | Invert mouse independently of trackpad | ✅ **Built.** Wheel, trackpad, sideways and unknown devices separately |
-| Horizontal scroll with a key | Vertical wheel to horizontal | 🔨 Only the device capability is read; the feature is not built |
+| Horizontal scroll with a key | Vertical wheel to horizontal | ✅ **Built.** A held key (Shift by default) turns the wheel sideways, in every program |
 | Side buttons | Back/Forward in more apps | ✅ **Built.** Back and forward buttons are bindable |
 | Mouse button shortcuts | Bind extra buttons | ✅ **Built.** `What the mouse's back button does` |
 | Middle click | Three-finger press as middle click | ✅ **Built.** A held key turns a click into a middle click |
