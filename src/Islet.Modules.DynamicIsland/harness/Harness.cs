@@ -62,6 +62,9 @@ internal static class Harness
             "level" => Level(args),
             "music" => Music(args),
             "offthread" => OffThread(),
+            "frames" => Frames(args),
+            "measure" => Measure(args),
+            "churn" => Churn(args),
             _ => Help(),
         };
     }
@@ -278,11 +281,18 @@ internal static class Harness
     /// Only the palette, not Theme.xaml itself: the styles in there are for the
     /// settings windows, and the island uses none of them.
     /// </summary>
-    private static void LoadPalette(Application app)
+    private static void LoadPalette(Application app, string theme = "dark")
     {
+        var file = theme switch
+        {
+            "light" => "Theme.Light.xaml",
+            "contrast" or "hc" or "highcontrast" => "Theme.HighContrast.xaml",
+            _ => "Theme.Dark.xaml",
+        };
+
         // Up out of harness\bin\Release\<tfm>\ to the repository, then across.
         var here = AppContext.BaseDirectory;
-        var palette = Path.GetFullPath(Path.Combine(here, @"..\..\..\..\..\Islet.App\Theme.Dark.xaml"));
+        var palette = Path.GetFullPath(Path.Combine(here, @"..\..\..\..\..\Islet.App\" + file));
 
         if (!System.IO.File.Exists(palette))
         {
@@ -326,7 +336,10 @@ internal static class Harness
     /// transparent PNG of a dark translucent pill looks like an empty file. The
     /// backdrop stands in for the desktop behind it.
     /// </summary>
-    private static void Save(Window window, string path)
+    private static void Save(Window window, string path) =>
+        Save(window, path, System.Windows.Media.Color.FromRgb(0x1E, 0x24, 0x2C));
+
+    private static void Save(Window window, string path, System.Windows.Media.Color colour)
     {
         var width = (int)Math.Ceiling(window.Width);
         var height = (int)Math.Ceiling(window.Height);
@@ -335,7 +348,7 @@ internal static class Harness
         using (var context = backdrop.RenderOpen())
         {
             context.DrawRectangle(
-                new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1E, 0x24, 0x2C)),
+                new System.Windows.Media.SolidColorBrush(colour),
                 null,
                 new Rect(0, 0, width, height));
         }
@@ -367,7 +380,315 @@ internal static class Harness
         Console.WriteLine("  harness music [seconds] [folder] ...   a real media session: the progress row and the bars");
         Console.WriteLine("        ... cost | tone | realopts | hz=NN");
         Console.WriteLine("  harness offthread                      fill the media row from off the UI thread");
+        Console.WriteLine("  harness frames [theme] [folder]        photograph the open and close, frame by frame");
+        Console.WriteLine("        ... theme: dark | light | contrast");
+        Console.WriteLine("  harness measure                        what the panel measures against what it claims");
+        Console.WriteLine("  harness churn [opens]                  what one open and close actually costs");
         return 1;
+    }
+
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Opens and closes the island over and over, and prices it.
+    ///
+    /// The constraint on this window is that it must cost nothing while nobody is
+    /// looking at it, which is the easy half and is measured by leaving
+    /// <c>harness island</c> running and watching the process. The other half is
+    /// worth a number too: an always-on-top window that is expensive to open is an
+    /// always-on-top window somebody will notice every time their pointer crosses the
+    /// top of the screen.
+    ///
+    /// The island sits idle between cycles for as long as the move itself takes, so
+    /// the figure below includes a fair share of doing nothing and is, if anything,
+    /// flattering to the idle case and harsh on the animation.
+    /// </summary>
+    private static int Churn(string[] args)
+    {
+        var opens = args.Length > 1 && int.TryParse(args[1], CultureInfo.InvariantCulture, out var n) ? n : 20;
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app, "dark");
+
+        // Which parts of the material to leave on, so each can be priced against the
+        // rest of the move rather than guessed at. bare | nosheen | noshadow | full.
+        var strip = args.Length > 2 ? args[2].ToLowerInvariant() : "full";
+
+        var window = new IslandWindow(Settings.Load());
+        window.Show();
+        Pump(TimeSpan.FromMilliseconds(800));
+
+        if (strip is "bare" or "nosheen") window.Sheen.Visibility = Visibility.Collapsed;
+        if (strip is "bare" or "noshadow") window.Shell.Effect = null;
+
+        Say($"material: {strip}");
+
+        var process = Process.GetCurrentProcess();
+
+        // A settled baseline first: the same window, the same timers, nothing moving.
+        var idleBefore = process.TotalProcessorTime;
+        Pump(TimeSpan.FromSeconds(10));
+        process.Refresh();
+        var idle = (process.TotalProcessorTime - idleBefore).TotalMilliseconds;
+
+        Say($"idle, collapsed:  {idle:n0} ms of CPU over 10 s  ({idle / 100:n2}% of one core)");
+
+        process.Refresh();
+        var began = process.TotalProcessorTime;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        for (var i = 0; i < opens; i++)
+        {
+            window.DriveExpanded(true);
+            Pump(TimeSpan.FromMilliseconds(600));
+            window.DriveExpanded(false);
+            Pump(TimeSpan.FromMilliseconds(600));
+        }
+
+        clock.Stop();
+        process.Refresh();
+        var spent = (process.TotalProcessorTime - began).TotalMilliseconds;
+        var wall = clock.Elapsed.TotalSeconds;
+
+        // What the same stretch of wall clock would have cost had nobody touched it.
+        var doingNothing = idle / 10 * wall;
+
+        Say($"{opens} opens and closes over {wall:n1} s: {spent:n0} ms of CPU");
+        Say($"  of which about {doingNothing:n0} ms is what idling that long costs anyway");
+        Say($"  so roughly {Math.Max(0, spent - doingNothing) / opens:n1} ms per open and close");
+
+        window.Close();
+        Pump(TimeSpan.FromMilliseconds(100));
+        app.Shutdown();
+        return 0;
+    }
+
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Photographs the expand and the collapse one frame at a time.
+    ///
+    /// The island carries no UI Automation expand pattern, so nothing outside this
+    /// process can open it, and the transition it is judged on is the one thing that
+    /// cannot be watched from a script. A person with the mouse sees it go by in a
+    /// third of a second and cannot say what happened in the middle of it.
+    ///
+    /// So: drive it from inside, pump the dispatcher by a known number of
+    /// milliseconds, and render. The timing engine has written the animated width,
+    /// height and opacity into the properties by the time the pump returns, so each
+    /// picture is the real frame at that time rather than a reconstruction of it.
+    /// What it cannot prove is smoothness — that needs the mouse and an eye.
+    /// </summary>
+    private static int Frames(string[] args)
+    {
+        var theme = args.Length > 1 ? args[1].ToLowerInvariant() : "dark";
+        var into = args.Length > 2 ? args[2] : Path.GetTempPath();
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app, theme);
+
+        var backdrop = theme switch
+        {
+            "light" => System.Windows.Media.Color.FromRgb(0xD8, 0xDC, 0xE4),
+
+            // Mid grey, which is not what a high contrast desktop looks like and is
+            // deliberately not. The island's high contrast edge is the theme's text
+            // colour, so on a black desktop a black-on-white theme draws a black edge
+            // against black and the picture says nothing about whether the edge is
+            // there. Grey shows it either way round.
+            "contrast" => System.Windows.Media.Color.FromRgb(0x80, 0x80, 0x80),
+            _ => System.Windows.Media.Color.FromRgb(0x1E, 0x24, 0x2C),
+        };
+
+        var settings = Settings.Load();
+
+        // Only when the pictures are of high contrast. Everywhere else the island is
+        // left to read the real setting, so a machine that genuinely has it on is
+        // photographed as it really is.
+        var window = new IslandWindow(settings)
+        {
+            ContrastOverride = theme is "contrast" or "hc" or "highcontrast" ? true : null,
+        };
+
+        window.Show();
+        Pump(TimeSpan.FromMilliseconds(400));
+
+        // Something in the media row, so the panel being photographed is the one
+        // somebody actually has on screen rather than its emptiest case.
+        window.TrackTitle.Text = "Teardrop";
+        window.TrackArtist.Text = "Massive Attack";
+        window.MediaRow.Visibility = Visibility.Visible;
+        Pump(TimeSpan.FromMilliseconds(100));
+
+        // 0 is the frame before anything moves; the rest are the times the curve is
+        // doing something worth seeing — the bulk of the travel, the overshoot at its
+        // furthest, and the settle.
+        var opening = new[] { 0, 40, 80, 120, 170, 240, 340, 420 };
+        var closing = new[] { 0, 30, 60, 90, 130, 170, 260 };
+
+        Shoot(window, into, backdrop, "open", opening, expand: true);
+        Shoot(window, into, backdrop, "close", closing, expand: false);
+
+        window.Close();
+        Pump(TimeSpan.FromMilliseconds(100));
+        app.Shutdown();
+        return 0;
+    }
+
+    private static void Shoot(IslandWindow window, string into, System.Windows.Media.Color backdrop,
+                              string name, int[] times, bool expand)
+    {
+        // Settled in the other state first, so frame zero is a true starting point
+        // rather than the tail of the move before it.
+        window.DriveExpanded(!expand);
+        Pump(TimeSpan.FromMilliseconds(700));
+
+        window.DriveExpanded(expand);
+
+        var elapsed = 0;
+        foreach (var time in times)
+        {
+            if (time > elapsed) Pump(TimeSpan.FromMilliseconds(time - elapsed));
+            elapsed = time;
+
+            var path = Path.Combine(into, $"island-{name}-{time:000}ms.png");
+            Save(window, path, backdrop);
+            Say($"  {time,4} ms  {window.Shell.ActualWidth,6:n1} x {window.Shell.ActualHeight,5:n1}" +
+                $"   radius {window.Shell.CornerRadius.TopLeft,4:n1}" +
+                $"   edge {window.Shell.BorderThickness.Top:n0}" +
+                $"   sheen {(window.Sheen.Visibility == Visibility.Visible ? "on " : "off")}" +
+                $"   shadow {(window.Shell.Effect is null ? "off" : "on ")}" +
+                $"   panel {window.Expanded.Opacity:n2}   pill {window.Collapsed.Opacity:n2}" +
+                $"   -> {Path.GetFileName(path)}");
+        }
+
+        Say("");
+    }
+
+    /// <summary>
+    /// Lays the panel out and prints what it measures beside what
+    /// <c>ExpandedHeight</c> claims it will be.
+    ///
+    /// Those numbers are hard-coded, and deliberately: a measure pass taken while the
+    /// open animation is running returns a part-way answer and the island settles to
+    /// the wrong size. The cost of that decision is that every change to the panel's
+    /// spacing silently invalidates them, and the symptom is a two-pixel clip at the
+    /// bottom of whichever row happens to be last — which is exactly the kind of
+    /// thing nobody notices for a year. This is how to notice.
+    /// </summary>
+    private static int Measure(string[] args)
+    {
+        _ = args;
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app, "dark");
+
+        var settings = Settings.Load();
+        var bad = 0;
+
+        Say("  the claim must cover the measurement, and must not be more than three over.");
+        Say("");
+
+        foreach (var (label, check, prepare) in Cases())
+        {
+            var window = new IslandWindow(settings) { StartExpanded = true };
+            window.Show();
+            Pump(TimeSpan.FromMilliseconds(200));
+
+            prepare(window);
+
+            // Stop the running height animation and give the panel more room than it
+            // could want, so what it measures is what it wants rather than what it
+            // was allowed.
+            window.Shell.BeginAnimation(FrameworkElement.HeightProperty, null);
+            window.Shell.Height = 700;
+            Pump(TimeSpan.FromMilliseconds(200));
+
+            var wanted = window.Expanded.DesiredSize.Height + window.Shell.BorderThickness.Top +
+                         window.Shell.BorderThickness.Bottom;
+            var claimed = window.DeclaredHeight;
+            var off = claimed - wanted;
+            var wrong = check && (off < 0 || off > 3);
+
+            if (wrong) bad++;
+
+            Say($"  {label,-34} measures {wanted,6:n1}   claims {claimed,6:n1}   " +
+                (!check ? "(not checked)"
+                    : wrong ? (off < 0 ? $"CLIPS BY {-off:n1}" : $"LOOSE BY {off:n1}")
+                    : $"ok, {off:n1} spare"));
+
+            window.Close();
+            Pump(TimeSpan.FromMilliseconds(80));
+        }
+
+        Say("");
+        Say(bad == 0
+            ? "every case fits."
+            : $"{bad} case(s) do not fit. ExpandedHeight needs the difference adding to it.");
+
+        app.Shutdown();
+        return bad == 0 ? 0 : 1;
+    }
+
+    private static IEnumerable<(string Label, bool Check, Action<IslandWindow> Prepare)> Cases()
+    {
+        yield return ("bare", true, _ => { });
+
+        yield return ("with the fan line", true, w =>
+        {
+            w.FanLine.Text = "Fans 2400 / 2300 rpm · CPU 58 °C";
+            w.FanLine.Visibility = Visibility.Visible;
+        });
+
+        yield return ("with the media row", true, w =>
+        {
+            w.TrackTitle.Text = "Teardrop";
+            w.TrackArtist.Text = "Massive Attack";
+            w.MediaRow.Visibility = Visibility.Visible;
+        });
+
+        yield return ("media row and progress", true, w =>
+        {
+            w.TrackTitle.Text = "Teardrop";
+            w.TrackArtist.Text = "Massive Attack";
+            w.MediaRow.Visibility = Visibility.Visible;
+            w.ElapsedText.Text = "1:23";
+            w.RemainingText.Text = "\u22123:51";
+            w.ProgressRow.Visibility = Visibility.Visible;
+        });
+
+        yield return ("with the notice row", true, w =>
+        {
+            w.ShowNotice(new IslandNotice("\uE896", "Something.zip", "75 MB")
+            {
+                FilePath = Path.Combine(Path.GetTempPath(), "Something.zip"),
+            });
+            w.NoticeRow.Visibility = Visibility.Visible;
+        });
+
+        // The meters turned off is a setting rather than a state, so ExpandedHeight
+        // reads it from the settings file and not from the row. The claim printed
+        // beside this one is therefore the meters-on claim and will be out by the
+        // difference between the two constants; what matters here is the measurement.
+        yield return ("meters off (claim is not for this)", false, w =>
+            w.StatsRow.Visibility = Visibility.Collapsed);
+
+        yield return ("everything at once", true, w =>
+        {
+            w.FanLine.Text = "Fans 2400 / 2300 rpm \u00b7 CPU 58 \u00b0C";
+            w.FanLine.Visibility = Visibility.Visible;
+            w.TrackTitle.Text = "Teardrop";
+            w.TrackArtist.Text = "Massive Attack";
+            w.MediaRow.Visibility = Visibility.Visible;
+            w.ElapsedText.Text = "1:23";
+            w.RemainingText.Text = "\u22123:51";
+            w.ProgressRow.Visibility = Visibility.Visible;
+            w.ShowNotice(new IslandNotice("\uE896", "Something.zip", "75 MB")
+            {
+                FilePath = Path.Combine(Path.GetTempPath(), "Something.zip"),
+            });
+            w.NoticeRow.Visibility = Visibility.Visible;
+        });
     }
 
     // ------------------------------------------------------------------

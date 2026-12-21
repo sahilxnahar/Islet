@@ -5,6 +5,7 @@
 <Window x:Class="Islet.Modules.DynamicIsland.IslandWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Islet.Modules.DynamicIsland"
         Title="Islet"
         AutomationProperties.Name="Islet Dynamic Island"
         WindowStyle="None"
@@ -27,6 +28,24 @@
         animation away from the window manager, which is what makes it smooth.
     -->
     <Window.Resources>
+        <!--
+            The pill rule: a rounded rectangle whose radius is exactly half its height
+            reads as a pill, and one whose radius is anything else reads as a mistake.
+            The island is three different heights and spends a third of a second
+            moving between them, so the radius cannot be a number typed anywhere — it
+            has to be derived from the height, every frame, including the frames in
+            the middle of the animation. Binding it to ActualHeight does that for
+            nothing: the converter runs in the arrange pass that already happened.
+
+            Max is where it stops being a pill and becomes a panel. The expanded
+            island is 440 x 158 and a stadium that shape looks like a cough sweet, so
+            the radius tops out at 26 and the panel keeps square-ish ends.
+        -->
+        <local:PillRadius x:Key="PillRadius" Max="26" />
+
+        <!-- The same curve one pixel in, for anything drawn inside the hairline. -->
+        <local:PillRadius x:Key="PillRadiusInset" Max="26" Inset="1" />
+
         <!-- Flat round glyph buttons for the transport controls. Nothing stock looks
              right inside a floating dark pill. -->
         <Style x:Key="Transport" TargetType="Button">
@@ -44,14 +63,53 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome" CornerRadius="15" Background="Transparent"
                                 BorderThickness="0" BorderBrush="Transparent">
-                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Grid>
+                                <!-- The hover wash is its own layer rather than the
+                                     Chrome's background, so it can fade. A hover that
+                                     snaps on is the same tell as an expansion that
+                                     snaps open: the control is being switched rather
+                                     than touched. In quickly, out a little slower —
+                                     the pointer passing over a row of three buttons
+                                     should leave a wake, not three flashes. -->
+                                <Border x:Name="Wash" CornerRadius="15" Opacity="0"
+                                        Background="{DynamicResource GlassHover}" />
+                                <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Wash"
+                                                             Storyboard.TargetProperty="Opacity" To="1"
+                                                             Duration="0:0:0.1">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Wash"
+                                                             Storyboard.TargetProperty="Opacity" To="0"
+                                                             Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
+                            <!-- The ring is the whole signal for the keyboard. It used
+                                 to also paint the hover wash, which now belongs to an
+                                 animation and cannot be set from here without the two
+                                 fighting over the same property. -->
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
                                 <Setter TargetName="Chrome" Property="BorderThickness" Value="1.5" />
                                 <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}" />
                             </Trigger>
@@ -77,18 +135,49 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
+                        <!-- The padding moved off the Border and on to the content, so
+                             that the hover wash can fill the whole button rather than
+                             only the part inside the padding. -->
                         <Border x:Name="Chrome" CornerRadius="11" Background="{DynamicResource GlassTrack}"
-                                BorderThickness="0" BorderBrush="Transparent"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"
-                                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                BorderThickness="0" BorderBrush="Transparent">
+                            <Grid>
+                                <Border x:Name="Wash" CornerRadius="11" Opacity="0"
+                                        Background="{DynamicResource GlassHover}" />
+                                <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"
+                                                  Margin="{TemplateBinding Padding}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Wash"
+                                                             Storyboard.TargetProperty="Opacity" To="1"
+                                                             Duration="0:0:0.1">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Wash"
+                                                             Storyboard.TargetProperty="Opacity" To="0"
+                                                             Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut" />
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GlassHover}" />
                                 <Setter TargetName="Chrome" Property="BorderThickness" Value="1.5" />
                                 <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}" />
                             </Trigger>
@@ -113,9 +202,10 @@
                 VerticalAlignment="Top"
                 HorizontalAlignment="Center"
                 Width="196" Height="34"
-                CornerRadius="17"
+                CornerRadius="{Binding ActualHeight, RelativeSource={RelativeSource Self},
+                                       Converter={StaticResource PillRadius}}"
                 Background="{DynamicResource Glass}"
-                BorderBrush="{DynamicResource GlassLine}"
+                BorderBrush="{DynamicResource GlassBorder}"
                 BorderThickness="1"
                 SnapsToDevicePixels="True"
                 RenderTransformOrigin="0.5,0">
@@ -126,17 +216,89 @@
                 <TranslateTransform x:Name="Slide" Y="0" />
             </Border.RenderTransform>
 
+            <!--
+                Softer and dropped further than it was. 22/4 put the shadow tight
+                against the island's edge, which is what a button on a page looks
+                like; something floating a centimetre off the screen throws a wider,
+                fainter one further down. The theme still decides how dark it is, and
+                in high contrast that is zero — see ApplyMaterial, which takes the
+                whole effect off rather than drawing a shadow at opacity nought.
 
+                A WPF effect applies to the whole subtree, so this does blur the panel's
+                text as well as its body in order to produce a silhouette in which
+                none of that text can be seen. Splitting the body on to a childless
+                layer of its own to avoid that was tried and measured: the difference
+                did not come out of the noise, because what a frame of this animation
+                actually costs is the layered window underneath it — AllowsTransparency
+                makes WPF compose this window on the CPU and hand it to
+                UpdateLayeredWindow every frame — and not the drawing on top of it.
+                See `harness churn`, which is where that was established.
+            -->
             <Border.Effect>
-                <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270"
+                <DropShadowEffect BlurRadius="30" ShadowDepth="7" Direction="270"
                                   Opacity="{DynamicResource ShadowOpacity}" Color="{DynamicResource ShadowColor}" />
             </Border.Effect>
 
-            <Grid>
-                <!-- Collapsed: a slim pill with the clock and the battery. -->
-                <Grid x:Name="Collapsed" Margin="16,0">
+            <!--
+                Clipped, so the panel's content is revealed by the shape growing over
+                it rather than spilling out of a pill it no longer fits in. This is
+                most of why the collapse reads as the island swallowing the panel:
+                without it, two lines of text hang outside the pill for the length of
+                the fade.
+            -->
+            <Grid ClipToBounds="True">
+                <!--
+                    The light on the top of it. A flat fill of one colour is a shape;
+                    the same fill a shade lighter along its top edge is an object with
+                    a light above it, and that difference is most of what makes the
+                    island look like it is sitting in front of the screen rather than
+                    printed on it.
+
+                    The colour is GlassHi — the palettes' "one step up from the glass"
+                    — so it is lighter than the body in the dark theme and whiter than
+                    it in the light one, without this module inventing a colour of its
+                    own. The mask is alpha only, so it carries no colour into either.
+
+                    ApplyMaterial hides it in high contrast, where a surface that
+                    shades from one system colour into another is exactly the sort of
+                    thing a high contrast theme exists to get rid of.
+                -->
+                <Border x:Name="Sheen" IsHitTestVisible="False"
+                        CornerRadius="{Binding ActualHeight, ElementName=Shell,
+                                               Converter={StaticResource PillRadiusInset}}"
+                        Background="{DynamicResource GlassHi}" Opacity="0.55">
+                    <Border.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#FFFFFFFF" Offset="0" />
+                            <GradientStop Color="#59FFFFFF" Offset="0.3" />
+                            <GradientStop Color="#00FFFFFF" Offset="0.95" />
+                        </LinearGradientBrush>
+                    </Border.OpacityMask>
+                </Border>
+
+                <!--
+                    Collapsed: a slim pill with the clock and the battery.
+
+                    Fixed at the size of the pill, top-centred, rather than filling
+                    the shell. Letting it fill meant that the moment the shell started
+                    to grow, the clock and the battery slid apart from each other and
+                    drifted down the panel while they were still half visible — the
+                    single most obviously wrong thing about the old open, and the
+                    reason it read as a box being resized rather than an object
+                    changing shape. Content that is leaving should fade where it
+                    stands. The two pixels are the shell's hairline.
+                -->
+                <Grid x:Name="Collapsed" Margin="16,0"
+                      HorizontalAlignment="Center" VerticalAlignment="Top"
+                      RenderTransformOrigin="0.5,0.5">
+                    <!-- Content that arrives rises the last few pixels into place as
+                         it fades up. See Arrive. -->
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="CollapsedRise" />
+                    </Grid.RenderTransform>
                     <TextBlock x:Name="PillClock"
                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                               Typography.NumeralAlignment="Tabular"
                                Foreground="{DynamicResource GlassInk}" FontSize="13" FontWeight="SemiBold" />
                     <TextBlock x:Name="PillPlaying" Text="&#x266A;" Foreground="{DynamicResource Accent}"
                                AutomationProperties.Name="Something is playing"
@@ -163,7 +325,11 @@
                      expanded panel, because nobody is pointing at the island when
                      a download finishes — and not the slot in that panel either,
                      which belongs to whichever module asked for it. -->
-                <Grid x:Name="Notice" Margin="15,0" Opacity="0" Visibility="Collapsed">
+                <Grid x:Name="Notice" Margin="15,0" Opacity="0" Visibility="Collapsed"
+                      HorizontalAlignment="Center" VerticalAlignment="Top">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="NoticeRise" />
+                    </Grid.RenderTransform>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -181,19 +347,46 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
 
-                    <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="NoticeTitle" Foreground="{DynamicResource GlassInk}"
                                    AutomationProperties.LiveSetting="Polite"
                                    FontSize="12.5" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="NoticeDetail" Foreground="{DynamicResource GlassMuted}"
-                                   FontSize="11" Margin="0,1,0,0"
+                                   FontSize="11" Margin="0,2,0,0"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Grid>
 
-                <!-- Expanded: the same, with room to breathe, plus the machine. -->
-                <Grid x:Name="Expanded" Margin="26,18" Opacity="0" Visibility="Collapsed">
+                <!--
+                    Expanded: the same, with room to breathe, plus the machine.
+
+                    The spacing is a four-pixel scale used deliberately rather than a
+                    set of numbers that each looked right on their own: 2 inside a
+                    pair of lines that are one thing (a title and its artist, a
+                    reading and its unit), 6 between a label and the bar it labels,
+                    20 between the header and the first group under it, and 22 across
+                    a rule into a new section. Groups that belong together sit closer
+                    than groups that do not, which is the whole of the rhythm. The
+                    previous 18/16/14/16 was even enough that the panel read as five
+                    unrelated rows stacked at the same pitch.
+
+                    The insets are 12 above and 18 below, which is not a mistake: the
+                    first line is 34pt and carries about ten pixels of its own leading
+                    above the digits, so a true 18 at the top measures as about 28 to
+                    the eye. The two gaps look equal, which is the only test that
+                    counts.
+
+                    Fixed at the width of the open panel and top-aligned, for the same
+                    reason the pill is: while the shell is closing, a panel that fills
+                    it re-wraps its text and shuffles its columns all the way down. It
+                    should sit still and be covered over.
+                -->
+                <Grid x:Name="Expanded" Margin="24,12,24,18" Opacity="0" Visibility="Collapsed"
+                      HorizontalAlignment="Center" VerticalAlignment="Top">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="ExpandedRise" />
+                    </Grid.RenderTransform>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -206,16 +399,30 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
+                    <!--
+                        The clock and the battery are the header, and they are a pair:
+                        34pt against 26pt, sat on the same baseline, each with its own
+                        quiet second line under it. Both panels are top-aligned and the
+                        smaller one is nudged down by the difference in their ascents,
+                        which is what puts the two figures on one line rather than
+                        floating at two different heights in the same row.
+
+                        Tabular figures throughout, so a clock going from 1 to 2 and a
+                        percentage going from 9 to 10 do not shuffle everything beside
+                        them sideways once a second.
+                    -->
+                    <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Top">
                         <TextBlock x:Name="BigClock"
+                                   Typography.NumeralAlignment="Tabular"
                                    Foreground="{DynamicResource GlassInk}" FontSize="34" FontWeight="Light" />
                         <TextBlock x:Name="BigDate"
                                    Foreground="{DynamicResource GlassMuted}" FontSize="13" Margin="2,2,0,0" />
                     </StackPanel>
 
-                    <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center"
-                                HorizontalAlignment="Right">
+                    <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Top"
+                                Margin="0,7,0,0" HorizontalAlignment="Right">
                         <TextBlock x:Name="BigBattery"
+                                   Typography.NumeralAlignment="Tabular"
                                    Foreground="{DynamicResource GlassInk}" FontSize="26" FontWeight="Light"
                                    HorizontalAlignment="Right" />
                         <TextBlock x:Name="BigBatteryDetail"
@@ -226,10 +433,10 @@
                     <!-- CPU and memory as slim meters rather than numbers alone: a bar
                          reads at a glance, which is the entire point of something you
                          look at for half a second. -->
-                    <Grid x:Name="StatsRow" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,18,0,0">
+                    <Grid x:Name="StatsRow" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,20,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
@@ -238,12 +445,13 @@
                                 <TextBlock Text="CPU" Foreground="{DynamicResource GlassMuted}" FontSize="11"
                                            HorizontalAlignment="Left" />
                                 <TextBlock x:Name="CpuValue" Foreground="{DynamicResource GlassInkSoft}" FontSize="11"
+                                           Typography.NumeralAlignment="Tabular"
                                            HorizontalAlignment="Right" />
                             </Grid>
-                            <Border x:Name="CpuTrack" Height="4" CornerRadius="2"
-                                    Background="{DynamicResource GlassTrack}" Margin="0,5,0,0">
+                            <Border x:Name="CpuTrack" Height="5" CornerRadius="2.5"
+                                    Background="{DynamicResource GlassTrack}" Margin="0,6,0,0">
                                 <Border x:Name="CpuBar" HorizontalAlignment="Left" Width="0"
-                                        CornerRadius="2" Background="{DynamicResource Accent}" />
+                                        CornerRadius="2.5" Background="{DynamicResource Accent}" />
                             </Border>
                         </StackPanel>
 
@@ -252,42 +460,50 @@
                                 <TextBlock Text="Memory" Foreground="{DynamicResource GlassMuted}" FontSize="11"
                                            HorizontalAlignment="Left" />
                                 <TextBlock x:Name="MemoryValue" Foreground="{DynamicResource GlassInkSoft}" FontSize="11"
+                                           Typography.NumeralAlignment="Tabular"
                                            HorizontalAlignment="Right" />
                             </Grid>
-                            <Border x:Name="MemoryTrack" Height="4" CornerRadius="2"
-                                    Background="{DynamicResource GlassTrack}" Margin="0,5,0,0">
+                            <Border x:Name="MemoryTrack" Height="5" CornerRadius="2.5"
+                                    Background="{DynamicResource GlassTrack}" Margin="0,6,0,0">
                                 <Border x:Name="MemoryBar" HorizontalAlignment="Left" Width="0"
-                                        CornerRadius="2" Background="{DynamicResource AccentAlt}" />
+                                        CornerRadius="2.5" Background="{DynamicResource AccentAlt}" />
                             </Border>
                         </StackPanel>
 
                         <!-- Fans and temperature, when the elevated helper is running.
                              One line rather than meters: a fan has no sensible
-                             percentage to fill a bar with. -->
+                             percentage to fill a bar with.
+
+                             The 34 is the height of the two readings above it plus the
+                             same 8 that separates any two lines that are not one
+                             thing — this belongs under the meters, not to them. -->
                         <TextBlock x:Name="FanLine" Grid.ColumnSpan="3"
                                    VerticalAlignment="Bottom" HorizontalAlignment="Left"
-                                   Margin="0,30,0,0" FontSize="11" Foreground="{DynamicResource GlassMuted}"
+                                   Margin="0,34,0,0" FontSize="11" Foreground="{DynamicResource GlassMuted}"
                                    Visibility="Collapsed" />
                     </Grid>
 
                     <!-- Whatever is playing, in whatever app. Hidden entirely when
                          nothing is, so the island does not reserve space for silence. -->
                     <Grid x:Name="MediaRow" Grid.Row="2" Grid.ColumnSpan="2"
-                          Margin="0,16,0,0" Visibility="Collapsed">
+                          Margin="0,22,0,0" Visibility="Collapsed">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
+                        <!-- The rule sits midway in the 22 above this row, with 11
+                             either side of it, so it reads as the boundary between two
+                             sections rather than as a lid on this one. -->
                         <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource GlassDivider}"
-                                VerticalAlignment="Top" Margin="0,-8,0,0" />
+                                VerticalAlignment="Top" Margin="0,-11,0,0" />
 
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,4,12,0">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
                             <TextBlock x:Name="TrackTitle" Foreground="{DynamicResource GlassInk}" FontSize="13"
                                        AutomationProperties.LiveSetting="Polite"
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="TrackArtist" Foreground="{DynamicResource GlassMuted}" FontSize="11.5"
-                                       TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
 
                             <!-- How far through, when the player says. Hidden whole
                                  when it does not, which is every live stream and
@@ -297,7 +513,7 @@
                                  time of day to a screen reader, and "−2:14" is
                                  worse: the minus sign is there so the eye does not
                                  read a hyphen as dirt, and it is silent. -->
-                            <Grid x:Name="ProgressRow" Margin="0,7,0,0" Visibility="Collapsed">
+                            <Grid x:Name="ProgressRow" Margin="0,8,0,0" Visibility="Collapsed">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
@@ -306,6 +522,7 @@
 
                                 <TextBlock x:Name="ElapsedText" Grid.Column="0"
                                            Foreground="{DynamicResource GlassMuted}" FontSize="10.5"
+                                           Typography.NumeralAlignment="Tabular"
                                            VerticalAlignment="Center" MinWidth="26" />
 
                                 <Border x:Name="ProgressTrack" Grid.Column="1" Height="3" CornerRadius="1.5"
@@ -317,12 +534,13 @@
 
                                 <TextBlock x:Name="RemainingText" Grid.Column="2"
                                            Foreground="{DynamicResource GlassMuted}" FontSize="10.5"
+                                           Typography.NumeralAlignment="Tabular"
                                            VerticalAlignment="Center" TextAlignment="Right" MinWidth="32" />
                             </Grid>
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal"
-                                    VerticalAlignment="Center" Margin="0,4,0,0">
+                                    VerticalAlignment="Center">
 
                             <!-- How loud the speakers are, over the last second.
                                  Decoration: it says nothing that "Playing" above it
@@ -350,14 +568,14 @@
                          region of someone else's window here. The island neither knows
                          nor cares what it is, only how tall it said it would be. -->
                     <ContentControl x:Name="ExtraSlot" Grid.Row="3" Grid.ColumnSpan="2"
-                                    Margin="0,14,0,0" Focusable="False"
+                                    Margin="0,16,0,0" Focusable="False"
                                     Visibility="Collapsed" />
 
                     <!-- The same notice, for someone who is already pointing at the
                          island when it arrives. Here it gets the two actions by
                          name: the collapsed pill only ever does the safe one. -->
                     <Grid x:Name="NoticeRow" Grid.Row="4" Grid.ColumnSpan="2"
-                          Margin="0,16,0,0" Visibility="Collapsed">
+                          Margin="0,22,0,0" Visibility="Collapsed">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -365,9 +583,9 @@
                         </Grid.ColumnDefinitions>
 
                         <Border Grid.ColumnSpan="3" Height="1" Background="{DynamicResource GlassDivider}"
-                                VerticalAlignment="Top" Margin="0,-8,0,0" />
+                                VerticalAlignment="Top" Margin="0,-11,0,0" />
 
-                        <Grid Grid.Column="0" Width="28" Height="28" VerticalAlignment="Center" Margin="0,4,0,0">
+                        <Grid Grid.Column="0" Width="28" Height="28" VerticalAlignment="Center">
                             <Image x:Name="RowIcon" Stretch="Uniform"
                                    RenderOptions.BitmapScalingMode="HighQuality"
                                    Visibility="Collapsed" />
@@ -377,16 +595,16 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
 
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="11,4,10,0">
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,12,0">
                             <TextBlock x:Name="RowTitle" Foreground="{DynamicResource GlassInk}" FontSize="13"
                                        AutomationProperties.LiveSetting="Polite"
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="RowDetail" Foreground="{DynamicResource GlassMuted}" FontSize="11.5"
-                                       TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                         </StackPanel>
 
                         <StackPanel x:Name="RowActions" Grid.Column="2" Orientation="Horizontal"
-                                    VerticalAlignment="Center" Margin="0,4,0,0">
+                                    VerticalAlignment="Center">
                             <Button x:Name="ShowButton" Style="{StaticResource NoticeAction}"
                                     Content="Show in folder" ToolTip="Open Explorer with this file selected" />
                             <Button x:Name="OpenButton" Style="{StaticResource NoticeAction}"

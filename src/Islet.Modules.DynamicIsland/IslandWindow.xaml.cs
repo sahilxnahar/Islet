@@ -11,10 +11,12 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Islet.Core;
 using Microsoft.Win32;
@@ -89,6 +91,18 @@ public partial class IslandWindow : Window
     /// <summary>What the island is saying right now, if anything.</summary>
     private IslandNotice? _notice;
 
+    /// <summary>
+    /// The island's own drop shadow, kept so it can be taken off entirely in high
+    /// contrast rather than drawn at an opacity of nought. The palette does set that
+    /// opacity to nought, but an effect at zero opacity is still a render pass over
+    /// a bitmap the size of the island plus its blur, every frame of every move, for
+    /// nothing.
+    /// </summary>
+    private readonly Effect? _shadow;
+
+    /// <summary>True while this window is listening for the system theme changing.</summary>
+    private bool _watchingContrast;
+
     /// <summary>Built the first time a notice arrives, which on most machines is never.</summary>
     private DispatcherTimer? _noticeTimer;
 
@@ -98,6 +112,11 @@ public partial class IslandWindow : Window
         _settings = settings;
 
         InitializeComponent();
+
+        // Before anything can take it away. ApplyMaterial puts it back — from
+        // OnLoaded, not from here: an init property is assigned after the constructor
+        // body has run, so anything in here that reads one reads its default.
+        _shadow = Shell.Effect;
 
         if (!_settings.IslandShowSystemStats)
             StatsRow.Visibility = Visibility.Collapsed;
@@ -179,26 +198,44 @@ public partial class IslandWindow : Window
     {
         get
         {
-            var height = _settings.IslandShowSystemStats ? 158d : 124d;
-            if (FanLine.Visibility == Visibility.Visible) height += 22;
-            if (MediaRow.Visibility == Visibility.Visible) height += 62;
+            // Every number below came off `harness measure`, which lays the panel out
+            // against an unconstrained height and prints what it wants. Each is the
+            // measurement rounded up to a whole pixel, and the panel as a whole ends
+            // up one to three pixels looser than it strictly needs — enough that a
+            // font metric moving under a Windows update does not clip the last line,
+            // and not enough to read as a gap. They were eight to sixteen pixels
+            // loose before, which is why the panel used to look like text floating in
+            // a box rather than text in a box the right size for it.
+            //
+            // Re-run `harness measure` after touching any spacing in this panel. It
+            // fails if a claim is under the measurement or more than three over.
+            var height = _settings.IslandShowSystemStats ? 146d : 100d;
+            if (FanLine.Visibility == Visibility.Visible) height += 23;
+            if (MediaRow.Visibility == Visibility.Visible) height += 56;
 
             // The elapsed/remaining line, when the player publishes a timeline.
             // Inside the media row's block rather than beside it: it cannot be on
             // screen without the row, and the two grow together.
-            if (ProgressRow.Visibility == Visibility.Visible) height += 17;
+            if (ProgressRow.Visibility == Visibility.Visible) height += 22;
 
             // Whatever another module put in the slot, plus the margin above it. The
             // panel is told how tall it is rather than measuring it: a measure pass
             // taken while the open animation is running returns a part-way number and
             // the island settles to the wrong size.
-            if (ExtraSlot.Visibility == Visibility.Visible) height += IslandSurface.PanelHeight + 14;
+            if (ExtraSlot.Visibility == Visibility.Visible) height += IslandSurface.PanelHeight + 16;
 
             // The notice row, when the island is saying something and somebody has
             // pointed at it while it is. A fixed number for the same reason as the
             // rest: it is two lines of text and a pair of buttons, and measuring it
             // mid-animation returns a part-way answer.
-            if (NoticeRow.Visibility == Visibility.Visible) height += 58;
+            if (NoticeRow.Visibility == Visibility.Visible) height += 56;
+
+            // The high contrast hairline is two pixels rather than one, and the
+            // border is drawn inside the shell, so the panel has two pixels less to
+            // live in than it asked for. Give them back rather than clip the bottom
+            // line of whatever happens to be last.
+            if (HighContrast) height += 2;
+
             return height;
         }
     }
@@ -221,9 +258,45 @@ public partial class IslandWindow : Window
     /// </summary>
     internal IslandExtrasOptions? MediaOptions { get; init; }
 
+    /// <summary>
+    /// Opens or closes the island as a pointer arriving or leaving would, for the
+    /// harness only.
+    ///
+    /// The island exposes no UI Automation expand pattern, so there is no way to
+    /// drive this transition from outside the process — which means the one piece of
+    /// the island most worth looking at frame by frame is the one piece no script can
+    /// reach. This is the smallest hole that lets the harness photograph it: the same
+    /// call the MouseEnter handler makes, and nothing else.
+    /// </summary>
+    internal void DriveExpanded(bool expand) => SetExpanded(expand);
+
+    /// <summary>
+    /// Makes the island believe high contrast is on or off, for the harness only.
+    ///
+    /// High contrast is a machine-wide setting with no per-window form, so the only
+    /// honest way to check what the island does under it is to turn it on for the
+    /// whole desktop — which, on a machine several people and several sessions are
+    /// using, is not a thing to do to look at a pill. This lets the material be
+    /// photographed on its own. It does not change what colours the palette resolves
+    /// to, so a picture taken this way shows the right structure in the wrong
+    /// colours, and is worth exactly that much.
+    /// </summary>
+    internal bool? ContrastOverride { get; init; }
+
+    /// <summary>Whether to draw the island the way high contrast needs it drawn.</summary>
+    private bool HighContrast => ContrastOverride ?? SystemParameters.HighContrast;
+
+    /// <summary>
+    /// What <see cref="ExpandedHeight"/> believes the panel is, for the harness to
+    /// check against what the panel actually measures.
+    /// </summary>
+    internal double DeclaredHeight => ExpandedHeight;
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ApplyWindowStyles();
+        ApplyMaterial();
+        EnsureWindowFits();
         WatchDisplays();
         Reposition();
         Refresh();
@@ -325,7 +398,9 @@ public partial class IslandWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         if (handle != IntPtr.Zero) SetNoActivate(handle, on: true);
 
-        Shell.SetResourceReference(Border.BorderBrushProperty, "GlassLine");
+        // The ring comes off and the island goes back to whatever edge its theme
+        // says it has, which in high contrast is not the same brush.
+        ApplyMaterial();
 
         if (!Shell.IsMouseOver) SetExpanded(false);
 
@@ -440,6 +515,93 @@ public partial class IslandWindow : Window
     }
 
     /// <summary>
+    /// Decides what the island is made of, which is a different question in high
+    /// contrast than it is in either of the other two themes.
+    ///
+    /// Everything that gives the island depth — the shadow under it, the lighter
+    /// band along its top edge, the hairline that is a fifth of the way to white —
+    /// works by being barely there. That is exactly the set of things a high contrast
+    /// theme exists to remove: somebody who has turned it on has said that they
+    /// cannot reliably see barely-there, and a floating pill whose entire edge is a
+    /// 14%-alpha line is a window with no visible boundary at all. So in high
+    /// contrast all three go, and in their place the island gets a two-pixel border
+    /// in the theme's own text colour — guaranteed by the theme to contrast with the
+    /// surface behind it, which is more than can be said for any colour this module
+    /// could pick.
+    ///
+    /// The border colour is GlassInk rather than a system brush named here, so it is
+    /// still the palette's decision and still swaps with the palette.
+    /// </summary>
+    private void ApplyMaterial()
+    {
+        var contrast = HighContrast;
+
+        Sheen.Visibility = contrast ? Visibility.Collapsed : Visibility.Visible;
+        Shell.Effect = contrast ? null : _shadow;
+        Shell.BorderThickness = new Thickness(contrast ? 2 : 1);
+
+        SizeLayers();
+
+        // Not while the keyboard is on the island: the focus ring owns the border
+        // for as long as it is up, and TakeKeyboard put it there.
+        if (_hasKeyboard) return;
+
+        Shell.SetResourceReference(Border.BorderBrushProperty, contrast ? "GlassInk" : "GlassBorder");
+    }
+
+    /// <summary>
+    /// Pins each of the three content layers to the size of the state it belongs to.
+    ///
+    /// None of them fills the shell, because the shell is a moving target: a layer
+    /// that fills it re-lays-itself-out on every frame of every open and close, so
+    /// the clock and the battery drift apart as the pill widens, the panel's two
+    /// columns shuffle as it narrows, and anything with an ellipsis flickers in and
+    /// out of having one. Pinned, they sit still and are revealed or covered over by
+    /// a shape moving past them, which is both what it should look like and the
+    /// cheaper of the two — a fixed-size layer measures once.
+    ///
+    /// Worked out here rather than typed into the XAML because the three widths are
+    /// the three shape constants minus the hairline and minus each layer's own
+    /// margin, and three numbers that have to agree with five others are three
+    /// numbers that will eventually not.
+    /// </summary>
+    private void SizeLayers()
+    {
+        var edges = Shell.BorderThickness.Left + Shell.BorderThickness.Right;
+        var rims = Shell.BorderThickness.Top + Shell.BorderThickness.Bottom;
+
+        static double Inner(double outer, double border, double near, double far) =>
+            Math.Max(0, outer - border - near - far);
+
+        Collapsed.Width = Inner(CollapsedWidth, edges, Collapsed.Margin.Left, Collapsed.Margin.Right);
+        Collapsed.Height = Inner(CollapsedHeight, rims, Collapsed.Margin.Top, Collapsed.Margin.Bottom);
+
+        Notice.Width = Inner(NoticeWidth, edges, Notice.Margin.Left, Notice.Margin.Right);
+        Notice.Height = Inner(NoticeHeight, rims, Notice.Margin.Top, Notice.Margin.Bottom);
+
+        // The panel's height is the one thing here that is not fixed: it is whatever
+        // its rows add up to, and ExpandedHeight is the shell catching up with it.
+        Expanded.Width = Inner(ExpandedWidth, edges, Expanded.Margin.Left, Expanded.Margin.Right);
+    }
+
+    /// <summary>
+    /// High contrast can be switched on while Islet is running — it has a keyboard
+    /// shortcut of its own, and somebody turning it on in a hurry is the likeliest
+    /// moment of all for it to matter. SystemParameters raises this from whichever
+    /// thread the setting change arrived on, so it goes back to this one first.
+    /// </summary>
+    private void OnSystemParameterChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not nameof(SystemParameters.HighContrast)) return;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            ApplyMaterial();
+            EnsureWindowFits();
+        }));
+    }
+
+    /// <summary>
     /// Listens for the display configuration changing, by both of the routes Windows
     /// offers, because neither one covers the other.
     ///
@@ -465,6 +627,11 @@ public partial class IslandWindow : Window
         // settings are applied, so that would be a leak with a counter on it.
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         _watchingDisplays = true;
+
+        // Static for the same reason and with the same consequence: unsubscribed in
+        // OnClosed, or every island this process ever built stays alive.
+        SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
+        _watchingContrast = true;
     }
 
     private void OnClosed(object? sender, EventArgs e)
@@ -508,6 +675,12 @@ public partial class IslandWindow : Window
         PillSlot.Content = null;
         IslandSurface.SetExpanded(false);
 
+        if (_watchingContrast)
+        {
+            SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+            _watchingContrast = false;
+        }
+
         if (!_watchingDisplays) return;
 
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
@@ -541,8 +714,8 @@ public partial class IslandWindow : Window
         Shell.BeginAnimation(HeightProperty, new DoubleAnimation
         {
             To = ExpandedHeight,
-            Duration = TimeSpan.FromMilliseconds(200),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            Duration = ShapeDuration(Move.Settling),
+            EasingFunction = ShapeEase(Move.Settling),
         });
     }
 
@@ -741,8 +914,60 @@ public partial class IslandWindow : Window
             else RestartNoticeClock();
         }
 
-        AnimateShell(expand ? 260 : 200);
+        AnimateShell(expand ? Move.Opening : Move.Closing);
     }
+
+    /// <summary>
+    /// Which way the island is going, which is not the same question as where it is
+    /// going. Opening, closing and changing its mind while still a pill want three
+    /// different speeds and three different curves, and the shape alone cannot say
+    /// which of the three is happening.
+    /// </summary>
+    private enum Move
+    {
+        /// <summary>Somebody pointed at it. Unhurried, and it settles rather than stops.</summary>
+        Opening,
+
+        /// <summary>They have gone. Quicker, and it does not bounce on the way out.</summary>
+        Closing,
+
+        /// <summary>A notice arrived or expired. A pill becoming a slightly different pill.</summary>
+        Settling,
+    }
+
+    /// <summary>
+    /// How long each of the three moves takes the shape, in milliseconds.
+    ///
+    /// Opening is nearly twice closing, and that asymmetry is the point. An island
+    /// that takes as long to shut as it took to open feels like it is reluctant to
+    /// let you go; one that shuts in half the time feels like it was waiting for you
+    /// and has gone back to what it was doing. Most of the 340 is the settle — the
+    /// shape has covered 97% of the distance by 120 ms, and everything after that is
+    /// the overshoot coming back.
+    /// </summary>
+    private static TimeSpan ShapeDuration(Move move) => TimeSpan.FromMilliseconds(move switch
+    {
+        Move.Opening => 340,
+        Move.Closing => 180,
+        _ => 260,
+    });
+
+    /// <summary>
+    /// The curve the shape travels on.
+    ///
+    /// Opening and settling use a damped spring, which overshoots its target by about
+    /// 2% and comes back: 5 pixels on the width of the open panel, 2 on its height.
+    /// It is deliberately small. A spring you can see is a toy; a spring you can only
+    /// feel is the difference between a window resizing and an object moving.
+    ///
+    /// Closing uses a cubic ease-out instead — quick off the mark, decisive on
+    /// arrival, no bounce. A pill that springs shut reads as indecision. A quartic
+    /// was tried first and is too front-loaded: it had the shell 92% closed in the
+    /// first third of the move, before the panel inside it had finished fading.
+    /// </summary>
+    private static IEasingFunction ShapeEase(Move move) => move == Move.Closing
+        ? new CubicEase { EasingMode = EasingMode.EaseOut }
+        : new SpringEase { Damping = 0.78, Cycles = 1 };
 
     /// <summary>
     /// Moves the island to whatever shape its current state calls for.
@@ -752,22 +977,38 @@ public partial class IslandWindow : Window
     /// <c>expand</c> threaded through it, which worked while there were two states
     /// and would have become a knot of conditionals at three. Here the state is read
     /// from the fields once at the top, and everything below is arithmetic.
+    ///
+    /// The order of events is the whole illusion: the shape goes first and alone, the
+    /// old content is gone before it has travelled a fifth of the way, and the new
+    /// content only begins to arrive once the shape has all but stopped. Content that
+    /// fades in while the box is still moving looks like a web page loading. Content
+    /// that appears in a box which has already arrived looks like the box made room
+    /// for it.
     /// </summary>
-    private void AnimateShell(int milliseconds)
+    private void AnimateShell(Move move)
     {
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(milliseconds);
+        var duration = ShapeDuration(move);
+        var ease = ShapeEase(move);
 
         var speaking = !_isExpanded && _notice is not null;
 
         var width = _isExpanded ? ExpandedWidth : speaking ? NoticeWidth : CollapsedWidth;
         var height = _isExpanded ? ExpandedHeight : speaking ? NoticeHeight : CollapsedHeight;
-        var radius = _isExpanded ? 26 : speaking ? NoticeHeight / 2 : 17;
+
+        // Opening, the shape goes first and the content follows it in. Closing, the
+        // order is the other way about — the content leaves and then the shape closes
+        // over the space — so the shell waits a moment before it starts to shrink.
+        // Without that wait the panel is still a third visible while the shell has
+        // narrowed past its edges, and two lines of text are sliced down both sides
+        // for a frame or two. Thirty milliseconds is under two frames of lag on the
+        // way out and buys the whole of it.
+        var shapeDelay = TimeSpan.FromMilliseconds(move == Move.Closing ? 30 : 0);
 
         Shell.BeginAnimation(WidthProperty, new DoubleAnimation
         {
             To = width,
             Duration = duration,
+            BeginTime = shapeDelay,
             EasingFunction = ease,
         });
 
@@ -775,51 +1016,97 @@ public partial class IslandWindow : Window
         {
             To = height,
             Duration = duration,
+            BeginTime = shapeDelay,
             EasingFunction = ease,
         });
 
-        // The corner radius follows the height, so the pill stays a pill and the panel
-        // becomes a rounded rectangle rather than a stadium with odd ends.
-        Shell.BeginAnimation(Border.CornerRadiusProperty, new CornerRadiusAnimation
+        // The corner radius is not animated at all any more: it is bound to the
+        // height, so it is exactly half of whatever the island is at this instant and
+        // the shape is a true pill in every frame of the move rather than only at
+        // both ends of it. See PillRadius.
+
+        // Out fast and at once, in slowly and late. The gap between the two is what
+        // stops the island ever showing a pill's clock and a panel's clock on top of
+        // each other.
+        var (outMs, inMs, inDelay, rise) = move switch
         {
-            To = new CornerRadius(radius),
-            Duration = duration,
-            EasingFunction = ease,
-        });
+            // By 120 ms the shape is 97% of the way there, so the panel begins to
+            // arrive into a box that has effectively stopped.
+            Move.Opening => (55, 190, 120, 7.0),
 
-        // Whatever is leaving goes quickly and at once; whatever is arriving takes
-        // longer and waits for the other to be most of the way gone, so the two never
-        // cross-fade into a smear of overlapping text.
-        var inMilliseconds = _isExpanded ? 200 : 220;
-        var inDelay = _isExpanded ? 70 : 80;
+            // The panel is all but gone by the time the shell starts to move at all,
+            // and the pill arrives into a shape that is nearly a pill again.
+            Move.Closing => (45, 150, 115, 4.0),
 
-        FadeTo(Collapsed, _isExpanded || speaking ? 0 : 1, inMilliseconds, inDelay);
-        FadeTo(Notice, speaking ? 1 : 0, inMilliseconds, inDelay);
-        FadeTo(Expanded, _isExpanded ? 1 : 0, inMilliseconds, inDelay);
+            _ => (70, 170, 110, 4.0),
+        };
+
+        FadeTo(Collapsed, CollapsedRise, _isExpanded || speaking ? 0 : 1, outMs, inMs, inDelay, rise);
+        FadeTo(Notice, NoticeRise, speaking ? 1 : 0, outMs, inMs, inDelay, rise);
+        FadeTo(Expanded, ExpandedRise, _isExpanded ? 1 : 0, outMs, inMs, inDelay, rise);
     }
 
-    private static void FadeTo(UIElement element, double to, int inMilliseconds, int inDelay) =>
-        Fade(element, to, to > 0 ? inMilliseconds : 90, to > 0 ? inDelay : 0);
-
-    private static void Fade(UIElement element, double to, int ms, int delay)
+    private static void FadeTo(UIElement element, TranslateTransform rise, double to,
+                               int outMs, int inMs, int inDelay, double distance)
     {
-        if (to > 0) element.Visibility = Visibility.Visible;
+        if (to > 0) Arrive(element, rise, inMs, inDelay, distance);
+        else Leave(element, outMs);
+    }
 
+    /// <summary>
+    /// Brings content in: up a few pixels as it fades up, finishing together.
+    ///
+    /// The rise is small enough that nobody could describe it afterwards, which is
+    /// the right size for it. Its job is to say the content was placed rather than
+    /// switched on; anything far enough to notice turns a panel opening into a panel
+    /// sliding, which is a different and worse effect.
+    /// </summary>
+    private static void Arrive(UIElement element, TranslateTransform rise, int ms, int delay, double distance)
+    {
+        element.Visibility = Visibility.Visible;
+
+        var begin = TimeSpan.FromMilliseconds(delay);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        element.BeginAnimation(OpacityProperty, new DoubleAnimation
+        {
+            To = 1,
+            Duration = TimeSpan.FromMilliseconds(ms),
+            BeginTime = begin,
+            EasingFunction = ease,
+        });
+
+        rise.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
+        {
+            From = distance,
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(ms),
+            BeginTime = begin,
+            EasingFunction = ease,
+        });
+    }
+
+    /// <summary>
+    /// Takes content away, in place and immediately. Content on its way out does not
+    /// move: a thing that fades while sliding reads as two separate events.
+    /// </summary>
+    private static void Leave(UIElement element, int ms)
+    {
         var animation = new DoubleAnimation
         {
-            To = to,
+            To = 0,
             Duration = TimeSpan.FromMilliseconds(ms),
-            BeginTime = TimeSpan.FromMilliseconds(delay),
+
+            // Out of the way immediately, not gradually. An ease-in here holds the
+            // content at nearly full opacity for the first half of its own fade,
+            // which is exactly the half the shape is moving fastest through.
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         };
 
-        if (to == 0)
+        animation.Completed += (_, _) =>
         {
-            animation.Completed += (_, _) =>
-            {
-                if (element.Opacity == 0) element.Visibility = Visibility.Collapsed;
-            };
-        }
+            if (element.Opacity == 0) element.Visibility = Visibility.Collapsed;
+        };
 
         element.BeginAnimation(OpacityProperty, animation);
     }
@@ -855,7 +1142,7 @@ public partial class IslandWindow : Window
         if (_isHidden) SetHidden(false);
 
         RestartNoticeClock();
-        AnimateShell(240);
+        AnimateShell(Move.Settling);
 
         // Said out loud, politely — at the next gap rather than across a sentence.
         // A download finishing or a battery running out is the one thing here that
@@ -871,7 +1158,7 @@ public partial class IslandWindow : Window
         _noticeTimer?.Stop();
 
         NoticeRow.Visibility = Visibility.Collapsed;
-        AnimateShell(240);
+        AnimateShell(Move.Settling);
         EnsureWindowFits();
 
         NoticeIcon.Source = null;
@@ -1399,8 +1686,8 @@ public partial class IslandWindow : Window
         Shell.BeginAnimation(HeightProperty, new DoubleAnimation
         {
             To = ExpandedHeight,
-            Duration = TimeSpan.FromMilliseconds(200),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            Duration = ShapeDuration(Move.Settling),
+            EasingFunction = ShapeEase(Move.Settling),
         });
     }
 
@@ -1710,59 +1997,94 @@ internal static partial class NativeMethods
 }
 
 /// <summary>
-/// WPF ships animations for double, colour, thickness and a dozen other types, but
-/// not for CornerRadius, so the island's shape could not be animated without this.
+/// Turns a height into the corner radius that makes that height a pill.
+///
+/// Bound to the shell's own ActualHeight, so the radius is exactly half the height
+/// in every frame of every move, not only at the two ends of one. A radius that is
+/// anything but half the height is the single most reliable way to make a rounded
+/// rectangle look wrong, and nobody can ever say why — the eye reads the straight
+/// section between the two arcs even when it is one pixel long.
+///
+/// <see cref="Max"/> is where the shape stops being a pill. The open panel is 440
+/// wide and 158 tall and a stadium that shape is a cough sweet, so the radius tops
+/// out and the panel keeps ends that are round rather than semicircular.
+///
+/// <see cref="Inset"/> is for anything drawn inside the shell's hairline: one pixel
+/// in, the radius it has to follow is one pixel smaller.
 /// </summary>
-public class CornerRadiusAnimation : AnimationTimeline
+public sealed class PillRadius : IValueConverter
 {
-    public override Type TargetPropertyType => typeof(CornerRadius);
+    public double Max { get; set; } = 26;
 
-    public static readonly DependencyProperty FromProperty =
-        DependencyProperty.Register(nameof(From), typeof(CornerRadius?), typeof(CornerRadiusAnimation));
+    public double Inset { get; set; }
 
-    public static readonly DependencyProperty ToProperty =
-        DependencyProperty.Register(nameof(To), typeof(CornerRadius?), typeof(CornerRadiusAnimation));
-
-    public static readonly DependencyProperty EasingFunctionProperty =
-        DependencyProperty.Register(nameof(EasingFunction), typeof(IEasingFunction), typeof(CornerRadiusAnimation));
-
-    public CornerRadius? From
+    public object Convert(object? value, Type? targetType, object? parameter, CultureInfo? culture)
     {
-        get => (CornerRadius?)GetValue(FromProperty);
-        set => SetValue(FromProperty, value);
+        // NaN before the first measure pass, which is a real value here rather than
+        // an error: the island is laid out once before anything has a height.
+        var height = value is double number && !double.IsNaN(number) ? number : 0;
+
+        return new CornerRadius(Math.Clamp(height / 2 - Inset, 0, Max));
     }
 
-    public CornerRadius? To
+    public object ConvertBack(object? value, Type? targetType, object? parameter, CultureInfo? culture) =>
+        throw new NotSupportedException("The radius follows the height, never the other way about.");
+}
+
+/// <summary>
+/// A damped spring, as an easing function.
+///
+/// WPF ships eleven easing functions and every one of them is monotonic: they can be
+/// fast then slow, or slow then fast, but none of them can arrive, go slightly too
+/// far and come back. That last part is most of what separates something that moves
+/// from something that is merely resized, and BackEase — the one that does overshoot
+/// — overshoots on a parabola, which looks like a mistake rather than a settle.
+///
+/// This is the textbook position of a mass on a spring released from rest:
+///
+///     x(t) = 1 − e^(−ζωt) · (cos ω_d t + (ζω / ω_d) · sin ω_d t)
+///
+/// with the frequency chosen so that <see cref="Cycles"/> whole oscillations fit in
+/// the duration. That choice is what makes it usable: at t = 1 the cosine is back at
+/// 1 and the remainder is e^(−ζω), which at the damping used here is four parts in
+/// ten thousand. The animation lands on its target rather than a pixel short of it,
+/// with no clamping and no special case at the end.
+///
+/// <see cref="Damping"/> sets how far it goes past. 0.78 overshoots by about 2% —
+/// five pixels on the island's width — and is back inside half a pixel by the time
+/// it is two thirds through. Below about 0.6 it starts to look like a toy.
+///
+/// EasingFunctionBase applies EaseInCore directly in EaseIn mode and mirrors it in
+/// the other two, and mirroring a spring puts the wobble at the start, where it is
+/// nonsense. So the mode is EaseIn and the curve below is the whole of the motion —
+/// the name is a quirk of the base class, not a description.
+/// </summary>
+public sealed class SpringEase : EasingFunctionBase
+{
+    public double Damping { get; set; } = 0.78;
+
+    public double Cycles { get; set; } = 1;
+
+    public SpringEase() => EasingMode = EasingMode.EaseIn;
+
+    protected override Freezable CreateInstanceCore() => new SpringEase { Damping = Damping, Cycles = Cycles };
+
+    protected override double EaseInCore(double normalizedTime)
     {
-        get => (CornerRadius?)GetValue(ToProperty);
-        set => SetValue(ToProperty, value);
+        if (normalizedTime <= 0) return 0;
+        if (normalizedTime >= 1) return 1;
+
+        // Critically damped and beyond have no oscillation to describe, and the
+        // formula below divides by zero at exactly 1. Fall back to the plain
+        // exponential settle, which is what a spring that cannot overshoot does.
+        var zeta = Math.Clamp(Damping, 0.05, 0.999);
+
+        var damped = 2 * Math.PI * Math.Max(0.25, Cycles);
+        var natural = damped / Math.Sqrt(1 - zeta * zeta);
+
+        var decay = Math.Exp(-zeta * natural * normalizedTime);
+        var phase = damped * normalizedTime;
+
+        return 1 - decay * (Math.Cos(phase) + zeta * natural / damped * Math.Sin(phase));
     }
-
-    public IEasingFunction? EasingFunction
-    {
-        get => (IEasingFunction?)GetValue(EasingFunctionProperty);
-        set => SetValue(EasingFunctionProperty, value);
-    }
-
-    protected override Freezable CreateInstanceCore() => new CornerRadiusAnimation();
-
-    public override object GetCurrentValue(object defaultOriginValue, object defaultDestinationValue,
-                                           AnimationClock animationClock)
-    {
-        ArgumentNullException.ThrowIfNull(animationClock);
-
-        var from = From ?? (CornerRadius)defaultOriginValue;
-        var to = To ?? (CornerRadius)defaultDestinationValue;
-
-        var progress = animationClock.CurrentProgress ?? 0;
-        if (EasingFunction is { } easing) progress = easing.Ease(progress);
-
-        return new CornerRadius(
-            Lerp(from.TopLeft, to.TopLeft, progress),
-            Lerp(from.TopRight, to.TopRight, progress),
-            Lerp(from.BottomRight, to.BottomRight, progress),
-            Lerp(from.BottomLeft, to.BottomLeft, progress));
-    }
-
-    private static double Lerp(double a, double b, double t) => a + (b - a) * t;
 }
