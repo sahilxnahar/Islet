@@ -25,7 +25,7 @@ namespace Islet.Modules.Upkeep.Tests;
 /// A check that cannot set its trap up reports SKIP rather than passing, so a run on
 /// a machine that would not let it make a junction says so instead of looking green.
 /// </summary>
-internal static class Checks
+internal static partial class Checks
 {
     private static int _passed;
     private static int _failed;
@@ -68,6 +68,14 @@ internal static class Checks
         UninstallCommandChecks();
         ScheduledTaskParsingChecks();
         WingetListParsingChecks();
+
+        // Messaging downloads.
+        MessagingAdmissionChecks();
+        MessagingRuleChecks();
+        MessagingBucketChecks();
+        MessagingRefusalChecks();
+        MessagingScanChecks();
+        MessagingSweepChecks();
         LiveChecks();
 
         Console.WriteLine();

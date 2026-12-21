@@ -90,9 +90,16 @@ internal sealed class UpkeepSettingsView : UserControl
         var panel = new StackPanel();
         panel.Children.Add(new TextBlock { Text = "NOTHING TO SET", Style = Find("Heading") });
         panel.Children.Add(Hint(
-            "Upkeep has no options, no schedule and nothing that runs by itself. It acts " +
-            "only when you are looking at the list, after it has measured what it is " +
-            "about to touch, and it forgets what you ticked as soon as you leave."));
+            "Upkeep has no options here, no schedule and nothing that runs by itself. It " +
+            "acts only when you are looking at the list, after it has measured what it is " +
+            "about to touch, and the cleanup and uninstall pages forget what you ticked as " +
+            "soon as you leave."));
+        panel.Children.Add(Hint(
+            "The one thing it remembers is the retention rules on the chat downloads page, " +
+            "which are set there rather than here. Remembering them is safe because they " +
+            "still cannot run on their own: a rule means \"this is what I would like " +
+            "removed when I press the button\", and there is no button anywhere that " +
+            "presses itself."));
 
         var what = new StackPanel();
         what.Children.Add(new TextBlock { Text = "WHAT IT WILL NOT DO", Style = Find("Heading") });
@@ -101,9 +108,15 @@ internal sealed class UpkeepSettingsView : UserControl
             "disk and they fault straight back in — the graph falls and the machine gets " +
             "slower. It is the headline feature of most tools like this one."));
         what.Children.Add(Hint(
-            "No registry cleaning, no \"system junk\", no deleting by age, and no looking " +
-            "through your folders for things that seem temporary. Only a written-down " +
-            "list of cache folders, each one checked before it is touched."));
+            "No registry cleaning, no \"system junk\", and no looking through your folders " +
+            "for things that seem temporary. Only a written-down list of folders, each one " +
+            "checked before it is touched."));
+        what.Children.Add(Hint(
+            "Nothing is deleted by age except on the chat downloads page, and there only " +
+            "inside a named folder that one messaging app created and fills, under a rule " +
+            "you switched on, after a list of every file it would take. Everything it " +
+            "removes goes to the Recycle Bin; a file that will not go there is left alone " +
+            "and named rather than deleted another way."));
         what.Children.Add(Hint(
             "No administrator rights. Some of the list needs them — the shared temporary " +
             "folder and finished Windows Update downloads — and those are shown as out " +

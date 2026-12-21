@@ -27,8 +27,11 @@ outside that folder was touched.
 ```
 
 Needs `using Islet.Modules.Upkeep;`. The constructor takes no arguments and nothing
-from `Islet.Core.Settings` — the module keeps no settings file at all, which is
-itself a design decision and is explained on its settings page.
+from `Islet.Core.Settings`. The module adds no properties to `Settings` and has no
+options page worth the name; the one thing it does remember is the chat-downloads
+retention rules, in a file of its own beside the settings
+(`%APPDATA%\Islet\messaging-downloads.json`), and why that one exception exists is
+explained under [Chat downloads](#chat-downloads) below.
 
 Module id `upkeep`, `EnabledByDefault => false`, `IsAvailable => true`. It
 implements `IWorkspaceModule` (glyph `\uE74D`, a broom) and `IConfigurableModule`,
@@ -280,6 +283,156 @@ list. The walk here is explicit, every folder is its own `try`, what could not b
 read is counted, and the page says "at least this much" when the count is not zero.
 Reparse points are not followed, so a junction into a home directory cannot have
 those files counted as reclaimable and then offered for deletion.
+
+## Chat downloads
+
+WhatsApp, Telegram and Signal each write received files into folders of their own
+and never take anything out again. People find tens of gigabytes of somebody else's
+forwarded video and have no idea where it came from. This page finds those folders,
+measures them, and offers retention rules — "remove received video older than
+ninety days" — that are off until switched on and only ever run when a button is
+pressed.
+
+It is the one part of this module that removes a file by its age, which everywhere
+else in here is called out as the thing cleaners get wrong. The difference is not
+that the rule is cleverer; it is that the folders it may be pointed at are a fixed
+list of half a dozen places that one named application created and fills, and that
+nothing is removed that was not named on screen first.
+
+### Files
+
+| File | What it is |
+| --- | --- |
+| `MessagingFolders.cs` | The fixed catalogue, and `IsAdmissible`, the admission rule |
+| `MessagingRetention.cs` | `RetentionRule`, the matching, and the per-file refusals |
+| `MessagingScan.cs` | The walk, the age bands, the per-kind totals |
+| `MessagingSweep.cs` | The only code here that removes anything |
+| `MessagingRules.cs` | The settings file, and what it refuses to load |
+| `MessagingView.cs` | The page |
+
+### The admission rule is not `Allowlist.IsSafeRoot`, and that is deliberate
+
+`Allowlist.IsSafeRoot` refuses Documents, Downloads, Pictures and the Desktop
+outright, at any depth, in either direction. That is right for the cleanup page,
+whose relationship with a root is to empty it. It is fatal here, because
+`Downloads\Telegram Desktop` and `Documents\WhatsApp` are the whole point. There is
+no version of this feature that respects that rule, so the rule is replaced rather
+than quietly widened, and `MessagingFolders.IsAdmissible` is narrow in a different
+direction:
+
+- The path must be inside this user's own profile.
+- It may never **be** a folder people keep things in, nor an ancestor of one.
+  `Documents\WhatsApp` passes; `Documents` does not, and neither does
+  `%USERPROFILE%`.
+- Four segments at the least, so a `Path.Combine` on an environment variable that
+  came back empty cannot land somewhere shallow.
+- Inside `Packages`, at least two levels below the package's own folder, so no rule
+  can be aimed at a packaged app's whole `LocalState` or `LocalCache`.
+
+And the list it admits from is fixed. Nothing is discovered by searching, inferred
+from a registry key, or read out of a file an application wrote.
+
+### Some folders are shown and may never be swept
+
+The catalogue marks a folder `Sweepable = false` when it is the application's own
+store rather than a pile of saved copies. Signal keeps the **only** copy of every
+received attachment in `%APPDATA%\Signal\attachments.noindex`, under a random name;
+a message whose file goes missing stays blank for ever, because Signal cannot fetch
+it again. WhatsApp's Store build keeps its media inside a WebView2 profile. Both are
+measured and shown — they are usually the largest thing on the page, and somebody
+hunting a missing hundred gigabytes deserves to find them — and neither can be given
+a rule.
+
+That refusal has three locks, because if it ever opened it would delete somebody's
+messages: the page builds no rule controls for such a folder, `Retention.Plan`
+returns an empty plan for one whatever the settings file says, and
+`MessagingSweeper.Sweep` refuses it outright before touching anything.
+
+### The boundary
+
+"Older than N days" means **strictly** older. A file exactly thirty days old is kept
+at a retention of thirty days; one a second older goes. The age bands on the page
+use the same comparison, so a file can never appear in a band that the rule with the
+same number would not take. Both sides of that boundary have a check, because `>`
+becoming `>=` is the single most likely edit anybody will ever make to that line.
+
+A file dated in the future has a negative age and so is never matched. That is not a
+curiosity — a camera with a flat clock, a machine whose time was wrong when the file
+landed — and a rule that treated a negative age as a large one would take the newest
+thing in the folder first.
+
+### What a rule matches and still will not remove
+
+Matching and removing are separate on purpose, so the page can say how many files
+were left alone and why rather than them simply not appearing:
+
+| Refusal | Why |
+| --- | --- |
+| It is a link | Nothing here follows one or deletes one |
+| It resolves outside the folder | A junction can make somebody else's file look local |
+| Read-only | Somebody set that bit; the Recycle Bin would take it anyway, which is why the refusal has to be ours |
+| Hidden or system | Not a thing a chat app saves |
+| It does not look like the app saved it | WhatsApp names what it writes `IMG-…-WA…`; a file without the marker was put there by a person |
+
+The last one only exists where the application gives it to us. Telegram saves under
+the sender's own filename, so `budget.xlsx` that arrived in a chat and one that was
+dragged in are the same string. Rather than invent a test that would be wrong half
+the time, the page says in so many words that it cannot tell them apart.
+
+### Removal is the Recycle Bin or nothing
+
+`MessagingSweeper` goes through `Recycler.SendToRecycleBin` and has no other route.
+There is no fallback to `File.Delete` — not when the bin refuses the file, not when
+the file is too large for it, not when the shell returns an error nobody recognises.
+A file that cannot be recycled stays where it is and is reported as skipped.
+
+Two more properties of that method are worth stating:
+
+- **Everything is re-checked at the moment of removal.** The plan was built against
+  a scan that may be minutes old; in between a file can have been replaced by a
+  link, had its read-only bit set, or been opened. Each file is stat'ed again and
+  put back through the same refusals.
+- **The report is what the disk says, not what the shell said.** After the shell has
+  been through, every file is checked for existence, and only the ones genuinely
+  gone are counted as removed. A file the shell reported success for and left behind
+  is reported as still there.
+
+Files go in batches of a hundred, and a batch the shell refuses is retried one file
+at a time, so a single locked file does not block the other ninety-nine.
+
+### There is still no schedule
+
+A rule being on means "this is what I would like removed when I press the button",
+not "do this while I am not looking". Nothing on this page runs at startup, on a
+timer, or when the module starts. That is why the rules are allowed to persist at
+all: a remembered rule that cannot run by itself is a preference, not a cron job.
+
+The rules file refuses on load what a hand edit could otherwise do: a rule for a key
+nothing recognises is dropped rather than matched loosely, a rule for a folder the
+catalogue marks unsweepable is dropped, a retention below seven days is raised to
+seven, and a rule left with no kinds comes back off.
+
+### What was actually seen on this machine
+
+Of the six folders on the list, exactly one existed here, and it is one of the ones
+that may never be swept:
+
+| Folder | Here? |
+| --- | --- |
+| `Downloads\Telegram Desktop` | no — Telegram not installed |
+| `Documents\WhatsApp` | no |
+| `Downloads\WhatsApp` | no |
+| `…\Packages\5319275A.WhatsAppDesktop_…\LocalCache\EBWebView` | **yes — 2,446 files, 1.2 GB** |
+| `…\Packages\TelegramMessengerLLP.TelegramDesktop_…\…` | no |
+| `%APPDATA%\Signal\attachments.noindex` | no — Signal not installed |
+
+So one path is marked `Observed` and the rest `Documented`, and the page prints that
+distinction on every row rather than implying all six were checked. The Store build
+of WhatsApp was also found to save explicitly-saved files straight into
+`%USERPROFILE%\Downloads` with no subfolder of its own — read from
+`savefile.default_directory` in its WebView2 profile — which is why Downloads itself
+is not and cannot be on the list: there is no way to tell a photo somebody sent from
+a tax return downloaded five minutes earlier.
 
 ## App updates
 

@@ -82,7 +82,8 @@ internal static class Program
             {
                 Title = "Islet — Upkeep (harness)",
                 Width = 760,
-                Height = 900,
+                Height = int.TryParse(ArgValue(args, "--height"), NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out var tall) ? tall : 900,
                 Content = new Border { Padding = new Thickness(22), Child = view },
             };
 
@@ -90,7 +91,10 @@ internal static class Program
             window.Show();
 
             var updates = page.Equals("updates", StringComparison.OrdinalIgnoreCase);
+            var messaging = page.Equals("messaging", StringComparison.OrdinalIgnoreCase);
+
             if (updates) Click(view, "App updates");
+            if (messaging) Click(view, "Chat downloads");
 
             // Drive the page far enough to be worth a picture. A screenshot of an
             // empty list with one button on it says nothing about either feature.
@@ -105,6 +109,37 @@ internal static class Program
                 {
                     started.Stop();
                     var pressed = Click(view, updates ? "Check for updates" : "Look at what is there");
+
+                    // The chat downloads page has a second step worth photographing:
+                    // the preview, which is the whole safety argument made visible.
+                    // Nothing it does removes anything.
+                    if (messaging)
+                    {
+                        var second = new DispatcherTimer(DispatcherPriority.ApplicationIdle)
+                        {
+                            Interval = TimeSpan.FromMilliseconds(2500),
+                        };
+
+                        second.Tick += (_, _) =>
+                        {
+                            second.Stop();
+                            Console.WriteLine(
+                                $"preview pressed: {Click(view, "Show me exactly what would go")}");
+
+                            // The preview lands below the fold on any ordinary
+                            // window, and it is the part worth looking at.
+                            if (Array.IndexOf(args, "--bottom") >= 0)
+                            {
+                                foreach (var scroller in Descendants(view).OfType<ScrollViewer>())
+                                {
+                                    scroller.UpdateLayout();
+                                    scroller.ScrollToEnd();
+                                }
+                            }
+                        };
+
+                        second.Start();
+                    }
                     Console.WriteLine($"pressed: {pressed}");
                 };
 

@@ -23,6 +23,7 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
     private CleanupView? _cleanup;
     private UpdatesView? _updates;
     private UninstallView? _uninstall;
+    private MessagingView? _messaging;
 
     internal UpkeepWorkspaceView()
     {
@@ -47,9 +48,17 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
             GroupName = "upkeep",
         };
 
+        var messaging = new RadioButton
+        {
+            Content = "Chat downloads",
+            Style = Find("Segment"),
+            GroupName = "upkeep",
+        };
+
         disk.Checked += (_, _) => ShowCleanup();
         apps.Checked += (_, _) => ShowUpdates();
         uninstall.Checked += (_, _) => ShowUninstall();
+        messaging.Checked += (_, _) => ShowMessaging();
 
         var switcher = new StackPanel
         {
@@ -59,6 +68,7 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
         switcher.Children.Add(disk);
         switcher.Children.Add(apps);
         switcher.Children.Add(uninstall);
+        switcher.Children.Add(messaging);
 
         var root = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(switcher, Dock.Top);
@@ -98,13 +108,15 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
     public bool IsHoldingWork =>
         (_cleanup?.IsHoldingWork ?? false)
         || (_updates?.IsHoldingWork ?? false)
-        || (_uninstall?.IsHoldingWork ?? false);
+        || (_uninstall?.IsHoldingWork ?? false)
+        || (_messaging?.IsHoldingWork ?? false);
 
     public void Dispose()
     {
         _cleanup?.Dispose();
         _updates?.Dispose();
         _uninstall?.Dispose();
+        _messaging?.Dispose();
     }
 
     private void ShowCleanup()
@@ -123,6 +135,12 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
     {
         _uninstall ??= new UninstallView();
         _host.Content = _uninstall;
+    }
+
+    private void ShowMessaging()
+    {
+        _messaging ??= new MessagingView();
+        _host.Content = _messaging;
     }
 
     private static System.Windows.Style? Find(string key) =>
