@@ -19,7 +19,7 @@
     <!-- Only the internal panel needs this, and only through a reflection-free but
          lazily-touched path: see Brightness.cs. An external monitor is driven over
          DDC/CI with plain P/Invoke and costs nothing. -->
-    <PackageReference Include="System.Management" Version="10.0.0" />
+    <PackageReference Include="System.Management" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>
