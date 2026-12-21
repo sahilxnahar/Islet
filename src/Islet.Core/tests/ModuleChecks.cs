@@ -44,7 +44,7 @@ internal static class ModuleChecks
         Checks.Eq("images are capped lower, because they cost a thousand times more", 30, options.MaxImageEntries);
         Checks.Check("images are captured by default", options.CaptureImages);
         Checks.Check("nobody's app list is guessed for them", options.IgnoredApps.Count == 0);
-        Checks.Eq("the shipped shortcut", "Ctrl+Shift+V", options.Hotkey);
+        Checks.Eq("the shipped shortcut", "Ctrl+Alt+V", options.Hotkey);
         Checks.Check("the image cap is below the entry cap", options.MaxImageEntries < options.MaxEntries);
 
         // If the shipped default stopped parsing, the module would come up with no
@@ -52,7 +52,7 @@ internal static class ModuleChecks
         Checks.Check("the shipped shortcut parses",
                      ClipboardOptions.TryParseHotkey(options.Hotkey, out var modifiers, out var key),
                      options.Hotkey);
-        Checks.Eq("as Ctrl and Shift", 0x0002 | 0x0004, (int)modifiers);
+        Checks.Eq("as Ctrl and Alt", 0x0002 | 0x0001, (int)modifiers);
         Checks.Eq("and the V key", 0x56, (int)key);
 
         // Islet.Core parses the same text with its own parser. The two must agree,

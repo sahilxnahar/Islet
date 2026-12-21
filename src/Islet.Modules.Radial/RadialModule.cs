@@ -29,6 +29,15 @@ public sealed class RadialModule : IModule, IConfigurableModule
 {
     /// <summary>The name this module's shortcut is registered under.</summary>
     internal const string ShortcutId = "radial.open";
+    /// <summary>
+    /// Ctrl+Alt+R. Named rather than written into the registration below, so the
+    /// checks can hold it against <see cref="ShadowedShortcuts"/> -- this was
+    /// Ctrl+Shift+Space, which is a parameter hint in most editors, and nothing
+    /// would have noticed because RegisterHotKey accepts it happily.
+    /// </summary>
+    public static HotKey DefaultShortcut { get; } =
+        new(HotKeyModifiers.Control | HotKeyModifiers.Alt, 0x52 /* R */);
+
 
     private RadialOptions _options = RadialOptions.Load();
     private RadialWindow? _window;
@@ -68,7 +77,7 @@ public sealed class RadialModule : IModule, IConfigurableModule
                 ShortcutId,
                 "Tools",
                 "Open the radial menu",
-                new HotKey(HotKeyModifiers.Control | HotKeyModifiers.Shift, 0x20 /* Space */)),
+                DefaultShortcut),
             OnShortcut);
 
         ShortcutRegistry.Shared.Changed += OnShortcutsChanged;

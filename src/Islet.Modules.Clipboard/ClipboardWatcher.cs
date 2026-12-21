@@ -182,7 +182,7 @@ internal sealed class ClipboardWatcher : IDisposable
         if (_source is null) return;
 
         if (!ClipboardOptions.TryParseHotkey(_options.Hotkey, out var modifiers, out var key) &&
-            !ClipboardOptions.TryParseHotkey("Ctrl+Shift+V", out modifiers, out key))
+            !ClipboardOptions.TryParseHotkey("Ctrl+Alt+V", out modifiers, out key))
         {
             return;
         }

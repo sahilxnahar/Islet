@@ -126,18 +126,19 @@ public sealed class SnapOptions
     // ------------------------------------------------------------------
 
     /// <summary>
-    /// The shipped shortcuts. All in the Ctrl+Alt range: Win+arrow belongs to
-    /// Windows' own snapping, and a bare Alt combination would collide with menu
-    /// access keys in every application.
+    /// The shipped shortcuts. Mostly Ctrl+Alt: Win+arrow belongs to
+    /// Windows own snapping, and a bare Alt combination would collide with menu
+    /// access keys in every application. The four halves carry Shift as well,
+    /// because Ctrl+Alt+arrow rotates the display on most Intel and AMD laptops.
     /// </summary>
     internal static readonly IReadOnlyDictionary<SnapPosition, SnapShortcut> Defaults =
         new Dictionary<SnapPosition, SnapShortcut>
         {
             // Arrows for the halves: the only four that need no thinking about.
-            [SnapPosition.LeftHalf] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Left),
-            [SnapPosition.RightHalf] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Right),
-            [SnapPosition.TopHalf] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Up),
-            [SnapPosition.BottomHalf] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.Down),
+            [SnapPosition.LeftHalf] = new(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, Key.Left),
+            [SnapPosition.RightHalf] = new(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, Key.Right),
+            [SnapPosition.TopHalf] = new(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, Key.Up),
+            [SnapPosition.BottomHalf] = new(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, Key.Down),
 
             // The numpad corners sit where the corners are.
             [SnapPosition.TopLeftQuarter] = new(ModifierKeys.Control | ModifierKeys.Alt, Key.NumPad7),

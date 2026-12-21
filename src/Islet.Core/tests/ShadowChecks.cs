@@ -89,5 +89,51 @@ internal static class ShadowChecks
             warning.Contains("plain text", StringComparison.OrdinalIgnoreCase), warning);
         Check("no warning for a free combination",
             ShadowedShortcuts.Warning(Key("Ctrl+Alt+C")) is null);
+
+        // The guard this whole exercise exists for. Four of Islet's own defaults
+        // sat on keys other programs use, and nothing caught it, because every
+        // check asked "does it register" and Windows always said yes.
+        //
+        // Costs three project references for the Core checks to see these. Worth
+        // it: a default is chosen once, by somebody reasoning about what is free,
+        // and reasoning is exactly what got it wrong last time.
+        Section("Nothing Islet ships shadows another program");
+
+        void NotShadowed(string what, HotKey key)
+        {
+            var used = ShadowedShortcuts.Describe(key);
+            Check($"{what} ({key}) is free", used is null, used);
+        }
+
+        NotShadowed("the command palette",
+            HotKey.TryParse(new Islet.Modules.Palette.PaletteSettings().Shortcut, out var pal)
+                ? pal : default);
+
+        NotShadowed("clipboard history",
+            HotKey.TryParse(new Islet.Modules.Clipboard.ClipboardOptions().Hotkey, out var clip)
+                ? clip : default);
+
+        NotShadowed("the radial menu", Islet.Modules.Radial.RadialModule.DefaultShortcut);
+
+        // WPF's ModifierKeys and HotKeyModifiers carry the same bit values --
+        // both are what RegisterHotKey wants -- so the cast is exact rather than
+        // a convenient coincidence.
+        foreach (var (position, shortcut) in Islet.Modules.Snap.SnapOptions.Defaults)
+        {
+            if (!shortcut.IsBound) continue;
+            NotShadowed($"snap {position}", new HotKey(
+                (HotKeyModifiers)(int)shortcut.Modifiers,
+                (uint)System.Windows.Input.KeyInterop.VirtualKeyFromKey(shortcut.Key)));
+        }
+
+        // Added after the fact, and that is the point worth recording: the first
+        // version of this guard checked four modules because four were the ones
+        // noticed by hand, and tray-tidy -- sitting on Ctrl+Shift+H, which is
+        // replace-across-files in VS Code -- sailed through green. A guard only
+        // covers what it is pointed at, so the gap was in the reference list, not
+        // in the table.
+        NotShadowed("tray tidy",
+            HotKey.TryParse(new Islet.Modules.TrayTidy.TrayTidyOptions().Hotkey, out var tray)
+                ? tray : default);
     }
 }

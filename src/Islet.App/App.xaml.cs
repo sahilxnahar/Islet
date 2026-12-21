@@ -396,7 +396,7 @@ public partial class App : System.Windows.Application
     /// Islet had taken. The shortcuts page is where they choose.
     ///
     /// The exception is the command palette, which has always opened with
-    /// Ctrl+Space and whose own setting is carried over by the module itself.
+    /// Ctrl+Alt+P and whose own setting is carried over by the module itself.
     ///
     /// A module that is switched off still gets its action listed, so the page
     /// shows the whole of Islet rather than only the parts running right now; the

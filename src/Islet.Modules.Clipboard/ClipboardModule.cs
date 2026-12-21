@@ -36,7 +36,7 @@ public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
     public string Name => "Clipboard history";
 
     public string Description =>
-        "Keeps what you copy and brings it back with Ctrl+Shift+V. Search as you type, " +
+        "Keeps what you copy and brings it back with Ctrl+Alt+V. Search as you type, " +
         "Enter pastes into whatever you were in. Nothing leaves your machine.";
 
     /// <summary>
@@ -76,7 +76,7 @@ public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
         // question, and announcing the first as though it answered the second put
         // two contradicting lines next to each other in the log — the failure, then
         // this line claiming the same combination was live. Anyone reading the log
-        // to find out why Ctrl+Shift+V does nothing was told it was working.
+        // to find out why Ctrl+Alt+V does nothing was told it was working.
         Log.Write(_watcher.HotkeyUnavailable
             ? $"clipboard: watching; '{_options.Hotkey}' is held by another app, use the tray item"
             : $"clipboard: watching, hotkey '{_options.Hotkey}'");

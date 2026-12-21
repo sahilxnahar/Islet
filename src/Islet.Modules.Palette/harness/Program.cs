@@ -17,7 +17,7 @@ namespace Islet.Modules.Palette.Harness;
 /// draw the same everything-is-fine line whether or not Windows had actually given
 /// Islet the shortcut, because it read a struct whose default reads as success.
 /// Arguing that it is fixed is worth nothing; the fix is that a rival really takes
-/// Ctrl+Space off this machine, the module really fails to get it, and the page
+/// Ctrl+Alt+P off this machine, the module really fails to get it, and the page
 /// really says so.
 ///
 /// Safe to run by reflex. It claims a combination for a few seconds and gives it
@@ -85,7 +85,7 @@ internal static class Program
     {
         Console.WriteLine("--- the shortcut, and what the settings page says about it ---");
 
-        // Not the shipped Ctrl+Space. A running Islet already holds that one, so a
+        // Not the shipped Ctrl+Alt+P. A running Islet already holds that one, so a
         // harness testing against it cannot tell "another program has it" from "we
         // have it", and the live case silently never runs — which is exactly what
         // the first version of this did. F24 with every modifier is on no keyboard

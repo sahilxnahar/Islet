@@ -44,7 +44,11 @@ public partial class PaletteSettingsView : UserControl
         if (ResultCount.SelectedItem is null) ResultCount.SelectedIndex = 2;
         ResultCount.SelectionChanged += OnResultCountChanged;
 
-        ResetButton.Click += (_, _) => Apply("Ctrl+Space");
+        // Ask the settings object what it ships with rather than repeating it.
+        // The literal that used to be here said "Ctrl+Space" and stayed saying it
+        // after the default moved, so Reset would have handed the old binding
+        // back -- the one case where a user is most sure of what they are getting.
+        ResetButton.Click += (_, _) => Apply(new PaletteSettings().Shortcut);
         ForgetButton.Click += (_, _) =>
         {
             _settings.Recent.Clear();

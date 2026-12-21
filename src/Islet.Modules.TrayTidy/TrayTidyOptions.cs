@@ -28,7 +28,7 @@ internal sealed class TrayTidyOptions
         "traytidy-settings.json");
 
     /// <summary>Summons the hidden-icons panel from anywhere.</summary>
-    public string Hotkey { get; set; } = "Ctrl+Shift+H";
+    public string Hotkey { get; set; } = "Ctrl+Alt+H";
 
     /// <summary>
     /// Whether the per-icon pin controls are offered at all.

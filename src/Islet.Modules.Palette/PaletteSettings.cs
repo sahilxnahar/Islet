@@ -18,11 +18,15 @@ namespace Islet.Modules.Palette;
 public sealed class PaletteSettings
 {
     /// <summary>
-    /// Ctrl+Space by default. Alt+Space is the window menu, Win+Space switches the
-    /// keyboard layout and Ctrl+Shift+Space is a parameter hint in most editors, so
-    /// this is the one combination in that family that is usually free.
+    /// Ctrl+Alt+P by default. The obvious choices are all spoken for: Alt+Space is
+    /// the window menu, Win+Space switches the keyboard layout, and Ctrl+Space --
+    /// which this was, on the reasoning that it was "usually free" -- is code
+    /// completion in every major editor and the input-mode switch for Chinese,
+    /// Japanese and Korean keyboards. RegisterHotKey accepts it because editors
+    /// never register their own keys, which is exactly why taking it is invisible
+    /// until somebody cannot type their own language. See ShadowedShortcuts.
     /// </summary>
-    public string Shortcut { get; set; } = "Ctrl+Space";
+    public string Shortcut { get; set; } = "Ctrl+Alt+P";
 
     /// <summary>How many results to show at once.</summary>
     public int MaxResults { get; set; } = 9;

@@ -294,7 +294,7 @@ internal static class Program
     /// refused the combination, and then the module logged "watching, hotkey 'X'"
     /// on the next line regardless. Two lines contradicting each other, and the
     /// second one is the one that reads like the summary — so anyone asked why
-    /// Ctrl+Shift+V does nothing was told it was working.</para>
+    /// Ctrl+Alt+V does nothing was told it was working.</para>
     ///
     /// <para>This starts and stops a real <see cref="ClipboardModule"/> and greps
     /// the log it wrote. Only safe to do because the log now goes to a throwaway
@@ -310,7 +310,7 @@ internal static class Program
         StartAModuleAndReadTheLog("as the machine is");
 
         // And now the case that was broken, made to happen rather than waited for:
-        // take Ctrl+Shift+V first, so the module genuinely cannot have it. Windows
+        // take Ctrl+Alt+V first, so the module genuinely cannot have it. Windows
         // gives a combination to one window, so this is the real refusal the user
         // hits when another app got there first — not a stubbed flag.
         var blocker = OnUi(() =>
@@ -323,12 +323,12 @@ internal static class Program
                 });
 
             var took = NativeHelpers.RegisterHotKey(
-                source.Handle, 0x4242, NativeHelpers.ModControl | NativeHelpers.ModShift, NativeHelpers.VkV);
+                source.Handle, 0x4242, NativeHelpers.ModControl | NativeHelpers.ModAlt, NativeHelpers.VkV);
 
             return (source, took);
         });
 
-        Check("the harness could take Ctrl+Shift+V for itself", blocker.took);
+        Check("the harness could take Ctrl+Alt+V for itself", blocker.took);
 
         try
         {
@@ -420,7 +420,7 @@ internal static class Program
         var warned = written.Any(l => l.Contains("is held by another app", StringComparison.Ordinal));
         var failed = written.Any(l => l.Contains("could not claim the hotkey", StringComparison.Ordinal));
 
-        Console.WriteLine($"    {label}: Ctrl+Shift+V was {(refused ? "REFUSED" : "granted")}");
+        Console.WriteLine($"    {label}: Ctrl+Alt+V was {(refused ? "REFUSED" : "granted")}");
 
         Check($"{label}: exactly one 'watching' line was written", plain ^ warned);
 
@@ -913,7 +913,7 @@ internal static partial class NativeHelpers
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool LockWorkStation();
 
-    // Used to take Ctrl+Shift+V away from the module on purpose, so the "another
+    // Used to take Ctrl+Alt+V away from the module on purpose, so the "another
     // app is holding it" path can be tested on a machine where nothing happens to
     // be holding it.
     [LibraryImport("user32.dll", SetLastError = true)]
@@ -924,6 +924,7 @@ internal static partial class NativeHelpers
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool UnregisterHotKey(IntPtr hwnd, int id);
 
+    internal const uint ModAlt = 0x0001;
     internal const uint ModControl = 0x0002;
     internal const uint ModShift = 0x0004;
     internal const uint VkV = 0x56;

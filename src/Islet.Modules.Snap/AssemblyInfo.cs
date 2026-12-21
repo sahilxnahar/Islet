@@ -7,4 +7,5 @@ using System.Runtime.CompilerServices;
 // nothing outside this module should depend on them, and they are exactly the
 // parts that can be wrong without looking wrong. The live harness under harness\
 // starts the module outside the Islet host and snaps real windows with it.
+[assembly: InternalsVisibleTo("Islet.Core.Tests")]
 [assembly: InternalsVisibleTo("Islet.Modules.Snap.Harness")]

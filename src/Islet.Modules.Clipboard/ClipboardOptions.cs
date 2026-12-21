@@ -42,10 +42,10 @@ public sealed class ClipboardOptions
     public List<string> IgnoredApps { get; set; } = [];
 
     /// <summary>
-    /// The hotkey that opens the history, as "Ctrl+Shift+V". Not Win+V: Windows owns
+    /// The hotkey that opens the history, as "Ctrl+Alt+V". Not Win+V: Windows owns
     /// that one and <c>RegisterHotKey</c> would simply fail against it.
     /// </summary>
-    public string Hotkey { get; set; } = "Ctrl+Shift+V";
+    public string Hotkey { get; set; } = "Ctrl+Alt+V";
 
     // ------------------------------------------------------------------
     // Cleaning tracking parameters out of copied links.
@@ -126,7 +126,7 @@ public sealed class ClipboardOptions
     }
 
     /// <summary>
-    /// Turns "Ctrl+Shift+V" into the pair <c>RegisterHotKey</c> wants. Returns false
+    /// Turns "Ctrl+Alt+V" into the pair <c>RegisterHotKey</c> wants. Returns false
     /// for anything it cannot read, so a hand-edited settings file falls back to the
     /// default rather than leaving the module with no way to open.
     /// </summary>

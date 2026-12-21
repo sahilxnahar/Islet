@@ -104,7 +104,7 @@ internal sealed class HotKey : IDisposable
     }
 
     /// <summary>
-    /// Parses "Ctrl+Shift+H" and friends. Only the four real modifiers and a single
+    /// Parses "Ctrl+Alt+H" and friends. Only the four real modifiers and a single
     /// final key; anything else is refused rather than silently registering some
     /// other combination than the one written down.
     /// </summary>

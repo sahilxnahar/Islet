@@ -47,7 +47,7 @@ public partial class TrayTidySettingsView : UserControl
 
         if (!HotKey.TryParse(gesture, out _, out _))
         {
-            HotkeyStatus.Text = "That is not a shortcut this can register. Try something like Ctrl+Shift+H.";
+            HotkeyStatus.Text = "That is not a shortcut this can register. Try something like Ctrl+Alt+H.";
             return;
         }
 

@@ -8,4 +8,5 @@ using System.Runtime.CompilerServices;
 // also the only parts whose behaviour is a claim about Windows rather than about
 // this code, so the harness under harness\ — which measures those claims against
 // the real notification area — is given access to them.
+[assembly: InternalsVisibleTo("Islet.Core.Tests")]
 [assembly: InternalsVisibleTo("Islet.Modules.TrayTidy.Harness")]

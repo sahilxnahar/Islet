@@ -20,6 +20,10 @@
     <ProjectReference Include="..\Islet.Core.csproj" />
     <ProjectReference Include="..\..\Islet.Modules.Clipboard\Islet.Modules.Clipboard.csproj" />
     <ProjectReference Include="..\..\Islet.Modules.Convert\Islet.Modules.Convert.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Palette\Islet.Modules.Palette.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Radial\Islet.Modules.Radial.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Snap\Islet.Modules.Snap.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.TrayTidy\Islet.Modules.TrayTidy.csproj" />
   </ItemGroup>
 
 </Project>
