@@ -245,7 +245,7 @@ public partial class MenuBarSettingsView : UserControl
                 Text = UnitOf(kind),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(8, 0, 0, 0),
-                FontSize = 11,
+                FontSize = TypeScale.Caption,
                 Opacity = 0.65,
             };
 

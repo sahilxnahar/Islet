@@ -72,13 +72,13 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
 
         _filter = new TextBox
         {
-            Margin = new Thickness(0, 10, 0, 0),
-            Padding = new Thickness(6, 4, 6, 4),
+            Margin = new Thickness(0, 12, 0, 0),
+            Padding = new Thickness(8, 4, 8, 4),
             Visibility = Visibility.Collapsed,
         };
         _filter.TextChanged += (_, _) => ShowApps();
 
-        _status = new TextBlock { Style = Find("Hint"), Margin = new Thickness(0, 10, 0, 0) };
+        _status = new TextBlock { Style = Find("Hint"), Margin = new Thickness(0, 12, 0, 0) };
         _leftoverStatus = new TextBlock { Style = Find("Hint"), Margin = new Thickness(0, 4, 0, 0) };
 
         _uninstallButton = new Button
@@ -292,7 +292,7 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
         {
             GroupName = "installed-app",
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 10, 0),
+            Margin = new Thickness(0, 0, 12, 0),
         };
         choose.Checked += (_, _) => Select(app);
 
@@ -333,9 +333,9 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
         if (app.NeedsElevation) bits.Add("needs administrator");
 
         var detail = Hint(string.Join("  \u00b7  ", bits));
-        detail.Margin = new Thickness(26, 2, 0, 0);
+        detail.Margin = new Thickness(24, 2, 0, 0);
 
-        var row = new StackPanel { Margin = new Thickness(0, 7, 0, 7) };
+        var row = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
         row.Children.Add(top);
         row.Children.Add(detail);
 
@@ -380,7 +380,7 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
             IsReadOnly = true,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 4, 0, 0),
-            Padding = new Thickness(6, 4, 6, 4),
+            Padding = new Thickness(8, 4, 8, 4),
         });
 
         if (app.NeedsElevation)
@@ -568,7 +568,7 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
             IsChecked = false,
             IsEnabled = leftover.CanRemove,
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 2, 10, 0),
+            Margin = new Thickness(0, 2, 12, 0),
         };
         box.Checked += (_, _) => UpdatePlan();
         box.Unchecked += (_, _) => UpdatePlan();
@@ -604,7 +604,7 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
         top.Children.Add(title);
         top.Children.Add(size);
 
-        var row = new StackPanel { Margin = new Thickness(0, 9, 0, 9) };
+        var row = new StackPanel { Margin = new Thickness(0, 8, 0, 8) };
         row.Children.Add(top);
 
         // The full path, never shortened, selectable so it can be copied into a
@@ -615,20 +615,20 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
             IsReadOnly = true,
             BorderThickness = new Thickness(0),
             Background = System.Windows.Media.Brushes.Transparent,
-            Margin = new Thickness(26, 2, 0, 0),
+            Margin = new Thickness(24, 2, 0, 0),
             Padding = new Thickness(0),
             TextWrapping = TextWrapping.Wrap,
         });
 
         var why = Hint($"{EvidenceLabel(leftover.Evidence)} \u2014 {leftover.Why}"
                        + (leftover.Contents is { Length: > 0 } ? $" ({leftover.Contents})" : string.Empty));
-        why.Margin = new Thickness(26, 2, 0, 0);
+        why.Margin = new Thickness(24, 2, 0, 0);
         row.Children.Add(why);
 
         if (leftover.RefusedReason is { Length: > 0 })
         {
             var refusal = Hint("Islet will not remove this: " + leftover.RefusedReason);
-            refusal.Margin = new Thickness(26, 2, 0, 0);
+            refusal.Margin = new Thickness(24, 2, 0, 0);
             row.Children.Add(refusal);
         }
 
@@ -636,7 +636,7 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
         {
             var manual = Hint("Needs administrator rights, which Islet does not take. Run this yourself: "
                               + leftover.ManualCommand);
-            manual.Margin = new Thickness(26, 2, 0, 0);
+            manual.Margin = new Thickness(24, 2, 0, 0);
             row.Children.Add(manual);
         }
 
@@ -765,7 +765,7 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
                     ? $"\u2713  {outcome.Item.Target}"
                     : $"\u2014  {outcome.Item.Target} \u2014 {outcome.Problem ?? "not removed"}",
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 3, 0, 0),
+                Margin = new Thickness(0, 4, 0, 0),
             });
         }
 
@@ -792,7 +792,7 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
                 IsReadOnly = true,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 4, 0, 0),
-                Padding = new Thickness(6, 4, 6, 4),
+                Padding = new Thickness(8, 4, 8, 4),
             });
             panel.Children.Add(Hint(
                 "Double-click a .reg file to put the key back. A task goes back with " +

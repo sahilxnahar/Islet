@@ -38,7 +38,7 @@ public sealed class ModulePage : UserControl
         var header = new Border
         {
             Style = (Style)Application.Current.FindResource("Card"),
-            Padding = new Thickness(18, 16, 18, 16),
+            Padding = new Thickness(16, 16, 16, 16),
         };
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -98,7 +98,7 @@ public sealed class ModulePage : UserControl
             Content = stack,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Padding = new Thickness(0, 0, 10, 0),
+            Padding = new Thickness(0, 0, 12, 0),
         };
 
         UpdateState();

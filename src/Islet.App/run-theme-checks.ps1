@@ -102,6 +102,50 @@ foreach ($key in $dangling.Keys) {
     Fail "nothing defines '$key', referenced in $($dangling[$key])"
 }
 
+# The type scale and the spacing steps exist twice: as resources in Theme.xaml, for
+# XAML, and as constants in Islet.Core/TypeScale.cs, for the views built in code.
+# One of them being edited alone is how an app ends up with two scales, so compare.
+$theme = Join-Path $root 'Theme.xaml'
+$scale = Join-Path (Split-Path -Parent $root) 'Islet.Core\TypeScale.cs'
+
+if ((Test-Path -LiteralPath $theme) -and (Test-Path -LiteralPath $scale)) {
+    $fromXaml = [ordered]@{}
+    foreach ($m in [regex]::Matches((Get-Content -LiteralPath $theme -Raw),
+                                    '<system:Double x:Key="(Type|Space)([A-Za-z]+)">([\d.]+)</system:Double>')) {
+        $fromXaml["$($m.Groups[1].Value).$($m.Groups[2].Value)"] = $m.Groups[3].Value
+    }
+
+    $fromCode = [ordered]@{}
+    $owner = $null
+    foreach ($line in Get-Content -LiteralPath $scale) {
+        if ($line -match '^\s*public static class (TypeScale|Space)\b') {
+            $owner = if ($Matches[1] -eq 'TypeScale') { 'Type' } else { 'Space' }
+        }
+        if ($owner -and $line -match '^\s*public const double ([A-Za-z]+) = ([\d.]+);') {
+            $fromCode["$owner.$($Matches[1])"] = $Matches[2]
+        }
+    }
+
+    Write-Host ("  {0,-13} {1} steps" -f 'Scale', $fromXaml.Count)
+
+    foreach ($key in $fromXaml.Keys) {
+        if (-not $fromCode.Contains($key)) {
+            Fail "TypeScale.cs is missing '$key', which Theme.xaml defines as $($fromXaml[$key])"
+        }
+        elseif ([double] $fromCode[$key] -ne [double] $fromXaml[$key]) {
+            Fail ("'$key' is {0} in TypeScale.cs and {1} in Theme.xaml" -f $fromCode[$key], $fromXaml[$key])
+        }
+    }
+    foreach ($key in $fromCode.Keys) {
+        if (-not $fromXaml.Contains($key)) {
+            Fail "TypeScale.cs defines '$key', which Theme.xaml does not"
+        }
+    }
+}
+else {
+    Fail 'Theme.xaml or Islet.Core\TypeScale.cs is missing; the scale cannot be compared'
+}
+
 Write-Host ''
 if ($failed -eq 0) {
     Write-Host "  All palette checks passed." -ForegroundColor Green

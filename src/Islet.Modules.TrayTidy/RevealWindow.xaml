@@ -67,7 +67,7 @@
         <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
@@ -97,16 +97,16 @@
     <Border x:Name="Root" Background="{DynamicResource Bg}" CornerRadius="12" BorderBrush="{DynamicResource Line}"
             BorderThickness="1" Padding="8">
         <DockPanel>
-            <Grid DockPanel.Dock="Top" Margin="8,4,6,8">
+            <Grid DockPanel.Dock="Top" Margin="8,4,8,8">
                 <TextBlock x:Name="HeaderText" Text="Hidden icons"
-                           Foreground="{DynamicResource Faint}" FontSize="11" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Faint}" FontSize="{DynamicResource TypeCaption}" FontWeight="SemiBold"
                            VerticalAlignment="Center" />
                 <TextBlock x:Name="CountText" HorizontalAlignment="Right"
-                           Foreground="{DynamicResource Faint}" FontSize="11" VerticalAlignment="Center" />
+                           Foreground="{DynamicResource Faint}" FontSize="{DynamicResource TypeCaption}" VerticalAlignment="Center" />
             </Grid>
 
             <TextBlock x:Name="EmptyText" DockPanel.Dock="Top"
-                       Margin="10,6,10,14" FontSize="12" Foreground="{DynamicResource Faint}"
+                       Margin="12,8,12,16" FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource Faint}"
                        TextWrapping="Wrap" Visibility="Collapsed" />
 
             <!-- The cap belongs on the scroller, not the window: with SizeToContent
@@ -129,7 +129,7 @@
                                     </Grid.ColumnDefinitions>
 
                                     <Border Grid.Column="0" Width="20" Height="20"
-                                            VerticalAlignment="Center" Margin="0,0,11,0">
+                                            VerticalAlignment="Center" Margin="0,0,12,0">
                                         <Grid>
                                             <!-- Shown when the registry had no usable
                                                  snapshot to decode for this icon. -->
@@ -140,9 +140,9 @@
                                     </Border>
 
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Title}" FontSize="12.5"
+                                        <TextBlock Text="{Binding Title}" FontSize="{DynamicResource TypeBody}"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding Detail}" FontSize="10.5"
+                                        <TextBlock Text="{Binding Detail}" FontSize="{DynamicResource TypeCaption}"
                                                    Foreground="{DynamicResource Faint}"
                                                    TextTrimming="CharacterEllipsis"
                                                    Visibility="{Binding Detail, Converter={StaticResource EmptyToCollapsed}}" />

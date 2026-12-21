@@ -62,7 +62,7 @@ internal sealed partial class MutedBadge : Window
         {
             Text = "Microphone muted",
             Foreground = Brushes.White,
-            FontSize = 12,
+            FontSize = TypeScale.Caption,
             FontWeight = FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -84,8 +84,8 @@ internal sealed partial class MutedBadge : Window
         {
             Background = new SolidColorBrush(Color.FromArgb(0xE6, 0x18, 0x18, 0x1A)),
             CornerRadius = new CornerRadius(14),
-            Padding = new Thickness(14, 7, 16, 7),
-            BorderThickness = new Thickness(1),
+            Padding = new Thickness(16, 8, 16, 8),
+            BorderThickness = new Thickness(2),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)),
             Child = row,
         };

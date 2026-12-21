@@ -21,7 +21,68 @@
   does not change, and a dynamic lookup costs more at every single use.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:system="clr-namespace:System;assembly=System.Runtime">
+    <!-- ===================== The scale ===================== -->
+    <!--
+      Twelve font sizes were in use before this block: 10.5, 11, 11.5, 12, 12.5,
+      13, 13.5, 14, 14.5, 15, 18 and 19, nearly all of them written as a literal
+      on one control. Half a point apart is not a decision anyone made; it is what
+      happens when each page picks a number that looked right on its own. The
+      reader cannot tell 12 from 12.5, so the differences did no work, and the
+      app ended up looking approximate next to the Settings window beside it.
+
+      Five steps, each with a job, each far enough from its neighbours to be seen:
+
+        Caption   12   hints, metadata, badges, the small label over a group
+        Body      14   the default: rows, labels, fields, buttons, check boxes
+        Subtitle  18   the heading of a card, a panel or an overlay
+        Title     24   the page title
+        Display   28   a live number you read at a glance
+
+      12 and 14 are Windows' own caption and body sizes, which is the main reason
+      body text here moved up from 12.5: Islet sits next to Settings, and reading
+      a point smaller than the window beside it is most of why it felt cramped.
+      Above body the steps grow by about a third each time, so a heading is a
+      heading at a glance rather than on inspection.
+
+      Weight and colour carry the rest. A card's own title is Body SemiBold, not a
+      sixth size; a group label is Caption SemiBold in Muted. That is how Windows
+      does it, and it keeps the ladder short enough to hold in your head.
+    -->
+    <system:Double x:Key="TypeCaption">12</system:Double>
+    <system:Double x:Key="TypeBody">14</system:Double>
+    <system:Double x:Key="TypeSubtitle">18</system:Double>
+    <system:Double x:Key="TypeTitle">24</system:Double>
+    <system:Double x:Key="TypeDisplay">28</system:Double>
+
+    <!--
+      Spacing had the same problem and it was worse: of 379 margins and paddings
+      outside the island, 226 used a number on no grid at all — every integer from
+      1 to 16 appeared, and 6, 10 and 14 were as common as 8, 12 and 16.
+
+      Six steps, a multiple of four each, with 2 kept as a nudge for optical
+      alignment inside a control template:
+
+        Xs   4    between a label and the thing it labels
+        Sm   8    between the rows of a group
+        Md  12    between groups inside a card
+        Lg  16    a card's inside edge, and the gap to the next card
+        Xl  24    a page's outside edge
+        Xxl 32    the gap under a page title
+
+      These are Doubles rather than Thicknesses because a Thickness resource would
+      need a key per combination — twenty of them for one page — and a wall of
+      SpaceMdTopOnly reads worse than the numbers did. The steps are the contract;
+      a margin spells them out.
+    -->
+    <system:Double x:Key="SpaceXs">4</system:Double>
+    <system:Double x:Key="SpaceSm">8</system:Double>
+    <system:Double x:Key="SpaceMd">12</system:Double>
+    <system:Double x:Key="SpaceLg">16</system:Double>
+    <system:Double x:Key="SpaceXl">24</system:Double>
+    <system:Double x:Key="SpaceXxl">32</system:Double>
+
     <!-- ===================== Focus ===================== -->
     <!--
       Where the keyboard is.
@@ -81,35 +142,50 @@
 
     <Style x:Key="Title" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-        <Setter Property="FontSize" Value="23" />
+        <Setter Property="FontSize" Value="{StaticResource TypeTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style x:Key="Heading" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{StaticResource TypeCaption}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="Margin" Value="0,0,0,12" />
     </Style>
 
     <Style x:Key="SubHeading" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBody}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
+    <!--
+      Explanatory text under a control.
+
+      MaxWidth is part of the type, not the layout. Maximised on this machine the
+      app window is 1456 points wide, and a hint with nothing to stop it ran the
+      whole of that: one line of 12px text about 230 characters long, which the
+      eye cannot track back to the start of. 560 is roughly ninety characters,
+      and it is the width three of the hand-built views had already chosen for
+      themselves. HorizontalAlignment goes with it, because a Stretch element that
+      MaxWidth cuts short is centred in what is left — which is how the Watch
+      page's blurb ended up adrift in the middle of the page, with its heading
+      still at the left margin.
+    -->
     <Style x:Key="Hint" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Faint}" />
-        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontSize" Value="{StaticResource TypeCaption}" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Margin" Value="0,3,0,0" />
+        <Setter Property="MaxWidth" Value="560" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
 
     <!-- Numbers you read at a glance. Tabular figures stop a live readout from
          jittering sideways every time a digit changes width. -->
     <Style x:Key="Readout" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-        <Setter Property="FontSize" Value="19" />
+        <Setter Property="FontSize" Value="{StaticResource TypeDisplay}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
@@ -119,8 +195,8 @@
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Surface}" />
         <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Padding" Value="18" />
-        <Setter Property="Margin" Value="0,0,0,14" />
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="Margin" Value="0,0,0,16" />
         <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
@@ -129,9 +205,9 @@
     <Style x:Key="GhostButton" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBody}" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="Padding" Value="16,8" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -185,12 +261,12 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBody}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Chrome" CornerRadius="6" Background="Transparent"
-                            Padding="12,7" Margin="2,0">
+                            Padding="12,8" Margin="2,0">
                         <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -214,7 +290,7 @@
     <Style TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBody}" />
         <Setter Property="Margin" Value="0,0,0,2" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -289,13 +365,13 @@
     <Style TargetType="ComboBoxItem">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBody}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBoxItem">
                     <Border x:Name="Row" Background="Transparent" CornerRadius="5"
-                            Padding="10,7" Margin="3,1">
+                            Padding="12,8" Margin="4,0">
                         <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -315,7 +391,7 @@
     <Style TargetType="ComboBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBody}" />
         <Setter Property="Height" Value="32" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">

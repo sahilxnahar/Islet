@@ -9,6 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Islet.Core;
 
 namespace Islet.Modules.Radial;
 
@@ -528,7 +529,7 @@ internal sealed partial class RadialWindow : Window
             var label = new TextBlock
             {
                 Text = slots[i].Label ?? "—",
-                FontSize = 11.5,
+                FontSize = TypeScale.Caption,
                 TextAlignment = TextAlignment.Center,
                 TextWrapping = TextWrapping.Wrap,
                 MaxHeight = 32,
@@ -557,7 +558,7 @@ internal sealed partial class RadialWindow : Window
         // two measured offsets from the middle. The first version did it by hand
         // and the hint came out clipped to "let go here to canc", because the text
         // that has to fit is longer than the circle at every dead-zone size.
-        _centreText.FontSize = 12;
+        _centreText.FontSize = TypeScale.Caption;
         _centreText.TextAlignment = TextAlignment.Center;
         _centreText.TextWrapping = TextWrapping.Wrap;
         _centreText.IsHitTestVisible = false;

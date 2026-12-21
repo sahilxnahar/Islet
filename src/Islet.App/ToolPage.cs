@@ -47,7 +47,7 @@ public sealed class ToolPage : UserControl, IRetainsWork
         var segments = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 0, 0, 14),
+            Margin = new Thickness(0, 0, 0, 16),
         };
 
         // The group name has to be unique per page: two ToolPages alive at once

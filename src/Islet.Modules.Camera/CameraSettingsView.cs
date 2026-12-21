@@ -49,7 +49,7 @@ internal sealed class CameraSettingsView : UserControl
         {
             Content = label,
             IsChecked = value,
-            Margin = new Thickness(0, 6, 0, 0),
+            Margin = new Thickness(0, 8, 0, 0),
         };
 
         // The label is the content here, so the name would be derived — but the

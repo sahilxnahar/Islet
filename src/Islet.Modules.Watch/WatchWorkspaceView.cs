@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Islet.Core;
 
 namespace Islet.Modules.Watch;
 
@@ -32,16 +33,17 @@ internal sealed class WatchWorkspaceView : UserControl
 
         _cards = new StackPanel();
 
-        _status = new TextBlock { FontSize = 12, Margin = new Thickness(0, 0, 0, 16) };
+        _status = new TextBlock { FontSize = TypeScale.Caption, Margin = new Thickness(0, 0, 0, 16) };
         _status.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
 
         _empty = new TextBlock
         {
             Text = "No watches yet. Pick a window, drag a box over the part you want to keep an eye on, " +
                    "and it will show in the island when you point at it.",
-            FontSize = 12.5,
+            FontSize = TypeScale.Body,
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 520,
+            HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 0, 0, 16),
         };
         _empty.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
@@ -67,10 +69,13 @@ internal sealed class WatchWorkspaceView : UserControl
     {
         var title = new TextBlock
         {
+            // Subtitle rather than Title: the window chrome already puts "Watch"
+            // above this at Title, and two of the same size stacked read as one
+            // heading printed twice rather than as a page and a section in it.
             Text = "Watch",
-            FontSize = 22,
+            FontSize = TypeScale.Subtitle,
             FontWeight = FontWeights.SemiBold,
-            Margin = new Thickness(0, 0, 0, 6),
+            Margin = new Thickness(0, 0, 0, 8),
         };
         title.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
 
@@ -78,9 +83,10 @@ internal sealed class WatchWorkspaceView : UserControl
         {
             Text = "Keep part of another window visible in the island while that window is behind " +
                    "everything else — a build log, a progress bar, a timer. Nothing leaves this machine.",
-            FontSize = 12.5,
+            FontSize = TypeScale.Body,
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 560,
+            HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 0, 0, 16),
         };
         blurb.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
@@ -88,9 +94,9 @@ internal sealed class WatchWorkspaceView : UserControl
         var add = new Button
         {
             Content = "Watch a window\u2026",
-            Padding = new Thickness(16, 7, 16, 7),
+            Padding = new Thickness(16, 8, 16, 8),
             HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 0, 0, 20),
+            Margin = new Thickness(0, 0, 0, 16),
         };
         add.Click += (_, _) => AddWatch();
 
@@ -103,9 +109,10 @@ internal sealed class WatchWorkspaceView : UserControl
             var warning = new TextBlock
             {
                 Text = _module.UnavailableReason,
-                FontSize = 12.5,
+                FontSize = TypeScale.Body,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = 560,
+                HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(0, 0, 0, 16),
             };
             warning.SetResourceReference(TextBlock.ForegroundProperty, "Bad");
@@ -137,7 +144,7 @@ internal sealed class WatchWorkspaceView : UserControl
         var name = new TextBlock
         {
             Text = watch.Name,
-            FontSize = 14,
+            FontSize = TypeScale.Body,
             FontWeight = FontWeights.SemiBold,
         };
         name.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
@@ -145,8 +152,8 @@ internal sealed class WatchWorkspaceView : UserControl
         var detail = new TextBlock
         {
             Text = Summarise(watch),
-            FontSize = 11.5,
-            Margin = new Thickness(0, 3, 0, 0),
+            FontSize = TypeScale.Caption,
+            Margin = new Thickness(0, 4, 0, 0),
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
         detail.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
@@ -159,7 +166,7 @@ internal sealed class WatchWorkspaceView : UserControl
         {
             Content = isActive ? "Showing" : "Show",
             IsEnabled = !isActive,
-            Padding = new Thickness(14, 5, 14, 5),
+            Padding = new Thickness(16, 4, 16, 4),
             Margin = new Thickness(0, 0, 8, 0),
         };
         show.Click += (_, _) =>
@@ -171,7 +178,7 @@ internal sealed class WatchWorkspaceView : UserControl
         var edit = new Button
         {
             Content = "Edit\u2026",
-            Padding = new Thickness(14, 5, 14, 5),
+            Padding = new Thickness(16, 4, 16, 4),
             Margin = new Thickness(0, 0, 8, 0),
         };
         edit.Click += (_, _) => EditWatch(watch);
@@ -179,7 +186,7 @@ internal sealed class WatchWorkspaceView : UserControl
         var remove = new Button
         {
             Content = "Remove",
-            Padding = new Thickness(14, 5, 14, 5),
+            Padding = new Thickness(16, 4, 16, 4),
         };
         remove.Click += (_, _) =>
         {
@@ -206,9 +213,9 @@ internal sealed class WatchWorkspaceView : UserControl
         var card = new Border
         {
             CornerRadius = new CornerRadius(10),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(16, 13, 16, 13),
-            Margin = new Thickness(0, 0, 0, 10),
+            BorderThickness = new Thickness(2),
+            Padding = new Thickness(16, 12, 16, 12),
+            Margin = new Thickness(0, 0, 0, 12),
             MaxWidth = 720,
             HorizontalAlignment = HorizontalAlignment.Left,
             Child = row,

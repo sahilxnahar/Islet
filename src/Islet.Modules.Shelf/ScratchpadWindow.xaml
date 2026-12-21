@@ -25,13 +25,13 @@
     <Window.Resources>
         <Style x:Key="PadHint" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Faint}" />
-            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
         </Style>
 
         <Style x:Key="PadGhostButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource InkSoft}" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="Padding" Value="8,2" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -57,7 +57,7 @@
     </Window.Resources>
 
     <Border BorderBrush="{DynamicResource Line}" BorderThickness="1">
-        <Grid Margin="12,10,12,10">
+        <Grid Margin="12,12,12,12">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -71,7 +71,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0" Text="Scratchpad" FontSize="14.5" FontWeight="SemiBold"
+                <TextBlock Grid.Column="0" Text="Scratchpad" FontSize="{DynamicResource TypeSubtitle}" FontWeight="SemiBold"
                            VerticalAlignment="Center" />
 
                 <Button Grid.Column="2" x:Name="CloseButton" Style="{StaticResource PadGhostButton}"
@@ -86,8 +86,8 @@
                          CaretBrush="{DynamicResource Accent}"
                          SelectionBrush="{DynamicResource Accent}"
                          FontFamily="Cascadia Mono, Consolas, Segoe UI"
-                         FontSize="13"
-                         Padding="10,8"
+                         FontSize="{DynamicResource TypeBody}"
+                         Padding="12,8"
                          AcceptsReturn="True"
                          AcceptsTab="True"
                          TextWrapping="Wrap"
@@ -107,7 +107,7 @@
                            VerticalAlignment="Center" />
 
                 <TextBlock Grid.Column="1" x:Name="SavedText" Style="{StaticResource PadHint}"
-                           VerticalAlignment="Center" Margin="10,0,0,0" />
+                           VerticalAlignment="Center" Margin="12,0,0,0" />
             </Grid>
         </Grid>
     </Border>

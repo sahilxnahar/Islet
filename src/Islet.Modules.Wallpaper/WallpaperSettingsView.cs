@@ -28,7 +28,7 @@ internal sealed class WallpaperSettingsView : UserControl
         var folder = new TextBox
         {
             Text = options.Folder,
-            Margin = new Thickness(0, 6, 0, 0),
+            Margin = new Thickness(0, 8, 0, 0),
         };
         AutomationProperties.SetName(folder, "Folder of pictures to rotate through");
         AutomationProperties.SetHelpText(folder,
@@ -45,7 +45,7 @@ internal sealed class WallpaperSettingsView : UserControl
         var minutes = new TextBox
         {
             Text = options.EveryMinutes.ToString(CultureInfo.CurrentCulture),
-            Margin = new Thickness(0, 6, 0, 0),
+            Margin = new Thickness(0, 8, 0, 0),
         };
         AutomationProperties.SetName(minutes, "Minutes between wallpaper changes");
         AutomationProperties.SetHelpText(minutes, "Zero means never change on its own.");
@@ -63,7 +63,7 @@ internal sealed class WallpaperSettingsView : UserControl
         {
             Content = "A different picture on each screen",
             IsChecked = options.DifferentPerScreen,
-            Margin = new Thickness(0, 10, 0, 0),
+            Margin = new Thickness(0, 12, 0, 0),
         };
         AutomationProperties.SetName(perScreen, "A different picture on each screen");
         AutomationProperties.SetHelpText(perScreen,
@@ -72,7 +72,7 @@ internal sealed class WallpaperSettingsView : UserControl
         perScreen.Unchecked += (_, _) => { options.DifferentPerScreen = false; options.Save(); };
         panel.Children.Add(perScreen);
 
-        var layout = new ComboBox { Margin = new Thickness(0, 6, 0, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
+        var layout = new ComboBox { Margin = new Thickness(0, 8, 0, 0), Width = 180, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (var f in Enum.GetValues<Fit>()) layout.Items.Add(f);
         layout.SelectedItem = options.Layout;
         AutomationProperties.SetName(layout, "How a picture is laid out on the screen");
@@ -106,7 +106,7 @@ internal sealed class WallpaperSettingsView : UserControl
 
     private static StackPanel Labelled(string text, UIElement control)
     {
-        var box = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var box = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         var label = new TextBlock { Text = text };
         label.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         box.Children.Add(label);

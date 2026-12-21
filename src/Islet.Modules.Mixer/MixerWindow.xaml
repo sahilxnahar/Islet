@@ -60,6 +60,7 @@
             <Setter Property="Height" Value="26" />
             <Setter Property="Foreground" Value="{DynamicResource GlassInkSoft}" />
             <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <!-- An icon size, not a type size. -->
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -80,18 +81,18 @@
     </Window.Resources>
 
     <Border Background="{DynamicResource Glass}" CornerRadius="12" BorderBrush="{DynamicResource GlassBorder}" BorderThickness="1"
-            Padding="16,14">
+            Padding="16,16">
         <Border.Effect>
             <DropShadowEffect BlurRadius="26" ShadowDepth="5" Direction="270"
                               Opacity="{DynamicResource ShadowOpacity}" Color="{DynamicResource ShadowColor}" />
         </Border.Effect>
 
         <StackPanel>
-            <Grid Margin="0,0,0,10">
-                <TextBlock Text="Volume" Foreground="{DynamicResource GlassInk}" FontSize="15" FontWeight="SemiBold"
+            <Grid Margin="0,0,0,12">
+                <TextBlock Text="Volume" Foreground="{DynamicResource GlassInk}" FontSize="{DynamicResource TypeSubtitle}" FontWeight="SemiBold"
                            FontFamily="Segoe UI Variable Text, Segoe UI" VerticalAlignment="Center" />
                 <TextBlock x:Name="DeviceName" HorizontalAlignment="Right" VerticalAlignment="Center"
-                           Foreground="{DynamicResource GlassFaint}" FontSize="11"
+                           Foreground="{DynamicResource GlassFaint}" FontSize="{DynamicResource TypeCaption}"
                            FontFamily="Segoe UI Variable Text, Segoe UI" />
             </Grid>
 
@@ -108,22 +109,22 @@
                 <Slider x:Name="MasterSlider" Grid.Column="1" Style="{StaticResource Slim}"
                         Margin="8,0" />
                 <TextBlock x:Name="MasterValue" Grid.Column="2" Width="38"
-                           TextAlignment="Right" Foreground="{DynamicResource GlassInkSoft}" FontSize="12"
+                           TextAlignment="Right" Foreground="{DynamicResource GlassInkSoft}" FontSize="{DynamicResource TypeCaption}"
                            VerticalAlignment="Center"
                            FontFamily="Segoe UI Variable Text, Segoe UI" />
             </Grid>
 
-            <Border Height="1" Background="{DynamicResource GlassLine}" Margin="0,0,0,10" />
+            <Border Height="1" Background="{DynamicResource GlassLine}" Margin="0,0,0,12" />
 
             <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="SessionList" />
             </ScrollViewer>
 
-            <TextBlock x:Name="EmptyNote" Foreground="{DynamicResource GlassFaint}" FontSize="12" Margin="2,6,0,2"
+            <TextBlock x:Name="EmptyNote" Foreground="{DynamicResource GlassFaint}" FontSize="{DynamicResource TypeCaption}" Margin="2,8,0,2"
                        FontFamily="Segoe UI Variable Text, Segoe UI"
                        Text="Nothing is playing audio." Visibility="Collapsed" />
 
-            <TextBlock Foreground="{DynamicResource GlassFaint}" FontSize="10.5" Margin="2,12,0,0" TextWrapping="Wrap"
+            <TextBlock Foreground="{DynamicResource GlassFaint}" FontSize="{DynamicResource TypeCaption}" Margin="2,12,0,0" TextWrapping="Wrap"
                        FontFamily="Segoe UI Variable Text, Segoe UI"
                        Text="Windows caps per-app volume at 100%. Going louder than the source needs an audio driver, which Islet will not install." />
         </StackPanel>

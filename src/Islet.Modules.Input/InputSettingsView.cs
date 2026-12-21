@@ -432,7 +432,7 @@ internal sealed class InputSettingsView : UserControl
             Content = "Look again",
             Style = Find("GhostButton"),
             HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 10, 0, 0),
+            Margin = new Thickness(0, 12, 0, 0),
         };
 
         again.Click += (_, _) =>
@@ -645,7 +645,7 @@ internal sealed class InputSettingsView : UserControl
             MinLines = rows,
             MaxLines = rows + 3,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Margin = new Thickness(0, 6, 0, 0),
+            Margin = new Thickness(0, 8, 0, 0),
         };
 
         box.LostFocus += (_, _) => apply(box.Text);

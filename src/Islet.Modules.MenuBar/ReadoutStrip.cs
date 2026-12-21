@@ -4,6 +4,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Islet.Core;
 
 namespace Islet.Modules.MenuBar;
 
@@ -117,15 +118,15 @@ internal sealed class ReadoutStrip(StackPanel host, FrameworkElement resources)
             var label = new TextBlock
             {
                 FontFamily = Font,
-                FontSize = 12,
+                FontSize = TypeScale.Caption,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 5, 0),
+                Margin = new Thickness(0, 0, 4, 0),
             };
 
             var value = new TextBlock
             {
                 FontFamily = Font,
-                FontSize = 12,
+                FontSize = TypeScale.Caption,
                 VerticalAlignment = VerticalAlignment.Center,
             };
 

@@ -241,7 +241,7 @@ public sealed class ShortcutsView : UserControl
         {
             Style = (Style)Application.Current.FindResource("Card"),
             Child = stack,
-            Margin = new Thickness(0, 0, 0, 14),
+            Margin = new Thickness(0, 0, 0, 16),
         };
     }
 

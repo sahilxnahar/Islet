@@ -27,14 +27,14 @@
     <Window.Resources>
         <Style x:Key="ShelfHint" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Faint}" />
-            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
         </Style>
 
         <Style x:Key="ShelfGhostButton" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource InkSoft}" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Padding" Value="9,4" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
+            <Setter Property="Padding" Value="8,4" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -68,7 +68,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Chrome" CornerRadius="8" Background="{DynamicResource Surface}"
-                                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10,7">
+                                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="12,8">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -87,7 +87,7 @@
     </Window.Resources>
 
     <Border BorderBrush="{DynamicResource Line}" BorderThickness="1">
-        <Grid Margin="12,10,12,12">
+        <Grid Margin="12,12,12,12">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -96,21 +96,21 @@
 
             <!-- The title bar, drawn rather than Windows', because the window has
                  none. Dragging it moves the window. -->
-            <Grid Grid.Row="0" x:Name="TitleBar" Background="Transparent" Margin="0,0,0,10">
+            <Grid Grid.Row="0" x:Name="TitleBar" Background="Transparent" Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0" Text="Shelf" FontSize="14.5" FontWeight="SemiBold"
+                <TextBlock Grid.Column="0" Text="Shelf" FontSize="{DynamicResource TypeSubtitle}" FontWeight="SemiBold"
                            VerticalAlignment="Center" />
 
                 <TextBlock Grid.Column="1" x:Name="CountText" Style="{StaticResource ShelfHint}"
                            VerticalAlignment="Center" Margin="8,2,0,0" />
 
                 <Button Grid.Column="2" x:Name="CloseButton" Style="{StaticResource ShelfGhostButton}"
-                        Content="✕" Padding="8,2" FontSize="11" ToolTip="Close (Esc)" />
+                        Content="✕" Padding="8,2" FontSize="{DynamicResource TypeCaption}" ToolTip="Close (Esc)" />
             </Grid>
 
             <ListBox Grid.Row="1" x:Name="Items"
@@ -132,11 +132,11 @@
                             </Grid.ColumnDefinitions>
 
                             <Image Grid.Column="0" Source="{Binding Icon}" Width="22" Height="22"
-                                   Margin="0,0,10,0" VerticalAlignment="Center"
+                                   Margin="0,0,12,0" VerticalAlignment="Center"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Name}" FontSize="13"
+                                <TextBlock Text="{Binding Name}" FontSize="{DynamicResource TypeBody}"
                                            TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource ShelfHint}"
                                            Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
@@ -153,7 +153,7 @@
                        VerticalAlignment="Center" Margin="24,0"
                        Text="Drag files here on their way somewhere else.&#10;&#10;Nothing is copied — the shelf only remembers where they are. Drag them out together when you know where they belong." />
 
-            <Grid Grid.Row="2" Margin="0,10,0,0">
+            <Grid Grid.Row="2" Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />

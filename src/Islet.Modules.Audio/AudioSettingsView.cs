@@ -65,7 +65,7 @@ internal sealed class AudioSettingsView : UserControl
             "array stays live. This mutes every one of them and then reads each back to " +
             "check it took."));
 
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
 
         var mute = new Button { Content = "Mute them all", Style = Find("GhostButton") };
         mute.Click += (_, _) => ReportMute(_module.SetMute(true));
@@ -195,7 +195,7 @@ internal sealed class AudioSettingsView : UserControl
 
     private Grid Row(string name, bool present, bool isDefault, int index)
     {
-        var grid = new Grid { Margin = new Thickness(0, 6, 0, 0) };
+        var grid = new Grid { Margin = new Thickness(0, 8, 0, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -233,7 +233,7 @@ internal sealed class AudioSettingsView : UserControl
 
     private Grid UnrankedRow(AudioEndpoint device)
     {
-        var grid = new Grid { Margin = new Thickness(0, 6, 0, 0) };
+        var grid = new Grid { Margin = new Thickness(0, 8, 0, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -398,7 +398,7 @@ internal sealed class AudioSettingsView : UserControl
     private static Grid Choice(string label, string spoken, string[] items, int selected,
         Action<int> apply)
     {
-        var grid = new Grid { Margin = new Thickness(0, 10, 0, 0) };
+        var grid = new Grid { Margin = new Thickness(0, 12, 0, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 

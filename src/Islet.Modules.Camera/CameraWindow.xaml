@@ -11,7 +11,7 @@
 
     <Border Background="{DynamicResource Surface}"
             BorderBrush="{DynamicResource Line}" BorderThickness="1"
-            CornerRadius="10" Padding="1">
+            CornerRadius="10" Padding="2">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -33,21 +33,21 @@
             </Border>
 
             <!-- Controls. Every one of these is a Tab stop, so every one is named. -->
-            <DockPanel Grid.Row="1" Margin="8,6,8,8" LastChildFill="False">
-                <TextBlock x:Name="LiveDot" DockPanel.Dock="Left" Margin="0,0,6,0"
+            <DockPanel Grid.Row="1" Margin="8,8,8,8" LastChildFill="False">
+                <TextBlock x:Name="LiveDot" DockPanel.Dock="Left" Margin="0,0,8,0"
                            VerticalAlignment="Center" FontSize="10"
                            Foreground="#FFFF4D4D" Text="●"
                            AutomationProperties.Name="The camera is on" />
                 <TextBlock x:Name="LiveText" DockPanel.Dock="Left" VerticalAlignment="Center"
-                           Foreground="{DynamicResource Muted}" FontSize="11"
+                           Foreground="{DynamicResource Muted}" FontSize="{DynamicResource TypeCaption}"
                            Text="On — nothing is being recorded" />
 
                 <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="Close"
-                        Padding="10,3" Margin="6,0,0,0"
+                        Padding="12,4" Margin="8,0,0,0"
                         AutomationProperties.Name="Close the preview and turn the camera off"
                         Click="OnClose" />
                 <ToggleButton x:Name="MirrorButton" DockPanel.Dock="Right" Content="Mirror"
-                              Padding="10,3"
+                              Padding="12,4"
                               AutomationProperties.Name="Flip the picture left to right"
                               Click="OnMirror" />
             </DockPanel>

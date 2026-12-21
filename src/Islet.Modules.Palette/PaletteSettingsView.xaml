@@ -13,25 +13,19 @@
 
     <UserControl.Resources>
         <Style TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13" />
-        </Style>
-        <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
-            <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
         </Style>
     </UserControl.Resources>
 
-    <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="18"
+    <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="16"
             BorderBrush="{DynamicResource Line}" BorderThickness="1">
         <StackPanel>
-            <TextBlock Text="Command palette" FontWeight="SemiBold" FontSize="14" />
+            <TextBlock Text="Command palette" FontWeight="SemiBold" FontSize="{DynamicResource TypeBody}" />
             <TextBlock Style="{StaticResource Hint}"
                        Text="A search box over Islet and Windows. Press the shortcut anywhere." />
 
-            <TextBlock x:Name="ShortcutLabel" Text="Shortcut" Margin="0,18,0,6" Foreground="{DynamicResource Muted}"
-                       FontSize="11" FontWeight="SemiBold" />
+            <TextBlock x:Name="ShortcutLabel" Text="Shortcut" Margin="0,16,0,8" Foreground="{DynamicResource Muted}"
+                       FontSize="{DynamicResource TypeCaption}" FontWeight="SemiBold" />
 
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -40,33 +34,33 @@
                 </Grid.ColumnDefinitions>
 
                 <Border Grid.Column="0" Background="{DynamicResource Bg}" CornerRadius="7"
-                        BorderBrush="{DynamicResource LineHi}" BorderThickness="1" Padding="10,7">
+                        BorderBrush="{DynamicResource LineHi}" BorderThickness="1" Padding="12,8">
                     <TextBox x:Name="ShortcutBox" Background="Transparent" BorderThickness="0"
                              AutomationProperties.LabeledBy="{Binding ElementName=ShortcutLabel}"
-                             Foreground="{DynamicResource Ink}" CaretBrush="Transparent" FontSize="13"
+                             Foreground="{DynamicResource Ink}" CaretBrush="Transparent" FontSize="{DynamicResource TypeBody}"
                              IsReadOnly="True" IsReadOnlyCaretVisible="False"
                              ToolTip="Click here and press the combination you want." />
                 </Border>
 
                 <Button x:Name="ResetButton" Grid.Column="1" Content="Default"
-                        Margin="8,0,0,0" Padding="14,7" Cursor="Hand"
+                        Margin="8,0,0,0" Padding="16,8" Cursor="Hand"
                         Background="{DynamicResource Filled}" Foreground="{DynamicResource InkSoft}" BorderThickness="0" />
             </Grid>
 
             <TextBlock x:Name="ShortcutStatus" Style="{StaticResource Hint}" />
 
-            <CheckBox x:Name="ConfirmBox" Margin="0,18,0,0" Foreground="{DynamicResource InkSoft}"
+            <CheckBox x:Name="ConfirmBox" Margin="0,16,0,0" Foreground="{DynamicResource InkSoft}"
                       Content="Ask before anything hard to undo" />
             <TextBlock Style="{StaticResource Hint}"
                        Text="Sleeping, emptying the Recycle Bin and stopping a process behind a port." />
 
-            <TextBlock x:Name="ResultCountLabel" Text="Results to show" Margin="0,18,0,6" Foreground="{DynamicResource Muted}"
-                       FontSize="11" FontWeight="SemiBold" />
+            <TextBlock x:Name="ResultCountLabel" Text="Results to show" Margin="0,16,0,8" Foreground="{DynamicResource Muted}"
+                       FontSize="{DynamicResource TypeCaption}" FontWeight="SemiBold" />
             <ComboBox x:Name="ResultCount" Width="90" HorizontalAlignment="Left"
                       AutomationProperties.LabeledBy="{Binding ElementName=ResultCountLabel}" />
 
             <Button x:Name="ForgetButton" Content="Forget recently used commands"
-                    Margin="0,18,0,0" Padding="14,7" HorizontalAlignment="Left"
+                    Margin="0,16,0,0" Padding="16,8" HorizontalAlignment="Left"
                     Cursor="Hand" Background="{DynamicResource Filled}" Foreground="{DynamicResource InkSoft}"
                     BorderThickness="0" />
         </StackPanel>

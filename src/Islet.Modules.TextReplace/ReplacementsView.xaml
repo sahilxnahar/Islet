@@ -11,20 +11,6 @@
              TextElement.Foreground="{DynamicResource Ink}">
 
     <UserControl.Resources>
-        <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,0,0,10" />
-        </Style>
-
-        <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
-            <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,3,0,0" />
-        </Style>
-
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Surface}" />
             <Setter Property="CornerRadius" Value="10" />
@@ -40,8 +26,8 @@
             <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="8,6" />
-            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Padding" Value="8,8" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
         </Style>
 
         <Style TargetType="Button">
@@ -49,9 +35,9 @@
             <Setter Property="Background" Value="{DynamicResource Filled}" />
             <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -93,7 +79,7 @@
 
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -130,12 +116,12 @@
         <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Chrome" CornerRadius="6" Background="Transparent"
-                                Padding="12,7" Margin="2,0">
+                                Padding="12,8" Margin="2,0">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -183,7 +169,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="20,18,20,18">
+    <Grid Margin="16,16,16,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -196,7 +182,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Search, and the one button that starts a new entry. -->
-        <Grid Grid.Row="0" Grid.Column="0" Margin="0,0,0,10">
+        <Grid Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -206,7 +192,7 @@
                     BorderThickness="1" Padding="12,0" Height="36">
                 <Grid>
                     <TextBlock x:Name="SearchPlaceholder" Text="Search triggers and text"
-                               Foreground="{DynamicResource Dimmer}" FontSize="13" VerticalAlignment="Center"
+                               Foreground="{DynamicResource Dimmer}" FontSize="{DynamicResource TypeBody}" VerticalAlignment="Center"
                                IsHitTestVisible="False" />
                     <!-- Named rather than labelled by the placeholder beside it: that
                          TextBlock is collapsed the moment anything is typed, so a
@@ -214,7 +200,7 @@
                     <TextBox x:Name="SearchBox" AutomationProperties.Name="Search triggers and text"
                              Background="Transparent" BorderThickness="0"
                              Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}" SelectionBrush="{DynamicResource Accent}"
-                             FontSize="13" VerticalContentAlignment="Center" />
+                             FontSize="{DynamicResource TypeBody}" VerticalContentAlignment="Center" />
                 </Grid>
             </Border>
 
@@ -233,7 +219,7 @@
             <ListBox.ItemTemplate>
                 <DataTemplate>
                     <StackPanel>
-                        <TextBlock Text="{Binding Trigger}" FontSize="13" FontWeight="SemiBold"
+                        <TextBlock Text="{Binding Trigger}" FontSize="{DynamicResource TypeBody}" FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -248,10 +234,10 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{Binding Preview}" Foreground="{DynamicResource Muted}" FontSize="11.5"
+                        <TextBlock Text="{Binding Preview}" Foreground="{DynamicResource Muted}" FontSize="{DynamicResource TypeCaption}"
                                    Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding RuleSummary}" Foreground="{DynamicResource Dimmer}" FontSize="10.5"
-                                   Margin="0,3,0,0" TextTrimming="CharacterEllipsis">
+                        <TextBlock Text="{Binding RuleSummary}" Foreground="{DynamicResource Dimmer}" FontSize="{DynamicResource TypeCaption}"
+                                   Margin="0,4,0,0" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Style.Triggers>
@@ -274,7 +260,7 @@
 
         <!-- The editor. One pane, always visible: a modal dialog for a two-field
              edit is a click and a context switch for nothing. -->
-        <Border Grid.Row="0" Grid.Column="2" Grid.RowSpan="2" Style="{StaticResource Card}" Padding="18">
+        <Border Grid.Row="0" Grid.Column="2" Grid.RowSpan="2" Style="{StaticResource Card}" Padding="16">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -290,12 +276,12 @@
                 <TextBlock x:Name="EditorHeading" Grid.Row="0" Text="NEW REPLACEMENT"
                            Style="{StaticResource Heading}" />
 
-                <TextBlock x:Name="TriggerLabel" Grid.Row="1" Text="Replace" FontSize="12.5" Margin="0,0,0,5" />
+                <TextBlock x:Name="TriggerLabel" Grid.Row="1" Text="Replace" FontSize="{DynamicResource TypeBody}" Margin="0,0,0,4" />
                 <TextBox x:Name="TriggerBox" Grid.Row="2" Style="{StaticResource Field}"
                          AutomationProperties.LabeledBy="{Binding ElementName=TriggerLabel}"
                          FontFamily="Cascadia Mono, Consolas" />
 
-                <TextBlock x:Name="ExpansionLabel" Grid.Row="3" Text="With" FontSize="12.5" Margin="0,12,0,5" />
+                <TextBlock x:Name="ExpansionLabel" Grid.Row="3" Text="With" FontSize="{DynamicResource TypeBody}" Margin="0,12,0,4" />
                 <TextBox x:Name="ExpansionBox" Grid.Row="4" Style="{StaticResource Field}"
                          AutomationProperties.LabeledBy="{Binding ElementName=ExpansionLabel}"
                          AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
@@ -310,7 +296,7 @@
                     a rule you cannot see is a rule you will forget you set, and the
                     whole point of these is that one entry can behave unlike the rest.
                 -->
-                <Border Grid.Row="6" Margin="0,12,0,0" Padding="14,12,14,13"
+                <Border Grid.Row="6" Margin="0,12,0,0" Padding="16,12,16,12"
                         Background="{DynamicResource Sunken}" CornerRadius="8"
                         BorderBrush="{DynamicResource Line}" BorderThickness="1">
                     <Grid>
@@ -328,9 +314,9 @@
                         </Grid.ColumnDefinitions>
 
                         <CheckBox x:Name="EntryEnabledCheck" Grid.Row="0" Grid.ColumnSpan="2"
-                                  Content="Entry is on" Margin="0,0,0,10" IsChecked="True" />
+                                  Content="Entry is on" Margin="0,0,0,12" IsChecked="True" />
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Fires" FontSize="12"
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Fires" FontSize="{DynamicResource TypeBody}"
                                    Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
                         <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal"
                                     HorizontalAlignment="Left" Margin="-2,0,0,0">
@@ -342,10 +328,10 @@
                                          GroupName="EntryMode" Content="Anywhere" />
                         </StackPanel>
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Capitals" FontSize="12"
-                                   Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,6,0,0" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Capitals" FontSize="{DynamicResource TypeBody}"
+                                   Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,8,0,0" />
                         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal"
-                                    HorizontalAlignment="Left" Margin="-2,6,0,0">
+                                    HorizontalAlignment="Left" Margin="-2,8,0,0">
                             <RadioButton x:Name="CaseDefaultRadio" Style="{StaticResource Segment}"
                                          GroupName="EntryCase" Content="As set" IsChecked="True" />
                             <RadioButton x:Name="CaseSmartRadio" Style="{StaticResource Segment}"
@@ -356,14 +342,14 @@
                                          GroupName="EntryCase" Content="Exact" />
                         </StackPanel>
 
-                        <TextBlock x:Name="OnlyInLabel" Grid.Row="3" Grid.Column="0" Text="Only in" FontSize="12"
-                                   Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,10,0,0" />
+                        <TextBlock x:Name="OnlyInLabel" Grid.Row="3" Grid.Column="0" Text="Only in" FontSize="{DynamicResource TypeBody}"
+                                   Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,12,0,0" />
                         <TextBox x:Name="OnlyInBox" Grid.Row="3" Grid.Column="1"
                                  AutomationProperties.LabeledBy="{Binding ElementName=OnlyInLabel}"
-                                 Style="{StaticResource Field}" Margin="0,10,0,0"
+                                 Style="{StaticResource Field}" Margin="0,12,0,0"
                                  ToolTip="Process names, separated by semicolons. Empty means everywhere." />
 
-                        <TextBlock x:Name="NeverInLabel" Grid.Row="4" Grid.Column="0" Text="Never in" FontSize="12"
+                        <TextBlock x:Name="NeverInLabel" Grid.Row="4" Grid.Column="0" Text="Never in" FontSize="{DynamicResource TypeBody}"
                                    Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,8,0,0" />
                         <TextBox x:Name="NeverInBox" Grid.Row="4" Grid.Column="1"
                                  AutomationProperties.LabeledBy="{Binding ElementName=NeverInLabel}"
@@ -371,12 +357,12 @@
                                  ToolTip="Process names, separated by semicolons." />
 
                         <TextBlock x:Name="RuleHint" Grid.Row="5" Grid.ColumnSpan="2"
-                                   Style="{StaticResource Hint}" Margin="0,10,0,0"
+                                   Style="{StaticResource Hint}" Margin="0,12,0,0"
                                    TextWrapping="Wrap" />
                     </Grid>
                 </Border>
 
-                <Grid Grid.Row="7" Margin="0,14,0,0">
+                <Grid Grid.Row="7" Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -394,7 +380,7 @@
         </Border>
 
         <!-- Import, export, and an honest count. -->
-        <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,14,0,0">
+        <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,16,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
@@ -406,7 +392,7 @@
             <Button x:Name="ExportButton" Grid.Column="1" Content="Export…" />
 
             <TextBlock x:Name="StatusText" Grid.Column="2" Style="{StaticResource Hint}"
-                       VerticalAlignment="Center" Margin="14,0,14,0" />
+                       VerticalAlignment="Center" Margin="16,0,16,0" />
 
             <TextBlock x:Name="CountText" Grid.Column="3" Style="{StaticResource Hint}"
                        VerticalAlignment="Center" Margin="0" />

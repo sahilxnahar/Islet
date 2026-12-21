@@ -17,7 +17,7 @@
         <Border Style="{StaticResource Card}">
             <StackPanel>
                 <TextBlock Text="HOW THIS WORKS" Style="{StaticResource Heading}" />
-                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
                            Text="A rule only speaks when the reading stays past its threshold for the whole of its duration, so a spike while something launches is ignored. Once it has spoken it stays quiet until the reading has recovered past the threshold by a clear margin and held there for a minute — you will never be told the same thing twice in a row." />
                 <TextBlock x:Name="SinkWarning" Style="{StaticResource Hint}" Visibility="Collapsed"
                            Text="The notification area is not connected, so alerts are going to the log only." />
@@ -37,15 +37,15 @@
                             SmallChange="1" LargeChange="10"
                             AutomationProperties.Name="Processor threshold, percent"
                             AutomationProperties.HelpText="Notifies you when processor use stays at or above this percentage for the whole of the sustained period below." />
-                    <TextBlock x:Name="CpuThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="CpuThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="CpuMinutes" Width="200" Minimum="1" Maximum="30"
                             TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             SmallChange="1" LargeChange="5"
                             AutomationProperties.Name="Processor sustained for, minutes"
                             AutomationProperties.HelpText="How long processor use must stay past its threshold before you are notified. A shorter time means more interruptions." />
-                    <TextBlock x:Name="CpuMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="CpuMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -54,7 +54,7 @@
             <StackPanel>
                 <TextBlock Text="TEMPERATURE" Style="{StaticResource Heading}" />
                 <CheckBox x:Name="TempOn" Content="Tell me when it is running hot" />
-                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="The hotter of the GPU and the processor's thermal zone. A laptop GPU in the eighties under load is normal and is not worth an alert, which is why the default sits above it. Drives are not covered: they are in trouble at a far lower number and a shared threshold would never fire for them." />
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="TempThreshold" Width="200" Minimum="60" Maximum="105"
@@ -62,15 +62,15 @@
                             SmallChange="1" LargeChange="5"
                             AutomationProperties.Name="Temperature threshold, degrees Celsius"
                             AutomationProperties.HelpText="Notifies you when the hotter of the GPU and the processor stays at or above this temperature for the whole of the sustained period below." />
-                    <TextBlock x:Name="TempThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="TempThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="TempMinutes" Width="200" Minimum="1" Maximum="30"
                             TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             SmallChange="1" LargeChange="5"
                             AutomationProperties.Name="Temperature sustained for, minutes"
                             AutomationProperties.HelpText="How long the temperature must stay past its threshold before you are notified. A shorter time means more interruptions." />
-                    <TextBlock x:Name="TempMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="TempMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -85,15 +85,15 @@
                             SmallChange="1" LargeChange="10"
                             AutomationProperties.Name="Memory threshold, percent"
                             AutomationProperties.HelpText="Notifies you when memory in use stays at or above this percentage for the whole of the sustained period below." />
-                    <TextBlock x:Name="MemThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="MemThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="MemMinutes" Width="200" Minimum="1" Maximum="30"
                             TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             SmallChange="1" LargeChange="5"
                             AutomationProperties.Name="Memory sustained for, minutes"
                             AutomationProperties.HelpText="How long memory use must stay past its threshold before you are notified. A shorter time means more interruptions." />
-                    <TextBlock x:Name="MemMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="MemMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -102,7 +102,7 @@
             <StackPanel>
                 <TextBlock Text="DISK SPACE" Style="{StaticResource Heading}" />
                 <CheckBox x:Name="DiskOn" Content="Tell me when the system drive is nearly full" />
-                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="In gigabytes rather than per cent, because what actually breaks is the absolute number: five per cent of a 2 TB disk is a hundred gigabytes and nothing to report." />
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="DiskThreshold" Width="200" Minimum="1" Maximum="100"
@@ -110,15 +110,15 @@
                             SmallChange="1" LargeChange="10"
                             AutomationProperties.Name="Free disk space threshold, gigabytes"
                             AutomationProperties.HelpText="Notifies you when free space on the system drive stays below this many gigabytes for the whole of the sustained period below." />
-                    <TextBlock x:Name="DiskThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="DiskThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="DiskMinutes" Width="200" Minimum="1" Maximum="30"
                             TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             SmallChange="1" LargeChange="5"
                             AutomationProperties.Name="Disk space sustained for, minutes"
                             AutomationProperties.HelpText="How long free space must stay below its threshold before you are notified. A shorter time means more interruptions." />
-                    <TextBlock x:Name="DiskMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="DiskMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -127,7 +127,7 @@
             <StackPanel>
                 <TextBlock Text="BATTERY" Style="{StaticResource Heading}" />
                 <CheckBox x:Name="BatteryOn" Content="Tell me when the battery is low" />
-                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="Only while nothing is plugged in. Windows puts up its own warning at ten per cent; this one is meant to arrive before that." />
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="BatteryThreshold" Width="200" Minimum="5" Maximum="50"
@@ -135,15 +135,15 @@
                             SmallChange="1" LargeChange="5"
                             AutomationProperties.Name="Battery threshold, percent"
                             AutomationProperties.HelpText="Notifies you when the battery stays at or below this percentage, while nothing is plugged in, for the whole of the sustained period below." />
-                    <TextBlock x:Name="BatteryThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="BatteryThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="BatteryMinutes" Width="200" Minimum="1" Maximum="30"
                             TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             SmallChange="1" LargeChange="5"
                             AutomationProperties.Name="Battery sustained for, minutes"
                             AutomationProperties.HelpText="How long the battery must stay at or below its threshold before you are notified. A shorter time means more interruptions." />
-                    <TextBlock x:Name="BatteryMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="BatteryMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -152,7 +152,7 @@
             <StackPanel>
                 <TextBlock Text="ACCESSORY BATTERIES" Style="{StaticResource Heading}" />
                 <CheckBox x:Name="AccessoryOn" Content="Tell me when a wireless accessory is nearly flat" />
-                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="Mice, keyboards, headsets and controllers that report their charge to Windows. Many do not report it at all, and those can only be listed, never warned about. Windows caches these levels rather than reading them live, so a reading can be a few hours old." />
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="AccessoryThreshold" Width="200" Minimum="5" Maximum="50"
@@ -160,21 +160,21 @@
                             SmallChange="1" LargeChange="5"
                             AutomationProperties.Name="Accessory battery threshold, percent"
                             AutomationProperties.HelpText="Notifies you when a wireless accessory stays at or below this percentage for the whole of the sustained period below." />
-                    <TextBlock x:Name="AccessoryThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="AccessoryThresholdValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Slider x:Name="AccessoryMinutes" Width="200" Minimum="1" Maximum="30"
                             TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             SmallChange="1" LargeChange="5"
                             AutomationProperties.Name="Accessory battery sustained for, minutes"
                             AutomationProperties.HelpText="How long an accessory must stay at or below its threshold before you are notified." />
-                    <TextBlock x:Name="AccessoryMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" />
+                    <TextBlock x:Name="AccessoryMinutesValue" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
                 <CheckBox x:Name="AccessoryPhones" Margin="0,12,0,0"
                           Content="Include paired phones"
                           AutomationProperties.HelpText="Off by default: a phone already warns you about its own battery, so an alert here would be the second one." />
 
-                <TextBlock Text="WHAT ISLET CAN SEE" Style="{StaticResource Heading}" Margin="0,18,0,0" />
+                <TextBlock Text="WHAT ISLET CAN SEE" Style="{StaticResource Heading}" Margin="0,16,0,0" />
                 <TextBlock x:Name="AccessoryEmpty" Style="{StaticResource Hint}"
                            Text="Nothing paired that Windows will report a level for. That is the usual answer on a desktop with wired peripherals, and it is not an error." />
                 <ItemsControl x:Name="AccessoryList" Margin="0,4,0,0"
@@ -183,7 +183,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="0,8,0,0">
-                                <TextBlock Text="{Binding Headline}" FontSize="12.5" />
+                                <TextBlock Text="{Binding Headline}" FontSize="{DynamicResource TypeBody}" />
                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" />
                             </StackPanel>
                         </DataTemplate>
@@ -206,7 +206,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="0,8,0,0">
-                                <TextBlock Text="{Binding Headline}" FontSize="12.5" />
+                                <TextBlock Text="{Binding Headline}" FontSize="{DynamicResource TypeBody}" />
                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" />
                             </StackPanel>
                         </DataTemplate>

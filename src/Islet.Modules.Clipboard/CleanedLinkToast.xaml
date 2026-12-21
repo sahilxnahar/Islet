@@ -21,23 +21,23 @@
 
     <Border Background="{DynamicResource Bg}" CornerRadius="10"
             BorderBrush="{DynamicResource Line}" BorderThickness="1"
-            Padding="14,11" MaxWidth="400">
+            Padding="16,12" MaxWidth="400">
         <StackPanel>
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#x1F517;" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBlock Text="Link cleaned" FontSize="13" VerticalAlignment="Center" />
+                <TextBlock Text="&#x1F517;" FontSize="{DynamicResource TypeBody}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="Link cleaned" FontSize="{DynamicResource TypeBody}" VerticalAlignment="Center" />
             </StackPanel>
 
             <!-- The names, not the link. Saying which parameters went is the part
                  that turns "something was changed" into something checkable. -->
-            <TextBlock x:Name="DetailText" FontSize="11.5" TextWrapping="Wrap"
-                       Foreground="{DynamicResource Faint}" Margin="0,5,0,0" />
+            <TextBlock x:Name="DetailText" FontSize="{DynamicResource TypeCaption}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Faint}" Margin="0,4,0,0" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                 <Button x:Name="UndoButton" Content="Undo" Cursor="Hand"
                         Background="{DynamicResource Filled}" Foreground="{DynamicResource Ink}"
                         BorderBrush="{DynamicResource LineHi}" BorderThickness="1"
-                        FontSize="12" Padding="11,4" Margin="0,0,7,0">
+                        FontSize="{DynamicResource TypeBody}" Padding="12,4" Margin="0,0,8,0">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="Chrome" CornerRadius="6"
@@ -57,7 +57,7 @@
                     </Button.Template>
                 </Button>
 
-                <TextBlock x:Name="FootnoteText" FontSize="11" VerticalAlignment="Center"
+                <TextBlock x:Name="FootnoteText" FontSize="{DynamicResource TypeCaption}" VerticalAlignment="Center"
                            Foreground="{DynamicResource Dimmer}"
                            Text="The original is kept in your history" />
             </StackPanel>

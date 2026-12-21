@@ -72,7 +72,7 @@ public sealed class GeneralSettingsView : UserControl
         _fanNote = new TextBlock
         {
             Style = (Style)Application.Current.FindResource("Hint"),
-            Margin = new Thickness(0, 10, 0, 0),
+            Margin = new Thickness(0, 12, 0, 0),
         };
 
         _probeButton = new Button
@@ -93,8 +93,8 @@ public sealed class GeneralSettingsView : UserControl
         _probeResultBox = new Border
         {
             CornerRadius = new CornerRadius(7),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(12, 10, 12, 10),
+            BorderThickness = new Thickness(2),
+            Padding = new Thickness(12, 12, 12, 12),
             Margin = new Thickness(0, 12, 0, 0),
             Visibility = Visibility.Collapsed,
             Child = _probeResult,
@@ -109,7 +109,7 @@ public sealed class GeneralSettingsView : UserControl
             Content = "Open the full report",
             Style = (Style)Application.Current.FindResource("GhostButton"),
             HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 10, 0, 0),
+            Margin = new Thickness(0, 12, 0, 0),
             Visibility = Visibility.Collapsed,
         };
         _openReportButton.Click += (_, _) => OpenFanReport();
@@ -146,7 +146,7 @@ public sealed class GeneralSettingsView : UserControl
         var themeTrack = new Border
         {
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(3),
+            Padding = new Thickness(4),
             HorizontalAlignment = HorizontalAlignment.Left,
             Child = themeRow,
         };
@@ -159,7 +159,7 @@ public sealed class GeneralSettingsView : UserControl
                      + "following it live \u2014 switch the system theme and the island, the "
                      + "panels and this window all change without a restart.",
                 Style = (Style)Application.Current.FindResource("Hint"),
-                Margin = new Thickness(0, 10, 0, 0),
+                Margin = new Thickness(0, 12, 0, 0),
             }));
 
         stack.Children.Add(Card("SENSORS", _showFans, _fanNote,
@@ -196,7 +196,7 @@ public sealed class GeneralSettingsView : UserControl
             Content = stack,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Padding = new Thickness(0, 0, 10, 0),
+            Padding = new Thickness(0, 0, 12, 0),
         };
 
         Load();
@@ -391,7 +391,7 @@ public sealed class GeneralSettingsView : UserControl
                 {
                     Text = hint,
                     Style = (Style)Application.Current.FindResource("Hint"),
-                    Margin = new Thickness(26, 2, 0, 14),
+                    Margin = new Thickness(24, 2, 0, 16),
                 });
             }
         }

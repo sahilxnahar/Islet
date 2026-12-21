@@ -15,7 +15,7 @@
     <Window.Resources>
         <Style x:Key="Body" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource InkSoft}" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="LineHeight" Value="19" />
         </Style>
@@ -25,15 +25,15 @@
             <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="16,13" />
-            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
 
         <Style TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="20,9" />
+            <Setter Property="Padding" Value="16,8" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -74,10 +74,10 @@
         </Style>
     </Window.Resources>
 
-    <StackPanel Margin="26,24,26,22">
+    <StackPanel Margin="26,24,24,24">
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-            <Border Width="38" Height="22" CornerRadius="11" Margin="0,0,13,0">
+            <Border Width="38" Height="22" CornerRadius="11" Margin="0,0,12,0">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                         <GradientStop Color="{DynamicResource AccentColor}" Offset="0" />
@@ -86,16 +86,16 @@
                 </Border.Background>
             </Border>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Islet" Foreground="{DynamicResource Ink}" FontSize="21" FontWeight="SemiBold" />
+                <TextBlock Text="Islet" Foreground="{DynamicResource Ink}" FontSize="{DynamicResource TypeTitle}" FontWeight="SemiBold" />
                 <TextBlock Text="Small tools for Windows, in one tray icon"
-                           Foreground="{DynamicResource Faint}" FontSize="12" />
+                           Foreground="{DynamicResource Faint}" FontSize="{DynamicResource TypeCaption}" />
             </StackPanel>
         </StackPanel>
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
-                <TextBlock Text="What it needs" Foreground="{DynamicResource Ink}" FontSize="13"
-                           FontWeight="SemiBold" Margin="0,0,0,7" />
+                <TextBlock Text="What it needs" Foreground="{DynamicResource Ink}" FontSize="{DynamicResource TypeBody}"
+                           FontWeight="SemiBold" Margin="0,0,0,8" />
                 <TextBlock Style="{StaticResource Body}">
                     <Run Text="No administrator rights." Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
                     <Run Text="Islet runs as you, and will never ask for elevation. Nothing is installed: it is one folder you can delete." />
@@ -104,7 +104,7 @@
                     <Run Text="Reads:" Foreground="{DynamicResource Muted}" FontWeight="SemiBold" />
                     <Run Text="CPU and memory use, battery state, and — if you leave the media row on — the title and artist of whatever is playing, through the same system service your volume keys use." />
                 </TextBlock>
-                <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0">
+                <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0">
                     <Run Text="Writes:" Foreground="{DynamicResource Muted}" FontWeight="SemiBold" />
                     <Run Text="its settings and a small log, both in your AppData folder. Game mode also changes your power plan and the notification-banner setting, and puts both back when you switch it off." />
                 </TextBlock>
@@ -113,19 +113,19 @@
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
-                <TextBlock Text="What it does not do" Foreground="{DynamicResource Ink}" FontSize="13"
-                           FontWeight="SemiBold" Margin="0,0,0,7" />
+                <TextBlock Text="What it does not do" Foreground="{DynamicResource Ink}" FontSize="{DynamicResource TypeBody}"
+                           FontWeight="SemiBold" Margin="0,0,0,8" />
                 <TextBlock Style="{StaticResource Body}"
                            Text="No account, no sign-up, no telemetry, no analytics, no ads. It does not read your files, your keystrokes or your browsing. The only thing it ever sends over the network is an optional check against the GitHub releases page for a newer version — and that is off until you switch it on." />
             </StackPanel>
         </Border>
 
         <CheckBox x:Name="StartWithWindows" Margin="2,4,0,0" Foreground="{DynamicResource InkSoft}"
-                  FontSize="13" Content="Start Islet when I sign in" IsChecked="True" />
+ Content="Start Islet when I sign in" IsChecked="True" />
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="QuitButton" Content="No thanks" Style="{StaticResource Quiet}"
-                    Margin="0,0,10,0" />
+                    Margin="0,0,12,0" />
             <Button x:Name="StartButton" Content="Get started" />
         </StackPanel>
     </StackPanel>

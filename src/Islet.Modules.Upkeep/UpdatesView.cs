@@ -63,7 +63,7 @@ internal sealed class UpdatesView : UserControl, IRetainsWork, IDisposable
         };
         _updateButton.Click += (_, _) => StartUpdates();
 
-        _status = new TextBlock { Style = Find("Hint"), Margin = new Thickness(0, 10, 0, 0) };
+        _status = new TextBlock { Style = Find("Hint"), Margin = new Thickness(0, 12, 0, 0) };
 
         _console = new TextBox
         {
@@ -73,7 +73,7 @@ internal sealed class UpdatesView : UserControl, IRetainsWork, IDisposable
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas, Courier New"),
-            FontSize = 11.5,
+            FontSize = TypeScale.Caption,
             MinHeight = 150,
             MaxHeight = 300,
             BorderThickness = new Thickness(0),
@@ -301,7 +301,7 @@ internal sealed class UpdatesView : UserControl, IRetainsWork, IDisposable
             IsChecked = false,
             IsEnabled = usable,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 10, 0),
+            Margin = new Thickness(0, 0, 12, 0),
         };
         box.Checked += (_, _) => UpdateButton();
         box.Unchecked += (_, _) => UpdateButton();
@@ -361,9 +361,9 @@ internal sealed class UpdatesView : UserControl, IRetainsWork, IDisposable
         }
 
         var detail = Hint(string.Join("  ·  ", notes));
-        detail.Margin = new Thickness(26, 2, 0, 0);
+        detail.Margin = new Thickness(24, 2, 0, 0);
 
-        var row = new StackPanel { Margin = new Thickness(0, 7, 0, 7), Tag = upgrade.Id };
+        var row = new StackPanel { Margin = new Thickness(0, 8, 0, 8), Tag = upgrade.Id };
         row.Children.Add(top);
         row.Children.Add(detail);
 

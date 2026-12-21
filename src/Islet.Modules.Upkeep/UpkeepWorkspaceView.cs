@@ -54,7 +54,7 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
         var switcher = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Margin = new Thickness(0, 0, 0, 14),
+            Margin = new Thickness(0, 0, 0, 16),
         };
         switcher.Children.Add(disk);
         switcher.Children.Add(apps);

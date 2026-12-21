@@ -16,26 +16,13 @@
         TextElement.Foreground="{DynamicResource Ink}">
 
     <Window.Resources>
-        <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,0,0,10" />
-        </Style>
-
-        <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
-            <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-
         <Style TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource Ink}" />
             <Setter Property="Background" Value="{DynamicResource Filled}" />
             <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="12,5" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -66,12 +53,12 @@
             <Setter Property="Background" Value="{DynamicResource Bg}" />
             <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="8,6" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="8,8" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
         </Style>
     </Window.Resources>
 
-    <Grid Margin="18">
+    <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -91,7 +78,7 @@
         </Grid>
 
         <Border Grid.Row="2" Background="{DynamicResource Surface}" CornerRadius="10"
-                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="6">
+                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="8">
             <ListBox x:Name="Rows" Background="Transparent" BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      HorizontalContentAlignment="Stretch">
@@ -117,16 +104,16 @@
                 </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Grid Margin="10,8">
+                        <Grid Margin="12,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="68" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{Binding Port}" Foreground="{DynamicResource Accent}"
-                                       FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                                       FontWeight="SemiBold" FontSize="{DynamicResource TypeBody}" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Who}" FontSize="13" />
+                                <TextBlock Text="{Binding Who}" FontSize="{DynamicResource TypeBody}" />
                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" />
                             </StackPanel>
                             <Button Grid.Column="2" Content="Free" Tag="{Binding ProcessId}"
@@ -137,6 +124,6 @@
             </ListBox>
         </Border>
 
-        <TextBlock x:Name="Status" Grid.Row="3" Style="{StaticResource Hint}" Margin="2,10,0,0" />
+        <TextBlock x:Name="Status" Grid.Row="3" Style="{StaticResource Hint}" Margin="2,12,0,0" />
     </Grid>
 </Window>

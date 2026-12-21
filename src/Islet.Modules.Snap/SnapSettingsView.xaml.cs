@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Islet.Core;
 
 namespace Islet.Modules.Snap;
 
@@ -156,14 +157,14 @@ public partial class SnapSettingsView : UserControl
 
         foreach (var path in paths)
         {
-            var row = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var label = new TextBlock
             {
                 Text = WindowList.NameOf(path),
-                FontSize = 13,
+                FontSize = TypeScale.Body,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
 
@@ -173,7 +174,7 @@ public partial class SnapSettingsView : UserControl
                 Margin = new Thickness(0, 0, 12, 0),
             };
 
-            var remove = new Button { Content = "Remove", Padding = new Thickness(10, 4, 10, 4), FontSize = 11.5 };
+            var remove = new Button { Content = "Remove", Padding = new Thickness(12, 4, 12, 4), FontSize = TypeScale.Body };
 
             var captured = path;
             var list = paths;
@@ -203,14 +204,14 @@ public partial class SnapSettingsView : UserControl
     {
         foreach (var position in SnapPositions.All)
         {
-            var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 8) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var label = new TextBlock
             {
                 Text = SnapPositions.Label(position),
-                FontSize = 13,
+                FontSize = TypeScale.Body,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 12, 0),
             };

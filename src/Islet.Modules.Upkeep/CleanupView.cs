@@ -65,7 +65,7 @@ internal sealed class CleanupView : UserControl, IRetainsWork, IDisposable
         };
         _deleteButton.Click += (_, _) => StartClean();
 
-        _status = new TextBlock { Style = Find("Hint"), Margin = new Thickness(0, 10, 0, 0) };
+        _status = new TextBlock { Style = Find("Hint"), Margin = new Thickness(0, 12, 0, 0) };
         _plan = new TextBlock
         {
             Style = Find("Hint"),
@@ -241,7 +241,7 @@ internal sealed class CleanupView : UserControl, IRetainsWork, IDisposable
             IsChecked = false,
             IsEnabled = false,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 10, 0),
+            Margin = new Thickness(0, 0, 12, 0),
         };
         box.Checked += (_, _) => UpdatePlan();
         box.Unchecked += (_, _) => UpdatePlan();
@@ -276,10 +276,10 @@ internal sealed class CleanupView : UserControl, IRetainsWork, IDisposable
         top.Children.Add(size);
 
         var detail = Hint(category.Why);
-        detail.Margin = new Thickness(26, 2, 0, 0);
+        detail.Margin = new Thickness(24, 2, 0, 0);
         detail.Name = string.Empty;
 
-        var row = new StackPanel { Margin = new Thickness(0, 7, 0, 7), Tag = category.Key };
+        var row = new StackPanel { Margin = new Thickness(0, 8, 0, 8), Tag = category.Key };
         row.Children.Add(top);
         row.Children.Add(detail);
 
@@ -326,7 +326,7 @@ internal sealed class CleanupView : UserControl, IRetainsWork, IDisposable
         if (row is null) return;
 
         var line = Hint(reason);
-        line.Margin = new Thickness(26, 2, 0, 0);
+        line.Margin = new Thickness(24, 2, 0, 0);
         row.Children.Add(line);
     }
 
@@ -494,7 +494,7 @@ internal sealed class CleanupView : UserControl, IRetainsWork, IDisposable
                           ? $", {FolderSize.Describe(outcome.BytesAfter)} left in use"
                           : string.Empty),
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 3, 0, 0),
+                Margin = new Thickness(0, 4, 0, 0),
             };
 
             panel.Children.Add(line);

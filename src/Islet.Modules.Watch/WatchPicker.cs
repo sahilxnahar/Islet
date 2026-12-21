@@ -108,22 +108,22 @@ internal sealed class WatchPicker : Window
             TextAlignment = TextAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 380,
-            FontSize = 13,
+            FontSize = TypeScale.Body,
             Text = "Choose a window on the left.",
         };
         _hint.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
 
-        _name = new TextBox { Width = 200, Padding = new Thickness(6, 4, 6, 4) };
-        _pattern = new TextBox { Width = 260, Padding = new Thickness(6, 4, 6, 4) };
+        _name = new TextBox { Width = 200, Padding = new Thickness(8, 4, 8, 4) };
+        _pattern = new TextBox { Width = 260, Padding = new Thickness(8, 4, 8, 4) };
 
-        _fps = new ComboBox { Width = 96, Padding = new Thickness(6, 4, 6, 4) };
+        _fps = new ComboBox { Width = 96, Padding = new Thickness(8, 4, 8, 4) };
         foreach (var rate in Rates) _fps.Items.Add(Describe(rate));
         _fps.SelectedIndex = Array.IndexOf(Rates, FrameClock.DefaultFps);
 
         _accept = new Button
         {
             Content = editing is null ? "Start watching" : "Save",
-            Padding = new Thickness(18, 7, 18, 7),
+            Padding = new Thickness(16, 8, 16, 8),
             IsDefault = true,
             IsEnabled = false,
         };
@@ -153,7 +153,7 @@ internal sealed class WatchPicker : Window
 
     private Grid BuildLayout(WatchEntry? editing)
     {
-        var root = new Grid { Margin = new Thickness(18) };
+        var root = new Grid { Margin = new Thickness(16) };
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -171,7 +171,7 @@ internal sealed class WatchPicker : Window
         {
             Content = "Look again",
             Margin = new Thickness(0, 8, 0, 0),
-            Padding = new Thickness(12, 5, 12, 5),
+            Padding = new Thickness(12, 4, 12, 4),
             HorizontalAlignment = HorizontalAlignment.Left,
         };
         refresh.Click += (_, _) => FillWindowList();
@@ -192,7 +192,7 @@ internal sealed class WatchPicker : Window
             Width = PreviewWidth + 24,
             Height = PreviewHeight + 24,
             CornerRadius = new CornerRadius(10),
-            BorderThickness = new Thickness(1),
+            BorderThickness = new Thickness(2),
             ClipToBounds = true,
             Child = stageHost,
         };
@@ -209,7 +209,7 @@ internal sealed class WatchPicker : Window
 
         // ---- the rest of the watch ----
 
-        var fields = new WrapPanel { Margin = new Thickness(0, 18, 0, 0) };
+        var fields = new WrapPanel { Margin = new Thickness(0, 16, 0, 0) };
         fields.Children.Add(Field("Call it", _name));
         fields.Children.Add(Field("Attach to windows titled", _pattern));
         fields.Children.Add(Field("Refresh", _fps));
@@ -217,8 +217,8 @@ internal sealed class WatchPicker : Window
         var cancel = new Button
         {
             Content = "Cancel",
-            Padding = new Thickness(18, 7, 18, 7),
-            Margin = new Thickness(0, 0, 10, 0),
+            Padding = new Thickness(16, 8, 16, 8),
+            Margin = new Thickness(0, 0, 12, 0),
             IsCancel = true,
         };
 
@@ -227,7 +227,7 @@ internal sealed class WatchPicker : Window
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 18, 0, 0),
+            Margin = new Thickness(0, 16, 0, 0),
         };
         buttons.Children.Add(cancel);
         buttons.Children.Add(_accept);
@@ -249,17 +249,17 @@ internal sealed class WatchPicker : Window
 
     private static TextBlock Heading(string text)
     {
-        var block = new TextBlock { Text = text, FontSize = 13, FontWeight = FontWeights.SemiBold };
+        var block = new TextBlock { Text = text, FontSize = TypeScale.Body, FontWeight = FontWeights.SemiBold };
         block.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
         return block;
     }
 
     private static StackPanel Field(string label, UIElement editor)
     {
-        var caption = new TextBlock { Text = label, FontSize = 11, Margin = new Thickness(0, 0, 0, 4) };
+        var caption = new TextBlock { Text = label, FontSize = TypeScale.Caption, Margin = new Thickness(0, 0, 0, 4) };
         caption.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
 
-        var stack = new StackPanel { Margin = new Thickness(0, 0, 20, 0) };
+        var stack = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
         stack.Children.Add(caption);
         stack.Children.Add(editor);
         return stack;
@@ -281,7 +281,7 @@ internal sealed class WatchPicker : Window
             {
                 Content = $"{window.Title}   ·   {window.Process}",
                 Tag = window,
-                Padding = new Thickness(8, 5, 8, 5),
+                Padding = new Thickness(8, 4, 8, 4),
             });
         }
 

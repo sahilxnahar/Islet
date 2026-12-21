@@ -29,19 +29,19 @@
             <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Margin" Value="8,1,8,1" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
+            <Setter Property="Margin" Value="8,2,8,2" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Grid>
                             <Border x:Name="Chrome" CornerRadius="7" Background="Transparent"
-                                    Padding="10,8" />
+                                    Padding="12,8" />
                             <Border x:Name="Bar" Width="3" Height="16" CornerRadius="2"
                                     HorizontalAlignment="Left" Margin="-6,0,0,0"
                                     Background="{DynamicResource AccentSweep}"
                                     Visibility="Collapsed" />
-                            <StackPanel Orientation="Horizontal" Margin="10,8" IsHitTestVisible="False">
+                            <StackPanel Orientation="Horizontal" Margin="12,8" IsHitTestVisible="False">
                                 <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}"
                                            FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                            FontSize="14" Width="22"
@@ -72,9 +72,9 @@
 
         <Style x:Key="NavGroup" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Dimmer}" />
-            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="20,16,0,6" />
+            <Setter Property="Margin" Value="16,16,0,8" />
         </Style>
 
         <Style x:Key="CaptionButton" TargetType="Button">
@@ -83,6 +83,8 @@
             <Setter Property="Height" Value="34" />
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <!-- An icon size, not a type size: the window-chrome glyphs are drawn to
+                 match the caption bar, not the text scale. -->
             <Setter Property="FontSize" Value="10" />
             <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
             <Setter Property="Template">
@@ -129,14 +131,14 @@
                 </Grid.RowDefinitions>
 
                 <!-- The mark, drawn rather than loaded, so the sidebar costs no image. -->
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="20,16,0,10">
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="16,16,0,12">
                     <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource Surface}"
                             BorderBrush="{DynamicResource Line}" BorderThickness="1">
                         <Border Width="16" Height="7" CornerRadius="3.5"
                                 Background="{DynamicResource AccentSweep}" />
                     </Border>
-                    <TextBlock Text="Islet" FontSize="16" FontWeight="SemiBold"
-                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Islet" FontSize="{DynamicResource TypeSubtitle}" FontWeight="SemiBold"
+                               Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
@@ -146,7 +148,7 @@
                 </ScrollViewer>
 
                 <Border Grid.Row="2" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"
-                        Padding="20,10">
+                        Padding="16,12">
                     <TextBlock x:Name="VersionLabel" Style="{StaticResource Hint}" Margin="0" />
                 </Border>
             </Grid>
@@ -163,7 +165,7 @@
                  the whole strip drags the window. -->
             <Grid Grid.Row="0">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                            VerticalAlignment="Center" Margin="0,0,6,0">
+                            VerticalAlignment="Center" Margin="0,0,8,0">
                     <Button x:Name="MinButton" Style="{StaticResource CaptionButton}" Content="&#xE921;"
                             AutomationProperties.Name="Minimise" ToolTip="Minimise" />
                     <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;"
@@ -173,18 +175,18 @@
                 </StackPanel>
             </Grid>
 
-            <Grid Grid.Row="1" Margin="30,0,30,0">
+            <Grid Grid.Row="1" Margin="32,0,32,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <StackPanel Grid.Row="0" Margin="0,0,0,18">
+                <StackPanel Grid.Row="0" Margin="0,0,0,16">
                     <TextBlock x:Name="PageTitle" Style="{StaticResource Title}" />
-                    <TextBlock x:Name="PageSubtitle" Style="{StaticResource Hint}" Margin="0,5,0,0" />
+                    <TextBlock x:Name="PageSubtitle" Style="{StaticResource Hint}" Margin="0,4,0,0" />
                 </StackPanel>
 
-                <ContentPresenter Grid.Row="1" x:Name="PageHost" Margin="0,0,0,22" />
+                <ContentPresenter Grid.Row="1" x:Name="PageHost" Margin="0,0,0,24" />
             </Grid>
         </Grid>
     </Grid>

@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Islet.Core;
 
 namespace Islet.Modules.Agents;
 
@@ -181,7 +182,7 @@ internal sealed class AgentsView : UserControl
         {
             Width = 7,
             Height = 7,
-            Margin = new Thickness(0, 0, 7, 0),
+            Margin = new Thickness(0, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };
 
@@ -197,7 +198,7 @@ internal sealed class AgentsView : UserControl
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            _title.FontSize = 14;
+            _title.FontSize = TypeScale.Body;
             _title.FontWeight = FontWeights.SemiBold;
             _title.VerticalAlignment = VerticalAlignment.Center;
             _title.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -206,19 +207,19 @@ internal sealed class AgentsView : UserControl
 
             var badge = new StackPanel { Orientation = Orientation.Horizontal };
             badge.Children.Add(_dot);
-            _stateText.FontSize = 11;
+            _stateText.FontSize = TypeScale.Caption;
             _stateText.VerticalAlignment = VerticalAlignment.Center;
             badge.Children.Add(_stateText);
 
             _state.Child = badge;
             _state.CornerRadius = new CornerRadius(9);
-            _state.Padding = new Thickness(9, 3, 11, 3);
+            _state.Padding = new Thickness(8, 4, 12, 4);
             _state.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(_state, 1);
             header.Children.Add(_state);
 
             _folder.Style = Find("Hint");
-            _folder.Margin = new Thickness(0, 6, 0, 0);
+            _folder.Margin = new Thickness(0, 8, 0, 0);
             _folder.TextTrimming = TextTrimming.CharacterEllipsis;
 
             _numbers.Style = Find("Hint");
@@ -234,7 +235,7 @@ internal sealed class AgentsView : UserControl
                 Content = "Bring its window to the front",
                 Style = Find("GhostButton"),
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Margin = new Thickness(0, 10, 0, 0),
+                Margin = new Thickness(0, 12, 0, 0),
             };
             front.Click += (_, _) => BringForward(front);
             body.Children.Add(front);
@@ -286,7 +287,7 @@ internal sealed class AgentsView : UserControl
         Text = text,
         Style = Find("Hint"),
         TextWrapping = TextWrapping.Wrap,
-        Margin = new Thickness(0, 6, 0, 0),
+        Margin = new Thickness(0, 8, 0, 0),
     };
 
     private static System.Windows.Style? Find(string key) =>

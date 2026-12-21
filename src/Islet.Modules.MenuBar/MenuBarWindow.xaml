@@ -34,7 +34,7 @@
                         </LinearGradientBrush>
                     </Border.Background>
                 </Border>
-                <TextBlock Text="Islet" Foreground="{DynamicResource GlassInk}" FontSize="12"
+                <TextBlock Text="Islet" Foreground="{DynamicResource GlassInk}" FontSize="{DynamicResource TypeCaption}"
                            FontWeight="SemiBold" VerticalAlignment="Center"
                            FontFamily="Segoe UI Variable Text, Segoe UI" />
             </StackPanel>

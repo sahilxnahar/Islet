@@ -110,7 +110,7 @@ internal sealed partial class CleaningOverlay : IDisposable
 
         var caption = Text("Keyboard, mouse and trackpad are switched off. Wipe the screen.", 16, "Muted");
         caption.HorizontalAlignment = HorizontalAlignment.Center;
-        caption.Margin = new Thickness(0, 0, 0, 28);
+        caption.Margin = new Thickness(0, 0, 0, 24);
         caption.TextAlignment = TextAlignment.Center;
 
         var fill = new Border
@@ -134,13 +134,13 @@ internal sealed partial class CleaningOverlay : IDisposable
 
         var escape = Text(EscapeSequence.Instruction, 18, "Accent");
         escape.HorizontalAlignment = HorizontalAlignment.Center;
-        escape.Margin = new Thickness(0, 30, 0, 0);
+        escape.Margin = new Thickness(0, 32, 0, 0);
 
         var reassurance = Text(
             "It unlocks on its own when the timer runs out, even if Islet stops responding.",
             13, "Faint");
         reassurance.HorizontalAlignment = HorizontalAlignment.Center;
-        reassurance.Margin = new Thickness(0, 10, 0, 0);
+        reassurance.Margin = new Thickness(0, 12, 0, 0);
         reassurance.TextAlignment = TextAlignment.Center;
 
         var stack = new StackPanel

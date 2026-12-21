@@ -26,10 +26,10 @@
                 <TextBlock Text="WHAT IS ON THE BAR" Style="{StaticResource Heading}" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"
                            Text="Every readout, with how it is drawn and where its colours change. A readout this machine cannot produce — most laptops cannot report a battery temperature, and none can report power draw while the battery is full and on mains — stays off the bar even when it is ticked here, rather than sitting there as a dash." />
-                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16"
                            Text="Amber and red are where the number changes colour. For battery, time remaining and a peripheral's charge, running out is the bad news, so for those three amber sits above red." />
 
-                <Grid Margin="0,0,0,6">
+                <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="196" />
                         <ColumnDefinition Width="104" />
@@ -50,31 +50,31 @@
             <StackPanel>
                 <TextBlock Text="UNITS" Style="{StaticResource Heading}" />
 
-                <TextBlock x:Name="TempUnitLabel" Text="Temperature" Margin="0,2,0,4" FontSize="12" />
+                <TextBlock x:Name="TempUnitLabel" Text="Temperature" Margin="0,2,0,4" FontSize="{DynamicResource TypeBody}" />
                 <ComboBox x:Name="TempUnit" Width="320" HorizontalAlignment="Left"
                           AutomationProperties.LabeledBy="{Binding ElementName=TempUnitLabel}">
                     <ComboBoxItem Content="Celsius" />
                     <ComboBoxItem Content="Fahrenheit" />
                 </ComboBox>
-                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="The amber and red thresholds above stay in Celsius whichever you pick, so changing the unit never quietly moves them." />
 
-                <TextBlock x:Name="NetUnitLabel" Text="Network" Margin="0,16,0,4" FontSize="12" />
+                <TextBlock x:Name="NetUnitLabel" Text="Network" Margin="0,16,0,4" FontSize="{DynamicResource TypeBody}" />
                 <ComboBox x:Name="NetUnit" Width="320" HorizontalAlignment="Left"
                           AutomationProperties.LabeledBy="{Binding ElementName=NetUnitLabel}">
                     <ComboBoxItem Content="MB/s — megabytes per second" />
                     <ComboBoxItem Content="Mbps — megabits per second" />
                 </ComboBox>
-                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="These are not the same number. A download running at 12 MB/s is the same download running at about 100 Mbps — eight bits to a byte, and a little over, because megabytes here are the binary kind and megabits are the decimal kind an internet plan is sold in. Confusing the two is the difference between thinking a connection is fine and thinking it is broken, so the unit is always printed on the bar." />
 
-                <TextBlock x:Name="MemoryBasisLabel" Text="Memory" Margin="0,16,0,4" FontSize="12" />
+                <TextBlock x:Name="MemoryBasisLabel" Text="Memory" Margin="0,16,0,4" FontSize="{DynamicResource TypeBody}" />
                 <ComboBox x:Name="MemoryBasisPicker" Width="320" HorizontalAlignment="Left"
                           AutomationProperties.LabeledBy="{Binding ElementName=MemoryBasisLabel}">
                     <ComboBoxItem Content="Total in use — physical RAM" />
                     <ComboBoxItem Content="Application memory — commit charge" />
                 </ComboBox>
-                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="Two different questions. Total in use is physical memory that is not free, including what Windows is holding as cache on your behalf — Task Manager's &quot;In use&quot;. Application memory is the commit charge: what programs have actually asked for and Windows has promised to back. It can be larger than the RAM installed, and it is the one that predicts whether the next allocation fails. The label on the bar changes with the choice, RAM or COMMIT, so the two can never be mistaken for one another." />
             </StackPanel>
         </Border>
@@ -89,50 +89,50 @@
                 <TextBlock Style="{StaticResource Hint}" Margin="26,4,0,0"
                            Text="Off leaves the numbers on their own, which is tighter but asks you to remember which is which." />
 
-                <CheckBox x:Name="BarSplit" Content="One item per metric" Margin="0,14,0,0" />
+                <CheckBox x:Name="BarSplit" Content="One item per metric" Margin="0,16,0,0" />
                 <TextBlock Style="{StaticResource Hint}" Margin="26,4,0,0"
                            Text="Off, a readout and its companion share one run of text: CPU load with CPU temperature, battery with time remaining. A shared item takes its colour and its bar from the first of the pair. On, each gets its own item, its own label, its own bar and its own colour." />
 
-                <CheckBox x:Name="Bar24Hour" Content="24-hour clock" Margin="0,14,0,0" />
+                <CheckBox x:Name="Bar24Hour" Content="24-hour clock" Margin="0,16,0,0" />
 
-                <TextBlock Text="Spacing between items" Margin="0,18,0,4" FontSize="12" />
+                <TextBlock Text="Spacing between items" Margin="0,16,0,4" FontSize="{DynamicResource TypeBody}" />
                 <StackPanel Orientation="Horizontal">
                     <Slider x:Name="BarSpacing" Width="200" Minimum="2" Maximum="48"
                             TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             AutomationProperties.Name="Spacing between items, in pixels" />
                     <TextBlock x:Name="BarSpacingValue" Margin="12,0,0,0"
-                               VerticalAlignment="Center" FontSize="12" />
+                               VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
 
-                <TextBlock Text="Bar width" Margin="0,16,0,4" FontSize="12" />
+                <TextBlock Text="Bar width" Margin="0,16,0,4" FontSize="{DynamicResource TypeBody}" />
                 <StackPanel Orientation="Horizontal">
                     <Slider x:Name="BarWidth" Width="200" Minimum="10" Maximum="120"
                             TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             AutomationProperties.Name="Width of a readout's bar, in pixels" />
                     <TextBlock x:Name="BarWidthValue" Margin="12,0,0,0"
-                               VerticalAlignment="Center" FontSize="12" />
+                               VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
 
-                <TextBlock Text="Network bar full at" Margin="0,16,0,4" FontSize="12" />
+                <TextBlock Text="Network bar full at" Margin="0,16,0,4" FontSize="{DynamicResource TypeBody}" />
                 <StackPanel Orientation="Horizontal">
                     <Slider x:Name="NetScale" Width="200" Minimum="1" Maximum="125"
                             TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             AutomationProperties.Name="Network bar full at, in megabytes per second" />
                     <TextBlock x:Name="NetScaleValue" Margin="12,0,0,0"
-                               VerticalAlignment="Center" FontSize="12" />
+                               VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
-                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="The rate at which a network bar is completely full. Set it near what this connection actually manages, or the bar will never leave the left-hand end." />
 
-                <TextBlock Text="Disk bar full at" Margin="0,16,0,4" FontSize="12" />
+                <TextBlock Text="Disk bar full at" Margin="0,16,0,4" FontSize="{DynamicResource TypeBody}" />
                 <StackPanel Orientation="Horizontal">
                     <Slider x:Name="DiskScale" Width="200" Minimum="25" Maximum="4000"
                             TickFrequency="25" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                             AutomationProperties.Name="Disk bar full at, in megabytes per second" />
                     <TextBlock x:Name="DiskScaleValue" Margin="12,0,0,0"
-                               VerticalAlignment="Center" FontSize="12" />
+                               VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
-                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="The same, for the disk read and write bars. An NVMe drive will manage thousands; a spinning disk a hundred or so." />
             </StackPanel>
         </Border>
@@ -146,19 +146,19 @@
                             VerticalAlignment="Center"
                             AutomationProperties.Name="Height of the bar, in pixels" />
                     <TextBlock x:Name="BarHeightValue" Margin="12,0,0,0"
-                               VerticalAlignment="Center" FontSize="12" />
+                               VerticalAlignment="Center" FontSize="{DynamicResource TypeBody}" />
                 </StackPanel>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="This is screen space taken from every other window, so smaller is kinder. The strip is re-claimed as you drag, so the change shows straight away." />
 
-                <TextBlock Text="UPDATE RATE" Style="{StaticResource Heading}" Margin="0,20,0,10" />
+                <TextBlock Text="UPDATE RATE" Style="{StaticResource Heading}" Margin="0,16,0,12" />
                 <StackPanel Orientation="Horizontal">
-                    <RadioButton x:Name="Rate1" GroupName="Rate" Content="Every second" Margin="0,0,20,0" />
-                    <RadioButton x:Name="Rate2" GroupName="Rate" Content="2 s" Margin="0,0,20,0" />
-                    <RadioButton x:Name="Rate5" GroupName="Rate" Content="5 s" Margin="0,0,20,0" />
+                    <RadioButton x:Name="Rate1" GroupName="Rate" Content="Every second" Margin="0,0,16,0" />
+                    <RadioButton x:Name="Rate2" GroupName="Rate" Content="2 s" Margin="0,0,16,0" />
+                    <RadioButton x:Name="Rate5" GroupName="Rate" Content="5 s" Margin="0,0,16,0" />
                     <RadioButton x:Name="Rate10" GroupName="Rate" Content="10 s" />
                 </StackPanel>
-                <TextBlock x:Name="RateCost" Style="{StaticResource Hint}" Margin="0,10,0,0" />
+                <TextBlock x:Name="RateCost" Style="{StaticResource Hint}" Margin="0,12,0,0" />
             </StackPanel>
         </Border>
 

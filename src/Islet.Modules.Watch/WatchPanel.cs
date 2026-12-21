@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Islet.Core;
 
 namespace Islet.Modules.Watch;
 
@@ -50,7 +51,7 @@ internal sealed class WatchPanel : UserControl
     {
         _caption = new TextBlock
         {
-            FontSize = 11,
+            FontSize = TypeScale.Caption,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -58,7 +59,7 @@ internal sealed class WatchPanel : UserControl
 
         _status = new TextBlock
         {
-            FontSize = 11,
+            FontSize = TypeScale.Caption,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -79,7 +80,7 @@ internal sealed class WatchPanel : UserControl
 
         _message = new TextBlock
         {
-            FontSize = 11.5,
+            FontSize = TypeScale.Caption,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             TextAlignment = TextAlignment.Center,
@@ -95,14 +96,14 @@ internal sealed class WatchPanel : UserControl
         _frame = new Border
         {
             CornerRadius = new CornerRadius(8),
-            BorderThickness = new Thickness(1),
+            BorderThickness = new Thickness(2),
             ClipToBounds = true,
             Child = viewport,
         };
         _frame.SetResourceReference(Border.BackgroundProperty, "GlassTrack");
         _frame.SetResourceReference(Border.BorderBrushProperty, "GlassLine");
 
-        var header = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+        var header = new Grid { Margin = new Thickness(0, 0, 0, 8) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.Children.Add(_caption);

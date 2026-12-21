@@ -26,6 +26,7 @@
     <Window.Resources>
         <Style x:Key="Glyph" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <!-- An icon size, not a type size. -->
             <Setter Property="FontSize" Value="16" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
@@ -39,7 +40,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Chrome" Background="Transparent" CornerRadius="8" Padding="10,8">
+                        <Border x:Name="Chrome" Background="Transparent" CornerRadius="8" Padding="12,8">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -66,22 +67,22 @@
             </Grid.RowDefinitions>
 
             <!-- The search line. -->
-            <Grid Grid.Row="0" Margin="20,16,20,14">
+            <Grid Grid.Row="0" Margin="16,16,16,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
                 <TextBlock Grid.Column="0" Text="&#xE8A9;" Style="{StaticResource Glyph}"
-                           FontSize="18" Foreground="{DynamicResource Accent}" Margin="0,0,14,0" />
+                           FontSize="{DynamicResource TypeSubtitle}" Foreground="{DynamicResource Accent}" Margin="0,0,16,0" />
 
                 <Grid Grid.Column="1">
                     <TextBlock x:Name="Placeholder" Text="Type to find a window…"
-                               Foreground="{DynamicResource Dimmer}" FontSize="18"
+                               Foreground="{DynamicResource Dimmer}" FontSize="{DynamicResource TypeSubtitle}"
                                VerticalAlignment="Center" IsHitTestVisible="False" />
                     <TextBox x:Name="Query" Background="Transparent" BorderThickness="0"
                              Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
-                             SelectionBrush="{DynamicResource Accent}" FontSize="18" Padding="0"
+                             SelectionBrush="{DynamicResource Accent}" FontSize="{DynamicResource TypeSubtitle}" Padding="0"
                              VerticalContentAlignment="Center"
                              TextOptions.TextFormattingMode="Ideal" />
                 </Grid>
@@ -129,15 +130,15 @@
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Title}" Foreground="{DynamicResource InkSoft}"
-                                           FontSize="14.5" TextTrimming="CharacterEllipsis" />
+                                           FontSize="{DynamicResource TypeBody}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource Faint}"
-                                           FontSize="11.5" Margin="0,3,0,0"
+                                           FontSize="{DynamicResource TypeCaption}" Margin="0,4,0,0"
                                            TextTrimming="CharacterEllipsis" />
                             </StackPanel>
 
                             <TextBlock Grid.Column="2" Text="Minimised" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource Dimmer}" FontSize="11"
-                                       Margin="12,0,6,0">
+                                       Foreground="{DynamicResource Dimmer}" FontSize="{DynamicResource TypeCaption}"
+                                       Margin="12,0,8,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -155,13 +156,13 @@
             </ListBox>
 
             <TextBlock x:Name="Empty" Grid.Row="2" Text="No window matches that."
-                       Foreground="{DynamicResource Dimmer}" FontSize="13"
+                       Foreground="{DynamicResource Dimmer}" FontSize="{DynamicResource TypeBody}"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        Visibility="Collapsed" />
 
             <Border Grid.Row="3" Background="{DynamicResource Sunken}" CornerRadius="0,0,11,11"
-                    Padding="20,9" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
-                <TextBlock x:Name="Footer" FontSize="11.5" Foreground="{DynamicResource Faint}"
+                    Padding="16,8" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+                <TextBlock x:Name="Footer" FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource Faint}"
                            TextTrimming="CharacterEllipsis" />
             </Border>
         </Grid>

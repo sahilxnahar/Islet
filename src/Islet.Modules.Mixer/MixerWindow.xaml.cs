@@ -205,9 +205,9 @@ public partial class MixerWindow : Window
 
             _name = new TextBlock
             {
-                FontSize = 12,
+                FontSize = TypeScale.Caption,
                 FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
-                Margin = new Thickness(2, 0, 0, 3),
+                Margin = new Thickness(2, 0, 0, 4),
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
             // A resource reference rather than a brush of its own: the mixer floats
@@ -226,7 +226,7 @@ public partial class MixerWindow : Window
                 CornerRadius = new CornerRadius(1),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(2, 0, 0, 1),
+                Margin = new Thickness(2, 0, 0, 2),
             };
             _peak.SetResourceReference(Border.BackgroundProperty, "AccentAlt");
             Grid.SetColumn(_peak, 1);
@@ -258,7 +258,7 @@ public partial class MixerWindow : Window
             {
                 Width = 38,
                 TextAlignment = TextAlignment.Right,
-                FontSize = 11.5,
+                FontSize = TypeScale.Caption,
                 FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
                 VerticalAlignment = VerticalAlignment.Center,
             };

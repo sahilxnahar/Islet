@@ -42,7 +42,7 @@ internal sealed class UpdateCardView : StackPanel
     private readonly TextBlock _status = new()
     {
         Style = (Style)Application.Current.FindResource("Hint"),
-        Margin = new Thickness(0, 10, 0, 0),
+        Margin = new Thickness(0, 12, 0, 0),
         TextWrapping = TextWrapping.Wrap,
     };
 
@@ -52,7 +52,7 @@ internal sealed class UpdateCardView : StackPanel
         Minimum = 0,
         Maximum = 100,
         BorderThickness = new Thickness(0),
-        Margin = new Thickness(0, 10, 0, 0),
+        Margin = new Thickness(0, 12, 0, 0),
         Visibility = Visibility.Collapsed,
         Background = (System.Windows.Media.Brush)Application.Current.FindResource("Filled"),
         Foreground = (System.Windows.Media.Brush)Application.Current.FindResource("Accent"),
@@ -74,7 +74,7 @@ internal sealed class UpdateCardView : StackPanel
 
     private readonly TextBlock _notes = new()
     {
-        Margin = new Thickness(0, 10, 0, 0),
+        Margin = new Thickness(0, 12, 0, 0),
         Visibility = Visibility.Collapsed,
     };
 

@@ -114,7 +114,7 @@ internal sealed class RadialSettingsView : UserControl
         {
             Content = "Letting go of the shortcut runs the selected slot",
             IsChecked = _module.Options.CommitOnRelease,
-            Margin = new Thickness(0, 10, 0, 4),
+            Margin = new Thickness(0, 12, 0, 4),
         };
         release.Checked += (_, _) => SetCommitOnRelease(true);
         release.Unchecked += (_, _) => SetCommitOnRelease(false);
@@ -185,7 +185,7 @@ internal sealed class RadialSettingsView : UserControl
 
     private Grid SlotRow(int index, RadialSlot slot)
     {
-        var grid = new Grid { Margin = new Thickness(0, 6, 0, 0) };
+        var grid = new Grid { Margin = new Thickness(0, 8, 0, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(116) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 

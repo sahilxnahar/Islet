@@ -40,7 +40,7 @@ public sealed class GameModeSettingsView : UserControl
         {
             Content = "Turn notification banners off",
             IsChecked = settings.GameModeSilenceNotifications,
-            Margin = new Thickness(0, 10, 0, 0),
+            Margin = new Thickness(0, 12, 0, 0),
         };
         silence.Click += (_, _) =>
         {
@@ -70,8 +70,8 @@ public sealed class GameModeSettingsView : UserControl
         var appsBox = new Border
         {
             CornerRadius = new CornerRadius(7),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(10, 8, 10, 8),
+            BorderThickness = new Thickness(2),
+            Padding = new Thickness(12, 8, 12, 8),
             Child = new ScrollViewer
             {
                 MaxHeight = 200,
@@ -96,7 +96,7 @@ public sealed class GameModeSettingsView : UserControl
             Content = stack,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Padding = new Thickness(0, 0, 10, 0),
+            Padding = new Thickness(0, 0, 12, 0),
         };
 
         BuildAppList();
@@ -121,7 +121,7 @@ public sealed class GameModeSettingsView : UserControl
             var none = new TextBlock
             {
                 Text = "Nothing with a window is running.",
-                FontSize = 11.5,
+                FontSize = TypeScale.Caption,
             };
             none.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
             _apps.Children.Add(none);
@@ -134,7 +134,7 @@ public sealed class GameModeSettingsView : UserControl
             {
                 Content = name,
                 IsChecked = chosen.Contains(name),
-                Margin = new Thickness(0, 3, 0, 3),
+                Margin = new Thickness(0, 4, 0, 4),
                 Tag = name,
             };
             box.Click += (_, _) => OnAppsChanged();
@@ -163,7 +163,7 @@ public sealed class GameModeSettingsView : UserControl
     {
         Text = text,
         Style = (Style)Application.Current.FindResource("Hint"),
-        Margin = new Thickness(0, 10, 0, 0),
+        Margin = new Thickness(0, 12, 0, 0),
     };
 
     private static Border Card(UIElement content) => new()

@@ -10,13 +10,6 @@
              TextElement.Foreground="{DynamicResource Ink}">
 
     <UserControl.Resources>
-        <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Faint}" />
-            <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,3,0,0" />
-        </Style>
-
         <Style x:Key="Field" TargetType="TextBox">
         <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Background" Value="{DynamicResource Sunken}" />
@@ -24,15 +17,15 @@
             <Setter Property="CaretBrush" Value="{DynamicResource Accent}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="8,6" />
-            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Padding" Value="8,8" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
         </Style>
 
         <!-- The stock WPF CheckBox is a white square with a black tick, which on a
              dark card looks like a rendering fault rather than a control. -->
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{DynamicResource InkSoft}" />
-            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="Margin" Value="0,0,0,2" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -74,9 +67,9 @@
             <Setter Property="Background" Value="{DynamicResource Filled}" />
             <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -102,7 +95,7 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <TextBlock x:Name="HotkeyLabel" Text="Shortcut" FontSize="12.5" Margin="0,0,0,6" />
+        <TextBlock x:Name="HotkeyLabel" Text="Shortcut" FontSize="{DynamicResource TypeBody}" Margin="0,0,0,8" />
         <TextBox x:Name="HotkeyBox" Style="{StaticResource Field}" IsReadOnly="True"
                  AutomationProperties.LabeledBy="{Binding ElementName=HotkeyLabel}"
                  HorizontalAlignment="Left" Width="200"
@@ -113,25 +106,25 @@
         <TextBlock x:Name="HotkeyWarning" Style="{StaticResource Hint}" Foreground="{DynamicResource Warn}"
                    Visibility="Collapsed" />
 
-        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,14" />
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,16" />
 
-        <TextBlock Text="Keep at most" FontSize="12.5" Margin="0,0,0,6" />
+        <TextBlock Text="Keep at most" FontSize="{DynamicResource TypeBody}" Margin="0,0,0,8" />
         <StackPanel Orientation="Horizontal">
             <TextBox x:Name="MaxEntriesBox" Style="{StaticResource Field}" Width="78"
                      AutomationProperties.Name="Keep at most this many entries" />
-            <TextBlock Text="entries" VerticalAlignment="Center" Margin="9,0,18,0"
-                       Foreground="{DynamicResource Muted}" FontSize="12.5" />
+            <TextBlock Text="entries" VerticalAlignment="Center" Margin="8,0,16,0"
+                       Foreground="{DynamicResource Muted}" FontSize="{DynamicResource TypeBody}" />
             <TextBox x:Name="MaxImagesBox" Style="{StaticResource Field}" Width="78"
                      AutomationProperties.Name="Of those entries, keep at most this many images" />
-            <TextBlock Text="of them images" VerticalAlignment="Center" Margin="9,0,0,0"
-                       Foreground="{DynamicResource Muted}" FontSize="12.5" />
+            <TextBlock Text="of them images" VerticalAlignment="Center" Margin="8,0,0,0"
+                       Foreground="{DynamicResource Muted}" FontSize="{DynamicResource TypeBody}" />
         </StackPanel>
         <TextBlock Style="{StaticResource Hint}"
                    Text="Images are counted separately because one screenshot costs about as much as a thousand lines of text. Pinned entries are never trimmed and are not counted against either number." />
 
-        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,14" />
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,16" />
 
-        <TextBlock x:Name="IgnoredAppsLabel" Text="Never record copies from" FontSize="12.5" Margin="0,0,0,6" />
+        <TextBlock x:Name="IgnoredAppsLabel" Text="Never record copies from" FontSize="{DynamicResource TypeBody}" Margin="0,0,0,8" />
         <TextBox x:Name="IgnoredAppsBox" Style="{StaticResource Field}"
                  AutomationProperties.LabeledBy="{Binding ElementName=IgnoredAppsLabel}"
                  AcceptsReturn="True" TextWrapping="NoWrap" Height="86"
@@ -139,32 +132,32 @@
         <TextBlock Style="{StaticResource Hint}"
                    Text="One app per line, by process name and without .exe — KeePass, 1Password, Bitwarden. Empty by default: Islet does not guess what you consider private. This is on top of the standard markers, which Islet always honours whether an app is listed here or not." />
 
-        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,14" />
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,16" />
 
-        <TextBlock Text="Copied links" FontSize="12.5" Margin="0,0,0,8" />
+        <TextBlock Text="Copied links" FontSize="{DynamicResource TypeBody}" Margin="0,0,0,8" />
         <CheckBox x:Name="CleanLinksBox" Content="Remove tracking parameters from links I copy" />
         <TextBlock Style="{StaticResource Hint}"
                    Text="utm_source, fbclid, gclid, igshid, mc_eid and the rest of the usual set, plus si on YouTube share links. Removal is by an explicit list of names — a parameter Islet has not heard of is always left alone — and nothing at all is touched on a link that redirects somewhere, or where a parameter is load-bearing: si on Spotify stays, t on a youtu.be timestamp stays." />
-        <CheckBox x:Name="AnnounceCleanedBox" Margin="0,10,0,2"
+        <CheckBox x:Name="AnnounceCleanedBox" Margin="0,12,0,2"
                   Content="Tell me when a link is cleaned" />
         <TextBlock Style="{StaticResource Hint}"
                    Text="A small notice in the corner for six seconds, naming what was removed, with Undo. Turn it off and cleaning still happens, still marks the history entry, and is still undone with Ctrl+Enter — you just will not be told at the time. The original is kept in your history either way." />
 
-        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,14" />
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,16" />
 
-        <TextBlock Text="Empty the clipboard automatically" FontSize="12.5" Margin="0,0,0,8" />
+        <TextBlock Text="Empty the clipboard automatically" FontSize="{DynamicResource TypeBody}" Margin="0,0,0,8" />
         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
             <CheckBox x:Name="AutoClearTimerBox" Content="After" VerticalAlignment="Center" />
-            <TextBox x:Name="AutoClearSecondsBox" Style="{StaticResource Field}" Width="64" Margin="9,0,0,0" />
-            <TextBlock Text="seconds" VerticalAlignment="Center" Margin="9,0,0,0"
-                       Foreground="{DynamicResource Muted}" FontSize="12.5" />
+            <TextBox x:Name="AutoClearSecondsBox" Style="{StaticResource Field}" Width="64" Margin="8,0,0,0" />
+            <TextBlock Text="seconds" VerticalAlignment="Center" Margin="8,0,0,0"
+                       Foreground="{DynamicResource Muted}" FontSize="{DynamicResource TypeBody}" />
         </StackPanel>
         <CheckBox x:Name="AutoClearLockBox" Margin="0,8,0,2" Content="When I lock the screen" />
         <CheckBox x:Name="AutoClearSleepBox" Margin="0,8,0,2" Content="When the computer goes to sleep" />
         <TextBlock Style="{StaticResource Hint}"
                    Text="All three are off to start with, because emptying the clipboard cannot be undone from anywhere. Islet only ever empties a clipboard holding something it watched you copy — if anything put something there that Islet did not see, it is left alone — and the timer waits rather than firing while something is reading the clipboard, while Ctrl is held down, or while the history window is open. Your history is not touched; only the clipboard itself." />
 
-        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,14" />
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,16" />
 
         <StackPanel Orientation="Horizontal">
             <Button x:Name="SaveButton" Content="Save" Margin="0,0,8,0" />

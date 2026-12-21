@@ -24,9 +24,9 @@
             <Setter Property="Background" Value="{DynamicResource Filled}" />
             <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="Padding" Value="16,8" />
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -49,22 +49,22 @@
         </Style>
     </Window.Resources>
 
-    <Grid Margin="24,20,24,28">
+    <Grid Margin="24,16,24,24">
         <Border CornerRadius="12" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="22,20">
+                BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="24,16">
             <Border.Effect>
                 <DropShadowEffect BlurRadius="30" ShadowDepth="8" Direction="270"
                                   Opacity="{DynamicResource ShadowOpacity}" Color="{DynamicResource ShadowColor}" />
             </Border.Effect>
 
             <StackPanel>
-                <TextBlock x:Name="Heading" Foreground="{DynamicResource Ink}" FontSize="15"
+                <TextBlock x:Name="Heading" Foreground="{DynamicResource Ink}" FontSize="{DynamicResource TypeSubtitle}"
                            TextWrapping="Wrap" />
 
-                <TextBlock x:Name="Detail" Foreground="{DynamicResource Faint}" FontSize="12"
+                <TextBlock x:Name="Detail" Foreground="{DynamicResource Faint}" FontSize="{DynamicResource TypeCaption}"
                            TextWrapping="Wrap" Margin="0,8,0,0" />
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
                     <Button x:Name="Keep" Content="Keep it open" IsCancel="True" Click="OnKeep" />
                     <Button x:Name="CloseIt" Content="Close it" IsDefault="True" Click="OnClose" />
                 </StackPanel>
