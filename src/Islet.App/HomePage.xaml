@@ -1,123 +1,322 @@
 <!--
     Islet — a Dynamic Island and utility suite for Windows.
     Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+
+    The shape of this page, and why it is this shape.
+
+    It used to be six identical cards — processor, memory, disk, network,
+    temperature, power — followed by a card per module. Six things weighted the
+    same is a table, not a dashboard: nothing is more important than anything
+    else, so your eye has nowhere to land and you end up reading all six to learn
+    that none of them needed you.
+
+    The question someone actually opens this to answer is "is anything wrong
+    right now". So that is the headline, in a sentence, at the top, and it is the
+    only thing on the page set in the Title size. Everything under it is the
+    evidence: the processor over the last minute, then four tiles of detail, then
+    the quiet machine line. Nothing new was added to the type scale to do this —
+    the hierarchy is Title / Readout / Heading / Hint, which the app already had.
+
+    The modules are gone from here. Every one of them is a row in the sidebar
+    already, so twenty-two cards repeating those names with a switch each was a
+    settings page sitting underneath a dashboard, and it was four fifths of the
+    page. What is left is one line of chips saying which are running, and each
+    chip opens that module's page, where its switch lives.
 -->
 <UserControl x:Class="Islet.App.HomePage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:primitives="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <UserControl.Resources>
-        <Style x:Key="Meter" TargetType="Border">
-            <Setter Property="Height" Value="5" />
+
+        <!-- Local to this page, and said so in the report: the app has no chip,
+             no sparkline frame and no meter track of its own yet. All three are
+             built out of existing palette keys and carry no font size, so the
+             type scale is not forked here. -->
+
+        <Style x:Key="PageLabel" TargetType="TextBlock" BasedOn="{StaticResource Heading}">
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+
+        <!-- The track a meter fills. Thin, and darker than the card it sits on,
+             so an empty one still reads as a thing with a length. The outline is
+             there for high contrast, where Filled and the card behind it are both
+             ControlColor and an unfilled track is otherwise invisible. -->
+        <Style x:Key="Track" TargetType="Border">
+            <Setter Property="Height" Value="6" />
             <Setter Property="CornerRadius" Value="3" />
             <Setter Property="Background" Value="{DynamicResource Filled}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Margin" Value="0,12,0,0" />
         </Style>
-        <Style x:Key="StatLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+
+        <!-- The box a sparkline is drawn in. -->
+        <Style x:Key="Graph" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Sunken}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
         </Style>
+
+        <Style x:Key="Tile" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,0" />
+        </Style>
+
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                  Padding="0,0,10,0">
-        <StackPanel>
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
+        <StackPanel x:Name="Root">
 
-            <!-- ============ Live meters ============ -->
-            <UniformGrid Columns="4" Margin="0,0,0,4">
-                <Border Style="{StaticResource Card}" Margin="0,0,7,14">
-                    <StackPanel>
-                        <TextBlock Text="PROCESSOR" Style="{StaticResource StatLabel}" />
-                        <TextBlock x:Name="CpuValue" Style="{StaticResource Readout}" Margin="0,6,0,0" Text="—" />
-                        <TextBlock x:Name="CpuNote" Style="{StaticResource Hint}" Margin="0,1,0,0" />
-                        <Border Style="{StaticResource Meter}">
-                            <Border x:Name="CpuBar" HorizontalAlignment="Left" Width="0"
-                                    CornerRadius="3" Background="{DynamicResource AccentSweep}" />
-                        </Border>
-                    </StackPanel>
-                </Border>
+            <!-- ======================= The answer ======================= -->
+            <!-- One card, one sentence, and the minute of processor history
+                 that is the only reading on this machine fast enough to have
+                 changed since you reached for the mouse. -->
+            <Border x:Name="StatusCard" Style="{StaticResource Card}" Padding="20,18,20,18"
+                    AutomationProperties.Name="Machine status">
+                <StackPanel>
 
-                <Border Style="{StaticResource Card}" Margin="7,0,7,14">
-                    <StackPanel>
-                        <TextBlock Text="MEMORY" Style="{StaticResource StatLabel}" />
-                        <TextBlock x:Name="MemValue" Style="{StaticResource Readout}" Margin="0,6,0,0" Text="—" />
-                        <TextBlock x:Name="MemNote" Style="{StaticResource Hint}" Margin="0,1,0,0" />
-                        <Border Style="{StaticResource Meter}">
-                            <Border x:Name="MemBar" HorizontalAlignment="Left" Width="0"
-                                    CornerRadius="3" Background="{DynamicResource AccentSweep}" />
-                        </Border>
-                    </StackPanel>
-                </Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                <Border Style="{StaticResource Card}" Margin="7,0,7,14">
-                    <StackPanel>
-                        <TextBlock Text="DISK" Style="{StaticResource StatLabel}" />
-                        <TextBlock x:Name="DiskValue" Style="{StaticResource Readout}" Margin="0,6,0,0" Text="—" />
-                        <TextBlock x:Name="DiskNote" Style="{StaticResource Hint}" Margin="0,1,0,0" />
-                        <Border Style="{StaticResource Meter}">
-                            <Border x:Name="DiskBar" HorizontalAlignment="Left" Width="0"
-                                    CornerRadius="3" Background="{DynamicResource AccentSweep}" />
-                        </Border>
-                    </StackPanel>
-                </Border>
+                        <!-- The dot repeats what the sentence says. It never says
+                             it alone: in a high contrast theme Good, Warn and Bad
+                             are all system colours and may not differ at all. -->
+                        <Ellipse x:Name="StatusDot" Grid.Column="0" Width="11" Height="11"
+                                 VerticalAlignment="Center" Margin="0,0,11,0"
+                                 Fill="{DynamicResource Muted}" />
 
-                <Border Style="{StaticResource Card}" Margin="7,0,0,14">
-                    <StackPanel>
-                        <TextBlock Text="NETWORK" Style="{StaticResource StatLabel}" />
-                        <TextBlock x:Name="NetValue" Style="{StaticResource Readout}" Margin="0,6,0,0" Text="—" />
-                        <TextBlock x:Name="NetNote" Style="{StaticResource Hint}" Margin="0,1,0,0" />
-                        <Border Style="{StaticResource Meter}" Background="Transparent" />
-                    </StackPanel>
-                </Border>
-            </UniformGrid>
+                        <TextBlock x:Name="StatusHeadline" Grid.Column="1" Style="{StaticResource Title}"
+                                   TextTrimming="CharacterEllipsis"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Text="Reading this machine…" />
 
-            <!-- ============ Heat and power ============ -->
-            <Grid Margin="0,0,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="UptimeValue" Grid.Column="2" Style="{StaticResource Hint}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </Grid>
 
-                <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,7,14">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,12">
-                            <TextBlock Text="TEMPERATURE" Style="{StaticResource StatLabel}" />
-                            <TextBlock x:Name="FanReadout" Style="{StaticResource StatLabel}"
-                                       HorizontalAlignment="Right" Foreground="{DynamicResource Faint}" />
+                    <TextBlock x:Name="StatusDetail" Style="{StaticResource Hint}" Margin="22,4,0,0" />
+
+                    <!-- Processor, as a minute rather than a number. 43% on its
+                         own says nothing; 43% after a flat minute at 8% says
+                         something just started. -->
+                    <Grid Margin="0,20,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="PROCESSOR" Style="{StaticResource Heading}"
+                                       Margin="0" VerticalAlignment="Bottom" />
+                            <TextBlock x:Name="CpuValue" Grid.Column="1" Style="{StaticResource Readout}"
+                                       Text="measuring" />
                         </Grid>
-                        <StackPanel x:Name="TempList" />
+
+                        <Border x:Name="CpuGraph" Grid.Row="1" Style="{StaticResource Graph}" Height="76">
+                            <Grid x:Name="CpuGraphHost">
+                                <!-- Half way, for scale. Without it a line at a
+                                     third of the height could be anything. -->
+                                <Border x:Name="CpuMidline" Height="1" VerticalAlignment="Center"
+                                        Background="{DynamicResource Line}" />
+                                <Path x:Name="CpuFill" Fill="{DynamicResource AccentSoft}" Stretch="None" />
+                                <Path x:Name="CpuLine" Stroke="{DynamicResource Accent}" Stretch="None"
+                                      StrokeThickness="1.8" StrokeLineJoin="Round" />
+                                <TextBlock x:Name="CpuGraphEmpty" Style="{StaticResource Hint}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Margin="0" Text="Watching the processor…" />
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Row="2" Margin="0,7,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="CpuSpan" Style="{StaticResource Hint}" Margin="0" />
+                            <TextBlock x:Name="CpuPeak" Grid.Column="1" Style="{StaticResource Hint}" Margin="12,0,0,0" />
+                        </Grid>
+                    </Grid>
+
+                </StackPanel>
+            </Border>
+
+            <!-- ======================= The detail ======================= -->
+            <!-- Four tiles, all one step down from the card above: same Readout
+                 size, no Title, no colour unless something is wrong. -->
+            <UniformGrid x:Name="Tiles" Columns="4" Margin="0,0,-14,0">
+
+                <!-- The tiles are a uniform grid, so each is as tall as the
+                     tallest; the graph in each one is pinned to the bottom so
+                     that the three of them line up along one baseline instead of
+                     leaving a ragged band of empty card under each. -->
+
+                <!-- Memory -->
+                <Border x:Name="MemoryTile" Style="{StaticResource Tile}" Margin="0,0,14,14"
+                        AutomationProperties.Name="Memory">
+                    <DockPanel LastChildFill="True">
+                        <Border x:Name="MemGraph" DockPanel.Dock="Bottom" Style="{StaticResource Graph}"
+                                Height="44" MinWidth="40" Margin="0,14,0,0">
+                            <Grid x:Name="MemGraphHost">
+                                <Path x:Name="MemLine" Stroke="{DynamicResource Accent}" Stretch="None"
+                                      StrokeThickness="1.5" StrokeLineJoin="Round" />
+                            </Grid>
+                        </Border>
+                        <StackPanel VerticalAlignment="Top">
+                            <TextBlock Text="MEMORY" Style="{StaticResource PageLabel}" />
+                            <TextBlock x:Name="MemValue" Style="{StaticResource Readout}" Text="—" />
+                            <TextBlock x:Name="MemNote" Style="{StaticResource Hint}" />
+                            <TextBlock x:Name="MemSub" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Storage -->
+                <Border x:Name="StorageTile" Style="{StaticResource Tile}" Margin="0,0,14,14"
+                        AutomationProperties.Name="Storage">
+                    <DockPanel LastChildFill="True">
+                        <!-- Free space does not move, so it gets a bar rather than
+                             a graph. The bar is two star-width columns, not a
+                             width set in code: a width needs a laid-out track to
+                             measure, which on the first frame there is not, and
+                             that is why every meter on this page used to be empty
+                             for a second. -->
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                            <Border Style="{StaticResource Track}" Margin="0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition x:Name="DiskUsedColumn" Width="0*" />
+                                        <ColumnDefinition x:Name="DiskFreeColumn" Width="100*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border x:Name="DiskBar" CornerRadius="3"
+                                            Background="{DynamicResource AccentSweep}" />
+                                </Grid>
+                            </Border>
+                            <TextBlock x:Name="DiskSub" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Top">
+                            <TextBlock Text="STORAGE" Style="{StaticResource PageLabel}" />
+                            <TextBlock x:Name="DiskValue" Style="{StaticResource Readout}" Text="—" />
+                            <TextBlock x:Name="DiskNote" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Network -->
+                <Border x:Name="NetworkTile" Style="{StaticResource Tile}" Margin="0,0,14,14"
+                        AutomationProperties.Name="Network">
+                    <DockPanel LastChildFill="True">
+                        <Border x:Name="NetGraph" DockPanel.Dock="Bottom" Style="{StaticResource Graph}"
+                                Height="44" MinWidth="40" Margin="0,14,0,0">
+                            <Grid x:Name="NetGraphHost">
+                                <Path x:Name="NetLine" Stroke="{DynamicResource Accent}" Stretch="None"
+                                      StrokeThickness="1.5" StrokeLineJoin="Round" />
+                            </Grid>
+                        </Border>
+                        <StackPanel VerticalAlignment="Top">
+                            <TextBlock Text="NETWORK" Style="{StaticResource PageLabel}" />
+                            <TextBlock x:Name="NetValue" Style="{StaticResource Readout}" Text="—" />
+                            <TextBlock x:Name="NetNote" Style="{StaticResource Hint}" />
+                            <TextBlock x:Name="NetSub" Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Heat. Temperature and fans were two cards; they are one
+                     subject — heat arriving and heat leaving — and a fan reading
+                     is meaningless without the temperature beside it. -->
+                <Border x:Name="HeatTile" Style="{StaticResource Tile}" Margin="0,0,14,14"
+                        AutomationProperties.Name="Temperature and fans">
+                    <StackPanel>
+                        <TextBlock Text="HEAT" Style="{StaticResource PageLabel}" />
+                        <!-- Starts absent, not dashed. The sensors behind this tile
+                             are the slow ones; the note says so for the fifth of a
+                             second it takes them, and the number appears when it is
+                             a number. -->
+                        <TextBlock x:Name="HeatValue" Style="{StaticResource Readout}"
+                                   Visibility="Collapsed" />
+                        <TextBlock x:Name="HeatNote" Style="{StaticResource Hint}"
+                                   Text="Reading the sensors…" />
+                        <StackPanel x:Name="TempList" Margin="0,12,0,0" />
+                        <TextBlock x:Name="FanLine" Style="{StaticResource Hint}" />
                         <Button x:Name="EnableFansButton" Style="{StaticResource GhostButton}"
                                 Content="Read fan speeds…" HorizontalAlignment="Left"
-                                Margin="0,12,0,0" Visibility="Collapsed" />
-                        <TextBlock x:Name="FanHint" Style="{StaticResource Hint}" />
+                                Padding="11,6" Margin="0,10,0,0" Visibility="Collapsed" />
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="1" Style="{StaticResource Card}" Margin="7,0,0,14">
-                    <StackPanel>
-                        <TextBlock Text="POWER" Style="{StaticResource StatLabel}" Margin="0,0,0,12" />
+            </UniformGrid>
+
+            <!-- Power is a tile of its own only on a machine that has a battery.
+                 A desktop used to get a card saying "no battery", which is a card
+                 about nothing; it now gets one clause in the machine line. -->
+            <Border x:Name="PowerTile" Style="{StaticResource Card}" Padding="16"
+                    Visibility="Collapsed" AutomationProperties.Name="Battery">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,20,0" MinWidth="88">
+                        <TextBlock Text="BATTERY" Style="{StaticResource PageLabel}" />
                         <TextBlock x:Name="BatteryValue" Style="{StaticResource Readout}" Text="—" />
-                        <TextBlock x:Name="BatteryNote" Style="{StaticResource Hint}" />
-                        <Border Style="{StaticResource Meter}">
-                            <Border x:Name="BatteryBar" HorizontalAlignment="Left" Width="0"
-                                    CornerRadius="3" Background="{DynamicResource Good}" />
-                        </Border>
-                        <TextBlock x:Name="UptimeValue" Style="{StaticResource Hint}" Margin="0,14,0,0" />
                     </StackPanel>
-                </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="BatteryNote" Style="{StaticResource Hint}" Margin="0" />
+                        <Border Style="{StaticResource Track}" Margin="0,8,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition x:Name="BatteryChargeColumn" Width="0*" />
+                                    <ColumnDefinition x:Name="BatteryEmptyColumn" Width="100*" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="BatteryBar" CornerRadius="3"
+                                        Background="{DynamicResource Good}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock x:Name="BatteryHealth" Grid.Column="2" Style="{StaticResource Hint}"
+                               VerticalAlignment="Center" Margin="20,0,0,0" />
+                </Grid>
+            </Border>
+
+            <!-- ======================= Navigation ======================= -->
+            <Grid Margin="2,6,2,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="MODULES" Style="{StaticResource Heading}" Margin="0" />
+                <TextBlock x:Name="ModulesCount" Grid.Column="1" Style="{StaticResource Hint}" Margin="12,0,0,0" />
             </Grid>
 
-            <!-- ============ Modules ============ -->
-            <TextBlock Text="MODULES" Style="{StaticResource Heading}" Margin="2,10,0,10" />
-            <ItemsControl x:Name="ModuleList" AutomationProperties.Name="Modules">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Columns="3" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
+            <!-- A bare WrapPanel, not an ItemsControl.
+                 With an ItemsControl, each chip is an *item*, so WPF wraps it in an
+                 ItemAutomationPeer and a screen reader is told these are twenty-two
+                 data items in a list rather than twenty-two buttons — and the
+                 project's accessibility script, which asks only about buttons and
+                 the other kinds you act on, never looks at them at all. Caught by
+                 reading the automation tree of this page, which is the only way it
+                 could have been. -->
+            <WrapPanel x:Name="ModuleChips" Margin="0,0,0,16" />
+
+            <TextBlock x:Name="MachineLine" Style="{StaticResource Hint}" Margin="2,0,0,4" />
 
         </StackPanel>
     </ScrollViewer>
