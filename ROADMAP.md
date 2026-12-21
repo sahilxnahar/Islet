@@ -12,7 +12,7 @@ already in Windows, and a handful are the real opportunities.
 🚫 not applicable to Windows · ⚠️ possible but costly
 
 > **Audited row by row on 22 December 2026**, against the tree and a running
-> Islet: **49 of 66 built**, up from the 14 this column used to claim. Each
+> Islet: **52 of 66 built**, up from the 14 this column used to claim. Each
 > built row now names the file or the setting, so the claim can be checked
 > rather than taken on trust.
 >
@@ -25,7 +25,12 @@ already in Windows, and a handful are the real opportunities.
 > that reason - `PackageManager` is winget, not Homebrew, and the `OnSleep` that
 > looked like Bluetooth was the clipboard clearing itself. Both are corrected
 > below. Open the module before changing a row here.
-> column as a rough guide only.
+>
+> **Nothing in the unbuilt column is outstanding work.** The four that were -
+> per-app output, sideways scrolling on a held key, chat downloads and Bluetooth
+> on sleep - were built on 22 December. What is left is eight things Windows or
+> an installed program already does, five that do not apply to Windows, and the
+> fan control this board accepts no writes for.
 
 ---
 
@@ -34,7 +39,7 @@ already in Windows, and a handful are the real opportunities.
 | Feature | What it does | Islet |
 |---|---|---|
 | Volume mixer | Per-app volume, boost past 100%, pinned favourites, no driver | ✅ **Built.** Per-app volume and mute from the tray; Windows caps boost at 100% |
-| Per-app output | Music to speakers while a call uses the headset | 🔨 Not built; `OutputPolicy` sets the system default, not per app |
+| Per-app output | Music to speakers while a call uses the headset | ✅ **Built.** `AppRouting` in the audio module, through the undocumented `IAudioPolicyConfigFactory`; proved unelevated on Windows 11 build 26300 |
 | Output switcher | Switch outputs by shortcut; duck volume on unplug | ✅ **Built.** `OutputPolicy.cs` ranks outputs and restores the best one present; `DuckPlan.cs` ducks on unplug |
 | Microphone tools | Preferred input, level, one-key mute with an indicator | ✅ **Built.** `MicMuter.cs` mutes every input on one key, `MutedBadge.cs` is the on-screen indicator |
 | Music app blocker | Stops Music launching on media-key presses | 🚫 macOS-specific annoyance |
@@ -126,7 +131,7 @@ already in Windows, and a handful are the real opportunities.
 |---|---|---|
 | App updates | One list across sources | ✅ **Built.** `UpdatesView.cs` over winget |
 | Cleaner | Caches, logs, leftovers | ✅ **Built.** `CleanupCatalog.cs`, `FolderSize.cs`, `Recycler.cs` |
-| Messaging downloads | Organise by retention rules | 🔨 Niche |
+| Messaging downloads | Organise by retention rules | ✅ **Built.** Upkeep's Chat downloads tab: measure, preview, then the Recycle Bin and nothing else |
 | Uninstaller | App plus its leftovers | ✅ **Built.** `UninstallRunner.cs`, plus registry, service and scheduled-task leftovers |
 | Homebrew manager | Install packages without a terminal | 🪟 winget does this; Islet drives it for upgrades, not fresh installs |
 | Port manager | Find and kill processes on ports | ✅ **Built.** Tray → Ports |
@@ -138,7 +143,7 @@ already in Windows, and a handful are the real opportunities.
 | Keep awake | Timer, lid closed, or while apps or power present | ✅ **Built.** Tray → Keep awake |
 | Displays | Per-display brightness, software dimming | ✅ **Built** — WMI for the built-in panel, DDC/CI for external monitors, a capped software sheet for what neither can do |
 | Extra brightness | Use XDR headroom | 🚫 No XDR displays on Windows |
-| Bluetooth on sleep | Disconnect on sleep, restore on wake | 🔨 Nothing here does this |
+| Bluetooth on sleep | Disconnect on sleep, restore on wake | ✅ **Built.** `src/Islet.Modules.Bluetooth`, by IOCTL rather than the service call, so a crash cannot leave a headset reconfigured |
 
 ---
 
