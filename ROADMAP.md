@@ -28,8 +28,8 @@ already in Windows, and a handful are the real opportunities.
 >
 > **Nothing in the unbuilt column is outstanding work.** The four that were -
 > per-app output, sideways scrolling on a held key, chat downloads and Bluetooth
-> on sleep - were built on 22 December. What is left is eight things Windows or
-> an installed program already does, five that do not apply to Windows, and the
+> on sleep - were built on 22 December. What is left is nine things Windows or
+> an installed program already does, four that do not apply to Windows, and the
 > fan control this board accepts no writes for.
 
 ---
