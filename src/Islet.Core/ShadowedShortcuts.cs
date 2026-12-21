@@ -60,6 +60,13 @@ public static class ShadowedShortcuts
         (Ctrl | Alt, Up, "display rotation on most Intel and AMD graphics drivers"),
         (Ctrl | Alt, Down, "display rotation on most Intel and AMD graphics drivers"),
 
+        // NVDA's own shortcut for starting itself, which its installer sets on the
+        // shortcut it creates. This one is not an inconvenience if Islet takes it:
+        // somebody who reads the screen with NVDA would be left unable to start the
+        // program they need in order to use the machine at all - and unable to read
+        // whatever Islet put on screen to explain why. Nothing here is ever bound to it.
+        (Ctrl | Alt, Letter('n'), "starting NVDA, the screen reader - someone who needs it would be left unable to start it"),
+
         // Browser and editor combinations people reach for without thinking.
         (Ctrl | Shift, Letter('t'), "reopen the last closed tab in every major browser"),
         (Ctrl | Shift, Letter('n'), "a new private window in Chrome and Edge, and a new folder in File Explorer"),

@@ -44,12 +44,21 @@ internal static class ShadowChecks
 
         // The combinations Islet uses that ought to stay silent. A table that
         // warned about these would be telling the user their own app is wrong.
-        foreach (var quiet in new[] { "Ctrl+Alt+C", "Ctrl+Alt+W", "Ctrl+Alt+D", "Ctrl+Alt+N", "Ctrl+Alt+5" })
+        foreach (var quiet in new[] { "Ctrl+Alt+C", "Ctrl+Alt+W", "Ctrl+Alt+D", "Ctrl+Alt+5" })
         {
             Check($"{quiet} is left alone",
                 ShadowedShortcuts.Describe(Key(quiet)) is null,
                 ShadowedShortcuts.Describe(Key(quiet)));
         }
+
+        // Ctrl+Alt+N used to sit in that list, on the belief that Islet's scratchpad
+        // held it. It never did: the shelf and the scratchpad ship with no key at all.
+        // What does hold it is NVDA, and losing it costs more than an inconvenience,
+        // so the table must warn rather than stay quiet.
+        var nvda = ShadowedShortcuts.Describe(Key("Ctrl+Alt+N")) ?? "";
+        Check("Ctrl+Alt+N is flagged", nvda.Length > 0, "the table says nothing about it");
+        Check("and says it is a screen reader",
+            nvda.Contains("NVDA", StringComparison.Ordinal), nvda);
 
         // Modifiers alone must not match. If the lookup ever compared only the
         // modifier flags, every Ctrl+Shift+<anything> would be flagged and the
