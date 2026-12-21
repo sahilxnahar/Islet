@@ -100,7 +100,17 @@ internal static class Checks
 
         var before = Wallpapers.Current(null);
         Console.WriteLine($"  note  your wallpaper now: {Describe(before)}");
-        Check("the desktop told us what is on it", before is not null);
+
+        // Not every desktop has a wallpaper file. A solid colour has none, and
+        // Windows Spotlight keeps its picture where the shell will not name it, so
+        // Current() answering null is a correct answer rather than a failure. The
+        // check here used to insist on a path, which made this suite go red on an
+        // ordinary Windows setup and made the skip branch below unreachable. What
+        // must hold on every desktop is weaker and more useful: the answer is a
+        // file that is really there, or nothing at all - never a blank string or a
+        // path that leads nowhere, either of which a caller would try to open.
+        Check("the wallpaper is either a real file or nothing",
+            before is null || (before.Trim().Length > 0 && File.Exists(before)));
 
         if (before is not null && File.Exists(before) && screens.Count > 0)
         {
