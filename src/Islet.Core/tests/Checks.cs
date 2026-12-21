@@ -60,6 +60,7 @@ internal static class Checks
 
         AccessoryChecks.Run();
         ModuleChecks.Run();
+        ShadowChecks.Run();
 
         Console.WriteLine();
 

@@ -220,6 +220,18 @@ public sealed class ShortcutRegistry
         else
         {
             result = HotKeys.Shared.Register(id, key, entry.Run);
+
+            // Registration succeeding says only that nobody else had asked
+            // Windows for this combination — not that it was unused. An editor
+            // reads its own keys and never registers them, so Islet wins and the
+            // editor silently stops seeing the keystroke. Worth a line in the log,
+            // because the symptom surfaces much later and in another program.
+            if (result.Outcome == HotKeyOutcome.Registered)
+            {
+                var shadowed = ShadowedShortcuts.Describe(key);
+                if (shadowed is not null)
+                    Log.Write($"shortcut {key} for '{id}' takes a key used for {shadowed}");
+            }
         }
 
         lock (_gate)

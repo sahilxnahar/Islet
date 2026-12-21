@@ -127,6 +127,25 @@ public sealed class ShortcutsView : UserControl
             label.Children.Add(why);
         }
 
+
+        // A second kind of problem, and the quieter one. The block above fires
+        // when Windows refused the registration. This fires when it accepted —
+        // which proves only that Islet asked first, not that the combination was
+        // going spare. Shown in the ordinary hint colour rather than the warning
+        // colour: nothing is broken, and taking a key on purpose is allowed.
+        var shadows = ShadowedShortcuts.Warning(binding.Current);
+        if (!binding.Current.IsEmpty && shadows is not null)
+        {
+            var note = new TextBlock
+            {
+                Text = shadows,
+                Style = (Style)Application.Current.FindResource("Hint"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 2, 0, 0),
+            };
+            label.Children.Add(note);
+        }
+
         Grid.SetColumn(label, 0);
         grid.Children.Add(label);
 
