@@ -1,6 +1,8 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -77,22 +79,30 @@ public sealed class ShortcutsView : UserControl
             return;
         }
 
-        string? group = null;
-        StackPanel? rows = null;
+        // Bindings arrive in the order their modules registered, so rows that share a
+        // group are not necessarily next to each other: three modules register under
+        // "Tools" and two under "Islet". Starting a new card whenever the group differs
+        // from the previous row therefore produced a page with two separate TOOLS cards,
+        // which reads as a bug in the list rather than as two groups. Collect by name,
+        // and keep each group where it first appeared so the order still follows the
+        // sidebar rather than the alphabet.
+        var groups = new List<(string Name, StackPanel Rows)>();
 
         foreach (var binding in bindings)
         {
-            if (!string.Equals(group, binding.Action.Group, StringComparison.Ordinal))
+            var name = binding.Action.Group;
+            var slot = groups.FindIndex(g => string.Equals(g.Name, name, StringComparison.Ordinal));
+
+            if (slot < 0)
             {
-                if (rows is not null) _list.Children.Add(Card(group!, rows));
-                group = binding.Action.Group;
-                rows = new StackPanel();
+                groups.Add((name, new StackPanel()));
+                slot = groups.Count - 1;
             }
 
-            rows!.Children.Add(Row(binding));
+            groups[slot].Rows.Children.Add(Row(binding));
         }
 
-        if (rows is not null) _list.Children.Add(Card(group!, rows));
+        foreach (var (name, rows) in groups) _list.Children.Add(Card(name, rows));
     }
 
     private Grid Row(ShortcutBinding binding)
