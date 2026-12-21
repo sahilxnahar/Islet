@@ -28,6 +28,25 @@
     Also covered: the settings round trip, including a corrupt file, an empty one,
     one from a newer version, and one listing the same device twice.
 
+    PER-APP OUTPUT is checked the same way and for the same reason — this machine
+    has one active output, so "music on the speakers while the call keeps the
+    headset" cannot be performed here at all. What the checks walk through:
+
+      - the conversion between an endpoint id and the device-interface path the
+        undocumented call demands, both directions, plus the malformed inputs that
+        must be refused rather than quietly mangled;
+      - which applications to move and where, for a given set of pairings, running
+        applications and plugged-in devices;
+      - a paired device that has been unplugged: nothing is called and THE PAIRING
+        IS KEPT, which is the behaviour somebody notices only when it is wrong;
+      - a saved device id for a device that no longer exists at all;
+      - going back to default: that it clears the override rather than pinning the
+        application to whatever the default is today, that a release for a closed
+        application waits rather than being lost, and that pairing an application
+        again cancels a release that had not happened yet;
+      - the saved pairings through the real loader: duplicates, empty rows, a
+        pending release that contradicts a pairing, and the write path.
+
     No sound device is touched, nothing is muted, no volume is changed, no window
     is opened and nothing goes near the network. The only writes are into a
     throwaway folder under %TEMP%, which is deleted again — the real
@@ -35,13 +54,22 @@
     while Islet is live and while somebody is on a call.
 
     FOR THE HALF THIS CANNOT REACH, use the probe instead. It really does mute the
-    microphone and really does change the default device, and it puts both back:
+    microphone, really does change the default device and really does re-route a
+    running application, and it puts all three back:
 
         probe\bin\Release\net10.0-windows10.0.19041.0\Islet.Modules.Audio.Probe.exe list
         ...                                                                        mute
         ...                                                                        duck
         ...                                                                        switch <n>
         ...                                                                        watch [seconds]
+        ...                                                                        policy
+        ...                                                                        apps
+        ...                                                                        route <app> <device>
+
+    `policy` is the one to run first on a new machine: it reports whether the
+    undocumented per-application interface is there at all, and then hands it three
+    things it must refuse and one it must accept, because a wrong vtable slot can
+    return S_OK and look like success. It leaves nothing changed.
 
     Usage:  .\run-checks.ps1
 #>

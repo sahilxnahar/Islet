@@ -136,6 +136,13 @@ public sealed class AudioModule : IModule, IConfigurableModule, IDisposable
         // has loud speakers waiting behind them.
         ApplyDuck(previousDefaultStillPresent: true);
 
+        // Re-assert the pairings, and carry out any clear that was asked for
+        // while the application was closed. Windows keeps the overrides itself,
+        // so this is not strictly needed to make routing work — it is needed so
+        // that what the settings page claims and what Windows is doing are the
+        // same thing after a restart.
+        ApplyRoutesNow();
+
         if (_muted && _options.ShowMutedBadge) ShowBadge(null);
 
         Log.Write(string.Create(
@@ -335,6 +342,10 @@ public sealed class AudioModule : IModule, IConfigurableModule, IDisposable
         }
 
         ApplyDuck(previousStillPresent);
+
+        // A paired device that has just been plugged back in should take its
+        // applications with it, rather than wait for somebody to open settings.
+        ApplyRoutesNow();
     }
 
     private static string Explain(OutputDecision decision, AudioDeviceEvent change) => decision.Verdict switch
@@ -473,6 +484,108 @@ public sealed class AudioModule : IModule, IConfigurableModule, IDisposable
 
         LastDecision = Explain(decision, new AudioDeviceEvent(AudioChange.Arrived, null, AudioDirection.Output, 0));
         return decision;
+    }
+
+    // ---- per-application routing ----------------------------------------
+
+    /// <summary>What the last pass over the pairings did, for the settings page.</summary>
+    internal string LastRouteNote { get; private set; } = "";
+
+    /// <summary>
+    /// Why per-application routing cannot be done here, or null when it can.
+    /// Worked out by really asking Windows for the interface and really reading
+    /// a setting back, not from a build number — so the settings page can say
+    /// "this does not work on your machine" rather than guess.
+    /// </summary>
+    internal static string? RoutingUnavailable => AppAudioRouter.Unavailable;
+
+    /// <summary>
+    /// Carries out the saved pairings against whatever is running and plugged in
+    /// right now, and flushes any pending clears.
+    ///
+    /// <para>Called at start-up, whenever a device arrives or leaves, and from
+    /// the settings page. It is cheap when there is nothing to do — the plan is
+    /// a pure function over three lists, and an application already on the right
+    /// device produces no COM call at all.</para>
+    ///
+    /// <para>Nothing here throws. A process that exits between being listed and
+    /// being spoken to, and a device unplugged in the same moment, both come back
+    /// as <c>E_INVALIDARG</c> and are counted rather than raised.</para>
+    /// </summary>
+    internal AppRouteReport ApplyRoutesNow()
+    {
+        if (!_options.RouteApps)
+        {
+            LastRouteNote = "Per-application routing is switched off.";
+            return new AppRouteReport(0, 0, 0, 0, LastRouteNote);
+        }
+
+        if (AppAudioRouter.Unavailable is { } why)
+        {
+            LastRouteNote = why;
+            return new AppRouteReport(0, 0, 0, 0, why);
+        }
+
+        var present = PresentIds();
+
+        var running = new List<RunningApp>();
+        foreach (var session in AudioEndpoints.AppSessions())
+        {
+            if (session.Executable is null) continue;
+            running.Add(new RunningApp(
+                session.ProcessId, session.Executable, AppAudioRouter.Current(session.ProcessId)));
+        }
+
+        var plan = AppRoutePlan.For(_options.Pairings, _options.PendingClears, present, running);
+
+        int applied = 0, cleared = 0, missing = 0, failed = 0;
+        var done = new List<string>();
+
+        foreach (var action in plan)
+        {
+            switch (action.Verdict)
+            {
+                case RouteVerdict.Apply when action.DeviceId is { } device:
+                    if (AppAudioRouter.Set(action.ProcessId, device) == 0) applied++;
+                    else failed++;
+                    break;
+
+                case RouteVerdict.Clear:
+                    if (AppAudioRouter.Clear(action.ProcessId) == 0)
+                    {
+                        cleared++;
+                        done.Add(action.Executable);
+                    }
+                    else
+                    {
+                        failed++;
+                    }
+
+                    break;
+
+                case RouteVerdict.DeviceMissing:
+                    missing++;
+                    break;
+
+                case RouteVerdict.AlreadyRouted:
+                default:
+                    break;
+            }
+        }
+
+        // A clear that got through is an instruction carried out, so it stops
+        // being pending. One that failed stays, and is tried again next time.
+        if (done.Count > 0)
+        {
+            _options.PendingClears.RemoveAll(p =>
+                done.Exists(d => string.Equals(d, p, StringComparison.OrdinalIgnoreCase)));
+
+            _options.Save();
+        }
+
+        var report = new AppRouteReport(applied, cleared, missing, failed, "");
+        LastRouteNote = report.Summary();
+        return report with { Sentence = LastRouteNote };
     }
 
     // ---- plumbing -------------------------------------------------------

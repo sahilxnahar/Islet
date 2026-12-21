@@ -49,13 +49,20 @@ internal static class Program
             "watch" => Watch(args.Length > 1 && int.TryParse(args[1], out var s) ? s : 30),
             "switch" => Switch(args.Length > 1 && int.TryParse(args[1], out var n) ? n : -1),
             "duck" => Duck(),
+            "apps" => Apps(),
+            "policy" => Policy(),
+            "route" => Route(
+                args.Length > 1 && int.TryParse(args[1], out var a) ? a : -1,
+                args.Length > 2 && int.TryParse(args[2], out var d) ? d : -1),
             _ => Usage(),
         };
     }
 
     private static int Usage()
     {
-        Console.WriteLine("Islet audio probe. Commands: list | mute | duck | watch [seconds] | switch <number>");
+        Console.WriteLine(
+            "Islet audio probe. Commands: list | mute | duck | watch [seconds] | switch <number> | " +
+            "apps | policy | route <app> <device>");
         return 2;
     }
 
@@ -338,6 +345,150 @@ internal static class Program
         }
 
         return took ? 0 : 1;
+    }
+
+
+    // ------------------------------------------------------------------
+    // Per-application output
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Whether the undocumented per-application interface is really here, and
+    /// whether it really discriminates.
+    ///
+    /// <para>The second half is the point. <c>SetPersistedDefaultAudioEndpoint</c>
+    /// is reached by vtable slot through an interface nobody has documented, and
+    /// a declaration that is off by one calls a different method — which may
+    /// still return <c>S_OK</c> and leave you believing a feature works. So this
+    /// does not just check for success. It hands the call three things it must
+    /// refuse — a device-interface path for a device that does not exist, a
+    /// process id that does not exist, and a bare endpoint id in place of the
+    /// path — and only then a real one. A wrong slot does not tell those apart.</para>
+    ///
+    /// <para>Nothing is left changed: the round trip is done against this probe's
+    /// own process and cleared again.</para>
+    /// </summary>
+    private static int Policy()
+    {
+        Console.WriteLine($"Available: {AppAudioRouter.Available}");
+        if (AppAudioRouter.Unavailable is { } why)
+        {
+            Console.WriteLine("  " + why);
+            return 1;
+        }
+
+        var outputs = AudioEndpoints.List(AudioDirection.Output);
+        if (outputs.Count == 0) { Console.WriteLine("No active outputs; stopping."); return 1; }
+
+        var me = (uint)Environment.ProcessId;
+        var device = outputs[0];
+        var ok = true;
+
+        Console.WriteLine($"Using this probe's own process ({me}) and {device.Name}.");
+        Console.WriteLine();
+
+        Console.WriteLine($"  before:            {AppAudioRouter.Current(me) ?? "no override"}");
+
+        var bogusDevice = AppAudioRouter.Set(
+            me, "{0.0.0.00000000}.{00000000-0000-0000-0000-000000000000}");
+        Console.WriteLine($"  a device that does not exist:  0x{bogusDevice:X8}  " +
+                          $"{(bogusDevice == 0 ? "ACCEPTED — WRONG SLOT" : "refused, as it should be")}");
+        ok &= bogusDevice != 0;
+
+        var bogusProcess = AppAudioRouter.Set(99999, device.Id);
+        Console.WriteLine($"  a process that does not exist: 0x{bogusProcess:X8}  " +
+                          $"{(bogusProcess == 0 ? "ACCEPTED — WRONG SLOT" : "refused, as it should be")}");
+        ok &= bogusProcess != 0;
+
+        var set = AppAudioRouter.Set(me, device.Id);
+        var back = AppAudioRouter.Current(me);
+        var tookIt = set == 0 && string.Equals(back, device.Id, StringComparison.OrdinalIgnoreCase);
+        Console.WriteLine($"  a real one:        0x{set:X8}, read back {back ?? "nothing"}  " +
+                          $"{(tookIt ? "round trip ok" : "DID NOT TAKE")}");
+        ok &= tookIt;
+
+        var cleared = AppAudioRouter.Clear(me);
+        var after = AppAudioRouter.Current(me);
+        var gone = cleared == 0 && after is null;
+        Console.WriteLine($"  cleared:           0x{cleared:X8}, now {after ?? "no override"}  " +
+                          $"{(gone ? "ok" : "STILL SET")}");
+        ok &= gone;
+
+        Console.WriteLine();
+        Console.WriteLine(ok
+            ? "Per-application routing works on this machine, unelevated."
+            : "SOMETHING IS WRONG — see above.");
+
+        return ok ? 0 : 1;
+    }
+
+    /// <summary>Every application holding an audio session, and where its sound is going.</summary>
+    private static int Apps()
+    {
+        var sessions = AudioEndpoints.AppSessions();
+        Console.WriteLine($"{sessions.Count} application session(s):");
+
+        for (var i = 0; i < sessions.Count; i++)
+        {
+            var session = sessions[i];
+            var pinned = AppAudioRouter.Available ? AppAudioRouter.Current(session.ProcessId) : null;
+
+            Console.WriteLine($"  [{i}] {session.Name}  (pid {session.ProcessId})");
+            Console.WriteLine($"        on {NameOf(session.EndpointId)}");
+            Console.WriteLine($"        pinned to {(pinned is null ? "nothing — follows the default" : NameOf(pinned))}");
+            Console.WriteLine($"        {session.Executable ?? "(cannot read the path — protected process)"}");
+        }
+
+        return 0;
+    }
+
+    /// <summary>
+    /// Really sends one running application to one output, reads it back, and
+    /// puts it back the way it was. Needs two outputs to be audible, and needs
+    /// only one to prove the call works.
+    /// </summary>
+    private static int Route(int appIndex, int deviceIndex)
+    {
+        var sessions = AudioEndpoints.AppSessions();
+        var outputs = AudioEndpoints.List(AudioDirection.Output);
+
+        if (appIndex < 0 || appIndex >= sessions.Count ||
+            deviceIndex < 0 || deviceIndex >= outputs.Count)
+        {
+            Console.WriteLine($"Pick an app from 0 to {sessions.Count - 1} and a device from 0 to {outputs.Count - 1}:");
+            Apps();
+            Show("OUTPUTS", AudioDirection.Output);
+            return 2;
+        }
+
+        var session = sessions[appIndex];
+        var device = outputs[deviceIndex];
+
+        var was = AppAudioRouter.Current(session.ProcessId);
+        Console.WriteLine($"{session.Name} (pid {session.ProcessId})");
+        Console.WriteLine($"  was pinned to: {(was is null ? "nothing" : NameOf(was))}");
+        Console.WriteLine($"  sending it to: {device.Name}");
+
+        var hr = AppAudioRouter.Set(session.ProcessId, device.Id);
+        var now = AppAudioRouter.Current(session.ProcessId);
+        var took = hr == 0 && string.Equals(now, device.Id, StringComparison.OrdinalIgnoreCase);
+
+        Console.WriteLine($"  0x{hr:X8}, read back {(now is null ? "nothing" : NameOf(now))}  " +
+                          $"{(took ? "ok" : "DID NOT TAKE")}");
+
+        Console.WriteLine("Putting it back…");
+        var restore = was is null
+            ? AppAudioRouter.Clear(session.ProcessId)
+            : AppAudioRouter.Set(session.ProcessId, was);
+
+        var after = AppAudioRouter.Current(session.ProcessId);
+        var same = restore == 0 &&
+            string.Equals(after, was, StringComparison.OrdinalIgnoreCase);
+
+        Console.WriteLine($"  0x{restore:X8}, now {(after is null ? "nothing" : NameOf(after))}  " +
+                          $"{(same ? "restored" : "NOT RESTORED")}");
+
+        return took && same ? 0 : 1;
     }
 
     private static string Describe(bool? value) => value switch

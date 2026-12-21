@@ -25,8 +25,10 @@ internal sealed class AudioSettingsView : UserControl
     private readonly AudioModule _module;
     private readonly AudioOptions _options;
     private readonly StackPanel _list;
+    private readonly StackPanel _apps;
     private readonly TextBlock _status;
     private readonly TextBlock _micStatus;
+    private readonly TextBlock _appStatus;
 
     internal AudioSettingsView(AudioModule module)
     {
@@ -34,12 +36,15 @@ internal sealed class AudioSettingsView : UserControl
         _options = module.Options;
 
         _list = new StackPanel();
+        _apps = new StackPanel();
         _status = Hint("");
         _micStatus = Hint("");
+        _appStatus = Hint("");
 
         var root = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
         root.Children.Add(MicrophoneCard());
         root.Children.Add(PriorityCard());
+        root.Children.Add(AppRoutingCard());
         root.Children.Add(DuckCard());
 
         Content = new ScrollViewer
@@ -51,6 +56,7 @@ internal sealed class AudioSettingsView : UserControl
 
         BuildList();
         UpdateStatus();
+        BuildAppList();
     }
 
     // ---- microphones ----------------------------------------------------
@@ -319,6 +325,256 @@ internal sealed class AudioSettingsView : UserControl
         }
 
         return AudioEndpoints.Brief(id);
+    }
+
+    // ---- per-application output -----------------------------------------
+
+    /// <summary>
+    /// Pairing one application with one output: music to the speakers while a
+    /// call holds the headset.
+    ///
+    /// <para>The card is built around what the feature can honestly offer. An
+    /// application can only be paired while it is making sound, because the only
+    /// handle Windows gives for this is a process id — so the chooser lists
+    /// what is running, and the saved pairings are listed separately above it
+    /// and survive the application closing. A pairing whose device is unplugged
+    /// stays on the page saying so, rather than vanishing.</para>
+    ///
+    /// <para>If Windows will not hand over the interface at all, the card says
+    /// that in one sentence and shows nothing else. A page of switches that do
+    /// nothing is worse than an admission.</para>
+    /// </summary>
+    private Border AppRoutingCard()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "PER-APP OUTPUT", Style = Find("Heading") });
+
+        panel.Children.Add(Hint(
+            "Send one application's sound somewhere of its own — music to the speakers while " +
+            "a call keeps the headset. Windows has had this in Settings since 2018 but has " +
+            "never published the API for it, so Islet talks to the same undocumented interface " +
+            "the Settings page uses."));
+
+        if (AudioModule.RoutingUnavailable is { } why)
+        {
+            panel.Children.Add(Hint(why + " Nothing on this card would do anything, so it is not shown."));
+            return new Border { Style = Find("Card"), Child = panel };
+        }
+
+        panel.Children.Add(Hint(
+            "Windows remembers the pairing itself, keyed by the program's file — so it holds " +
+            "after the application closes, after Islet closes, and across a restart. " +
+            "\"Back to default\" really removes it rather than pinning the program to whatever " +
+            "the default is today."));
+
+        panel.Children.Add(Switch(
+            "Apply the pairings",
+            _options.RouteApps,
+            value =>
+            {
+                _options.RouteApps = value;
+                Apply();
+                _module.ApplyRoutesNow();
+                BuildAppList();
+            }));
+
+        panel.Children.Add(_apps);
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+
+        var refresh = new Button { Content = "Look again", Style = Find("GhostButton") };
+        refresh.Click += (_, _) => BuildAppList();
+        row.Children.Add(refresh);
+
+        var now = new Button
+        {
+            Content = "Apply now",
+            Style = Find("GhostButton"),
+            Margin = new Thickness(8, 0, 0, 0),
+        };
+
+        now.Click += (_, _) => { _module.ApplyRoutesNow(); BuildAppList(); };
+        row.Children.Add(now);
+
+        panel.Children.Add(row);
+        panel.Children.Add(_appStatus);
+
+        return new Border { Style = Find("Card"), Child = panel };
+    }
+
+    /// <summary>
+    /// The saved pairings first, then the applications currently making sound
+    /// that are not paired yet.
+    /// </summary>
+    private void BuildAppList()
+    {
+        _apps.Children.Clear();
+
+        var outputs = AudioEndpoints.List(AudioDirection.Output);
+        var outputById = new Dictionary<string, AudioEndpoint>(StringComparer.OrdinalIgnoreCase);
+        foreach (var device in outputs) outputById[device.Id] = device;
+
+        // One row per application, not per process: a browser with six processes
+        // making sound is one thing to the person reading the page, and the
+        // override is keyed by the executable anyway.
+        var running = new Dictionary<string, AudioAppSession>(StringComparer.OrdinalIgnoreCase);
+        foreach (var session in AudioEndpoints.AppSessions())
+        {
+            if (session.Executable is null) continue;
+            running.TryAdd(session.Executable, session);
+        }
+
+        foreach (var route in _options.AppRoutes)
+        {
+            var here = outputById.TryGetValue(route.DeviceId, out var live);
+
+            // Keep the saved name fresh, the same way the priority list does.
+            if (here && live is not null && !string.IsNullOrWhiteSpace(live.Name)) route.DeviceName = live.Name;
+
+            var state = !here
+                ? "device not plugged in — pairing kept"
+                : running.ContainsKey(route.Executable) ? "in use" : "not running";
+
+            _apps.Children.Add(PairedRow(route, state));
+        }
+
+        var any = false;
+        foreach (var (executable, session) in running)
+        {
+            if (Paired(executable)) continue;
+            _apps.Children.Add(UnpairedRow(session, outputs));
+            any = true;
+        }
+
+        if (_options.AppRoutes.Count == 0 && !any)
+        {
+            _apps.Children.Add(Hint(
+                "Nothing is making sound at the moment. Start something playing and it will " +
+                "appear here to be paired."));
+        }
+
+        _appStatus.Text = _module.LastRouteNote;
+    }
+
+    private Grid PairedRow(AudioOptions.AppRoute route, string state)
+    {
+        var grid = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var label = new TextBlock
+        {
+            Text = route.Name + "  →  " + route.DeviceName + "   — " + state,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Opacity = state.StartsWith("device not", StringComparison.Ordinal) ? 0.6 : 1.0,
+        };
+
+        AutomationProperties.SetName(
+            label, route.Name + " plays through " + route.DeviceName + ", " + state);
+
+        Grid.SetColumn(label, 0);
+
+        var back = Small("Back to default", () => Unpair(route), true);
+        AutomationProperties.SetName(back, "Stop sending " + route.Name + " to " + route.DeviceName);
+        Grid.SetColumn(back, 1);
+
+        grid.Children.Add(label);
+        grid.Children.Add(back);
+        return grid;
+    }
+
+    private Grid UnpairedRow(AudioAppSession session, IReadOnlyList<AudioEndpoint> outputs)
+    {
+        var grid = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var label = new TextBlock
+        {
+            Text = session.Name,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Opacity = 0.75,
+        };
+
+        Grid.SetColumn(label, 0);
+
+        var box = new ComboBox { MinWidth = 200, HorizontalAlignment = HorizontalAlignment.Right };
+        AutomationProperties.SetName(box, "Output for " + session.Name);
+
+        box.Items.Add("Send it to…");
+        foreach (var device in outputs) box.Items.Add(device.Name);
+        box.SelectedIndex = 0;
+
+        box.SelectionChanged += (_, _) =>
+        {
+            var index = box.SelectedIndex - 1;
+            if (index < 0 || index >= outputs.Count) return;
+            Pair(session, outputs[index]);
+        };
+
+        Grid.SetColumn(box, 1);
+
+        grid.Children.Add(label);
+        grid.Children.Add(box);
+        return grid;
+    }
+
+    private void Pair(AudioAppSession session, AudioEndpoint device)
+    {
+        if (session.Executable is null) return;
+
+        // A pairing supersedes a clear that had not been carried out yet. Leaving
+        // the clear pending would undo this a few seconds from now.
+        _options.PendingClears.RemoveAll(p =>
+            string.Equals(p, session.Executable, StringComparison.OrdinalIgnoreCase));
+
+        _options.AppRoutes.Add(new AudioOptions.AppRoute
+        {
+            Executable = session.Executable,
+            Name = session.Name,
+            DeviceId = device.Id,
+            DeviceName = device.Name,
+        });
+
+        Apply();
+        _module.ApplyRoutesNow();
+        BuildAppList();
+    }
+
+    /// <summary>
+    /// Removes a pairing, and makes sure Windows is told.
+    ///
+    /// <para>Deleting the row is the easy half. Windows is holding the override,
+    /// not Islet, so the row going away would leave the application pinned with
+    /// nothing on the page saying so. The clear is recorded as pending and
+    /// <see cref="AudioModule.ApplyRoutesNow"/> carries it out at once if the
+    /// application is running — and the next time it is seen if it is not.</para>
+    /// </summary>
+    private void Unpair(AudioOptions.AppRoute route)
+    {
+        _options.AppRoutes.Remove(route);
+
+        if (!_options.PendingClears.Exists(p =>
+                string.Equals(p, route.Executable, StringComparison.OrdinalIgnoreCase)))
+        {
+            _options.PendingClears.Add(route.Executable);
+        }
+
+        Apply();
+        _module.ApplyRoutesNow();
+        BuildAppList();
+    }
+
+    private bool Paired(string executable)
+    {
+        foreach (var route in _options.AppRoutes)
+        {
+            if (string.Equals(route.Executable, executable, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
     }
 
     // ---- ducking --------------------------------------------------------

@@ -63,6 +63,49 @@ internal sealed class AudioOptions
     /// </summary>
     public List<RankedDevice> OutputPriority { get; set; } = [];
 
+    /// <summary>One application pinned to one output.</summary>
+    internal sealed class AppRoute
+    {
+        /// <summary>
+        /// Full path to the program. This is the identity, because it is the only
+        /// thing about an application that does not change: a process id is
+        /// recycled within minutes, and a window title changes with the song.
+        /// It is also what Windows itself keys the override by.
+        /// </summary>
+        public string Executable { get; set; } = "";
+
+        /// <summary>Something readable for the row — the process name, usually.</summary>
+        public string Name { get; set; } = "";
+
+        /// <summary>The endpoint id, in the same spelling the priority list uses.</summary>
+        public string DeviceId { get; set; } = "";
+
+        /// <summary>The device's name when it was paired, so the row still reads when it is unplugged.</summary>
+        public string DeviceName { get; set; } = "";
+    }
+
+    /// <summary>
+    /// Applications pinned to an output of their own. Empty by default: the
+    /// feature does nothing until somebody pairs something.
+    /// </summary>
+    public List<AppRoute> AppRoutes { get; set; } = [];
+
+    /// <summary>
+    /// Applications whose override has to be taken off Windows the next time
+    /// they are seen running.
+    ///
+    /// <para>Windows keeps the override, not Islet, and it is cleared through a
+    /// call that needs a process id. Unpair an application that is closed and
+    /// there is no process to say it to — so the intention is written down here
+    /// and carried out when the application next appears. Without this, deleting
+    /// a row would leave the application pinned for good with nothing on the page
+    /// admitting it, which is the quietest kind of bug.</para>
+    /// </summary>
+    public List<string> PendingClears { get; set; } = [];
+
+    /// <summary>Whether to apply the pairings at all.</summary>
+    public bool RouteApps { get; set; } = true;
+
     /// <summary>Whether to follow the list at all.</summary>
     public bool FollowPriority { get; set; } = true;
 
@@ -126,12 +169,59 @@ internal sealed class AudioOptions
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             loaded.OutputPriority.RemoveAll(d => !seen.Add(d.Id));
 
+            TidyRoutes(loaded);
+
             return loaded;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
             Log.Write($"audio: settings unreadable ({ex.GetType().Name}), using defaults");
             return new AudioOptions();
+        }
+    }
+
+    /// <summary>
+    /// Makes the pairings coherent after a load.
+    ///
+    /// <para>A pairing with no application or no device is not a pairing. Two
+    /// rows for one application would have the planner deciding between an
+    /// application and itself, so the first wins — the same rule the priority
+    /// list uses, because a file people edit should not have two different
+    /// tie-breaks in it.</para>
+    ///
+    /// <para>The last rule is the interesting one: a pending clear for an
+    /// application that also has a pairing is dropped. That state means somebody
+    /// unpaired an application and then paired it again before it was next seen
+    /// running. Honouring the clear would carry out the first instruction after
+    /// the second, and the application would quietly fall back to the default
+    /// minutes after being pointed at a device.</para>
+    /// </summary>
+    private static void TidyRoutes(AudioOptions loaded)
+    {
+        loaded.AppRoutes.RemoveAll(static r =>
+            string.IsNullOrWhiteSpace(r.Executable) || string.IsNullOrWhiteSpace(r.DeviceId));
+
+        var paired = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        loaded.AppRoutes.RemoveAll(r => !paired.Add(r.Executable));
+
+        var pending = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        loaded.PendingClears.RemoveAll(p =>
+            string.IsNullOrWhiteSpace(p) || paired.Contains(p) || !pending.Add(p));
+    }
+
+    /// <summary>The pairings as the planner wants them.</summary>
+    internal IReadOnlyList<RoutePairing> Pairings
+    {
+        get
+        {
+            var list = new List<RoutePairing>(AppRoutes.Count);
+            foreach (var route in AppRoutes)
+            {
+                if (!string.IsNullOrWhiteSpace(route.Executable) && !string.IsNullOrWhiteSpace(route.DeviceId))
+                    list.Add(new RoutePairing(route.Executable, route.DeviceId));
+            }
+
+            return list;
         }
     }
 

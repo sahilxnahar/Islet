@@ -54,6 +54,10 @@ internal static class Checks
         DuckRestoring();
         DuckRelease();
         OptionsChecks();
+        EndpointPathChecks();
+        RoutePlanChecks();
+        RouteOptionChecks();
+        RouteSummaryChecks();
 
         Console.WriteLine();
         if (_failed == 0)
@@ -547,6 +551,348 @@ internal static class Checks
         {
             try { Directory.Delete(folder, recursive: true); } catch (IOException) { }
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Per-application output: the endpoint path
+    // ------------------------------------------------------------------
+
+    // A real endpoint id, copied off this machine, because the conversion is
+    // about the exact shape of the real thing.
+    private const string RealId = "{0.0.0.00000000}.{f212697e-1bea-4476-8686-a1bf07b53859}";
+
+    private const string RealPath =
+        @"\\?\SWD#MMDEVAPI#{0.0.0.00000000}.{f212697e-1bea-4476-8686-a1bf07b53859}" +
+        "#{e6327cad-dcec-4949-ae8a-991e976a79d2}";
+
+    /// <summary>
+    /// The one translation between what the settings file says and what the
+    /// undocumented call demands.
+    ///
+    /// <para>Worth checking carefully because getting it wrong does not look
+    /// like getting it wrong: the call returns <c>E_INVALIDARG</c>, which is the
+    /// same thing it returns for a device that is unplugged, a process that has
+    /// gone, and a vtable slot that is off by one. Two of those are ordinary and
+    /// one is a catastrophe, and the HRESULT does not tell them apart.</para>
+    /// </summary>
+    private static void EndpointPathChecks()
+    {
+        Section("The device-interface path the undocumented call insists on");
+
+        Eq("an endpoint id becomes the path Windows accepted", RealPath, EndpointPath.For(RealId));
+        Eq("and comes back out of it unchanged", RealId, EndpointPath.DeviceId(RealPath));
+        Eq("round trip, the other way round", RealPath, EndpointPath.For(EndpointPath.DeviceId(RealPath)));
+        True("and the path is recognised as one", EndpointPath.IsEndpointPath(RealPath));
+
+        Eq("nothing is not an endpoint id", null, EndpointPath.For(null));
+        Eq("nor is an empty string", null, EndpointPath.For(""));
+        Eq("nor is whitespace", null, EndpointPath.For("   "));
+
+        // A '#' would split the path into a different number of fields, and the
+        // call would be told about a device nobody meant.
+        Eq("an id containing a hash is refused rather than mangled",
+            null, EndpointPath.For("{0.0.0.0}.{aaa}#extra"));
+
+        Eq("something that is not an id at all is refused", null, EndpointPath.For("speakers"));
+        Eq("surrounding space is trimmed, not rejected", RealPath, EndpointPath.For("  " + RealId + "  "));
+
+        Eq("a path with the wrong prefix is not one", null, EndpointPath.DeviceId(@"\\?\WRONG#" + RealId));
+        Eq("a path with the capture interface is not one",
+            null,
+            EndpointPath.DeviceId(
+                @"\\?\SWD#MMDEVAPI#" + RealId + "#{2eef81be-33fa-4800-9670-1cd474972c3f}"));
+
+        Eq("a path with nothing between the hashes is not one",
+            null, EndpointPath.DeviceId(@"\\?\SWD#MMDEVAPI##{e6327cad-dcec-4949-ae8a-991e976a79d2}"));
+
+        Eq("rubbish is not one", null, EndpointPath.DeviceId("hello"));
+        Eq("and neither is nothing", null, EndpointPath.DeviceId(null));
+        True("nor is nothing an endpoint path", !EndpointPath.IsEndpointPath(null));
+
+        // Windows is not consistent about the case of these, and a pairing that
+        // stopped matching after a reboot would be maddening to diagnose.
+        Eq("the prefix is matched without regard to case",
+            RealId.ToUpperInvariant(),
+            EndpointPath.DeviceId(RealPath.ToUpperInvariant()));
+    }
+
+    // ------------------------------------------------------------------
+    // Per-application output: the plan
+    // ------------------------------------------------------------------
+
+    private const string Vlc = @"C:\Program Files\VideoLAN\VLC\vlc.exe";
+    private const string Teams = @"C:\Users\someone\AppData\Local\Teams\Teams.exe";
+
+    /// <summary>
+    /// What to do to each running application, for a given set of pairings and
+    /// a given set of devices.
+    ///
+    /// <para>Every case below is one this machine cannot produce. It has a
+    /// single active output, so "music on the speakers, call on the headset"
+    /// cannot happen here at all, and neither can a paired device being
+    /// unplugged. The planner was written as a pure function for exactly that
+    /// reason.</para>
+    /// </summary>
+    private static void RoutePlanChecks()
+    {
+        Section("Which applications to move, and where");
+
+        var pair = new[] { new RoutePairing(Vlc, Speakers) };
+
+        // The ordinary case: paired, running, device here, not there yet.
+        var plan = AppRoutePlan.For(
+            pair, [], [Speakers, Headset], [new RunningApp(10, Vlc, null)]);
+
+        Eq("one paired app gives one action", 1, plan.Count);
+        Eq("and the action is to move it", RouteVerdict.Apply, plan[0].Verdict);
+        Eq("to the device it was paired with", Speakers, plan[0].DeviceId);
+        Eq("talking to the right process", 10u, plan[0].ProcessId);
+
+        Eq("an app already on its device is left alone",
+            RouteVerdict.AlreadyRouted,
+            AppRoutePlan.For(pair, [], [Speakers], [new RunningApp(10, Vlc, Speakers)])[0].Verdict);
+
+        Eq("and case in the id does not make it look wrong",
+            RouteVerdict.AlreadyRouted,
+            AppRoutePlan.For(pair, [], [Speakers], [new RunningApp(10, Vlc, Speakers.ToUpperInvariant())])[0].Verdict);
+
+        Eq("an app pinned somewhere else is moved",
+            RouteVerdict.Apply,
+            AppRoutePlan.For(pair, [], [Speakers], [new RunningApp(10, Vlc, Headset)])[0].Verdict);
+
+        // THE UNPLUGGED HEADSET. The pairing must survive: somebody pulling a
+        // cable has not asked Islet to forget what belongs to that device.
+        var unplugged = AppRoutePlan.For(
+            [new RoutePairing(Vlc, Headset)], [], [Speakers], [new RunningApp(10, Vlc, null)]);
+
+        Eq("a paired device that is not plugged in gives one action", 1, unplugged.Count);
+        Eq("and the action is to do nothing", RouteVerdict.DeviceMissing, unplugged[0].Verdict);
+        Eq("while still naming the device it is waiting for", Headset, unplugged[0].DeviceId);
+        True("and nothing in the plan clears the pairing",
+            !Mentions(unplugged, RouteVerdict.Clear));
+
+        // A saved id for a device that has been gone so long it is not even in
+        // the priority list any more is the same case, and must not throw.
+        Eq("a saved id for a device that no longer exists at all does nothing",
+            RouteVerdict.DeviceMissing,
+            AppRoutePlan.For(
+                [new RoutePairing(Vlc, "dev-sold-on-ebay")], [], [Speakers],
+                [new RunningApp(10, Vlc, null)])[0].Verdict);
+
+        Eq("an app that is not running produces no action at all",
+            0,
+            AppRoutePlan.For(pair, [], [Speakers], []).Count);
+
+        Eq("an unpaired app that is running is not touched",
+            0,
+            AppRoutePlan.For(pair, [], [Speakers], [new RunningApp(11, Teams, null)]).Count);
+
+        // Several processes, one application. Chrome does this constantly.
+        var many = AppRoutePlan.For(
+            pair, [], [Speakers],
+            [new RunningApp(10, Vlc, null), new RunningApp(11, Vlc, null)]);
+
+        Eq("one application with two processes gets told twice", 2, many.Count);
+        Eq("the second one too", 11u, many[1].ProcessId);
+
+        Eq("the executable is matched without regard to case",
+            RouteVerdict.Apply,
+            AppRoutePlan.For(pair, [], [Speakers], [new RunningApp(10, Vlc.ToUpperInvariant(), null)])[0].Verdict);
+
+        // Defensive: a hand-edited file.
+        Eq("a pairing with no device is not a pairing",
+            0,
+            AppRoutePlan.For([new RoutePairing(Vlc, "  ")], [], [Speakers], [new RunningApp(10, Vlc, null)]).Count);
+
+        Eq("a pairing with no application is not a pairing",
+            0,
+            AppRoutePlan.For([new RoutePairing("", Speakers)], [], [Speakers], [new RunningApp(10, Vlc, null)]).Count);
+
+        Eq("the same application listed twice is paired once, the first winning",
+            Speakers,
+            AppRoutePlan.For(
+                [new RoutePairing(Vlc, Speakers), new RoutePairing(Vlc, Headset)],
+                [], [Speakers, Headset], [new RunningApp(10, Vlc, null)])[0].DeviceId);
+
+        Eq("an app with no path at all is skipped",
+            0,
+            AppRoutePlan.For(pair, [], [Speakers], [new RunningApp(10, "", null)]).Count);
+
+        Throws("a null pairing list is a mistake, not a default",
+            () => AppRoutePlan.For(null!, [], [], []));
+        Throws("and so is a null list of running apps",
+            () => AppRoutePlan.For([], [], [], null!));
+    }
+
+    /// <summary>
+    /// Going back to the default — the half that is easy to get silently wrong.
+    /// </summary>
+    private static void RouteClearChecks()
+    {
+        Section("Going back to the default");
+
+        Eq("an app waiting to be released is released",
+            RouteVerdict.Clear,
+            AppRoutePlan.For([], [Vlc], [Speakers], [new RunningApp(10, Vlc, Speakers)])[0].Verdict);
+
+        // Clearing passes a null device, not today's default. Pinning the app to
+        // whatever is default right now looks identical on the day and breaks
+        // the moment the default changes, which is the bug this feature exists
+        // to avoid.
+        Eq("and is told no device, rather than today's default",
+            null,
+            AppRoutePlan.For([], [Vlc], [Speakers], [new RunningApp(10, Vlc, Speakers)])[0].DeviceId);
+
+        Eq("an app waiting to be released that is not running waits",
+            0,
+            AppRoutePlan.For([], [Vlc], [Speakers], []).Count);
+
+        Eq("releasing does not depend on any device being plugged in",
+            RouteVerdict.Clear,
+            AppRoutePlan.For([], [Vlc], [], [new RunningApp(10, Vlc, Headset)])[0].Verdict);
+
+        // Unpair, then pair again before the app is next seen. Honouring the
+        // clear would carry out the first instruction after the second.
+        Eq("pairing an app again beats a release that had not happened yet",
+            RouteVerdict.Apply,
+            AppRoutePlan.For(
+                [new RoutePairing(Vlc, Speakers)], [Vlc], [Speakers],
+                [new RunningApp(10, Vlc, null)])[0].Verdict);
+
+        Eq("an empty entry in the pending list is ignored",
+            0,
+            AppRoutePlan.For([], ["  "], [Speakers], [new RunningApp(10, Vlc, Speakers)]).Count);
+
+        Eq("releasing matches the executable without regard to case",
+            RouteVerdict.Clear,
+            AppRoutePlan.For([], [Vlc.ToUpperInvariant()], [], [new RunningApp(10, Vlc, Speakers)])[0].Verdict);
+    }
+
+    // ------------------------------------------------------------------
+    // Per-application output: the saved pairings
+    // ------------------------------------------------------------------
+
+    private static void RouteOptionChecks()
+    {
+        RouteClearChecks();
+
+        Section("Saved pairings");
+
+        var fresh = new AudioOptions();
+        Eq("no pairings to start with", 0, fresh.AppRoutes.Count);
+        Eq("nothing waiting to be released", 0, fresh.PendingClears.Count);
+        True("and the feature is on, so a pairing works the moment it is made", fresh.RouteApps);
+
+        var json = """
+            {
+              "appRoutes": [
+                { "executable": "C:\\a\\one.exe",  "name": "one", "deviceId": "dev-a", "deviceName": "A" },
+                { "executable": "C:\\A\\ONE.EXE",  "name": "one again", "deviceId": "dev-b", "deviceName": "B" },
+                { "executable": "",                "name": "nameless", "deviceId": "dev-c", "deviceName": "C" },
+                { "executable": "C:\\a\\two.exe",  "name": "two", "deviceId": "",      "deviceName": "" },
+                { "executable": "C:\\a\\three.exe","name": "three","deviceId": "dev-d", "deviceName": "D" }
+              ],
+              "pendingClears": [ "C:\\a\\four.exe", "C:\\A\\FOUR.EXE", "", "C:\\a\\one.exe" ]
+            }
+            """;
+
+        var loaded = RoundTrip(json);
+
+        Eq("one application listed twice is kept once", 2, loaded.AppRoutes.Count);
+        Eq("the first of the pair wins", "dev-a", loaded.AppRoutes[0].DeviceId);
+        Eq("a row with no application is dropped", @"C:\a\three.exe", loaded.AppRoutes[1].Executable);
+        Eq("a row with no device is dropped too", "dev-d", loaded.AppRoutes[1].DeviceId);
+
+        // A pending clear for an application that is also paired means somebody
+        // unpaired and re-paired it; carrying out the clear would undo the
+        // second instruction with the first.
+        Eq("duplicate and empty pending clears are tidied away", 1, loaded.PendingClears.Count);
+        Eq("and the one that survives is the real one", @"C:\a\four.exe", loaded.PendingClears[0]);
+
+        Eq("a pairing cancels a release that was still pending for it",
+            0,
+            loaded.PendingClears.FindAll(p =>
+                string.Equals(p, @"C:\a\one.exe", StringComparison.OrdinalIgnoreCase)).Count);
+
+        Eq("the planner is handed the tidied pairings", 2, loaded.Pairings.Count);
+        Eq("in the order the page shows them", @"C:\a\one.exe", loaded.Pairings[0].Executable);
+
+        Eq("a file with no pairings section at all is fine",
+            0, RoundTrip("""{ "duckPercent": 20 }""").AppRoutes.Count);
+
+        Eq("and so is a corrupt one", 0, RoundTrip("{ not json").AppRoutes.Count);
+
+        // The write path, through AtomicFile.
+        var saving = new AudioOptions { RouteApps = false };
+        saving.AppRoutes.Add(new AudioOptions.AppRoute
+        {
+            Executable = Vlc,
+            Name = "vlc",
+            DeviceId = RealId,
+            DeviceName = "Speakers (Realtek(R) Audio)",
+        });
+
+        saving.PendingClears.Add(Teams);
+
+        var saved = SaveAndLoad(saving);
+        Eq("a saved pairing comes back", 1, saved.AppRoutes.Count);
+        Eq("with the application it names", Vlc, saved.AppRoutes[0].Executable);
+        Eq("and the device id exactly as written", RealId, saved.AppRoutes[0].DeviceId);
+        Eq("and the device name, so the row still reads when it is unplugged",
+            "Speakers (Realtek(R) Audio)", saved.AppRoutes[0].DeviceName);
+
+        Eq("a pending release survives a restart", 1, saved.PendingClears.Count);
+        Eq("naming the application it is waiting for", Teams, saved.PendingClears[0]);
+        True("and the switch survives too", !saved.RouteApps);
+
+        // The saved id has to survive the trip and still convert, or the pairing
+        // is a row on a page that does nothing.
+        Eq("and a saved id still converts to the path Windows wants",
+            RealPath, EndpointPath.For(saved.AppRoutes[0].DeviceId));
+    }
+
+    // ------------------------------------------------------------------
+    // Per-application output: what the page says happened
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// The wording, because "nothing to do" and "it is broken" look identical on
+    /// a page if both of them say nothing.
+    /// </summary>
+    private static void RouteSummaryChecks()
+    {
+        Section("What the page says a pass did");
+
+        Eq("a quiet pass still says something",
+            "Everything paired is already where it should be.",
+            new AppRouteReport(0, 0, 0, 0, "").Summary());
+
+        Eq("one move", "Moved one app.", new AppRouteReport(1, 0, 0, 0, "").Summary());
+        Eq("several moves", "Moved 3 apps.", new AppRouteReport(3, 0, 0, 0, "").Summary());
+        Eq("one release", "Released one app.", new AppRouteReport(0, 1, 0, 0, "").Summary());
+
+        Eq("a device that is not here is reported rather than hidden",
+            "One app is waiting for its device to be plugged in.",
+            new AppRouteReport(0, 0, 1, 0, "").Summary());
+
+        Eq("and a refusal is not swallowed",
+            "Windows refused one.",
+            new AppRouteReport(0, 0, 0, 1, "").Summary());
+
+        Eq("everything at once reads as a sentence",
+            "Moved one app, released 2 apps, one app is waiting for its device to be plugged in, " +
+            "Windows refused one.",
+            new AppRouteReport(1, 2, 1, 1, "").Summary());
+    }
+
+    private static bool Mentions(IReadOnlyList<RouteAction> plan, RouteVerdict verdict)
+    {
+        foreach (var action in plan)
+        {
+            if (action.Verdict == verdict) return true;
+        }
+
+        return false;
     }
 
     // ------------------------------------------------------------------
