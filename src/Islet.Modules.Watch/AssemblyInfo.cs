@@ -10,3 +10,8 @@ using System.Runtime.CompilerServices;
 // two programs that need them are named.
 [assembly: InternalsVisibleTo("Islet.Modules.Watch.Tests")]
 [assembly: InternalsVisibleTo("Islet.Modules.Watch.Harness")]
+
+// The accessibility checker builds this module's windows directly, because a
+// hot key is not something a script on this machine can press. Its harness is
+// src\Islet.A11y.Harness.
+[assembly: InternalsVisibleTo("Islet.A11y.Harness")]

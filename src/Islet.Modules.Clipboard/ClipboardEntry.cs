@@ -93,6 +93,7 @@ public sealed class ClipboardEntry : INotifyPropertyChanged
             Notify();
             Notify(nameof(PinGlyph));
             Notify(nameof(PinOpacity));
+            Notify(nameof(Spoken));
         }
     }
 
@@ -127,6 +128,23 @@ public sealed class ClipboardEntry : INotifyPropertyChanged
                 : $"{app} · {when} · {size}";
         }
     }
+
+    /// <summary>
+    /// The whole row in one sentence, for a screen reader.
+    ///
+    /// <para>A ListBoxItem with no name of its own falls back to the bound
+    /// object's ToString, which for this class is the words
+    /// "Islet.Modules.Clipboard.ClipboardEntry" — announced identically for
+    /// every row in the history, which makes the history useless without sight.
+    /// The row's template is bound to this instead.</para>
+    ///
+    /// <para>The order is deliberate: what was copied first, because that is
+    /// what the person is looking for, then where it came from and when. The
+    /// pin is said in words at the front, because the only thing carrying it on
+    /// screen is a star glyph that reads as nothing.</para>
+    /// </summary>
+    [JsonIgnore]
+    public string Spoken => IsPinned ? $"Pinned. {Preview}. {Detail}" : $"{Preview}. {Detail}";
 
     [JsonIgnore]
     public string PinGlyph => IsPinned ? "★" : "☆";

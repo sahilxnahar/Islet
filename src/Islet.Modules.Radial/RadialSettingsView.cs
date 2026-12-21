@@ -39,6 +39,7 @@ internal sealed class RadialSettingsView : UserControl
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = root,
         };
@@ -335,7 +336,7 @@ internal sealed class RadialSettingsView : UserControl
         var name = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(name, 0);
 
-        var slider = new Slider
+        var slider = new Islet.A11y.SpokenValueSlider
         {
             Minimum = min,
             Maximum = max,

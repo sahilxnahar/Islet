@@ -95,6 +95,7 @@ public sealed class ModulePage : UserControl
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             Content = stack,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,

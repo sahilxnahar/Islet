@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Runtime.Versioning;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -71,6 +72,7 @@ internal sealed class WatchPicker : Window
         SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "InkSoft");
 
         _windows = new ListBox { Margin = new Thickness(0, 8, 0, 0) };
+        AutomationProperties.SetName(_windows, "Windows you can watch");
         _windows.SetResourceReference(BackgroundProperty, "Sunken");
         _windows.SetResourceReference(BorderBrushProperty, "Line");
         _windows.SelectionChanged += OnWindowChosen;
@@ -210,9 +212,10 @@ internal sealed class WatchPicker : Window
         // ---- the rest of the watch ----
 
         var fields = new WrapPanel { Margin = new Thickness(0, 16, 0, 0) };
-        fields.Children.Add(Field("Call it", _name));
-        fields.Children.Add(Field("Attach to windows titled", _pattern));
-        fields.Children.Add(Field("Refresh", _fps));
+        fields.Children.Add(Field("Call it", _name, "Name for this watch"));
+        fields.Children.Add(Field("Attach to windows titled", _pattern,
+            "Attach to windows whose title matches this"));
+        fields.Children.Add(Field("Refresh", _fps, "How often to refresh, times per second"));
 
         var cancel = new Button
         {
@@ -254,10 +257,25 @@ internal sealed class WatchPicker : Window
         return block;
     }
 
-    private static StackPanel Field(string label, UIElement editor)
+    /// <summary>
+    /// A caption over an editor.
+    /// </summary>
+    /// <param name="label">The short word printed above the control.</param>
+    /// <param name="editor">The control itself.</param>
+    /// <param name="spoken">
+    /// What a screen reader says instead, where the printed word is not enough on
+    /// its own. The caption is a separate TextBlock, so nothing links it to the
+    /// editor: without a name here the editor is announced as a bare "edit" or
+    /// "combo box". Pointing LabeledBy at the caption would fix three of these and
+    /// not the fourth — "Refresh" says nothing about the unit, and a combo box
+    /// whose value is read as "4" is no use to anybody.
+    /// </param>
+    private static StackPanel Field(string label, UIElement editor, string? spoken = null)
     {
         var caption = new TextBlock { Text = label, FontSize = TypeScale.Caption, Margin = new Thickness(0, 0, 0, 4) };
         caption.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+
+        AutomationProperties.SetName(editor, spoken ?? label);
 
         var stack = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
         stack.Children.Add(caption);

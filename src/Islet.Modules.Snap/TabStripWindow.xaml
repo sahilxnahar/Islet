@@ -22,7 +22,18 @@
         FontFamily="Segoe UI Variable Text, Segoe UI">
 
     <Border BorderBrush="{DynamicResource Line}" BorderThickness="1,1,1,0">
-        <ItemsControl x:Name="Tabs" Margin="4,4,4,0">
+        <ItemsControl x:Name="Tabs" Margin="4,4,4,0"
+                      AutomationProperties.Name="Windows in this group">
+            <!-- Without a name on the container, each tab is announced as the
+                 bound record's ToString — "TabItem { Hwnd = 1247834, ... }" —
+                 which is a window handle read out as a number and tells nobody
+                 anything. -->
+            <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+                </Style>
+            </ItemsControl.ItemContainerStyle>
+
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <!-- Uniform widths, the way a browser does it: tabs that resize
@@ -49,11 +60,23 @@
                             <!-- Takes the window out of the group. It does NOT close
                                  the window: a tab strip Islet invented has no business
                                  ending somebody's document. -->
+                            <!-- The glyph is the whole of this control and it is the
+                                 only thing on the row that removes a window, so with
+                                 no name a screen reader announces nothing where the
+                                 one destructive affordance on the strip is. The
+                                 ToolTip is not a substitute: it is shown on hover and
+                                 UI Automation does not read it as the name.
+
+                                 The deeper problem is not a name and is not fixed
+                                 here: the strip is a WS_EX_NOACTIVATE window, so
+                                 neither this nor the tab beside it can be reached by
+                                 keyboard at all. -->
                             <TextBlock Grid.Column="1" Text="&#xE8BB;" Margin="8,0,0,0"
                                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                        FontSize="{DynamicResource TypeCaption}" VerticalAlignment="Center"
                                        Foreground="{DynamicResource Dimmer}"
                                        ToolTip="Take this window out of the group"
+                                       AutomationProperties.Name="Take this window out of the group"
                                        MouseLeftButtonUp="OnTabRemoveClicked" />
                         </Grid>
                     </Border>

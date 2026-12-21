@@ -43,6 +43,27 @@ internal sealed class TrayItem
 
     /// <summary>Shown in the settings list under the name.</summary>
     public string Source => Entry is null ? "no registry record" : Entry.ExecutableName;
+
+    /// <summary>
+    /// The row in words, for a screen reader.
+    ///
+    /// <para>A row of an ItemsControl has no name of its own, so without this
+    /// it is announced as the bound object's ToString —
+    /// "Islet.Modules.TrayTidy.TrayItem" — identically for every icon in the
+    /// list, which is the whole content of both of the lists this type appears
+    /// in.</para>
+    ///
+    /// <para>Whether an icon is hidden is shown on screen by which list it is
+    /// in, and that is not something a screen reader conveys, so it is said.</para>
+    /// </summary>
+    public string Spoken
+    {
+        get
+        {
+            var where = IsHidden ? "Hidden" : "On the taskbar";
+            return Detail.Length == 0 ? $"{Title}. {where}" : $"{Title}. {Detail}. {where}";
+        }
+    }
 }
 
 /// <summary>

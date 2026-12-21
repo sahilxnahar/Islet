@@ -55,6 +55,7 @@ internal sealed class ShelfRow : INotifyPropertyChanged
             Raise(nameof(Missing));
             Raise(nameof(Detail));
             Raise(nameof(RowOpacity));
+            Raise(nameof(Spoken));
         }
     }
 
@@ -62,6 +63,20 @@ internal sealed class ShelfRow : INotifyPropertyChanged
     public string Detail => Missing ? "missing — " + Folder : Folder;
 
     public double RowOpacity => Missing ? 0.55 : 1.0;
+
+    /// <summary>
+    /// The row in words, for a screen reader.
+    ///
+    /// <para>A ListBoxItem with no name of its own is announced as the bound
+    /// object's ToString, which here is "Islet.Modules.Shelf.ShelfRow" — the
+    /// same six words for every file on the shelf.</para>
+    ///
+    /// <para>Whether a row is a folder is carried on screen only by its icon,
+    /// and whether it is missing only by a dimming and the word in the second
+    /// line, so both are said here.</para>
+    /// </summary>
+    public string Spoken =>
+        (IsDirectory ? "Folder " : "File ") + Name + ". " + Detail;
 
     /// <summary>Looks again. Returns true if the answer changed.</summary>
     public bool Refresh()

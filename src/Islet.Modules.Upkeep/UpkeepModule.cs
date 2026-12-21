@@ -115,6 +115,7 @@ internal sealed class UpkeepSettingsView : UserControl
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = root,
         };

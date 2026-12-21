@@ -193,6 +193,7 @@ public sealed class GeneralSettingsView : UserControl
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             Content = stack,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,

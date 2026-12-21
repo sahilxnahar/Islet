@@ -34,6 +34,11 @@
 
         <Style x:Key="Row" TargetType="ListBoxItem">
             <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <!-- A row with no name of its own is announced as the bound record's
+                 ToString, which here is a C# declaration with the window handle,
+                 the process id and the executable path in it. Spoken is the same
+                 row said the way a person would say it. -->
+            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="8,2" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -84,7 +89,8 @@
                              Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
                              SelectionBrush="{DynamicResource Accent}" FontSize="{DynamicResource TypeSubtitle}" Padding="0"
                              VerticalContentAlignment="Center"
-                             TextOptions.TextFormattingMode="Ideal" />
+                             TextOptions.TextFormattingMode="Ideal"
+                             AutomationProperties.Name="Type to find a window" />
                 </Grid>
             </Grid>
 
@@ -104,7 +110,8 @@
                      ItemContainerStyle="{StaticResource Row}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"
-                     KeyboardNavigation.DirectionalNavigation="Contained">
+                     KeyboardNavigation.DirectionalNavigation="Contained"
+                     AutomationProperties.Name="Open windows">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Grid>

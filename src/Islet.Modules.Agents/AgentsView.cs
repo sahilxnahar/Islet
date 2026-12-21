@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -49,6 +50,7 @@ internal sealed class AgentsView : UserControl
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = root,
         };
@@ -174,6 +176,7 @@ internal sealed class AgentsView : UserControl
     private sealed class AgentCard
     {
         private readonly TextBlock _title = new();
+        private Button? _front;
         private readonly TextBlock _folder = new();
         private readonly TextBlock _numbers = new();
         private readonly Border _state = new();
@@ -238,6 +241,7 @@ internal sealed class AgentsView : UserControl
                 Margin = new Thickness(0, 12, 0, 0),
             };
             front.Click += (_, _) => BringForward(front);
+            _front = front;
             body.Children.Add(front);
 
             Root = new Border { Style = Find("Card"), Child = body, Cursor = Cursors.Arrow };
@@ -250,6 +254,19 @@ internal sealed class AgentsView : UserControl
 
             _title.Text = agent.Name + "  ·  pid " +
                           agent.ProcessId.ToString(CultureInfo.CurrentCulture);
+
+            // Printed, the button sits inside its own card and "its window" is clear.
+            // Heard, eight cards give eight buttons all saying the same sentence, so
+            // the spoken name carries the agent. The process id goes in because
+            // several of these are usually called the same thing.
+            if (_front is not null)
+            {
+                AutomationProperties.SetName(
+                    _front,
+                    "Bring " + agent.Name + ", process " +
+                    agent.ProcessId.ToString(CultureInfo.CurrentCulture) +
+                    ", to the front");
+            }
 
             _folder.Text = agent.WorkingDirectory is { Length: > 0 } folder
                 ? folder

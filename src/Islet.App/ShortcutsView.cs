@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -43,6 +44,7 @@ public sealed class ShortcutsView : UserControl
         root.Children.Add(_list);
         Content = new ScrollViewer
         {
+            Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Content = root,
@@ -176,6 +178,7 @@ public sealed class ShortcutsView : UserControl
                 ? "Take the shortcut away again"
                 : "Back to " + binding.Action.Default.ToString(),
         };
+        AutomationProperties.SetName(reset, "Reset the shortcut for " + binding.Action.Name);
         reset.Click += (_, _) => _registry.ResetToDefault(binding.Action.Id);
         Grid.SetColumn(reset, 2);
         grid.Children.Add(reset);
@@ -293,7 +296,17 @@ public sealed class ShortcutsView : UserControl
 
         private void Show()
         {
-            Content = Binding.Current.IsEmpty ? "Not set" : Binding.Current.ToString();
+            var text = Binding.Current.IsEmpty ? "Not set" : Binding.Current.ToString();
+            Content = text;
+
+            // Printed, the action is the first column of the same row and the button
+            // only has to show the keys. Heard, the column is never read: this page
+            // was eight buttons in a row all saying "Not set, button". The spoken name
+            // carries the action, and the reason a shortcut is not working — which is
+            // the whole point of the warning line beside it — goes in the description,
+            // because that line is not a tab stop either.
+            AutomationProperties.SetName(this, Binding.Action.Name + ", shortcut " + text);
+            AutomationProperties.SetHelpText(this, Binding.IsBroken ? Binding.Message : string.Empty);
             SetResourceReference(ForegroundProperty,
                 Binding.IsBroken ? "Warn" : Binding.Current.IsEmpty ? "Muted" : "Ink");
         }

@@ -108,7 +108,7 @@
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
         <StackPanel Margin="0,0,0,4">
 
             <Border Style="{StaticResource Card}">

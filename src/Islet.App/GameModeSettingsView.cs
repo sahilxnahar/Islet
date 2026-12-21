@@ -74,6 +74,7 @@ public sealed class GameModeSettingsView : UserControl
             Padding = new Thickness(12, 8, 12, 8),
             Child = new ScrollViewer
             {
+                Focusable = false,
                 MaxHeight = 200,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Content = _apps,
@@ -93,6 +94,7 @@ public sealed class GameModeSettingsView : UserControl
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             Content = stack,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,

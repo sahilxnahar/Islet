@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Opens one of Islet's hot-key windows so that run-accessibility-checks.ps1 can
+    walk it.
+
+    The checker used to walk the app window and nothing else, because the app
+    window is the only one you can reach without pressing a key — and this machine
+    has a guard against synthetic keyboard input, so a hot key is not a way in for
+    a script. Every other window, which is to say every window people actually use
+    the suite through, went unchecked and was reported as "not walked here".
+
+    So the windows are built directly instead. One process per window, named on the
+    command line: the harness constructs the real window class with real (sandboxed)
+    data behind it, shows it, writes the window handles into a file the script is
+    waiting on, and then sits still until it is killed.
+
+    Not in Islet.slnx. The script builds it on demand; adding it to the solution
+    would mean every ordinary build paying for it.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.A11y.Harness</RootNamespace>
+    <AssemblyName>Islet.A11y.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Islet.App drags in every module transitively, which is what this needs:
+         the windows live in a dozen different assemblies and two of them
+         (PortsWindow, WelcomeWindow) live in the app itself. -->
+    <ProjectReference Include="..\Islet.App\Islet.App.csproj" />
+  </ItemGroup>
+
+</Project>

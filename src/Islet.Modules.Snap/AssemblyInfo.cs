@@ -9,3 +9,8 @@ using System.Runtime.CompilerServices;
 // starts the module outside the Islet host and snaps real windows with it.
 [assembly: InternalsVisibleTo("Islet.Core.Tests")]
 [assembly: InternalsVisibleTo("Islet.Modules.Snap.Harness")]
+
+// The accessibility checker builds this module's windows directly, because a
+// hot key is not something a script on this machine can press. Its harness is
+// src\Islet.A11y.Harness.
+[assembly: InternalsVisibleTo("Islet.A11y.Harness")]

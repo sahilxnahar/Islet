@@ -10,3 +10,8 @@ using System.Runtime.CompilerServices;
 // the real notification area — is given access to them.
 [assembly: InternalsVisibleTo("Islet.Core.Tests")]
 [assembly: InternalsVisibleTo("Islet.Modules.TrayTidy.Harness")]
+
+// The accessibility checker builds this module's windows directly, because a
+// hot key is not something a script on this machine can press. Its harness is
+// src\Islet.A11y.Harness.
+[assembly: InternalsVisibleTo("Islet.A11y.Harness")]

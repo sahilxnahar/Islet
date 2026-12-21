@@ -129,6 +129,13 @@
 
                 <ItemsControl x:Name="IconList" Margin="0,12,0,0"
                               AutomationProperties.Name="Icons in the notification area">
+                    <!-- Otherwise every row is announced as the bound object's
+                         ToString, "Islet.Modules.TrayTidy.TrayItem". -->
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Grid Margin="0,0,0,8">

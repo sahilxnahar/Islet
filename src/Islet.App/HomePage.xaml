@@ -68,7 +68,7 @@
 
     </UserControl.Resources>
 
-    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto"
+    <ScrollViewer x:Name="Scroller" Focusable="False" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
         <StackPanel x:Name="Root">
 

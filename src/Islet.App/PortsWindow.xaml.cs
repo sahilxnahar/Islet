@@ -16,7 +16,25 @@ namespace Islet.App;
 /// </summary>
 public partial class PortsWindow : Window
 {
-    private sealed record PortRow(int Port, string Who, string Detail, int ProcessId);
+    private sealed record PortRow(int Port, string Who, string Detail, int ProcessId)
+    {
+        /// <summary>
+        /// The row said out loud. Without it the ListBoxItem has no name of its
+        /// own and falls back to this record's ToString, which announces as
+        /// "PortRow { Port = 3000, Who = node, Detail = pid 9120 ... }" — a C#
+        /// declaration, read out once per row.
+        /// </summary>
+        public string Spoken => string.Create(
+            CultureInfo.CurrentCulture, $"Port {Port}, {Who}. {Detail}");
+
+        /// <summary>
+        /// What the Free button on this row is called. "Free" on its own is a
+        /// name, and the wrong one: the window is a column of them, and the
+        /// button stops somebody's process.
+        /// </summary>
+        public string FreeLabel => string.Create(
+            CultureInfo.CurrentCulture, $"Free port {Port} by stopping {Who}");
+    }
 
     private List<PortRow> _all = [];
 

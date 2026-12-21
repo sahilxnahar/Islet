@@ -33,14 +33,44 @@ internal sealed record WindowEntry(
     int MonitorNumber,
     bool IsMinimised)
 {
-    /// <summary>What the switcher shows under the title: the app, and which screen it is on.</summary>
-    internal string Subtitle =>
+    /// <summary>
+    /// What the switcher shows under the title: the app, and which screen it is on.
+    ///
+    /// <para>Public, and it has to be. The type is internal, which is fine — WPF
+    /// binds happily to a public member of an internal type — but a binding
+    /// cannot see an <c>internal</c> PROPERTY, and it does not say so: it
+    /// resolves to nothing and the TextBlock comes up empty. This was internal,
+    /// and the second line of every row in the switcher was blank because of it.
+    /// Nothing noticed, because a missing subtitle looks like a design choice.
+    /// The accessibility walk found it: ten Text elements in the switcher's tree
+    /// with no text in them.</para>
+    /// </summary>
+    public string Subtitle =>
         MonitorNumber > 0
             ? string.Create(CultureInfo.CurrentCulture, $"{App}  ·  Monitor {MonitorNumber}")
             : App;
 
     /// <summary>Everything the filter searches, so typing an app name finds its windows.</summary>
     internal string Haystack => Title + " " + App;
+
+    /// <summary>
+    /// The row in one sentence, for a screen reader.
+    ///
+    /// <para>A ListBoxItem with no name of its own is announced as the bound
+    /// object's ToString, and this is a record, so the compiler's version of
+    /// that reads out the window handle, the process id and the full path to
+    /// the executable — eleven times over, once per row. None of it tells a
+    /// person which window they are on, which is the only question the switcher
+    /// exists to answer.</para>
+    ///
+    /// <para>"Minimised" is said in words because on screen it is a small grey
+    /// label on the right of the row, and whether a window is minimised changes
+    /// what pressing Enter does.</para>
+    /// </summary>
+    public string Spoken =>
+        IsMinimised
+            ? string.Create(CultureInfo.CurrentCulture, $"{Title}. {Subtitle}. Minimised")
+            : string.Create(CultureInfo.CurrentCulture, $"{Title}. {Subtitle}");
 }
 
 /// <summary>

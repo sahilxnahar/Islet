@@ -27,4 +27,12 @@
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- One copy of the slider that tells a screen reader its real value rather than
+         a percentage of its track. Linked rather than put in a project of its own:
+         it is one file, Islet.Core is not a WPF assembly, and a new project would
+         be a build-graph change for thirty lines of code. -->
+    <Compile Include="..\Shared\SpokenValueSlider.cs" Link="SpokenValueSlider.cs" />
+  </ItemGroup>
+
 </Project>

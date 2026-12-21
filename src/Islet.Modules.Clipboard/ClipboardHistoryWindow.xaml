@@ -30,6 +30,12 @@
              the two read as one app. Selection is the accent, not a system blue. -->
         <Style x:Key="Row" TargetType="ListBoxItem">
         <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <!-- Without this the row has no name of its own and WPF falls back to
+                 the bound object's ToString, so Narrator reads
+                 "Islet.Modules.Clipboard.ClipboardEntry" over and over and the
+                 history is unusable without sight. Spoken is the row said in
+                 words, in the order a person would want it. -->
+            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -83,10 +89,14 @@
                                Foreground="{DynamicResource Dimmer}" FontSize="{DynamicResource TypeBody}" VerticalAlignment="Center"
                                IsHitTestVisible="False" />
 
+                    <!-- Named rather than pointed at the placeholder beside it: the
+                         placeholder is hidden the moment anything is typed, and a
+                         label that disappears when the box is in use is no label. -->
                     <TextBox x:Name="SearchBox" Grid.Column="0" Background="Transparent"
                              BorderThickness="0" Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Accent}"
                              FontSize="{DynamicResource TypeBody}" VerticalContentAlignment="Center"
-                             SelectionBrush="{DynamicResource Accent}" />
+                             SelectionBrush="{DynamicResource Accent}"
+                             AutomationProperties.Name="Search your clipboard" />
 
                     <TextBlock x:Name="CountText" Grid.Column="1" Style="{StaticResource Hint}"
                                VerticalAlignment="Center" Margin="12,0,0,0" />
@@ -99,7 +109,8 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      VirtualizingPanel.IsVirtualizing="True"
                      VirtualizingPanel.VirtualizationMode="Recycling"
-                     HorizontalContentAlignment="Stretch">
+                     HorizontalContentAlignment="Stretch"
+                     AutomationProperties.Name="Clipboard history">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Grid>

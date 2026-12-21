@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Islet.Core;
@@ -56,6 +57,7 @@ internal sealed class WatchWorkspaceView : UserControl
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = root,
         };
@@ -134,12 +136,21 @@ internal sealed class WatchWorkspaceView : UserControl
         _empty.Visibility = watches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         _status.Text = _module.Describe();
 
-        foreach (var watch in watches) _cards.Children.Add(Card(watch));
+        for (var i = 0; i < watches.Count; i++)
+        {
+            _cards.Children.Add(Card(watches[i], i + 1, watches.Count));
+        }
     }
 
-    private Border Card(WatchEntry watch)
+    private Border Card(WatchEntry watch, int position, int total)
     {
         var isActive = _module.ActiveId == watch.Id;
+
+        // Two watches of the same window have the same name, and on this machine
+        // seven of them do. The position is the only short thing that always tells
+        // one row from another, so it rides along in every spoken name.
+        var which = string.Create(
+            CultureInfo.InvariantCulture, $"{watch.Name}, watch {position} of {total}");
 
         var name = new TextBlock
         {
@@ -169,6 +180,11 @@ internal sealed class WatchWorkspaceView : UserControl
             Padding = new Thickness(16, 4, 16, 4),
             Margin = new Thickness(0, 0, 8, 0),
         };
+        // Spoken, each button carries the window it acts on. Printed, the card's own
+        // heading says which watch this row is; heard, seven rows of "Show, Edit,
+        // Remove" are twenty-one identical buttons and no way to tell them apart.
+        AutomationProperties.SetName(
+            show, (isActive ? "Showing " : "Show ") + which);
         show.Click += (_, _) =>
         {
             _module.SetActive(watch.Id);
@@ -181,6 +197,7 @@ internal sealed class WatchWorkspaceView : UserControl
             Padding = new Thickness(16, 4, 16, 4),
             Margin = new Thickness(0, 0, 8, 0),
         };
+        AutomationProperties.SetName(edit, "Edit " + which);
         edit.Click += (_, _) => EditWatch(watch);
 
         var remove = new Button
@@ -188,6 +205,7 @@ internal sealed class WatchWorkspaceView : UserControl
             Content = "Remove",
             Padding = new Thickness(16, 4, 16, 4),
         };
+        AutomationProperties.SetName(remove, "Remove " + which);
         remove.Click += (_, _) =>
         {
             _module.Remove(watch.Id);

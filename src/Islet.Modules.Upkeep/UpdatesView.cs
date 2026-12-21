@@ -103,6 +103,7 @@ internal sealed class UpdatesView : UserControl, IRetainsWork, IDisposable
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = root,
         };

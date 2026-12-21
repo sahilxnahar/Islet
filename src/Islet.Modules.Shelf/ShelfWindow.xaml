@@ -61,6 +61,9 @@
         </Style>
 
         <Style x:Key="ShelfRowStyle" TargetType="ListBoxItem">
+            <!-- Otherwise every row announces as "Islet.Modules.Shelf.ShelfRow",
+                 which is the bound object's ToString and the same for all of them. -->
+            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -110,10 +113,12 @@
                            VerticalAlignment="Center" Margin="8,2,0,0" />
 
                 <Button Grid.Column="2" x:Name="CloseButton" Style="{StaticResource ShelfGhostButton}"
-                        Content="✕" Padding="8,2" FontSize="{DynamicResource TypeCaption}" ToolTip="Close (Esc)" />
+                        Content="✕" Padding="8,2" FontSize="{DynamicResource TypeCaption}" ToolTip="Close (Esc)"
+                        AutomationProperties.Name="Close the shelf" />
             </Grid>
 
             <ListBox Grid.Row="1" x:Name="Items"
+                     AutomationProperties.Name="Files on the shelf"
                      Background="Transparent" BorderThickness="0"
                      Foreground="{DynamicResource Ink}"
                      SelectionMode="Extended"

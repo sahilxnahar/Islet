@@ -75,12 +75,17 @@
                            VerticalAlignment="Center" />
 
                 <Button Grid.Column="2" x:Name="CloseButton" Style="{StaticResource PadGhostButton}"
-                        Content="✕" ToolTip="Close (Esc). The note is written first." />
+                        Content="✕" ToolTip="Close (Esc). The note is written first."
+                        AutomationProperties.Name="Close the scratchpad" />
             </Grid>
 
             <Border Grid.Row="1" Background="{DynamicResource Sunken}" CornerRadius="8"
                     BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                <!-- The editor is the whole window and still needs saying: with no
+                     name it is announced as an unlabelled edit box, and there is no
+                     visible label anywhere near it to point LabeledBy at. -->
                 <TextBox x:Name="Editor"
+                         AutomationProperties.Name="Scratchpad note"
                          Background="Transparent" BorderThickness="0"
                          Foreground="{DynamicResource Ink}"
                          CaretBrush="{DynamicResource Accent}"

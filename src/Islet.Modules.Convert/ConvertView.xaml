@@ -5,6 +5,7 @@
 <UserControl x:Class="Islet.Modules.Convert.ConvertView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:a11y="clr-namespace:Islet.A11y"
         AllowDrop="True"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True"
@@ -287,7 +288,7 @@
              and a view that titles itself says "Convert" twice in the first one. -->
         <StackPanel x:Name="HeaderSpacer" Grid.Row="0" Margin="0" />
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+        <ScrollViewer Grid.Row="1" Focusable="False" VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
             <StackPanel>
 
@@ -360,7 +361,7 @@
                             <TextBlock x:Name="QualityValue" HorizontalAlignment="Right"
                                        FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource Accent}" />
                         </Grid>
-                        <Slider x:Name="Quality" Style="{StaticResource QualitySlider}" Value="90" />
+                        <a11y:SpokenValueSlider x:Name="Quality" Style="{StaticResource QualitySlider}" Value="90" />
                         <TextBlock Style="{StaticResource Hint}"
                                    Text="Higher keeps more detail and makes a bigger file. Around 85 is where most people stop seeing a difference." />
                     </StackPanel>
@@ -372,10 +373,21 @@
                         <CheckBox x:Name="LimitSize" Content="Shrink anything larger than" />
                         <StackPanel x:Name="LimitFields" Orientation="Horizontal" Margin="26,12,0,0"
                                     IsEnabled="False">
-                            <TextBox x:Name="MaxWidthBox" Text="1920" Width="72" />
+                            <!-- Two identical boxes with a multiplication sign
+                                 between them. Sighted, that reads as "1920 by
+                                 1080"; spoken, the sign is silent and the boxes
+                                 are indistinguishable, so each says which it is
+                                 and in what unit. They start disabled, which is
+                                 why they went unchecked for so long: a disabled
+                                 control is not keyboard-focusable, so the walk
+                                 skipped it until it learned to ask about these
+                                 too. -->
+                            <TextBox x:Name="MaxWidthBox" Text="1920" Width="72"
+                                     AutomationProperties.Name="Largest width, pixels" />
                             <TextBlock Text="×" Margin="8,0,8,0" VerticalAlignment="Center"
                                        Foreground="{DynamicResource Faint}" />
-                            <TextBox x:Name="MaxHeightBox" Text="1080" Width="72" />
+                            <TextBox x:Name="MaxHeightBox" Text="1080" Width="72"
+                                     AutomationProperties.Name="Largest height, pixels" />
                             <TextBlock Text="pixels" Margin="12,0,0,0" VerticalAlignment="Center"
                                        Foreground="{DynamicResource Faint}" FontSize="{DynamicResource TypeCaption}" />
                         </StackPanel>
@@ -392,9 +404,11 @@
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton x:Name="SameFolder" Style="{StaticResource Segment}"
                                              Content="Beside the original" GroupName="Where"
+                                             AutomationProperties.Name="Put converted files beside the original"
                                              IsChecked="True" />
                                 <RadioButton x:Name="PickedFolder" Style="{StaticResource Segment}"
-                                             Content="A folder I choose" GroupName="Where" />
+                                             Content="A folder I choose" GroupName="Where"
+                                             AutomationProperties.Name="Put converted files in a folder I choose" />
                             </StackPanel>
                         </Border>
                         <StackPanel x:Name="FolderRow" Orientation="Horizontal" Margin="0,12,0,0"

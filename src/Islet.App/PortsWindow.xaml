@@ -73,7 +73,8 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBox x:Name="Filter" Grid.Column="0" />
+            <TextBox x:Name="Filter" Grid.Column="0"
+                     AutomationProperties.Name="Filter by port number or program" />
             <Button x:Name="RefreshButton" Grid.Column="1" Content="Refresh" Margin="8,0,0,0" />
         </Grid>
 
@@ -81,9 +82,14 @@
                 BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="8">
             <ListBox x:Name="Rows" Background="Transparent" BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     HorizontalContentAlignment="Stretch">
+                     HorizontalContentAlignment="Stretch"
+                     AutomationProperties.Name="Listening ports">
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">
+                        <!-- Without this each row is announced as the record's
+                             ToString, "PortRow { Port = 3000, Who = node, ... }",
+                             which is a C# declaration read out loud. -->
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
                         <Setter Property="Padding" Value="0" />
                         <Setter Property="Background" Value="Transparent" />
                         <Setter Property="Template">
@@ -116,8 +122,14 @@
                                 <TextBlock Text="{Binding Who}" FontSize="{DynamicResource TypeBody}" />
                                 <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" />
                             </StackPanel>
+                            <!-- The word "Free" is a perfectly good name and still
+                                 the wrong one: there is one of these per row, and a
+                                 column of buttons all called Free does not tell a
+                                 screen reader user which process they are about to
+                                 stop. The name says which. -->
                             <Button Grid.Column="2" Content="Free" Tag="{Binding ProcessId}"
-                                    Click="FreeClick" VerticalAlignment="Center" />
+                                    Click="FreeClick" VerticalAlignment="Center"
+                                    AutomationProperties.Name="{Binding FreeLabel}" />
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

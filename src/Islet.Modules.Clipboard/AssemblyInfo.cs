@@ -20,3 +20,8 @@ using System.Runtime.CompilerServices;
 // rewritten link actually reaches the clipboard, or that a session-lock
 // notification really arrives; that needs the real thing.
 [assembly: InternalsVisibleTo("Islet.Modules.Clipboard.Harness")]
+
+// The accessibility checker builds this module's windows directly, because a
+// hot key is not something a script on this machine can press. Its harness is
+// src\Islet.A11y.Harness.
+[assembly: InternalsVisibleTo("Islet.A11y.Harness")]

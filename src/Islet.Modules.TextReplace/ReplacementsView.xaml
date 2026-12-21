@@ -321,11 +321,14 @@
                         <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal"
                                     HorizontalAlignment="Left" Margin="-2,0,0,0">
                             <RadioButton x:Name="ModeWordRadio" Style="{StaticResource Segment}"
-                                         GroupName="EntryMode" Content="After a word" IsChecked="True" />
+                                         GroupName="EntryMode" Content="After a word" IsChecked="True"
+                                         AutomationProperties.Name="Fires, after a word" />
                             <RadioButton x:Name="ModeInstantRadio" Style="{StaticResource Segment}"
-                                         GroupName="EntryMode" Content="Instantly" />
+                                         GroupName="EntryMode" Content="Instantly"
+                                         AutomationProperties.Name="Fires, instantly" />
                             <RadioButton x:Name="ModeAnywhereRadio" Style="{StaticResource Segment}"
-                                         GroupName="EntryMode" Content="Anywhere" />
+                                         GroupName="EntryMode" Content="Anywhere"
+                                         AutomationProperties.Name="Fires, anywhere" />
                         </StackPanel>
 
                         <TextBlock Grid.Row="2" Grid.Column="0" Text="Capitals" FontSize="{DynamicResource TypeBody}"
@@ -333,13 +336,17 @@
                         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal"
                                     HorizontalAlignment="Left" Margin="-2,8,0,0">
                             <RadioButton x:Name="CaseDefaultRadio" Style="{StaticResource Segment}"
-                                         GroupName="EntryCase" Content="As set" IsChecked="True" />
+                                         GroupName="EntryCase" Content="As set" IsChecked="True"
+                                         AutomationProperties.Name="Capitals, as set" />
                             <RadioButton x:Name="CaseSmartRadio" Style="{StaticResource Segment}"
-                                         GroupName="EntryCase" Content="Smart" />
+                                         GroupName="EntryCase" Content="Smart"
+                                         AutomationProperties.Name="Capitals, smart" />
                             <RadioButton x:Name="CaseVerbatimRadio" Style="{StaticResource Segment}"
-                                         GroupName="EntryCase" Content="Verbatim" />
+                                         GroupName="EntryCase" Content="Verbatim"
+                                         AutomationProperties.Name="Capitals, verbatim" />
                             <RadioButton x:Name="CaseExactRadio" Style="{StaticResource Segment}"
-                                         GroupName="EntryCase" Content="Exact" />
+                                         GroupName="EntryCase" Content="Exact"
+                                         AutomationProperties.Name="Capitals, exact" />
                         </StackPanel>
 
                         <TextBlock x:Name="OnlyInLabel" Grid.Row="3" Grid.Column="0" Text="Only in" FontSize="{DynamicResource TypeBody}"

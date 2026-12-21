@@ -69,6 +69,7 @@ internal sealed class InputSettingsView : UserControl
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = root,
         };
@@ -677,7 +678,7 @@ internal sealed class InputSettingsView : UserControl
     {
         var grid = Row(label);
 
-        var slider = new Slider
+        var slider = new Islet.A11y.SpokenValueSlider
         {
             Minimum = min,
             Maximum = max,

@@ -117,7 +117,15 @@
                 <ScrollViewer.Resources>
                     <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinScrollBar}" />
                 </ScrollViewer.Resources>
-                <ItemsControl x:Name="Items">
+                <ItemsControl x:Name="Items"
+                              AutomationProperties.Name="Hidden notification icons">
+                    <!-- Otherwise every row is announced as the bound object's
+                         ToString, "Islet.Modules.TrayTidy.TrayItem". -->
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Button Style="{StaticResource Row}" Click="OnRowClick"

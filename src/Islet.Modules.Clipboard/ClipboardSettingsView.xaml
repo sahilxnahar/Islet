@@ -147,13 +147,21 @@
 
         <TextBlock Text="Empty the clipboard automatically" FontSize="{DynamicResource TypeBody}" Margin="0,0,0,8" />
         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-            <CheckBox x:Name="AutoClearTimerBox" Content="After" VerticalAlignment="Center" />
-            <TextBox x:Name="AutoClearSecondsBox" Style="{StaticResource Field}" Width="64" Margin="8,0,0,0" />
+            <!-- Printed, these three sit under the sentence above and each only has to say
+                 what completes it. Heard, that sentence is never read: "After, check box,
+                 not checked" is after what, and the box beside it was a number with no
+                 name at all. Each one says the whole thing. -->
+            <CheckBox x:Name="AutoClearTimerBox" Content="After" VerticalAlignment="Center"
+                      AutomationProperties.Name="Empty the clipboard after a set time" />
+            <TextBox x:Name="AutoClearSecondsBox" Style="{StaticResource Field}" Width="64" Margin="8,0,0,0"
+                     AutomationProperties.Name="Empty the clipboard after this many seconds" />
             <TextBlock Text="seconds" VerticalAlignment="Center" Margin="8,0,0,0"
                        Foreground="{DynamicResource Muted}" FontSize="{DynamicResource TypeBody}" />
         </StackPanel>
-        <CheckBox x:Name="AutoClearLockBox" Margin="0,8,0,2" Content="When I lock the screen" />
-        <CheckBox x:Name="AutoClearSleepBox" Margin="0,8,0,2" Content="When the computer goes to sleep" />
+        <CheckBox x:Name="AutoClearLockBox" Margin="0,8,0,2" Content="When I lock the screen"
+                  AutomationProperties.Name="Empty the clipboard when I lock the screen" />
+        <CheckBox x:Name="AutoClearSleepBox" Margin="0,8,0,2" Content="When the computer goes to sleep"
+                  AutomationProperties.Name="Empty the clipboard when the computer goes to sleep" />
         <TextBlock Style="{StaticResource Hint}"
                    Text="All three are off to start with, because emptying the clipboard cannot be undone from anywhere. Islet only ever empties a clipboard holding something it watched you copy — if anything put something there that Islet did not see, it is left alone — and the timer waits rather than firing while something is reading the clipboard, while Ctrl is held down, or while the history window is open. Your history is not touched; only the clipboard itself." />
 

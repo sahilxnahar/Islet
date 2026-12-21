@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Navigation;
 using Islet.Core;
@@ -123,6 +124,12 @@ public partial class ConvertView : UserControl, IRetainsWork
             GroupName = "Target",
             Style = (Style)FindResource("Chip"),
         };
+
+        // All twenty chips are one choice, printed as three banks of formats under
+        // their own headings. The headings are not spoken, so without this a listener
+        // arrowing the group hears twenty bare format names and never the question
+        // they answer.
+        AutomationProperties.SetName(chip, "Convert to " + label);
 
         chip.Checked += (sender, _) =>
         {

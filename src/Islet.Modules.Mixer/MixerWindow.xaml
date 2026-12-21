@@ -41,11 +41,21 @@
                                         </Thumb.Template>
                                     </Thumb>
                                 </Track.Thumb>
+                                <!-- Not focusable, and not tab stops. These are the
+                                     invisible halves of the track: clicking one jumps
+                                     the volume, which is why they exist, but WPF makes
+                                     a RepeatButton focusable by default and a screen
+                                     reader then meets two unnamed buttons on every row
+                                     of the mixer. There is nothing to name them: the
+                                     slider beside them already is the control, and it
+                                     handles the arrow keys itself. -->
                                 <Track.DecreaseRepeatButton>
-                                    <RepeatButton Opacity="0" Command="Slider.DecreaseLarge" />
+                                    <RepeatButton Opacity="0" Command="Slider.DecreaseLarge"
+                                                  Focusable="False" IsTabStop="False" />
                                 </Track.DecreaseRepeatButton>
                                 <Track.IncreaseRepeatButton>
-                                    <RepeatButton Opacity="0" Command="Slider.IncreaseLarge" />
+                                    <RepeatButton Opacity="0" Command="Slider.IncreaseLarge"
+                                                  Focusable="False" IsTabStop="False" />
                                 </Track.IncreaseRepeatButton>
                             </Track>
                         </Grid>
@@ -106,8 +116,12 @@
                 <Button x:Name="MasterMute" Grid.Column="0" Style="{StaticResource IconButton}"
                         Content="&#xE767;" ToolTip="Mute everything"
                         AutomationProperties.Name="Mute everything" />
+                <!-- The unit is in the name because Narrator reads a slider's value
+                     and nothing else, and "zero point three one" is not an answer to
+                     anything. -->
                 <Slider x:Name="MasterSlider" Grid.Column="1" Style="{StaticResource Slim}"
-                        Margin="8,0" />
+                        Margin="8,0"
+                        AutomationProperties.Name="Overall volume, percent" />
                 <TextBlock x:Name="MasterValue" Grid.Column="2" Width="38"
                            TextAlignment="Right" Foreground="{DynamicResource GlassInkSoft}" FontSize="{DynamicResource TypeCaption}"
                            VerticalAlignment="Center"

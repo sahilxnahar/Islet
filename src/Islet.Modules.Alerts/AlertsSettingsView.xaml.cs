@@ -19,7 +19,22 @@ namespace Islet.Modules.Alerts;
 public partial class AlertsSettingsView : UserControl
 {
     /// <summary>One row of the history list, formatted for reading.</summary>
-    internal sealed record HistoryRow(string Headline, string Detail);
+    internal sealed record HistoryRow(string Headline, string Detail)
+    {
+        /// <summary>
+        /// The row in words. Without it the row has no name of its own and WPF
+        /// announces the record's ToString — "HistoryRow { Headline = ...,
+        /// Detail = ... }" — which is a C# declaration read out loud, braces
+        /// and equals signs and all.
+        /// </summary>
+        /// <remarks>
+        /// Public, and it has to be: a WPF binding cannot see an internal
+        /// property and does not say so — it resolves to nothing. That is how
+        /// the window switcher's subtitle line came to be blank for its whole
+        /// life. The record itself can stay internal; the member cannot.
+        /// </remarks>
+        public string Spoken => Detail.Length == 0 ? Headline : $"{Headline}. {Detail}";
+    }
 
     private readonly AlertsModule _module;
     private bool _loading = true;

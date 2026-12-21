@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -56,7 +57,7 @@ public partial class SnapSettingsView : UserControl
 
         foreach (var (position, button) in _buttons)
         {
-            button.Content = _options.ShortcutFor(position).ToDisplayString();
+            ShowShortcut(button, position, _options.ShortcutFor(position).ToDisplayString());
         }
 
         _loading = false;
@@ -296,7 +297,7 @@ public partial class SnapSettingsView : UserControl
         // Let go of every shortcut, or the key being recorded never arrives.
         _module.SuspendShortcuts();
 
-        button.Content = "Press keys…";
+        ShowShortcut(button, position, "Press keys…");
         button.SetResourceReference(Control.BackgroundProperty, "AccentSoft");
         button.SetResourceReference(Control.BorderBrushProperty, "Accent");
         button.Focus();
@@ -389,9 +390,29 @@ public partial class SnapSettingsView : UserControl
     {
         if (!_buttons.TryGetValue(position, out var button)) return;
 
-        button.Content = _options.ShortcutFor(position).ToDisplayString();
+        ShowShortcut(button, position, _options.ShortcutFor(position).ToDisplayString());
         button.ClearValue(BackgroundProperty);
         button.ClearValue(BorderBrushProperty);
+    }
+
+
+    /// <summary>
+    /// Puts <paramref name="text"/> on a shortcut button and, at the same time, gives
+    /// the button a spoken name that begins with what the shortcut actually does.
+    ///
+    /// <para>Printed, each button sits in a row whose left column names the position,
+    /// so the button only has to show the keys. Heard, the label is never read: the
+    /// page was seventeen buttons in a row announcing "Control Alt Shift Left, button"
+    /// and nothing to say which one moved a window where. The two are set together so
+    /// that the name cannot be left behind when the keys change.</para>
+    /// </summary>
+    /// <param name="button">The button to label.</param>
+    /// <param name="position">The snap position the button records a shortcut for.</param>
+    /// <param name="text">What to print on the button.</param>
+    private static void ShowShortcut(Button button, SnapPosition position, string text)
+    {
+        button.Content = text;
+        AutomationProperties.SetName(button, SnapPositions.Label(position) + ", shortcut " + text);
     }
 
     private void Say(string message) => StatusText.Text = message;

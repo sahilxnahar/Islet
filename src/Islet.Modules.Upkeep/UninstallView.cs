@@ -123,6 +123,7 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
 
         Content = new ScrollViewer
         {
+            Focusable = false,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = root,
         };
@@ -202,6 +203,7 @@ internal sealed class UninstallView : UserControl, IRetainsWork, IDisposable
 
     private static ScrollViewer Scroller(UIElement content, double maxHeight) => new()
     {
+        Focusable = false,
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         MaxHeight = maxHeight,
         Content = content,

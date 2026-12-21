@@ -141,7 +141,11 @@
                                Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                <!-- Not a tab stop. A ScrollViewer is focusable by default, so every page
+                     began with a stop that announced itself as "pane" and did nothing;
+                     the sections below are all reachable by Tab, and the arrow keys
+                     still scroll once focus is inside. -->
+                <ScrollViewer Grid.Row="1" Focusable="False" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Padding="0,4,0,8">
                     <StackPanel x:Name="NavList"
                                 AutomationProperties.Name="Sections" />

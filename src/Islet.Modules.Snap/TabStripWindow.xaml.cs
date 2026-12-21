@@ -12,7 +12,22 @@ namespace Islet.Modules.Snap;
 /// <param name="Hwnd">The window it stands for.</param>
 /// <param name="Title">Its title, trimmed by the template when there is no room.</param>
 /// <param name="IsActive">True for the one window of the group that is on screen.</param>
-internal sealed record TabItem(IntPtr Hwnd, string Title, bool IsActive);
+internal sealed record TabItem(IntPtr Hwnd, string Title, bool IsActive)
+{
+    /// <summary>
+    /// The tab in words, for a screen reader.
+    ///
+    /// <para>Which tab is the active one is carried on screen by nothing but a
+    /// change of background colour, so it has to be said here or it is not said
+    /// at all. The alternative — no name — gets the record's ToString, which
+    /// reads the window handle out as a bare number.</para>
+    /// </summary>
+    /// <remarks>
+    /// Public on purpose: a WPF binding cannot reach an internal property, and
+    /// fails silently when it tries. The type staying internal is fine.
+    /// </remarks>
+    public string Spoken => IsActive ? $"{Title}, the window in front" : Title;
+}
 
 /// <summary>
 /// The strip of tabs above a group of windows.

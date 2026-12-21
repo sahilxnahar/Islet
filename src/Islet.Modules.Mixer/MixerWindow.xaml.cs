@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -289,6 +290,20 @@ public partial class MixerWindow : Window
         {
             _name.Text = session.Name;
 
+            // Said here rather than in the constructor, because the row is reused:
+            // the same Grid carries whichever app turns up in that slot next, and a
+            // slider still announcing the application that was in it two ticks ago
+            // is worse than one announcing nothing.
+            //
+            // The app's name has to be in both, because a mixer is a column of
+            // identical controls and "Volume" said eight times running tells a
+            // screen reader user which row they are on exactly never. The unit has
+            // to be in the slider's, because Narrator reads a slider's value and
+            // not what the value means.
+            AutomationProperties.SetName(
+                _slider,
+                string.Create(CultureInfo.CurrentCulture, $"Volume for {session.Name}, percent"));
+
             _suppress = true;
             try
             {
@@ -310,6 +325,16 @@ public partial class MixerWindow : Window
 
         private void ApplyMuteLook()
         {
+            // The glyph is the whole of this button's content, so without a name
+            // it is announced as nothing at all. It also carries a fact nothing
+            // else on the row repeats — whether this app is muted — so the name
+            // says which way the button will take it.
+            AutomationProperties.SetName(
+                _mute,
+                string.Create(
+                    CultureInfo.CurrentCulture,
+                    $"{(_muted ? "Unmute" : "Mute")} {(_name.Text is { Length: > 0 } app ? app : "this app")}"));
+
             _mute.Content = _muted ? "" : "";
             _mute.SetResourceReference(Control.ForegroundProperty, _muted ? "Bad" : "GlassInkSoft");
             _name.Opacity = _muted ? 0.5 : 1.0;
