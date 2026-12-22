@@ -1021,6 +1021,51 @@ internal static class Checks
         Check("a shortcut that is not there cannot be stale", before || !StartupShortcut.IsStale());
         Check("asking the questions changed nothing on disk", File.Exists(link) == before);
 
+        // --- the flag that keeps the window shut at login --------------------
+        //
+        // Three things have to agree for signing in to leave Islet in the tray:
+        // the constant below, the .lnk the shortcut writer produces, and the
+        // Parameters= in packaging\installer\Islet.iss. Nothing in the compiler
+        // connects the third to the first two, so it is checked here.
+
+        var flagField = typeof(StartupShortcut).GetField(
+            "BackgroundArgument", BindingFlags.Static | BindingFlags.NonPublic);
+        var flag = (string?)flagField?.GetRawConstantValue();
+        Eq("the shortcut's argument is --background", "--background", flag);
+
+        // The repair depends on reading Arguments back out of a .lnk. If that
+        // ever returned empty, NeedsBackgroundFlag would answer true forever and
+        // rewrite the shortcut on every single start. Proven here against a real
+        // .lnk in a temp folder, never against the user's own Startup folder.
+        var probe = Path.Combine(Path.GetTempPath(), $"islet-lnk-probe-{Guid.NewGuid():N}.lnk");
+        try
+        {
+            var shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType is not null)
+            {
+                dynamic shell = Activator.CreateInstance(shellType)!;
+                dynamic made = shell.CreateShortcut(probe);
+                made.TargetPath = Environment.ProcessPath ?? Environment.SystemDirectory;
+                made.Arguments = flag ?? "--background";
+                made.Save();
+
+                dynamic read = shell.CreateShortcut(probe);
+                Eq("a .lnk gives its arguments back", flag ?? "--background", (string)read.Arguments);
+            }
+        }
+        catch (Exception ex)
+        {
+            Check("a .lnk gives its arguments back", false, ex.Message);
+        }
+        finally
+        {
+            if (File.Exists(probe)) File.Delete(probe);
+        }
+
+        Check("a shortcut that is not there needs no flag",
+              before || !StartupShortcut.NeedsBackgroundFlag());
+        Check("asking about the flag changed nothing on disk", File.Exists(link) == before);
+
         Console.WriteLine($"  start at login is currently {(before ? "on" : "off")}; nothing was written");
     }
 

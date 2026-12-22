@@ -156,7 +156,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 ; Nothing reads it, but matching it means a shortcut made here and one made by the
 ; settings window are indistinguishable, so neither can be told apart by a user
 ; looking at the properties sheet.
-Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Comment: "{#AppName}"; Tasks: startupicon
+Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Parameters: "--background"; Comment: "{#AppName}"; Tasks: startupicon
 
 [Run]
 ; Interactive install: offer to start it, ticked.

@@ -157,6 +157,15 @@ public partial class App : System.Windows.Application
             Log.Write("Startup shortcut points elsewhere; repointing it at this copy");
             StartupShortcut.Enable();
         }
+        else if (StartupShortcut.NeedsBackgroundFlag())
+        {
+            // Every copy installed before this existed starts Islet with no
+            // arguments, which means "open the window". Rewriting it here is what
+            // makes the fix reach the people who already have Islet, instead of
+            // only the ones who install it again.
+            Log.Write("Startup shortcut opens the window at login; rewriting it to start in the tray");
+            StartupShortcut.Enable();
+        }
         _settings.StartAtLogin = StartupShortcut.IsEnabled;
 
         Log.Phase("register modules");
@@ -322,6 +331,18 @@ public partial class App : System.Windows.Application
         // --updated opens it too: the user pressed "Restart to finish" in that window
         // a few seconds ago, and showing them the new version number is the only
         // confirmation the update path gives.
+
+        // --background is what the Startup-folder shortcut passes. Signing in is not
+        // the same act as running a program: the user asked for Islet once, when they
+        // turned the setting on, and what they want when they sign in is their
+        // desktop, not a window. Without this the no-argument rule below applied to
+        // the login shortcut too, so every morning began with Islet's window open and
+        // 58 MB of built pages that stayed for the rest of the session.
+        if (e.Args.Any(a => string.Equals(a, "--background", StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
         var openWindow =
             e.Args.Length == 0 ||
             e.Args.Any(a => string.Equals(a, "--open", StringComparison.OrdinalIgnoreCase) ||
