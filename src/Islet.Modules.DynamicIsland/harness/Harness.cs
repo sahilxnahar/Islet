@@ -65,6 +65,9 @@ internal static class Harness
             "frames" => Frames(args),
             "measure" => Measure(args),
             "churn" => Churn(args),
+            "midmove" => MidMove(args),
+            "staleopen" => StaleOpen(),
+            "applylive" => ApplyLive(),
             _ => Help(),
         };
     }
@@ -87,7 +90,7 @@ internal static class Harness
         LoadDictionary(app, "Theme.xaml");
 
         var settings = Settings.Load();
-        var view = new IslandSettingsView(settings, () => { });
+        var view = new IslandSettingsView(settings, () => { }, () => { });
 
         // A window, because a UserControl laid out on its own has no DPI, no
         // rendering context and no application resources reaching it.
@@ -384,6 +387,9 @@ internal static class Harness
         Console.WriteLine("        ... theme: dark | light | contrast");
         Console.WriteLine("  harness measure                        what the panel measures against what it claims");
         Console.WriteLine("  harness churn [opens]                  what one open and close actually costs");
+        Console.WriteLine("  harness midmove [delay]                a row arriving mid-open: what the shape does");
+        Console.WriteLine("  harness staleopen                      open on something that started since the last tick");
+        Console.WriteLine("  harness applylive                      flip the switches on disk and watch the island take them");
         return 1;
     }
 
@@ -589,8 +595,19 @@ internal static class Harness
         Say("  the claim must cover the measurement, and must not be more than three over.");
         Say("");
 
-        foreach (var (label, check, prepare) in Cases())
+        foreach (var (label, wanted0, prepare) in Cases())
         {
+            // Each case starts with no timer on the island, so one case's reading
+            // cannot leak into the next one's measurement.
+            var check = wanted0;
+
+            IslandTimer.Clear();
+
+            // Stand in for the Pomodoro module, which this project does not reference
+            // and is not about to: the island only offers a Start button while
+            // something is listening for it.
+            IslandTimer.SetAvailable(true);
+
             var window = new IslandWindow(settings) { StartExpanded = true };
             window.Show();
             Pump(TimeSpan.FromMilliseconds(200));
@@ -608,6 +625,15 @@ internal static class Harness
                          window.Shell.BorderThickness.Bottom;
             var claimed = window.DeclaredHeight;
             var off = claimed - wanted;
+
+            // A timer case on a machine where the island's timer is switched off has
+            // nothing in the row and nothing to say about the claim.
+            if (label.Contains("timer", StringComparison.Ordinal) ||
+                label.Contains("block", StringComparison.Ordinal))
+            {
+                check &= window.PomodoroRow.Visibility == Visibility.Visible;
+            }
+
             var wrong = check && (off < 0 || off > 3);
 
             if (wrong) bad++;
@@ -666,6 +692,29 @@ internal static class Harness
             w.NoticeRow.Visibility = Visibility.Visible;
         });
 
+        // The focus timer, in both its shapes. The running row carries a progress bar
+        // and the idle one is a label and a button, and ExpandedHeight claims a
+        // different number for each — so both are worth measuring. Driven by
+        // publishing a reading the way the Pomodoro module does, rather than by
+        // reaching into the row: that is the path the island actually takes.
+        yield return ("with a focus block running", true, w =>
+            IslandTimer.Publish(new IslandTimerState(
+                IslandTimerPhase.Focus, TimeSpan.FromMinutes(18), TimeSpan.FromMinutes(25), false, 2)));
+
+        yield return ("with a block held", true, w =>
+            IslandTimer.Publish(new IslandTimerState(
+                IslandTimerPhase.ShortBreak, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5), true, 1)));
+
+        // The idle row only appears when the island's own settings say the timer is
+        // welcome, which is a file on this machine rather than anything the harness
+        // controls. If it is switched off here there is nothing to measure.
+        yield return ("with the timer idle", true, w =>
+        {
+            IslandTimer.Publish(new IslandTimerState(
+                IslandTimerPhase.Focus, TimeSpan.FromMinutes(18), TimeSpan.FromMinutes(25), false, 0));
+            IslandTimer.Clear();
+        });
+
         // The meters turned off is a setting rather than a state, so ExpandedHeight
         // reads it from the settings file and not from the row. The claim printed
         // beside this one is therefore the meters-on claim and will be out by the
@@ -689,6 +738,234 @@ internal static class Harness
             });
             w.NoticeRow.Visibility = Visibility.Visible;
         });
+    }
+
+    /// <summary>
+    /// What the shape does when a row arrives while the island is still opening.
+    ///
+    /// This is the case the open animation was never checked against, and it is the
+    /// normal one rather than an edge: the media row fills a beat after the first
+    /// hover because WinRT takes that long, and a focus block's row can appear at any
+    /// moment. Both answer by calling Resize, which starts a second height animation
+    /// on a shell that is already running one — and the width animation underneath it
+    /// carries on regardless.
+    ///
+    /// Prints the width and the height every frame or so, which is the only way to
+    /// see whether the two are still travelling together.
+    /// </summary>
+    private static int MidMove(string[] args)
+    {
+        var delay = args.Length > 1 && int.TryParse(args[1], CultureInfo.InvariantCulture, out var d) ? d : 60;
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app, "dark");
+
+        var settings = Settings.Load();
+        IslandTimer.Clear();
+        IslandTimer.SetAvailable(false);
+
+        var window = new IslandWindow(settings);
+        window.Show();
+        Pump(TimeSpan.FromMilliseconds(400));
+
+        var began = DateTime.UtcNow;
+        var fired = false;
+
+        Say($"  opening, with a row arriving {delay} ms in.");
+        Say("");
+        Say("     ms    width   height    target");
+
+        window.DriveExpanded(true);
+
+        for (var i = 0; i < 40; i++)
+        {
+            Pump(TimeSpan.FromMilliseconds(16));
+
+            var at = (DateTime.UtcNow - began).TotalMilliseconds;
+
+            if (!fired && at >= delay)
+            {
+                fired = true;
+
+                IslandTimer.SetAvailable(true);
+                IslandTimer.Publish(new IslandTimerState(
+                    IslandTimerPhase.Focus, TimeSpan.FromMinutes(18), TimeSpan.FromMinutes(25), false, 1));
+            }
+
+            Say($"  {at,5:n0}   {window.Shell.Width,6:n1}   {window.Shell.Height,6:n1}    {window.DeclaredHeight,6:n1}" +
+                (fired && at < delay + 20 ? "   <- the row arrives" : ""));
+        }
+
+        window.Close();
+        app.Shutdown();
+        return 0;
+    }
+
+    /// <summary>
+    /// Opens the island immediately after something starts playing, which is the case
+    /// the open used to get wrong.
+    ///
+    /// The rows on the panel were reconciled only by the once-a-second tick, so an
+    /// island opened in the gap between a track starting and the next tick opened to
+    /// the wrong height and then sprang open again when the tick came round. Two
+    /// moves where there should be one, the second of them unprompted.
+    ///
+    /// What this prints is the height the panel claims at the instant the open starts
+    /// against the height it ends at. Equal is one move. Different is two, and the
+    /// difference is the row that arrived late.
+    /// </summary>
+    private static int StaleOpen()
+    {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app, "dark");
+
+        IslandTimer.Clear();
+        IslandTimer.SetAvailable(false);
+
+        var options = new IslandExtrasOptions { ShowTrackProgress = false, ShowLevelBars = false };
+        var window = new IslandWindow(Settings.Load()) { MediaOptions = options };
+        window.Show();
+        Pump(TimeSpan.FromMilliseconds(400));
+
+        // Open and close once, so the media session is fetched and the island is past
+        // its one-off initialisation. Nothing is playing yet, so the row stays away.
+        window.DriveExpanded(true);
+        Pump(TimeSpan.FromSeconds(2));
+        window.DriveExpanded(false);
+        Pump(TimeSpan.FromMilliseconds(600));
+
+        var quiet = window.DeclaredHeight;
+        Say($"  with nothing playing, the panel claims {quiet:n1}");
+
+        var publisher = new FakePlayer();
+        if (!publisher.Start(TimeSpan.FromSeconds(217)))
+        {
+            Say("could not publish a media session on this machine; nothing to show");
+            window.Close();
+            app.Shutdown();
+            return 2;
+        }
+
+        // The moment something starts, before the once-a-second tick can have noticed.
+        // This is the window the bug lived in, and it is up to a second wide.
+        Pump(TimeSpan.FromMilliseconds(80));
+
+        Say("  a track has started. Opening before the tick can notice.");
+
+        window.DriveExpanded(true);
+
+        var atOpen = window.DeclaredHeight;
+        Say($"  at the instant the open starts, the panel claims {atOpen:n1}");
+
+        Pump(TimeSpan.FromSeconds(2));
+
+        var settled = window.DeclaredHeight;
+        Say($"  once everything has caught up, it claims   {settled:n1}");
+        Say("");
+
+        var ok = Math.Abs(atOpen - settled) < 0.5;
+
+        Say(ok
+            ? "one move: the shape was told the right height before it started."
+            : $"TWO MOVES: the panel opened {settled - atOpen:n1} short and had to grow again.");
+
+        publisher.Stop();
+        window.Close();
+        app.Shutdown();
+        return ok ? 0 : 1;
+    }
+
+    /// <summary>
+    /// Writes the island's own settings file and watches the island take the change
+    /// without being closed.
+    ///
+    /// The settings page used to answer every change by rebuilding the window. This
+    /// is the claim that replaced it: the same window, still open, drawing something
+    /// different a frame later. Checked by flipping each switch to its unusual value
+    /// and reading what the panel then claims for itself.
+    ///
+    /// The file is put back exactly as it was found, and deleted again if it was not
+    /// there to begin with — which on most machines it is not.
+    /// </summary>
+    private static int ApplyLive()
+    {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app, "dark");
+
+        var file = IslandExtrasOptions.FilePath;
+        var existed = System.IO.File.Exists(file);
+        var backup = existed ? System.IO.File.ReadAllText(file) : null;
+
+        Say(existed
+            ? $"  {file} exists; it will be put back exactly as it was."
+            : $"  {file} does not exist; it will be removed again.");
+        Say("");
+
+        IslandTimer.Clear();
+        IslandTimer.SetAvailable(true);
+
+        var window = new IslandWindow(Settings.Load());
+        window.Show();
+        Pump(TimeSpan.FromMilliseconds(400));
+
+        window.DriveExpanded(true);
+        Pump(TimeSpan.FromSeconds(2));
+
+        var bad = 0;
+
+        void Flip(string what, Action<IslandExtrasOptions> change, Func<bool> expected)
+        {
+            var options = IslandExtrasOptions.Load();
+            change(options);
+            options.Save();
+
+            // Everything the settings page does when a content switch moves, and
+            // nothing else: no Stop, no Start, no new window.
+            window.ApplyLive();
+            Pump(TimeSpan.FromMilliseconds(700));
+
+            var ok = expected();
+            if (!ok) bad++;
+
+            Say($"  {(ok ? "ok  " : "FAIL")}  {what}");
+        }
+
+        try
+        {
+            Flip("the focus timer off takes the row off the panel",
+                o => o.ShowPomodoro = false,
+                () => window.PomodoroRow.Visibility != Visibility.Visible);
+
+            Flip("and on puts it back",
+                o => o.ShowPomodoro = true,
+                () => window.PomodoroRow.Visibility == Visibility.Visible);
+
+            // The island was never closed through any of that.
+            var stillOpen = window.IsVisible && window.IsLoaded;
+            if (!stillOpen) bad++;
+            Say($"  {(stillOpen ? "ok  " : "FAIL")}  the same window did all of it");
+
+            // And the file really holds what was written: read back from disk rather
+            // than from the object that wrote it.
+            var reread = IslandExtrasOptions.Load();
+            var saved = reread.ShowPomodoro;
+            if (!saved) bad++;
+            Say($"  {(saved ? "ok  " : "FAIL")}  the file on disk reads back what was written");
+        }
+        finally
+        {
+            if (backup is not null) System.IO.File.WriteAllText(file, backup);
+            else if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
+
+            Say("");
+            Say(existed ? "  settings file put back." : "  settings file removed again.");
+        }
+
+        window.Close();
+        app.Shutdown();
+
+        Say(bad == 0 ? "the island took every change without being rebuilt." : $"{bad} check(s) FAILED.");
+        return bad == 0 ? 0 : 1;
     }
 
     // ------------------------------------------------------------------
@@ -867,6 +1144,13 @@ internal static class Harness
     /// </summary>
     private static int Keyboard(string[] args)
     {
+        // Stand in for the Pomodoro module, so the walk covers the timer's own row.
+        // Three of the island's buttons live there, and a row nobody can reach by
+        // keyboard is a row that is not finished.
+        IslandTimer.SetAvailable(true);
+        IslandTimer.Publish(new IslandTimerState(
+            IslandTimerPhase.Focus, TimeSpan.FromMinutes(18), TimeSpan.FromMinutes(25), false, 2));
+
         _ = args;
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Pomodoro</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks are their own program, the same way every other module does it. -->
+    <Compile Remove="tests\**" />
+    <Compile Remove="harness\**" />
+    <None Remove="tests\**" />
+    <None Remove="harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+    <ProjectReference Include="..\Islet.Modules.DynamicIsland\Islet.Modules.DynamicIsland.csproj" />
+  </ItemGroup>
+
+</Project>

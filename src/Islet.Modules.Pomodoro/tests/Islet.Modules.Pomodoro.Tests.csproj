@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Checks.cs in Islet.Core and in
+    every module beside it: no test framework, no packages, one `dotnet run`.
+
+    Everything checked in here is the cycle, which is arithmetic over an instant that
+    is handed in rather than read off the wall clock. Nothing opens a window, starts a
+    dispatcher timer, writes to %APPDATA% or goes near the network.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Pomodoro.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Pomodoro.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Pomodoro.csproj" />
+  </ItemGroup>
+
+</Project>

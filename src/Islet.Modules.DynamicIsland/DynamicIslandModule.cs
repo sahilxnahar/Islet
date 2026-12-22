@@ -87,17 +87,29 @@ public sealed class DynamicIslandModule : IModule, IConfigurableModule
         dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => _window?.TakeKeyboard()));
     }
 
-    /// <summary>Re-reads the settings that affect placement and content, without a restart.</summary>
-    public object CreateSettingsView() => new IslandSettingsView(_settings, ApplySettings);
+    public object CreateSettingsView() => new IslandSettingsView(_settings, ApplySettings, ApplyDisplaySettings);
 
+    /// <summary>
+    /// Rebuilds the island. For the two settings that are decided in its constructor
+    /// and cannot be changed in place: auto-hide, which is a timer that either exists
+    /// or does not, and the watchers, which hold a folder watch and a device poll.
+    /// </summary>
     public void ApplySettings()
     {
         if (_window is null) return;
 
-        // Anything structural — whether the meters exist at all — is simplest and
-        // least bug-prone to handle by rebuilding the window rather than by mutating
-        // a live visual tree.
         Stop();
         Start();
     }
+
+    /// <summary>
+    /// Hands the island its settings again without closing it.
+    ///
+    /// Everything about what the island draws — which readouts, where it sits, what
+    /// the media row shows, whether the focus timer appears — lands this way. The
+    /// window stays, so a notice being read, a focus block counting down and whatever
+    /// the Watch module has in the slot all survive somebody ticking a box, and the
+    /// pill does not blink out and back for every change.
+    /// </summary>
+    public void ApplyDisplaySettings() => _window?.ApplyLive();
 }

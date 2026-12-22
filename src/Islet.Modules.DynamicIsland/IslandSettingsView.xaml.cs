@@ -18,6 +18,17 @@ namespace Islet.Modules.DynamicIsland;
 public partial class IslandSettingsView : UserControl
 {
     private readonly Settings _settings;
+
+    /// <summary>
+    /// Rebuilds the island. Only the two settings that cannot be changed in place
+    /// use it: auto-hide, and the two watchers. See DynamicIslandModule.
+    /// </summary>
+    private readonly Action _rebuild;
+
+    /// <summary>
+    /// Hands the island its settings again with the window left where it is. What
+    /// every switch about what the island draws uses, which is nearly all of them.
+    /// </summary>
     private readonly Action _apply;
 
     /// <summary>
@@ -30,9 +41,10 @@ public partial class IslandSettingsView : UserControl
     private bool _loading = true;
     private bool _watchingDisplays;
 
-    internal IslandSettingsView(Settings settings, Action apply)
+    internal IslandSettingsView(Settings settings, Action rebuild, Action apply)
     {
         _settings = settings;
+        _rebuild = rebuild;
         _apply = apply;
         _extras = IslandExtrasOptions.Load();
 
@@ -48,10 +60,15 @@ public partial class IslandSettingsView : UserControl
         Unloaded += OnViewUnloaded;
 
         foreach (var box in new[] { ShowClock, ShowDate, ShowBattery, ShowStats, ShowMedia,
-                                    AutoHide, Use24Hour, ShowSeconds })
+                                    Use24Hour, ShowSeconds })
         {
             box.Click += (_, _) => OnChanged();
         }
+
+        // Auto-hide is the one switch in the shared settings that the window cannot
+        // take in place: the poll that brings the island back from off the screen is
+        // built in its constructor, so turning it on means building one.
+        AutoHide.Click += (_, _) => OnChanged(rebuild: true);
 
         foreach (var anchor in new[] { AnchorTopCentre, AnchorTopLeft, AnchorTopRight, AnchorBottom })
         {
@@ -63,9 +80,13 @@ public partial class IslandSettingsView : UserControl
         // belong to the island rather than to the suite.
         ShowProgress.Click += (_, _) => OnExtrasChanged();
         ShowLevelBars.Click += (_, _) => OnExtrasChanged();
-        WatchDownloads.Click += (_, _) => OnExtrasChanged();
-        WatchBatteries.Click += (_, _) => OnExtrasChanged();
-        BatteryThreshold.SelectionChanged += (_, _) => OnExtrasChanged();
+        ShowPomodoro.Click += (_, _) => OnExtrasChanged();
+
+        // The watchers hold a folder watch and a device poll, both built with the
+        // window, so these three are the ones that rebuild it.
+        WatchDownloads.Click += (_, _) => OnExtrasChanged(rebuild: true);
+        WatchBatteries.Click += (_, _) => OnExtrasChanged(rebuild: true);
+        BatteryThreshold.SelectionChanged += (_, _) => OnExtrasChanged(rebuild: true);
         PickFolder.Click += (_, _) => ChooseFolder();
         CheckBatteries.Click += (_, _) => ReportBatteries();
     }
@@ -132,17 +153,21 @@ public partial class IslandSettingsView : UserControl
                 : chosen;
 
         ShowFolder();
-        SaveExtras();
+
+        // The folder is what the watcher watches, and the watcher is built with the
+        // window, so this one rebuilds.
+        SaveExtras(rebuild: true);
     }
 
     private void ShowFolder() => DownloadFolder.Text = _extras.ResolveFolder();
 
-    private void OnExtrasChanged()
+    private void OnExtrasChanged(bool rebuild = false)
     {
         if (_loading) return;
 
         _extras.ShowTrackProgress = ShowProgress.IsChecked == true;
         _extras.ShowLevelBars = ShowLevelBars.IsChecked == true;
+        _extras.ShowPomodoro = ShowPomodoro.IsChecked == true;
         _extras.WatchDownloads = WatchDownloads.IsChecked == true;
         _extras.WatchDeviceBatteries = WatchBatteries.IsChecked == true;
 
@@ -152,17 +177,24 @@ public partial class IslandSettingsView : UserControl
             _extras.DeviceBatteryThreshold = threshold;
         }
 
-        SaveExtras();
+        SaveExtras(rebuild);
     }
 
     /// <summary>
-    /// Saves and restarts the island, which is what starts or stops the watchers:
-    /// they belong to the window, and applying the settings rebuilds it.
+    /// Writes the island's own file and tells the island to read it again.
+    ///
+    /// The island re-reads the file rather than being handed this copy of it, which
+    /// is deliberate: this page is not the only thing that ever writes it — the
+    /// device-battery ledger does too, from the window — and a page that pushed its
+    /// in-memory copy across would quietly undo whatever had been written since it
+    /// was loaded.
     /// </summary>
-    private void SaveExtras()
+    private void SaveExtras(bool rebuild)
     {
         _extras.Save();
-        _apply();
+
+        if (rebuild) _rebuild();
+        else _apply();
     }
 
     private void OnViewLoaded(object sender, RoutedEventArgs e)
@@ -246,6 +278,7 @@ public partial class IslandSettingsView : UserControl
 
         ShowProgress.IsChecked = _extras.ShowTrackProgress;
         ShowLevelBars.IsChecked = _extras.ShowLevelBars;
+        ShowPomodoro.IsChecked = _extras.ShowPomodoro;
 
         WatchDownloads.IsChecked = _extras.WatchDownloads;
         WatchBatteries.IsChecked = _extras.WatchDeviceBatteries;
@@ -283,7 +316,7 @@ public partial class IslandSettingsView : UserControl
         BatteryThreshold.SelectedItem ??= BatteryThreshold.Items[3];
     }
 
-    private void OnChanged()
+    private void OnChanged(bool rebuild = false)
     {
         if (_loading) return;
 
@@ -303,6 +336,8 @@ public partial class IslandSettingsView : UserControl
         _settings.IslandShowSeconds = ShowSeconds.IsChecked == true;
 
         _settings.Save();
-        _apply();
+
+        if (rebuild) _rebuild();
+        else _apply();
     }
 }

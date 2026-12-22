@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live harness, beside the headless checks rather than instead of them.
+
+    The checks decide the cycle on paper, against an instant handed in. This one puts
+    a real island on a real screen with a real module driving it, so the two questions
+    the checks cannot answer get answered: does the countdown actually appear in the
+    pill, and does the panel still look like the island when a row of buttons is added
+    to it.
+
+    Same shape as the island's own harness and the Watch module's: its own program,
+    driven by hand, kept out of the module's compile.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Pomodoro.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Pomodoro.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Pomodoro.csproj" />
+  </ItemGroup>
+
+</Project>

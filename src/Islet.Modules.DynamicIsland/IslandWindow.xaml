@@ -300,11 +300,29 @@
                                HorizontalAlignment="Left" VerticalAlignment="Center"
                                Typography.NumeralAlignment="Tabular"
                                Foreground="{DynamicResource GlassInk}" FontSize="13" FontWeight="SemiBold" />
-                    <TextBlock x:Name="PillPlaying" Text="&#x266A;" Foreground="{DynamicResource Accent}"
-                               AutomationProperties.Name="Something is playing"
-                               FontSize="13" HorizontalAlignment="Center"
-                               VerticalAlignment="Center" Visibility="Collapsed"
-                               ToolTip="Something is playing" />
+                    <!-- The middle of the pill. Two things want it and only one can
+                         have it: a focus block counting down is the thing somebody
+                         started on purpose and is waiting on, so it takes the space
+                         and the music note stands down while it is there. The note
+                         is one character saying something is playing; the countdown
+                         is the whole reason the timer was started. -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                        <TextBlock x:Name="PillPlaying" Text="&#x266A;" Foreground="{DynamicResource Accent}"
+                                   AutomationProperties.Name="Something is playing"
+                                   FontSize="13" VerticalAlignment="Center" Visibility="Collapsed"
+                                   ToolTip="Something is playing" />
+                        <TextBlock x:Name="PillTimerGlyph" Text="&#xE916;"
+                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                   Foreground="{DynamicResource Accent}" FontSize="11"
+                                   VerticalAlignment="Center" Margin="0,0,5,0"
+                                   Visibility="Collapsed" />
+                        <TextBlock x:Name="PillTimer"
+                                   Typography.NumeralAlignment="Tabular"
+                                   Foreground="{DynamicResource GlassInk}" FontSize="12.5"
+                                   FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right" VerticalAlignment="Center">
                         <!-- Whatever another module has asked to show in the pill: a
@@ -388,6 +406,7 @@
                         <TranslateTransform x:Name="ExpandedRise" />
                     </Grid.RenderTransform>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -564,17 +583,70 @@
                         </StackPanel>
                     </Grid>
 
+                    <!-- A focus block, when one is running. Drawn by the island and
+                         owned by nobody here: the Pomodoro module keeps the clock and
+                         publishes a reading, this draws it, and the buttons send one
+                         word back. See IslandTimer.
+
+                         Above the slot rather than below it, because the slot is a
+                         live picture of another window and a row of buttons under a
+                         moving image reads as part of the image. -->
+                    <Grid x:Name="PomodoroRow" Grid.Row="3" Grid.ColumnSpan="2"
+                          Margin="0,22,0,0" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- The same rule the media row carries, in the same place in
+                             the 22 above this row: 11 either side, so it reads as a
+                             boundary between two sections rather than a lid on one. -->
+                        <Border Grid.ColumnSpan="2" Height="1" Background="{DynamicResource GlassDivider}"
+                                VerticalAlignment="Top" Margin="0,-11,0,0" />
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="PomodoroTime"
+                                           Typography.NumeralAlignment="Tabular"
+                                           Foreground="{DynamicResource GlassInk}" FontSize="17"
+                                           FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock x:Name="PomodoroPhase"
+                                           Foreground="{DynamicResource GlassMuted}" FontSize="11.5"
+                                           VerticalAlignment="Center" Margin="9,2,0,0" />
+                            </StackPanel>
+
+                            <!-- How far through the block, on the same hairline bar the
+                                 track progress uses, so the two read as one idea. -->
+                            <Border x:Name="PomodoroTrack" Height="3" CornerRadius="1.5"
+                                    Background="{DynamicResource GlassTrack}"
+                                    HorizontalAlignment="Stretch" Margin="0,8,12,0">
+                                <Border x:Name="PomodoroBar" HorizontalAlignment="Left" Width="0"
+                                        CornerRadius="1.5" Background="{DynamicResource Accent}" />
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                            <Button x:Name="PomodoroPrimary" Style="{StaticResource NoticeAction}"
+                                    Content="Start" />
+                            <Button x:Name="PomodoroSkip" Style="{StaticResource NoticeAction}"
+                                    Content="Skip" Visibility="Collapsed" />
+                            <Button x:Name="PomodoroStop" Style="{StaticResource NoticeAction}"
+                                    Content="Stop" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Grid>
+
                     <!-- The slot another module can fill: the Watch module puts a live
                          region of someone else's window here. The island neither knows
                          nor cares what it is, only how tall it said it would be. -->
-                    <ContentControl x:Name="ExtraSlot" Grid.Row="3" Grid.ColumnSpan="2"
+                    <ContentControl x:Name="ExtraSlot" Grid.Row="4" Grid.ColumnSpan="2"
                                     Margin="0,16,0,0" Focusable="False"
                                     Visibility="Collapsed" />
 
                     <!-- The same notice, for someone who is already pointing at the
                          island when it arrives. Here it gets the two actions by
                          name: the collapsed pill only ever does the safe one. -->
-                    <Grid x:Name="NoticeRow" Grid.Row="4" Grid.ColumnSpan="2"
+                    <Grid x:Name="NoticeRow" Grid.Row="5" Grid.ColumnSpan="2"
                           Margin="0,22,0,0" Visibility="Collapsed">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />

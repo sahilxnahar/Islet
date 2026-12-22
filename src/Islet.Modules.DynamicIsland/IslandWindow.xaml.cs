@@ -106,6 +106,28 @@ public partial class IslandWindow : Window
     /// <summary>Built the first time a notice arrives, which on most machines is never.</summary>
     private DispatcherTimer? _noticeTimer;
 
+    /// <summary>
+    /// What a timer module last said it was doing. A value, not a handle: the island
+    /// draws it and cannot ask the timer anything. Idle on a machine where nobody has
+    /// started a focus block, which is the island exactly as it was before.
+    /// </summary>
+    private IslandTimerState _timer = IslandTimerState.Idle;
+
+    /// <summary>
+    /// What the time readout was last named, so the name is rewritten when the minute
+    /// changes rather than every second. A screen reader re-reads a control whose name
+    /// moves under it, and a countdown with a new name every second is a radio station.
+    /// </summary>
+    private string _timerSpoken = "";
+
+    /// <summary>
+    /// The one read of <c>island-extras.json</c>, shared by everything in here that
+    /// needs it. The media row asks for it on the first hover and the timer asks for
+    /// it the first time a block starts; whichever is first pays, and the file is read
+    /// once per island either way.
+    /// </summary>
+    private Task<IslandExtrasOptions>? _optionsLoad;
+
     public IslandWindow(Settings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -180,6 +202,18 @@ public partial class IslandWindow : Window
         IslandSurface.Changed += OnSurfaceChanged;
         TakeSurface();
 
+        // The same bargain as IslandSurface above: static, so it outlives this window,
+        // so OnClosed has to take the handlers off again or every island ever built
+        // stays alive for the life of the process.
+        IslandTimer.Changed += OnTimerChanged;
+        IslandTimer.Announced += OnTimerAnnounced;
+
+        PomodoroPrimary.Click += (_, _) => IslandTimer.Send(
+            _timer.IsRunning && !_timer.IsPaused ? IslandTimerCommand.Pause : IslandTimerCommand.StartOrResume);
+
+        PomodoroSkip.Click += (_, _) => IslandTimer.Send(IslandTimerCommand.Skip);
+        PomodoroStop.Click += (_, _) => IslandTimer.Send(IslandTimerCommand.Stop);
+
         if (_settings.IslandAutoHide)
         {
             // The island cannot receive MouseEnter while it is off-screen, so a hook
@@ -217,6 +251,12 @@ public partial class IslandWindow : Window
             // Inside the media row's block rather than beside it: it cannot be on
             // screen without the row, and the two grow together.
             if (ProgressRow.Visibility == Visibility.Visible) height += 22;
+
+            // The focus timer, when one is running or waiting to be started. Two
+            // numbers rather than one: the running row carries a progress bar and
+            // the idle row is a label and a button, and the difference is the bar
+            // plus the eight above it. Both came off `harness measure`.
+            if (PomodoroRow.Visibility == Visibility.Visible) height += _timer.IsRunning ? 57 : 47;
 
             // Whatever another module put in the slot, plus the margin above it. The
             // panel is told how tall it is rather than measuring it: a measure pass
@@ -303,6 +343,12 @@ public partial class IslandWindow : Window
         _tick.Start();
 
         ApplyReadoutVisibility();
+
+        // A block may already be running: this window is rebuilt whenever the island's
+        // settings are applied, and the timer belongs to its module rather than to any
+        // window, so it carries straight on across the rebuild.
+        _timer = IslandTimer.State;
+        ApplyTimer();
 
         if (_hideWatch is not null)
         {
@@ -470,6 +516,7 @@ public partial class IslandWindow : Window
         Add(MediaRow, AutomationProperties.GetName(TrackTitle));
         Add(ProgressRow, AutomationProperties.GetName(ElapsedText));
         Add(ProgressRow, AutomationProperties.GetName(RemainingText));
+        Add(PomodoroRow, AutomationProperties.GetName(PomodoroTime));
 
         parts.Add("Press Escape to go back.");
 
@@ -666,6 +713,8 @@ public partial class IslandWindow : Window
         RowIcon.Source = null;
 
         IslandSurface.Changed -= OnSurfaceChanged;
+        IslandTimer.Changed -= OnTimerChanged;
+        IslandTimer.Announced -= OnTimerAnnounced;
 
         // Hand the borrowed content back before this window goes. A UIElement has one
         // visual parent, so leaving it attached here would stop the next island from
@@ -893,7 +942,36 @@ public partial class IslandWindow : Window
         if (_isExpanded == expand) return;
         _isExpanded = expand;
 
-        if (expand) EnsureNowPlaying();
+        if (expand)
+        {
+            EnsureNowPlaying();
+
+            // The timer's row is on the panel, so the switch that governs it is worth
+            // having by the time the panel is open. Nothing waits on this.
+            EnsureOptions();
+
+            // Everything on the panel, brought up to date before the shape is told
+            // how tall to become.
+            //
+            // This is what the open used to get wrong, and it is the whole of the
+            // "it opens and then does something else" feeling. The rows on the panel
+            // — what is playing, whether the player publishes a timeline, the fan
+            // line — were only ever reconciled by the once-a-second tick. So the
+            // island opened to whatever had been true up to a second ago, and then,
+            // when the tick came round, a row appeared and the panel sprang open
+            // again by another fifty pixels. Two moves where there should be one, and
+            // the second one unprompted, a beat after the person had stopped moving
+            // the mouse.
+            //
+            // The refresh is the same work the tick does — a clock, two counters and
+            // one read of the media session — and it costs under a millisecond. The
+            // guard below is so that a row appearing during it does not start its own
+            // height animation a few microseconds before AnimateShell starts the real
+            // one.
+            _settling = true;
+            try { Refresh(); }
+            finally { _settling = false; }
+        }
 
         // The bars are a thing on the expanded panel, so closing the panel stops
         // them. Not at the end of the animation — now, before it starts: the panel
@@ -1399,7 +1477,7 @@ public partial class IslandWindow : Window
             // IslandExtras, which starts three seconds after the island and may not
             // have read it yet when somebody hovers at two. It is a few hundred
             // bytes of JSON and it is read on this background thread, once.
-            _mediaOptions = MediaOptions ?? await Task.Run(IslandExtrasOptions.Load).ConfigureAwait(false);
+            _mediaOptions = await OptionsAsync().ConfigureAwait(false);
 
             _mediaReady = await NowPlaying.InitialiseAsync().ConfigureAwait(false);
             Log.Write($"Now playing: {(_mediaReady ? "ready" : "unavailable")}");
@@ -1450,7 +1528,9 @@ public partial class IslandWindow : Window
 
         var playing = track.State == PlaybackState.Playing;
 
-        PillPlaying.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
+        // The middle of the pill belongs to the countdown while there is one. See the
+        // note beside PillPlaying in the XAML.
+        PillPlaying.Visibility = playing && !TimerOnPill ? Visibility.Visible : Visibility.Collapsed;
 
         // The button's name follows its glyph: both say what pressing it will do
         // rather than what is happening, which is the convention everywhere else.
@@ -1681,7 +1761,7 @@ public partial class IslandWindow : Window
     /// </summary>
     private void Resize()
     {
-        if (!_isExpanded) return;
+        if (!_isExpanded || _settling) return;
 
         Shell.BeginAnimation(HeightProperty, new DoubleAnimation
         {
@@ -1689,6 +1769,286 @@ public partial class IslandWindow : Window
             Duration = ShapeDuration(Move.Settling),
             EasingFunction = ShapeEase(Move.Settling),
         });
+    }
+
+    // ---- the focus timer ----
+
+    /// <summary>
+    /// Whether the countdown is taking the middle of the collapsed pill. The pill is
+    /// 196 pixels wide with a clock at one end and a battery at the other, so the one
+    /// slot in the middle goes to whichever of the two things that want it was asked
+    /// for on purpose.
+    /// </summary>
+    private bool TimerOnPill => _timer.IsRunning && !_timer.IsPaused && ShowTimer;
+
+    /// <summary>
+    /// Whether the island shows a timer at all.
+    ///
+    /// Until the settings file has been read, a running block shows and an idle row
+    /// does not. That is the right way round for the twenty milliseconds it lasts: a
+    /// countdown somebody started is worth showing before the preference about
+    /// whether to offer one has arrived, and the row that merely offers can wait.
+    /// </summary>
+    private bool ShowTimer =>
+        (IslandTimer.IsAvailable || _timer.IsRunning) &&
+        (_mediaOptions is { } options ? options.ShowPomodoro : _timer.IsRunning);
+
+    /// <summary>
+    /// The one read of the island's own settings file, whoever asks for it first.
+    ///
+    /// Both callers are late: the media row asks on the first hover and the timer
+    /// asks when a block starts. Neither is anywhere near the startup budget, and
+    /// sharing the task is what keeps a machine where both happen at once from
+    /// reading and parsing the same few hundred bytes twice.
+    /// </summary>
+    private Task<IslandExtrasOptions> OptionsAsync() =>
+        _optionsLoad ??= MediaOptions is { } supplied
+            ? Task.FromResult(supplied)
+            : Task.Run(IslandExtrasOptions.Load);
+
+    /// <summary>
+    /// Makes sure the settings are in hand, and redraws once they are. Returns at
+    /// once; nothing waits on it.
+    /// </summary>
+    private void EnsureOptions()
+    {
+        if (_mediaOptions is not null) return;
+
+        _ = FetchOptionsAsync();
+    }
+
+    private async Task FetchOptionsAsync()
+    {
+        try
+        {
+            var options = await OptionsAsync().ConfigureAwait(false);
+
+            // The island is rebuilt whenever its settings are applied, so the window
+            // this started on may be gone by now.
+            if (Dispatcher.HasShutdownStarted) return;
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                _mediaOptions ??= options;
+                ApplyTimer();
+
+                // The progress row and the level bars come out of the same file, so
+                // whatever it says about them lands at the same moment the timer's
+                // switch does rather than on the next tick.
+                if (_mediaReady) RefreshNowPlaying();
+            });
+        }
+        catch (Exception ex)
+        {
+            // Detached from anything that would surface it: without this a failure
+            // here is a task nobody awaits and nothing in the log.
+            Log.Write($"island: could not read the island settings for the timer: {ex}");
+        }
+    }
+
+    /// <summary>
+    /// A timer module published a reading. Published on the UI thread by the module,
+    /// so there is nothing to marshal here.
+    /// </summary>
+    private void OnTimerChanged(object? sender, IslandTimerState state)
+    {
+        var wasRunning = _timer.IsRunning;
+        _timer = state;
+
+        // The first block of a session is what makes the switch matter, so that is
+        // when the file is worth reading if nothing else has read it yet.
+        if (state.IsRunning && !wasRunning) EnsureOptions();
+
+        ApplyTimer();
+    }
+
+    /// <summary>
+    /// A block ended. Said on the island the same way a finished download is — the
+    /// notice pill, with its own clock — rather than through a second mechanism.
+    /// </summary>
+    private void OnTimerAnnounced(object? sender, IslandTimerAnnouncement announcement)
+    {
+        if (!ShowTimer) return;
+
+        ShowNotice(new IslandNotice(announcement.Glyph, announcement.Title, announcement.Detail));
+    }
+
+    /// <summary>
+    /// Draws whatever the timer last said, in both places it appears.
+    ///
+    /// Called once a second while a block runs, so everything in here is a property
+    /// set against a value that has usually not moved. The one expensive thing — the
+    /// panel growing or shrinking — happens only when the row appears or goes away.
+    /// </summary>
+    private void ApplyTimer()
+    {
+        var show = ShowTimer;
+        var state = _timer;
+
+        // The pill carries a countdown and nothing else: no label, no buttons, and
+        // nothing at all when the block is held or over. A pill that keeps saying
+        // "5:00, paused" is a pill that has stopped getting out of the way.
+        var onPill = TimerOnPill;
+
+        PillTimer.Text = onPill ? state.Clock : "";
+        PillTimer.Visibility = PillTimerGlyph.Visibility = onPill ? Visibility.Visible : Visibility.Collapsed;
+
+        // A break and a focus block both read as "0:58" and are opposite instructions,
+        // so the pill has to say which without a word: a stopwatch in the accent for
+        // work, a cup in the battery's green for a break. On a machine where the two
+        // colours are indistinguishable the glyph still differs, and the expanded
+        // panel says it in words.
+        var working = state.Phase == IslandTimerPhase.Focus;
+
+        PillTimerGlyph.Text = working ? "\uE916" : "\uEC32";
+        PillTimerGlyph.SetResourceReference(ForegroundProperty, working ? "Accent" : "Good");
+        PomodoroBar.SetResourceReference(BackgroundProperty, working ? "Accent" : "Good");
+
+        // Only ever the countdown, and only while it is counting: the glyph beside it
+        // says which kind of block without a word, and a name that changed every
+        // second would be read out every second.
+        AutomationProperties.SetName(PillTimer, onPill ? $"{state.Label}, {Words(state.Remaining)} left" : "");
+
+        // The expanded row is shown for a running block, a held one, and for nothing
+        // at all — because starting a block is one of the three ways in, and the
+        // other two are a tray entry and a shortcut nobody has bound yet.
+        var wanted = show ? Visibility.Visible : Visibility.Collapsed;
+        var changed = PomodoroRow.Visibility != wanted;
+
+        PomodoroRow.Visibility = wanted;
+
+        if (show) FillTimerRow(state);
+
+        // The running row is taller than the idle one, so a block starting or ending
+        // resizes the panel as surely as the row appearing does.
+        if (changed || _timerRowWasRunning != state.IsRunning)
+        {
+            _timerRowWasRunning = state.IsRunning;
+            EnsureWindowFits();
+            Resize();
+        }
+    }
+
+    /// <summary>Whether the row was last drawn in its taller, running form.</summary>
+    private bool _timerRowWasRunning;
+
+    /// <summary>
+    /// True while the panel's rows are being brought up to date for a move that is
+    /// about to be started. A row appearing in here must not start a height animation
+    /// of its own: the move that follows covers it, and two of them would fight.
+    /// </summary>
+    private bool _settling;
+
+    private void FillTimerRow(IslandTimerState state)
+    {
+        var running = state.IsRunning;
+
+        PomodoroTime.Text = running ? state.Clock : "Focus timer";
+        PomodoroTime.FontSize = running ? 17 : 13;
+
+        PomodoroPhase.Text = running
+            ? state.IsPaused ? state.Label + ", held" : state.Label
+            : "";
+
+        PomodoroTrack.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+
+        if (running && PomodoroTrack.ActualWidth > 0)
+            PomodoroBar.Width = PomodoroTrack.ActualWidth * state.Fraction;
+        else
+            PomodoroBar.Width = 0;
+
+        PomodoroPrimary.Content = state switch
+        {
+            { IsRunning: false } => "Start",
+            { IsPaused: true } => "Carry on",
+            _ => "Pause",
+        };
+
+        AutomationProperties.SetName(PomodoroPrimary, PomodoroPrimary.Content as string ?? "Start");
+
+        // Skip means "I have finished with this block, go on to the next part".
+        // Meaningless with nothing running.
+        PomodoroSkip.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        PomodoroStop.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+
+        AutomationProperties.SetName(PomodoroSkip,
+            state.Phase == IslandTimerPhase.Focus ? "Skip to the break" : "Skip to the next focus block");
+
+        AutomationProperties.SetName(PomodoroStop, "Stop the focus timer");
+
+        // The figure is the live region, and it is renamed only when the minute moves
+        // or the phase does. The seconds are on screen for anyone watching them; a
+        // name that changed with them would be read aloud once a second.
+        var spoken = running
+            ? $"{state.Label}, {Words(state.Remaining)} left" +
+              (state.CompletedBlocks > 0 ? $". {state.CompletedBlocks} done" : "")
+            : "Focus timer, not running";
+
+        if (spoken == _timerSpoken) return;
+
+        var phaseChanged = !_timerSpoken.StartsWith(state.Label, StringComparison.Ordinal);
+
+        _timerSpoken = spoken;
+        AutomationProperties.SetName(PomodoroTime, spoken);
+
+        // Out loud only when the block itself changed, not every minute.
+        if (phaseChanged) Announce(PomodoroTime);
+    }
+
+    /// <summary>
+    /// A duration in words, because "18:04" is read as a time of day.
+    ///
+    /// Rounded up to the minute above about a minute: a screen reader user does not
+    /// need "seventeen minutes and fifty-nine seconds", and "eighteen minutes" is
+    /// both shorter to say and what the figure on screen is about to read.
+    /// </summary>
+    private static string Words(TimeSpan left)
+    {
+        if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+
+        var seconds = (int)Math.Ceiling(left.TotalSeconds);
+
+        if (seconds < 60) return seconds == 1 ? "1 second" : $"{seconds} seconds";
+
+        var minutes = (int)Math.Ceiling(seconds / 60d);
+        return minutes == 1 ? "1 minute" : $"{minutes} minutes";
+    }
+
+    /// <summary>
+    /// Takes the settings again without being rebuilt.
+    ///
+    /// The island used to answer every settings change by closing this window and
+    /// opening another one, which is a blunt instrument and visibly so: tick a box
+    /// and the pill vanishes, a new one fades in somewhere, and anything that was on
+    /// it — a notice half read, a focus block's countdown, the Watch module's live
+    /// region — went through a teardown to come back looking the same. It also meant
+    /// the one piece of the island that must not be interrupted, the timer, was
+    /// interrupted by somebody looking at a checkbox; the timer survives because it
+    /// belongs to its module, but the window around it did not have to be thrown away
+    /// to find that out.
+    ///
+    /// So everything that is only about what the island draws is applied in place.
+    /// Two things still want a rebuild and are left to it, because both are decided
+    /// in the constructor: auto-hide, which is a timer that either exists or does
+    /// not, and the two watchers, which hold a FileSystemWatcher and a device poll.
+    /// </summary>
+    internal void ApplyLive()
+    {
+        ApplyReadoutVisibility();
+
+        // Read the island's own file again rather than trusting what is in hand: the
+        // settings page has just written to it.
+        _optionsLoad = null;
+        _mediaOptions = null;
+        EnsureOptions();
+
+        _timer = IslandTimer.State;
+        ApplyTimer();
+
+        Refresh();
+        Reposition();
+        EnsureWindowFits();
+        Resize();
     }
 
     /// <summary>

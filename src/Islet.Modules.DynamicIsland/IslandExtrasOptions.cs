@@ -83,6 +83,17 @@ internal sealed class IslandExtrasOptions
     /// </summary>
     public int LevelBarsHertz { get; set; } = 10;
 
+    /// <summary>
+    /// Whether the island shows a focus timer at all.
+    ///
+    /// On by default, and it costs nothing when it is: with no timer module running
+    /// the state is idle, and an idle timer draws one short row on the expanded panel
+    /// and nothing whatever on the pill. Off means the island ignores the timer
+    /// entirely — the block still runs, because the timer belongs to its module and
+    /// not to this window; it simply has nowhere to appear.
+    /// </summary>
+    public bool ShowPomodoro { get; set; } = true;
+
     /// <summary>The level at or below which a device is worth mentioning, per cent.</summary>
     public int DeviceBatteryThreshold { get; set; } = 20;
 

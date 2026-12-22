@@ -841,3 +841,193 @@ than a pass it has not earned. The underlying flakiness is untouched and is a re
 open question about the island's tab ring.
 
 Neither of the new elements is focusable, so the ring is still the same six stops.
+
+---
+
+# 5. The focus timer, and the open that stopped doing two things
+
+## A second seam, because the first one is the wrong shape
+
+`IslandSurface` is one slot holding somebody else's visual tree, and whoever is in it
+draws whatever they like. A focus timer is four fields and three buttons that have to
+look like the rest of the island, in the pill as well as the panel. Handing a module a
+`UIElement` for that would have meant it owning a piece of this window's typography,
+its palette and its collapsed-pill layout — and it would have evicted the Watch module
+from the one slot there is.
+
+So `IslandTimer` passes a value instead of a visual. A module owns the clock and says
+what it reads; the island owns every pixel and draws it. Commands go the other way,
+which is what lets the island's own buttons start a block without the island knowing
+what a Pomodoro is.
+
+```
+module  ──  IslandTimer.Publish(state)    ──▶  island draws it
+island  ──  IslandTimer.Send(command)     ──▶  module acts on it
+module  ──  IslandTimer.Announce(...)     ──▶  the notice pill, as above
+module  ──  IslandTimer.SetAvailable(..)  ──▶  island offers a Start button
+```
+
+Static, like `IslandSurface`, and for the same reason: this window is rebuilt whenever
+its settings are applied, so anything a module hands it has to outlive the window.
+`OnClosed` takes both handlers off again — a forgotten one would pin every island ever
+built for the life of the process.
+
+`SetAvailable` is what keeps the offer honest. With no timer module running — and
+nothing in this project references one — the state is idle, `IsAvailable` is false,
+and the island draws no row and reserves no height. It is exactly the island that was
+there before.
+
+The state is a `readonly record struct` so that a reading which has not moved compares
+equal and costs nothing: a held block publishes the same four fields every second and
+the island does not redraw.
+
+### What the pill does with it
+
+The middle of a 196-pixel pill takes one thing. A countdown somebody started on
+purpose beats a music note saying something is playing, so the note stands down while
+a block runs. A stopwatch in the accent colour means work, a cup in the battery's
+green means a break — the two read as the same four characters and are opposite
+instructions, so the glyph has to say which without a word, and the colour is a second
+signal rather than the only one.
+
+Nothing at all when the block is held or over. A pill that keeps saying "5:00, paused"
+has stopped getting out of the way.
+
+### Heights
+
+`ExpandedHeight` claims 57 for a running row and 47 for the idle one; the difference is
+the progress bar and the eight above it. Both came off `harness measure`, which grew
+three cases for this and now covers running, held and idle:
+
+```
+  with a focus block running         measures  202.0   claims  203.0   ok, 1.0 spare
+  with a block held                  measures  202.0   claims  203.0   ok, 1.0 spare
+  with the timer idle                measures  191.6   claims  193.0   ok, 1.4 spare
+```
+
+---
+
+## The settings stopped rebuilding the window
+
+Every change on the island's settings page used to answer by closing this window and
+opening another one. That is a blunt instrument and visibly so: tick a box and the
+pill vanishes, a new one fades in, and anything that was on it — a notice half read,
+the Watch module's live region, a focus block's countdown — went through a teardown to
+come back looking the same.
+
+`IslandWindow.ApplyLive()` now takes the settings in place: the readouts, the island's
+own file re-read from disk, the placement, and the panel's height. Two things still
+rebuild, because both are decided in the constructor and cannot be changed in place:
+auto-hide, which is a cursor poll that either exists or does not, and the two watchers,
+which hold a `FileSystemWatcher` and a device poll. The settings page knows which is
+which; everything about *what the island draws* is live.
+
+`harness applylive` is the claim, checked. It writes the island's own settings file,
+calls `ApplyLive`, and reads what the panel then draws — then puts the file back
+exactly as it found it, or deletes it again if it was not there, which on most machines
+it is not.
+
+```
+  ok    the focus timer off takes the row off the panel
+  ok    and on puts it back
+  ok    the same window did all of it
+  ok    the file on disk reads back what was written
+```
+
+---
+
+## The open was doing two moves
+
+This is the one that was worth finding.
+
+The rows on the panel — what is playing, whether the player publishes a timeline, the
+fan line — were reconciled only by the once-a-second tick. `SetExpanded` did not
+refresh them. So an island opened in the gap between a track starting and the next tick
+opened to the wrong height, and then, when the tick came round, a row appeared and the
+panel sprang open again by another fifty-six pixels. Two moves where there should be
+one, and the second one unprompted, a beat after the person had stopped moving the
+mouse. That gap is up to a second wide, and the first hover after anything starts
+playing lands in it.
+
+The fix is one line in `SetExpanded`: bring the panel's rows up to date *before*
+telling the shape how tall to become. The refresh is the same work the tick does — a
+clock, two counters and one read of the media session — and it costs under a
+millisecond. A `_settling` guard stops a row appearing during it from starting its own
+height animation microseconds before `AnimateShell` starts the real one.
+
+`harness staleopen` publishes a real media session and opens the island before the tick
+can notice:
+
+| | at the instant the open starts | once everything has caught up |
+|---|---|---|
+| with the fix | 202.0 | 202.0 |
+| with the fix removed | 146.0 | 202.0 |
+
+> TWO MOVES: the panel opened 56.0 short and had to grow again.
+
+## What the open actually looks like, now that somebody has looked
+
+The damped spring was written and never seen. `harness frames` photographs the move,
+and the numbers back the claims that were made for it:
+
+```
+     0 ms   196.0 x  33.6   panel 0.00   pill 1.00
+    40 ms   253.6 x  60.8   panel 0.00   pill 0.10
+    80 ms   387.2 x 121.6   panel 0.00   pill 0.00
+   120 ms   444.0 x 148.0   panel 0.46   pill 0.00
+   170 ms   441.6 x 147.2   panel 0.93   pill 0.00
+   240 ms   440.0 x 145.6   panel 1.00   pill 0.00
+```
+
+The overshoot is real and small: 4.0 pixels on a 440-pixel width and 2.4 on a
+145.6-pixel height, back inside a pixel by 240 ms. That is the "a spring you can only
+feel" the code claims, measured.
+
+The order is right — the pill is gone by 55 ms, the shape is at its target by 120 ms,
+and the panel arrives into a box that has stopped. The cost of that order is visible in
+the 80 ms frame: **for about 65 milliseconds the island is an empty box.** Four frames
+at 60 Hz. It is a deliberate trade — the alternative is a pill's clock and a panel's
+clock cross-fading on top of each other — and it is left alone, because changing it by
+feel without being able to watch it at speed would be guessing. It is named here so the
+next person does not have to find it with a stopwatch.
+
+The close needs nothing: the panel is at 0.42 by 30 ms while the shell has not started
+moving, the shape is two thirds closed by 60 ms, and the pill is back by 170 ms.
+
+A row arriving *while* the shape is already moving — `harness midmove` — retargets the
+spring rather than fighting it: width and height arrive together at 314 ms instead of
+240, with no backward step.
+
+## The tab ring grew three stops
+
+`PomodoroPrimary`, `PomodoroSkip` and `PomodoroStop` are focusable and named:
+
+```
+      Button         Pause
+      Button         Skip to the break
+      Button         Stop the focus timer
+```
+
+The island's spoken summary names the block too — *"… Focus, 18 minutes left. 2 done.
+Press Escape to go back."* The figure is renamed only when the minute or the phase
+moves, never with the seconds: a name that changed every second would be read out every
+second. `harness keyboard` now stands in for a timer module so the walk covers the row;
+it gave 9 stops on two runs out of three, and 1 on the third — the same pre-existing
+flakiness documented above, in both directions.
+
+## What is not verified here
+
+**The expanded panel has not been photographed on the real screen.** The pill has —
+mid-block and mid-break, in the real palette, with the countdown counting — but every
+picture of the open panel in this work is an offscreen render. Desktop screenshots on
+this machine mask windows belonging to apps that are not in the session's allowlist,
+and the lower two thirds of the panel fell inside one of those masks.
+
+**Nobody has hovered the island with a real mouse since this changed.** The open was
+driven through `DriveExpanded`, which is the same call the `MouseEnter` handler makes,
+and photographed frame by frame — but synthetic pointer moves did not reach the window
+on this desktop, so the hover itself is unexercised.
+
+**The two-move open was only ever proven for the media row.** The fan line and the
+progress row take the same path and are fixed by the same line, but only the media row
+has a harness that can make it appear on demand.
