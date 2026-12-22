@@ -28,6 +28,9 @@ namespace Islet.Modules.Upkeep.Harness;
 ///   --page cleanup|updates   which page to show (default cleanup)
 ///   --shot &lt;path&gt;      render to a PNG and exit
 ///   --scan                   measure every category and print the numbers
+///   --survey                 run the whole disk survey — every row, every size,
+///                            the leftover sweep and the build-output hunt — and
+///                            print it the way the page would show it
 ///   --winget                 run winget upgrade, print the output and the parse
 ///   --apps [word]            print the merged installed list, optionally filtered
 ///   --leftovers &lt;name&gt; run the leftover hunt for one application and print
@@ -45,6 +48,7 @@ internal static class Program
         Console.OutputEncoding = Encoding.UTF8;
 
         if (Array.IndexOf(args, "--scan") >= 0) return Scan();
+        if (Array.IndexOf(args, "--survey") >= 0) return Survey();
         if (Array.IndexOf(args, "--winget") >= 0) return Winget();
 
         var clean = ArgValue(args, "--clean");
@@ -141,6 +145,32 @@ internal static class Program
                         second.Start();
                     }
                     Console.WriteLine($"pressed: {pressed}");
+
+                    // --bottom on any page: scroll to the end once whatever the
+                    // click started has had time to finish, so a long page can be
+                    // photographed where the interesting part is.
+                    if (!messaging && Array.IndexOf(args, "--bottom") >= 0)
+                    {
+                        var later = new DispatcherTimer(DispatcherPriority.ApplicationIdle)
+                        {
+                            Interval = TimeSpan.FromSeconds(
+                                int.TryParse(ArgValue(args, "--scroll-after"), NumberStyles.Integer,
+                                    CultureInfo.InvariantCulture, out var wait) ? wait : 20),
+                        };
+
+                        later.Tick += (_, _) =>
+                        {
+                            later.Stop();
+                            foreach (var scroller in Descendants(view).OfType<ScrollViewer>())
+                            {
+                                scroller.UpdateLayout();
+                                scroller.ScrollToVerticalOffset(
+                                    scroller.ScrollableHeight * ScrollFraction(args));
+                            }
+                        };
+
+                        later.Start();
+                    }
                 };
 
                 started.Start();
@@ -172,6 +202,11 @@ internal static class Program
 
         return app.Run();
     }
+
+    /// <summary>How far down the page --bottom scrolls, 0 to 1. Default all the way.</summary>
+    private static double ScrollFraction(string[] args) =>
+        double.TryParse(ArgValue(args, "--fraction"), NumberStyles.Float,
+            CultureInfo.InvariantCulture, out var fraction) ? Math.Clamp(fraction, 0, 1) : 1;
 
     /// <summary>
     /// Presses a button or ticks a box by the text on its face, so a run can be
@@ -418,6 +453,56 @@ internal static class Program
     }
 
     // ---- the jobs that need real folders ----
+
+    /// <summary>
+    /// The whole disk survey, printed. Deletes nothing and ticks nothing; this is
+    /// the page's scan with a console instead of a window, so the numbers it puts
+    /// in front of somebody can be checked against another tool.
+    /// </summary>
+    private static int Survey()
+    {
+        var drive = SpaceSurvey.Drive();
+        Console.WriteLine(drive.Known
+            ? $"{drive.Name}  {FolderSize.Describe(drive.Used)} used, " +
+              $"{FolderSize.Describe(drive.Free)} free of {FolderSize.Describe(drive.Total)}"
+            : "drive: unknown");
+
+        var started = DateTime.UtcNow;
+        var rows = new SpaceSurvey().Scan(
+            onRow: null,
+            onProgress: where => Console.Error.WriteLine($"  …{where}"));
+
+        Console.WriteLine();
+        Console.WriteLine($"{"size",12}  {"action",-12} {"caution",-9} label");
+
+        foreach (var row in rows.Where(r =>
+                     r.Bytes > 0 || r.Unreadable > 0 || (r.Present && r.ManualCommand is not null)))
+        {
+            Console.WriteLine(
+                $"{FolderSize.Describe(row.Bytes),12}  {row.Action,-12} {row.Caution,-9} " +
+                $"{row.Label}{(row.CanTick ? "  [tickable]" : string.Empty)}" +
+                $"{(row.IsObviouslySafe ? "  [safe]" : string.Empty)}");
+
+            if (row.Evidence is not null)
+            {
+                foreach (var line in row.Evidence.Split('\n')) Console.WriteLine($"                  {line}");
+            }
+
+            if (row.Reason is not null) Console.WriteLine($"                  {row.Reason}");
+            if (row.Detail is not null)
+            {
+                foreach (var line in row.Detail.Split('\n').Take(8)) Console.WriteLine($"                  {line}");
+            }
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"accounted for:  {FolderSize.Describe(rows.Sum(r => r.Bytes))}");
+        Console.WriteLine($"Islet can clear: {FolderSize.Describe(rows.Where(r => r.CanTick).Sum(r => r.Bytes))}");
+        Console.WriteLine($"would be ticked by the safe button: " +
+                          $"{FolderSize.Describe(rows.Where(r => r.IsObviouslySafe).Sum(r => r.Bytes))}");
+        Console.WriteLine($"took {(DateTime.UtcNow - started).TotalSeconds:0.0}s");
+        return 0;
+    }
 
     private static int Scan()
     {

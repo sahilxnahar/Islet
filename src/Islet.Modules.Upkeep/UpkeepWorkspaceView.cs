@@ -8,19 +8,19 @@ using Islet.Core;
 namespace Islet.Modules.Upkeep;
 
 /// <summary>
-/// The three pages, with a switch between them.
+/// The four pages, with a switch between them.
 ///
 /// Each page is built the first time it is looked at, not when the module starts
-/// and not when this view is created. The cleanup page alone holds a row per
-/// category and a runner; the updates page holds a console; the uninstall page
-/// reads four sources and can hold several hundred rows. Building all three at
+/// and not when this view is created. The disk page alone holds a row per place it
+/// measured and a survey; the updates page holds a console; the uninstall page
+/// reads four sources and can hold several hundred rows. Building all four at
 /// sign-in for a window most sessions never open is the cost this suite exists to
 /// avoid.
 /// </summary>
 internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposable
 {
     private readonly ContentControl _host = new();
-    private CleanupView? _cleanup;
+    private SpaceView? _space;
     private UpdatesView? _updates;
     private UninstallView? _uninstall;
     private MessagingView? _messaging;
@@ -55,7 +55,7 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
             GroupName = "upkeep",
         };
 
-        disk.Checked += (_, _) => ShowCleanup();
+        disk.Checked += (_, _) => ShowSpace();
         apps.Checked += (_, _) => ShowUpdates();
         uninstall.Checked += (_, _) => ShowUninstall();
         messaging.Checked += (_, _) => ShowMessaging();
@@ -86,7 +86,7 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
             Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = thin;
         }
 
-        ShowCleanup();
+        ShowSpace();
 
         // The app window drops a page it is not showing when it closes, and this is
         // where the two inner pages let go of what they are holding. Only when
@@ -106,23 +106,23 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
     /// large trees, or an upgrade mid-install, is not something to throw away.
     /// </summary>
     public bool IsHoldingWork =>
-        (_cleanup?.IsHoldingWork ?? false)
+        (_space?.IsHoldingWork ?? false)
         || (_updates?.IsHoldingWork ?? false)
         || (_uninstall?.IsHoldingWork ?? false)
         || (_messaging?.IsHoldingWork ?? false);
 
     public void Dispose()
     {
-        _cleanup?.Dispose();
+        _space?.Dispose();
         _updates?.Dispose();
         _uninstall?.Dispose();
         _messaging?.Dispose();
     }
 
-    private void ShowCleanup()
+    private void ShowSpace()
     {
-        _cleanup ??= new CleanupView();
-        _host.Content = _cleanup;
+        _space ??= new SpaceView();
+        _host.Content = _space;
     }
 
     private void ShowUpdates()

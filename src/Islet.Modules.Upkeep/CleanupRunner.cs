@@ -21,6 +21,15 @@ internal sealed class CategoryScan
     /// <summary>Folders the walk could not open. A non-zero count makes the size a floor.</summary>
     internal int Unreadable { get; set; }
 
+    /// <summary>
+    /// Whether any of the category's folders is on the disk at all, whatever this
+    /// process may do with it. Not the same as <see cref="Available"/>: the
+    /// finished Windows Update downloads are three hundred megabytes that exist
+    /// and that an ordinary account may not touch, and a page that says "not on
+    /// this machine" about them is wrong rather than merely unhelpful.
+    /// </summary>
+    internal bool AnyRootExists { get; set; }
+
     /// <summary>False when there is nothing here to offer, with <see cref="Reason"/> saying why.</summary>
     internal bool Available => UsableRoots.Count > 0 || Category.IsRecycleBin;
 
@@ -127,6 +136,7 @@ internal sealed class CleanupRunner
         var missing = 0;
         var refused = 0;
         var notWritable = 0;
+        var exists = false;
 
         foreach (var target in category.Targets)
         {
@@ -143,12 +153,19 @@ internal sealed class CleanupRunner
 
             if (!Directory.Exists(target.Root)) { missing++; continue; }
 
+            exists = true;
+
             if (!IsWritable(target.Root)) { notWritable++; continue; }
 
             usable.Add(target.Root);
         }
 
-        var scan = new CategoryScan { Category = category, UsableRoots = usable };
+        var scan = new CategoryScan
+        {
+            Category = category,
+            UsableRoots = usable,
+            AnyRootExists = exists || category.IsRecycleBin,
+        };
 
         if (usable.Count == 0)
         {

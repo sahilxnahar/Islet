@@ -15,6 +15,37 @@ internal readonly record struct SizeResult(long Bytes, int Files, int Unreadable
 }
 
 /// <summary>
+/// A walk's findings, plus the two extra facts the leftover sweep has to have.
+///
+/// They are here rather than in a second walk because the walk is the expensive
+/// part: asking "how big is this folder, when was anything in it last written, and
+/// does it hold a program" costs one pass over the tree if the pass answers all
+/// three, and three passes if it does not.
+/// </summary>
+/// <param name="NewestWrite">
+/// The most recent write time anywhere in the tree, in UTC.
+/// <see cref="DateTime.MinValue"/> when the walk found no file at all, which is
+/// not the same as "very old" and is never shown as a date.
+/// </param>
+/// <param name="HoldsProgram">
+/// True when the tree holds something that can be run or loaded. A folder with a
+/// program in it is not somebody's leftover data; it is far more likely to be an
+/// application that installs without telling Windows, and the sweep refuses to
+/// call it a leftover on those grounds alone.
+/// </param>
+internal readonly record struct FolderFacts(
+    long Bytes,
+    int Files,
+    int Unreadable,
+    DateTime NewestWrite,
+    bool HoldsProgram)
+{
+    internal static FolderFacts Empty => new(0, 0, 0, DateTime.MinValue, false);
+
+    internal SizeResult Size => new(Bytes, Files, Unreadable);
+}
+
+/// <summary>
 /// Measuring a folder, honestly.
 ///
 /// <c>Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)</c> is the
@@ -42,13 +73,27 @@ internal static class FolderSize
     /// path that is not there, which is the same answer the caller wants: nothing
     /// to reclaim.
     /// </summary>
-    internal static SizeResult Measure(string path, CancellationToken cancel = default)
+    internal static SizeResult Measure(string path, CancellationToken cancel = default) =>
+        Inspect(path, cancel).Size;
+
+    /// <summary>
+    /// The same walk, reporting everything it saw rather than only the total.
+    ///
+    /// <see cref="Measure"/> is this with the extra answers thrown away. There is
+    /// one walk in this file and there is meant to go on being one: the care in it —
+    /// the per-folder try, the counted refusals, the reparse points it will not
+    /// follow — is the part that took work to get right, and a second copy of it
+    /// would be a second copy to get wrong.
+    /// </summary>
+    internal static FolderFacts Inspect(string path, CancellationToken cancel = default)
     {
-        if (string.IsNullOrWhiteSpace(path)) return SizeResult.Empty;
+        if (string.IsNullOrWhiteSpace(path)) return FolderFacts.Empty;
 
         long bytes = 0;
         var files = 0;
         var unreadable = 0;
+        var newest = DateTime.MinValue;
+        var holdsProgram = false;
 
         var pending = new Stack<string>();
         pending.Push(path);
@@ -103,6 +148,11 @@ internal static class FolderSize
                     {
                         bytes += file.Length;
                         files++;
+
+                        var written = file.LastWriteTimeUtc;
+                        if (written > newest) newest = written;
+
+                        if (!holdsProgram && IsProgram(file.Name)) holdsProgram = true;
                     }
                 }
                 catch (UnauthorizedAccessException) { unreadable++; }
@@ -110,7 +160,31 @@ internal static class FolderSize
             }
         }
 
-        return new SizeResult(bytes, files, unreadable);
+        return new FolderFacts(bytes, files, unreadable, newest, holdsProgram);
+    }
+
+    /// <summary>
+    /// Whether a file name is something Windows can run or load.
+    ///
+    /// A fixed list of extensions, compared whole. Not a guess about content: a
+    /// <c>.exe</c> that is really a text file still counts, and a program with no
+    /// extension still does not. The sweep that uses this treats a yes as a reason
+    /// to leave a folder alone, so being wrong in this direction costs nothing but
+    /// a folder that stays on the disk.
+    /// </summary>
+    internal static bool IsProgram(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+
+        var extension = Path.GetExtension(name);
+        if (extension.Length == 0) return false;
+
+        foreach (var known in new[] { ".exe", ".dll", ".sys", ".msi", ".com", ".scr", ".ocx", ".cpl" })
+        {
+            if (extension.Equals(known, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
     }
 
     /// <summary>

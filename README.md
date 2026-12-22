@@ -28,7 +28,7 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 
 <table>
 <tr>
-<td width="50%"><img src="assets/screenshots/upkeep.png" alt="Upkeep's disk space page, which explains what it will and will not delete"></td>
+<td width="50%"><img src="assets/screenshots/upkeep.png" alt="Upkeep's disk space page, which measures where the disk went and explains what it will and will not delete"></td>
 <td width="50%"><img src="assets/screenshots/shortcuts.png" alt="The Shortcuts page, listing every key Islet holds, each one rebindable"></td>
 </tr>
 <tr>
@@ -65,7 +65,7 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Alerts** | Tells you when the machine is in trouble — sustained CPU, a temperature that stays high, a disk filling up — instead of leaving you to notice. Every threshold is yours to set, and nothing fires on a brief spike. |
 | **Display brightness** | Every screen on one page, including the external monitors Windows cannot dim at all. Uses the monitor's own DDC/CI control where it exists, and a software dimmer where it does not. |
 | **Mouse and keyboard** | The pointer and keyboard behaviour Windows buries or lacks: smooth and linear scrolling, pointer acceleration off, focus follows mouse, side buttons bound to anything, a click filter for a worn switch, key debounce, and the Windows key opening the palette. All off until you ask. |
-| **Upkeep** | Disk cleanup that names what it will delete and why, a `winget upgrade` front end, and an uninstaller that runs the publisher's own uninstaller first and then offers you the mess it left — folders, registry keys, Startup entries. Nothing is ticked for you; folders go to the Recycle Bin. |
+| **Upkeep** | A measured account of where your disk went — Windows' own housekeeping, caches, package managers, build output, folders whose program is gone — biggest first, with what each one costs to clear and whether it comes back. The parts only Windows can clear show its command rather than being faked. Plus a `winget upgrade` front end and an uninstaller that runs the publisher's own uninstaller first and then offers you the mess it left. Nothing is ticked for you; folders go to the Recycle Bin. |
 | **Shelf and scratchpad** | Somewhere to put a file on its way between two places, and somewhere to put a thought. Drag files onto the shelf and off it again. |
 | **Watch** | Pin a corner of any window into the island and keep watching it after the window is buried — a build, a download, a long query. |
 | **Coding agents** | Which AI coding agents are running, in which folder, for how long, and what they are costing in CPU and memory. Reads nothing but the process list. |

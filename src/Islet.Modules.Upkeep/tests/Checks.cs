@@ -69,6 +69,15 @@ internal static partial class Checks
         ScheduledTaskParsingChecks();
         WingetListParsingChecks();
 
+        // The disk survey.
+        BuildOutputChecks();
+        BuildOutputWalkChecks();
+        SizeArithmeticChecks();
+        SpaceRowChecks();
+        SpaceCatalogChecks();
+        OrphanChecks();
+        OrphanGateChecks();
+
         // Messaging downloads.
         MessagingAdmissionChecks();
         MessagingRuleChecks();
@@ -937,12 +946,14 @@ internal static partial class Checks
             Skip("a leftover goes to the Recycle Bin (run with --live)");
             Skip("a registry key is exported before it is removed (run with --live)");
             Skip("a shortcut in Startup is allowed and nothing else is (run with --live)");
+            Skip("the disk survey really recycles a leftover (run with --live)");
             return;
         }
 
         RecycleBinLiveCheck();
         RegistryExportLiveCheck();
         StartupShortcutLiveCheck();
+        SurveyRemovalLiveCheck();
     }
 
     /// <summary>

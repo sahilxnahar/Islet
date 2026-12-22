@@ -131,6 +131,17 @@ internal sealed class LeftoverHunt
 
     private readonly Allowlist _gate;
 
+    /// <summary>
+    /// Whether a name in one of the containers belongs to nobody in particular.
+    ///
+    /// The set above is as useful to the disk survey's sweep for folders whose
+    /// program is gone as it is here, and there should be one copy of it: a second
+    /// list that drifts is how a sweep ends up offering somebody's Documents
+    /// junction or Windows' own Packages folder as a leftover.
+    /// </summary>
+    internal static bool IsNeverALeftover(string? name) =>
+        !string.IsNullOrEmpty(name) && NeverALeftover.Contains(name);
+
     internal LeftoverHunt()
         : this(Allowlist.OfLeftoverContainers(), Allowlist.LeftoverContainers())
     {

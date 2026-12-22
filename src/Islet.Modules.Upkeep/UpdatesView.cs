@@ -117,7 +117,7 @@ internal sealed class UpdatesView : UserControl, IRetainsWork, IDisposable
         };
         _consentWatch.Tick += (_, _) => NoteConsentPrompt();
 
-        // Deliberately no Unloaded handler: see the note in CleanupView. Switching
+        // Deliberately no Unloaded handler: see the note in SpaceView. Switching
         // pages while an upgrade runs must not stop watching it.
     }
 

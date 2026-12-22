@@ -118,9 +118,16 @@ internal sealed class UpkeepSettingsView : UserControl
             "removes goes to the Recycle Bin; a file that will not go there is left alone " +
             "and named rather than deleted another way."));
         what.Children.Add(Hint(
-            "No administrator rights. Some of the list needs them — the shared temporary " +
-            "folder and finished Windows Update downloads — and those are shown as out " +
-            "of reach rather than quietly skipped."));
+            "No administrator rights, and nothing that quietly asks for them. Several of " +
+            "the largest things on a Windows drive need them — the component store, the " +
+            "Delivery Optimization cache, finished Windows Update downloads — and the disk " +
+            "page measures those, says so, and prints Windows' own command for you to run " +
+            "yourself. It does not run the command and it does not delete by hand instead."));
+        what.Children.Add(Hint(
+            "No deleting inside your own code folders. Build output is often the largest " +
+            "thing on a developer's drive and the disk page measures it to the folder — but " +
+            "Projects, source, repos, git, dev, Documents and Desktop are refused by the " +
+            "allowlist, so there is no box on that row and no button that would make one."));
 
         var root = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
         root.Children.Add(new Border { Style = Find("Card"), Child = panel });
