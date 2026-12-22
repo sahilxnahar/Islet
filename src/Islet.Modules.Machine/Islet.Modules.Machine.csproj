@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Machine</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The XAML compiler builds this project a second time through a generated
+         "_wpftmp" project, and that one does not inherit the usual obj\ exclusion:
+         without this it globs the generated AssemblyInfo under obj\ and fails with
+         a pile of CS0579 duplicate-attribute errors the moment obj\ is warm. -->
+    <Compile Remove="obj\**" />
+    <Compile Remove="bin\**" />
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Compile Remove="harness\**" />
+    <None Remove="harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+
+    <!--
+      Two module references, and they are the whole reason this module exists where
+      it does rather than inside Islet.Core.
+
+      Core cannot see a module — modules reference Core, not the other way round —
+      so the capability service leaves two answers as seams: is there a Bluetooth
+      radio with anything paired to it, and can any screen's backlight actually be
+      driven. Both already have a careful implementation here (the classic-Bluetooth
+      enumeration, the DDC/CI range handling and the WMI path to the built-in
+      panel), and asking again in Core would mean a second copy of each to keep
+      true. So this module fills the seams in MachineProbes and everything else in
+      the suite gets the full picture through Capabilities.
+
+      The cost is that these two modules must build before this one. They are leaf
+      modules with no module references of their own, so the graph stays shallow.
+    -->
+    <ProjectReference Include="..\Islet.Modules.Bluetooth\Islet.Modules.Bluetooth.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Display\Islet.Modules.Display.csproj" />
+  </ItemGroup>
+
+</Project>

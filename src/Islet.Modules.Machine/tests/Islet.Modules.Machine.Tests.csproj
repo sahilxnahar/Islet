@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Checks.cs in Islet.Core and in
+    Islet.Modules.Display: no test framework, no packages, one `dotnet run`.
+
+    It is here rather than in Islet.Core's suite even though most of what it checks
+    lives in Islet.Core. Two reasons: the capability service's two interesting
+    answers arrive through seams this module fills, so checking the whole picture
+    needs this assembly anyway; and Islet.Core\tests\ is a file other sessions are
+    working in, which is not somewhere to drop four hundred lines in a shared
+    checkout.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Machine.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Machine.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Machine.csproj" />
+  </ItemGroup>
+
+</Project>

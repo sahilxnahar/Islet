@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Shows the "This machine" page outside the Islet host, so it can be looked at
+    and photographed before the module is registered in App.xaml.cs — which is a
+    file several sessions are editing at once, and not a thing to touch for a look.
+
+    Same arrangement as the Upkeep harness: it does not reference Islet.App, it
+    loads Theme.Dark.xaml and Theme.xaml from the repository with XamlReader.
+    Neither has code-behind, and building Islet.App fails outright while Islet.exe
+    is running, which on this machine it usually is.
+
+    Not part of the solution, and excluded from the module's own compile items.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Machine.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Machine.Harness</AssemblyName>
+    <StartupObject>Islet.Modules.Machine.Harness.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Machine.csproj" />
+  </ItemGroup>
+
+</Project>

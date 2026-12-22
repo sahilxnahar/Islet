@@ -13,6 +13,7 @@
     <Project Path="src/Islet.Modules.DynamicIsland/Islet.Modules.DynamicIsland.csproj" />
     <Project Path="src/Islet.Modules.Input/Islet.Modules.Input.csproj" />
     <Project Path="src/Islet.FanProbe/Islet.FanProbe.csproj" />
+    <Project Path="src/Islet.Modules.Machine/Islet.Modules.Machine.csproj" />
     <Project Path="src/Islet.Modules.MenuBar/Islet.Modules.MenuBar.csproj" />
     <Project Path="src/Islet.Modules.Mixer/Islet.Modules.Mixer.csproj" />
     <Project Path="src/Islet.Modules.Palette/Islet.Modules.Palette.csproj" />
