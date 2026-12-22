@@ -15,6 +15,7 @@ using Islet.Modules.Convert;
 using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
 using Islet.Modules.Input;
+using Islet.Modules.Machine;
 using Islet.Modules.MenuBar;
 using Islet.Modules.Mixer;
 using Islet.Modules.Palette;
@@ -244,6 +245,7 @@ public partial class App : System.Windows.Application
         // starts no capture, makes no Direct3D device, and reads nothing. It is a
         // facility until you point it at a window.
         _host.Register(new WatchModule());
+        _host.Register(new MachineModule());
 
         // A ring of actions at the cursor, drawn from the palette's command list so
         // the two cannot drift apart. Off by default: it takes a chord.
