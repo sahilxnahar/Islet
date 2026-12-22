@@ -18,6 +18,9 @@ namespace Islet.Modules.TrayTidy;
 /// </summary>
 public partial class TrayTidySettingsView : UserControl
 {
+    /// <summary>True while a scan is in flight, so a second one is refused.</summary>
+    private bool _scanning;
+
     private readonly TrayTidyModule _module;
     private bool _loading;
 
@@ -88,19 +91,50 @@ public partial class TrayTidySettingsView : UserControl
 
     private void OnRescan(object sender, RoutedEventArgs e) => Rescan_Internal();
 
-    private void Rescan_Internal()
+    /// <summary>
+    /// Scan for tray icons without freezing the page while it happens.
+    ///
+    /// <see cref="TrayCatalogue.All"/> walks Explorer's notification area through UI
+    /// Automation, which is a cross-process call into another program's visual tree.
+    /// It took between 880 and 1220 ms on the machine this was written on, and it has
+    /// a timeout path, so there is no upper bound worth relying on. Running it in the
+    /// Loaded handler made opening this page the slowest thing in Islet: the window
+    /// sat there, not repainting, for about a second.
+    ///
+    /// The scan now happens on the thread pool and the page is drawn immediately.
+    /// Re-entry is refused rather than queued — pressing Rescan twice should not start
+    /// two walks of Explorer — and the result is applied on the UI thread.
+    /// </summary>
+    private async void Rescan_Internal()
     {
-        IReadOnlyList<TrayItem> items;
+        if (_scanning) return;
+        _scanning = true;
+        Rescan.IsEnabled = false;
+        ScanStatus.Text = "Asking Windows which icons are there…";
+
+        IReadOnlyList<TrayItem>? items = null;
+        string? failure = null;
+
         try
         {
-            items = TrayCatalogue.All();
+            items = await Task.Run(TrayCatalogue.All).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is System.Windows.Automation.ElementNotAvailableException
                                       or TimeoutException
                                       or InvalidOperationException)
         {
             Log.Write($"tray-tidy: scan failed ({ex.GetType().Name})");
-            ScanStatus.Text = "Windows would not hand over the list just now. Try Rescan again.";
+            failure = "Windows would not hand over the list just now. Try Rescan again.";
+        }
+        finally
+        {
+            _scanning = false;
+            Rescan.IsEnabled = true;
+        }
+
+        if (items is null)
+        {
+            ScanStatus.Text = failure ?? "The scan did not finish.";
             return;
         }
 
