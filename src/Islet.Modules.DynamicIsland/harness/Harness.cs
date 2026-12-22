@@ -957,6 +957,12 @@ internal static class Harness
             if (backup is not null) System.IO.File.WriteAllText(file, backup);
             else if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
 
+            // AtomicFile keeps a .bak beside whatever it writes. On a machine that
+            // had no settings file to begin with, that backup is this harness's own
+            // litter and nothing else's.
+            var stray = file + ".bak";
+            if (!existed && System.IO.File.Exists(stray)) System.IO.File.Delete(stray);
+
             Say("");
             Say(existed ? "  settings file put back." : "  settings file removed again.");
         }
