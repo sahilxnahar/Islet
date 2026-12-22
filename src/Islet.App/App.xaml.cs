@@ -19,6 +19,7 @@ using Islet.Modules.Machine;
 using Islet.Modules.MenuBar;
 using Islet.Modules.Mixer;
 using Islet.Modules.Palette;
+using Islet.Modules.Pomodoro;
 using Islet.Modules.Shelf;
 using Islet.Modules.Radial;
 using Islet.Modules.Quick;
@@ -246,6 +247,11 @@ public partial class App : System.Windows.Application
         // facility until you point it at a window.
         _host.Register(new WatchModule());
         _host.Register(new MachineModule());
+
+        // A focus block, counting down in the island. On by default, and it costs one
+        // object until somebody starts one: no timer, no file read, and a shortcut
+        // bound to nothing.
+        _host.Register(new PomodoroModule());
 
         // A ring of actions at the cursor, drawn from the palette's command list so
         // the two cannot drift apart. Off by default: it takes a chord.

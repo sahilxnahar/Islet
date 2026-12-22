@@ -46,6 +46,7 @@
     <ProjectReference Include="..\Islet.Modules.Upkeep\Islet.Modules.Upkeep.csproj" />
     <ProjectReference Include="..\Islet.Modules.Watch\Islet.Modules.Watch.csproj" />
     <ProjectReference Include="..\Islet.Modules.Machine\Islet.Modules.Machine.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Pomodoro\Islet.Modules.Pomodoro.csproj" />
 
     <!-- Build order only. Islet must NOT link against the probe: the probe is
          marked requireAdministrator, and referencing its assembly would drag
