@@ -74,8 +74,20 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 
 ## Install
 
-Download the latest release, unzip it anywhere, and run `Islet.exe`. There is no
-installer and nothing is written outside your own user folder.
+Get it from the [releases page](https://github.com/sahilxnahar/Islet/releases/latest).
+There are two downloads and they contain the same program:
+
+- **`Islet-Setup-<version>.exe`** — the installer. Puts Islet in your own user
+  folder, offers to start it at login, and adds an entry to Apps & features so
+  it uninstalls the way anything else does. This is the one to take if you are
+  not sure.
+- **`Islet-<version>-win-x64.zip`** — the portable copy. Unzip it anywhere and
+  run `Islet.exe`. Nothing is written outside your own user folder, and nothing
+  is registered, so deleting the folder removes it.
+
+A `.sha256` sits beside each file if you want to check what you downloaded.
+
+Where it runs:
 
 - **Windows 11** — everything works.
 - **Windows 10, 1809 and later** — everything works except the Windows 11 window
