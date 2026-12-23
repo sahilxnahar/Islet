@@ -93,6 +93,12 @@ public static class MachineQuestions
     /// </summary>
     private static readonly string[] BoardsWhereFanLevelDidNotTrack = ["8BB2"];
 
+    /// <summary>
+    /// The same answer for the board this is running on, for anything about to show
+    /// a fan speed. The board cannot change while Islet runs, so it is read once.
+    /// </summary>
+    public static bool FanSpeedIsReliableHere { get; } = FanLevelIsCredible(Hardware.ReadFirmware().Board);
+
     internal static bool FanLevelIsCredible(string? board)
     {
         var name = FirmwareIdentity.Clean(board);

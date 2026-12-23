@@ -30,6 +30,9 @@ public sealed class WallpaperModule : IConfigurableModule, IDisposable
 
     public string Description => "A picture per screen, and a folder to rotate through.";
 
+    // Claims a shortcut. It changes no wallpaper until a folder has been chosen.
+    public bool EnabledByDefault => true;
+
     public void Start()
     {
         ShortcutRegistry.Shared.Add(

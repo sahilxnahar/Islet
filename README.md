@@ -164,13 +164,14 @@ You need the .NET 10 SDK. It does not have to be on your PATH.
 dotnet build Islet.slnx -c Release
 ```
 
-Checks:
+Most modules have a `run-checks.ps1` beside their code:
 
 ```
-powershell -File src/Islet.Modules.TextReplace/run-checks.ps1
-powershell -File src/Islet.Modules.Snap/run-checks.ps1
-powershell -File src/Islet.Core/run-update-checks.ps1
+pwsh -File src/Islet.Modules.TextReplace/run-checks.ps1
 ```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says which of them take over the desktop while they
+run, and what a change needs before it is merged.
 
 The icon is generated rather than committed as a binary blob you cannot audit:
 

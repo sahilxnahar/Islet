@@ -37,10 +37,39 @@ internal static class Checks
         MaxFanAlwaysAvailable();
         SleepAndBlindness();
         RestorePointSurvivesACrash();
+        AHungProgramIsGivenUpOn();
 
         Console.WriteLine();
         Console.WriteLine($"{_passed} passed, {_failed} failed.");
         return _failed == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// nvidia-smi is the program this exists for, and one that hangs with its output
+    /// open cannot be arranged. PowerShell asleep is the same thing to the caller.
+    /// </summary>
+    private static void AHungProgramIsGivenUpOn()
+    {
+        Section("A program that never finishes");
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var hung = BoundedProcess.Run("powershell.exe",
+            "-NoProfile -Command \"Start-Sleep -Seconds 20\"", TimeSpan.FromSeconds(1), out var why);
+
+        Check("it is given up on, not waited for", hung is null && clock.Elapsed < TimeSpan.FromSeconds(10));
+        Check("and the reason says it did not answer", why?.Contains("did not answer", StringComparison.Ordinal) == true);
+
+        var fine = BoundedProcess.Run("cmd.exe", "/c echo 47", TimeSpan.FromSeconds(10), out var none);
+        Check("one that answers is read in full", fine?.Trim() == "47" && none is null);
+
+        // More than a pipe holds, on the stream nobody used to read.
+        var noisy = BoundedProcess.Run("cmd.exe",
+            "/c \"(for /L %i in (1,1,3000) do @echo a line of complaint 1>&2) & echo 48\"",
+            TimeSpan.FromSeconds(20), out _);
+        Check("one that floods its error output still finishes", noisy?.Trim() == "48");
+
+        _ = BoundedProcess.Run("no-such-program-here.exe", "", TimeSpan.FromSeconds(1), out var missing);
+        Check("one that is not there is an error, not a crash", !string.IsNullOrEmpty(missing));
     }
 
     // ------------------------------------------------------------- the allowlist

@@ -252,7 +252,10 @@ internal static class ScheduledTaskLeftovers
             using var process = Process.Start(info);
             if (process is null) return null;
 
-            var output = process.StandardOutput.ReadToEnd();
+            // Read in the background: reading to the end here would wait for the
+            // program to finish, and the cancel below would never be looked at.
+            var output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+            _ = process.StandardError.ReadToEndAsync(CancellationToken.None);
 
             while (!process.WaitForExit(200))
             {
@@ -265,7 +268,7 @@ internal static class ScheduledTaskLeftovers
                 return null;
             }
 
-            return process.ExitCode == 0 ? output : null;
+            return process.ExitCode == 0 ? output.GetAwaiter().GetResult() : null;
         }
         catch (System.ComponentModel.Win32Exception ex)
         {

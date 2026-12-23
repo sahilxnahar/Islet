@@ -40,7 +40,7 @@
                                       StrokeThickness="2.2" Visibility="Collapsed"
                                       StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
                             </Border>
-                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"
+                            <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}"
                                               Margin="9,0,0,0" VerticalAlignment="Center"
                                               RecognizesAccessKey="True" />
                         </StackPanel>
@@ -78,7 +78,7 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">

@@ -210,33 +210,8 @@ that whatever it found is sane, since a machine with no agents on it is not a
 failure, plus the one thing that *would* be a bug here: that no packaged desktop
 app was mistaken for an agent.
 
-## To wire it in
+## In the app
 
-Nothing here touches `Islet.slnx`, `App.xaml.cs`, `MainWindow.xaml.cs` or
-`Islet.App.csproj`. Three additions:
-
-1. `Islet.slnx`, inside the `/src/` folder element:
-
-   ```xml
-   <Project Path="src/Islet.Modules.Agents/Islet.Modules.Agents.csproj" />
-   ```
-
-2. `src\Islet.App\Islet.App.csproj`, in the `ProjectReference` group:
-
-   ```xml
-   <ProjectReference Include="..\Islet.Modules.Agents\Islet.Modules.Agents.csproj" />
-   ```
-
-3. `src\Islet.App\App.xaml.cs`, alongside the other registrations:
-
-   ```csharp
-   _host.Register(new AgentsModule());
-   ```
-
-   with `using Islet.Modules.Agents;` at the top. The constructor is the default
-   one; it takes no settings and has no file of its own.
-
-`AgentsModule` implements `IModule` and `IWorkspaceModule`, so it wants a sidebar
-entry rather than a settings page — `Glyph` is `\uE756` and
-`CreateWorkspaceView()` returns the page. There is nothing to configure, so there
-is no `IConfigurableModule`.
+Registered in `App.xaml.cs`. It implements `IModule` and `IWorkspaceModule`, so it
+has a page of its own. There is nothing to configure, so there is no
+`IConfigurableModule` and no settings file.

@@ -30,19 +30,25 @@ public enum HotKeyModifiers : uint
 /// <summary>How a registration attempt turned out.</summary>
 public enum HotKeyOutcome
 {
-    Registered = 0,
+    /// <summary>
+    /// Nobody has asked yet. Zero, so that a result nothing has filled in reads as
+    /// "no answer" and not as success.
+    /// </summary>
+    NotAttempted = 0,
+
+    Registered = 1,
 
     /// <summary>The shortcut text could not be read as a shortcut.</summary>
-    Unreadable = 1,
+    Unreadable = 2,
 
     /// <summary>Another program holds this combination, or Windows reserves it.</summary>
-    TakenByAnotherApp = 2,
+    TakenByAnotherApp = 3,
 
     /// <summary>Another part of Islet already asked for this combination.</summary>
-    TakenByIslet = 3,
+    TakenByIslet = 4,
 
     /// <summary>Windows refused for some other reason; the message says which.</summary>
-    Refused = 4,
+    Refused = 5,
 }
 
 /// <summary>

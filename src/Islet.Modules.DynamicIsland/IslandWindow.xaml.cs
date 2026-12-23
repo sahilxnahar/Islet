@@ -1378,7 +1378,7 @@ public partial class IslandWindow : Window
         }
 
         var reading = Sensors.Read();
-        if (reading is null || (!reading.HasFans && reading.ThermalZoneC is null))
+        if (reading is null || (!reading.HasFanSpeeds && reading.ThermalZoneC is null))
         {
             FanLine.Visibility = Visibility.Collapsed;
             return;
@@ -1391,12 +1391,12 @@ public partial class IslandWindow : Window
         // loud, and the degree sign in particular is read as nothing at all.
         var spoken = new List<string>(3);
 
-        if (reading.Fan1Rpm is > 0 && reading.Fan2Rpm is > 0)
+        if (reading is { HasFanSpeeds: true, Fan1Rpm: > 0, Fan2Rpm: > 0 })
         {
             parts.Add($"Fans {reading.Fan1Rpm} / {reading.Fan2Rpm} rpm");
             spoken.Add($"Fans {reading.Fan1Rpm} and {reading.Fan2Rpm} revolutions per minute");
         }
-        else if (reading.Fan1Rpm is > 0)
+        else if (reading is { HasFanSpeeds: true, Fan1Rpm: > 0 })
         {
             parts.Add($"Fan {reading.Fan1Rpm} rpm");
             spoken.Add($"Fan {reading.Fan1Rpm} revolutions per minute");

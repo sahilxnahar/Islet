@@ -274,6 +274,8 @@ internal static class Program
 
         // Now a copy it did see.
         _ = Copy("harness: a secret the timer should take away");
+        Is("it is on the clipboard before the timer",
+            Read(), "harness: a secret the timer should take away");
         Console.WriteLine($"    waiting {options.AutoClearAfterSeconds + 3}s for the timer to fire …");
         Thread.Sleep(TimeSpan.FromSeconds(options.AutoClearAfterSeconds + 3));
 

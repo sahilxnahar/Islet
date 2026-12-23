@@ -44,6 +44,9 @@ public sealed class DynamicIslandModule : IModule, IConfigurableModule
     public string Description =>
         "A small pill at the top of your screen showing the time and your battery. Point at it for more.";
 
+    // The island is what the app is named after, and it only shows things.
+    public bool EnabledByDefault => true;
+
     public bool IsAvailable => WindowsVersion.IsSupported;
 
     public string? UnavailableReason => IsAvailable

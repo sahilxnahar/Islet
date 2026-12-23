@@ -405,10 +405,14 @@ internal static class Checks
 
         Check("a null module is rejected rather than read", nullThrew);
 
-        // The interface default is what an unmarked module inherits, so it is worth
-        // pinning: flipping it would switch on every module that never said.
-        Check("IModule.EnabledByDefault is on for a module that only shows you something",
-              new FakeModule("unmarked", enabledByDefault: null).EnabledByDefault);
+        // Settings pages read this struct before anything has filled it in.
+        Check("a shortcut nobody has tried to register does not read as registered",
+              !default(HotKeyResult).Ok);
+
+        // A default on the interface is what an unmarked module inherits, silently.
+        // With none, a module that does not say whether it starts does not compile.
+        Check("every module has to say whether it starts on a fresh install",
+              typeof(IModule).GetProperty(nameof(IModule.EnabledByDefault))?.GetMethod?.IsAbstract == true);
 
         // The real modules this checker can see. Anything that changes how the
         // machine behaves, or that remembers what you did, must start off.
@@ -496,7 +500,7 @@ internal static class Checks
         return modules;
     }
 
-    private sealed class FakeModule(string id, bool? enabledByDefault) : IModule
+    private sealed class FakeModule(string id, bool enabledByDefault) : IModule
     {
         public string Id => id;
 
@@ -504,7 +508,7 @@ internal static class Checks
 
         public string Description => "For the checks.";
 
-        public bool EnabledByDefault => enabledByDefault ?? true;
+        public bool EnabledByDefault => enabledByDefault;
 
         public void Start()
         {

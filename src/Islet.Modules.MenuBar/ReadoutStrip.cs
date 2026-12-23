@@ -96,6 +96,36 @@ internal sealed class ReadoutStrip(StackPanel host, FrameworkElement resources)
         }
     }
 
+    /// <summary>
+    /// Leaves out readouts, from the left, until the rest fit in the room there is.
+    ///
+    /// The alternative is what used to happen: the strip ran off the right-hand edge
+    /// and took the clock with it. The last one always stays, and so does the game
+    /// mode badge, which is a state rather than a reading.
+    /// </summary>
+    /// <returns>How many were left out.</returns>
+    internal int Fit(double room)
+    {
+        foreach (var row in _rows) row.Panel.Visibility = Visibility.Visible;
+
+        _host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+
+        var width = _host.DesiredSize.Width;
+        var left = 0;
+
+        for (var i = 0; i < _rows.Count - 1 && width > room; i++)
+        {
+            var row = _rows[i];
+            if (row.Kind == ReadoutKind.Game) continue;
+
+            width -= row.Panel.DesiredSize.Width;
+            row.Panel.Visibility = Visibility.Collapsed;
+            left++;
+        }
+
+        return left;
+    }
+
     private bool SameShape(IReadOnlyList<ReadoutItem> items)
     {
         if (_rows.Count != items.Count) return false;

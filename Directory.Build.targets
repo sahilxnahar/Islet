@@ -1,0 +1,15 @@
+<Project>
+
+  <!--
+    Every checks program gets a throwaway data folder. See the file itself for why.
+
+    Not the Pomodoro harness: its "hold" and "recover" modes are two processes
+    that have to find the same note on disk, because surviving a crash is what
+    they check. Not the update harness either, which drives a real copy of Islet and
+    moves its data with ISLET_TEST_DATA.
+  -->
+  <ItemGroup Condition="($(MSBuildProjectName.EndsWith('.Tests')) Or $(MSBuildProjectName.EndsWith('.Harness')) Or '$(MSBuildProjectName)' == 'Islet.Core.UpdateTests') And '$(MSBuildProjectName)' != 'Islet.Modules.Pomodoro.Harness'">
+    <Compile Include="$(MSBuildThisFileDirectory)src\Shared\ThrowawayDataFolder.cs" Link="ThrowawayDataFolder.cs" />
+  </ItemGroup>
+
+</Project>

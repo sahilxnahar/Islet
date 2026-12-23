@@ -2,8 +2,11 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using System.Globalization;
+using System.IO;
+using System.Text;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using Islet.Core;
 using Islet.Modules.Clipboard;
 
 namespace Islet.Modules.Clipboard.Tests;
@@ -23,7 +26,8 @@ namespace Islet.Modules.Clipboard.Tests;
 /// <para>Nothing in here touches the real clipboard, opens a window or registers a
 /// hot key. One section does attach to <see cref="Microsoft.Win32.SystemEvents"/>
 /// and detach again — that is the thing it is checking — but in this process only,
-/// and nothing in it is ever armed, so no clear can fire. It is safe to run while
+/// and nothing in it is ever armed, so no clear can fire. Another writes a history,
+/// into a folder of its own under TEMP. It is safe to run while
 /// Islet is live. Run it with run-checks.ps1.</para>
 /// </summary>
 internal static class Checks
@@ -66,6 +70,9 @@ internal static class Checks
 
         Section("Settings round-trip");
         OptionsRoundTrip();
+
+        Section("What is on disk cannot be read there");
+        StoredHistory();
 
         Section("The session and power hooks are let go of");
         HooksAreReleased();
@@ -452,6 +459,73 @@ internal static class Checks
             new ClipboardOptions { AutoClearAfterSeconds = 90 }.AnyAutoClear);
         Check("a zero timer is not",
             !new ClipboardOptions { AutoClearAfterSeconds = 0 }.AnyAutoClear);
+    }
+
+    /// <summary>
+    /// The history is encrypted on disk, one written by an older Islet is taken over
+    /// and the readable copy removed, and one that cannot be opened is kept.
+    /// </summary>
+    private static void StoredHistory()
+    {
+        const string Secret = "correct horse battery staple";
+
+        // Everything below deletes files, so this is asked first, and it stops there.
+        var real = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Islet");
+        var elsewhere = !Log.Directory.StartsWith(real, StringComparison.OrdinalIgnoreCase);
+        Check("the checks are not using the real history", elsewhere);
+        if (!elsewhere) return;
+
+        Directory.CreateDirectory(ClipboardStore.ImageDirectory);
+
+        // Round trip.
+        var first = new ClipboardStore(new ClipboardOptions());
+        first.Add(new ClipboardEntry { Kind = ClipboardEntryKind.Text, Text = Secret });
+        first.Save();
+
+        var raw = File.ReadAllBytes(ClipboardStore.FilePath);
+        Check("a saved history is marked as encrypted", AtRest.IsProtected(raw));
+        Check("the copied text is not in the file",
+            !Encoding.UTF8.GetString(raw).Contains("horse", StringComparison.Ordinal) &&
+            !Encoding.Unicode.GetString(raw).Contains("horse", StringComparison.Ordinal));
+
+        var again = new ClipboardStore(new ClipboardOptions());
+        again.Load();
+        Check("it comes back the same", again.Entries.Count == 1 && again.Entries[0].Text == Secret);
+
+        // A history from 0.2.0 or earlier: readable, with a byte-order mark and an image.
+        File.Delete(ClipboardStore.FilePath);
+        byte[] picture = [0x89, 0x50, 0x4E, 0x47, 1, 2, 3, 4];
+        var png = Path.Combine(ClipboardStore.ImageDirectory, "old.png");
+        File.WriteAllBytes(png, picture);
+        File.WriteAllText(ClipboardStore.PlainFilePath,
+            $$"""{"version":1,"entries":[{"id":"a","kind":0,"text":"{{Secret}}","isPinned":true},{"id":"b","kind":1,"imageFile":"old.png"}]}""",
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+        var moved = new ClipboardStore(new ClipboardOptions());
+        moved.Load();
+        Check("an older history is read", moved.Entries.Count == 2 && moved.Entries[0].Text == Secret);
+        Check("and its pin survives", moved.Entries.Count > 0 && moved.Entries[0].IsPinned);
+        Check("the readable file is gone", !File.Exists(ClipboardStore.PlainFilePath));
+        Check("the encrypted one is there", File.Exists(ClipboardStore.FilePath));
+        Check("the readable picture is gone", !File.Exists(png));
+
+        var image = moved.Entries.FirstOrDefault(e => e.Kind == ClipboardEntryKind.Image)?.FullImagePath;
+        Check("the picture was encrypted",
+            image is not null && File.Exists(image) && AtRest.IsProtected(File.ReadAllBytes(image)));
+        Check("and is the same picture",
+            image is not null && File.Exists(image) && AtRest.Open(File.ReadAllBytes(image)).SequenceEqual(picture));
+
+        // Damaged: the mark is right and nothing after it is.
+        byte[] damaged = [.. File.ReadAllBytes(ClipboardStore.FilePath)[..40], 0, 0, 0];
+        File.WriteAllBytes(ClipboardStore.FilePath, damaged);
+        var broken = new ClipboardStore(new ClipboardOptions());
+        broken.Load();
+        broken.Add(new ClipboardEntry { Kind = ClipboardEntryKind.Text, Text = "after" });
+        broken.Save();
+
+        var aside = ClipboardStore.FilePath + ".unreadable";
+        Check("a history that will not open is set aside, not overwritten",
+            File.Exists(aside) && File.ReadAllBytes(aside).SequenceEqual(damaged));
     }
 
     /// <summary>

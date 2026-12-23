@@ -115,9 +115,6 @@
     <!-- Everything that takes focus and does not use one of the keyed styles
          below. The keyed ones set it themselves, because an explicitly applied
          style replaces the implicit one outright rather than adding to it. -->
-    <Style TargetType="Button">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-    </Style>
     <Style TargetType="ToggleButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     </Style>
@@ -138,6 +135,22 @@
     <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
         <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+    </Style>
+
+    <!-- For the ContentPresenter inside a button's template. The style above reaches the
+         text a presenter makes for itself, and a style beats an inherited value, so
+         without this every button wrote its label in Ink whatever colour it asked for:
+         pale text on the pale accent of the primary button, most of all.
+
+         Not for a list row's template: a row holds a layout, whose text would turn black. -->
+    <Style x:Key="OwnInk" TargetType="ContentPresenter">
+        <Style.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground"
+                        Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
+                <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+            </Style>
+        </Style.Resources>
     </Style>
 
     <Style x:Key="Title" TargetType="TextBlock">
@@ -214,7 +227,7 @@
                     <Border x:Name="Chrome" Background="{DynamicResource SurfaceHi}"
                             BorderBrush="{DynamicResource LineHi}" BorderThickness="1"
                             CornerRadius="7" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -232,6 +245,10 @@
         </Setter>
     </Style>
 
+    <!-- What a button looks like when nobody says. Without this it is Windows' own
+         light grey one, with the dark theme's near-white text on it. -->
+    <Style TargetType="Button" BasedOn="{StaticResource GhostButton}" />
+
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
         <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -240,7 +257,7 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Chrome" Background="{DynamicResource AccentSweep}"
                             CornerRadius="7" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -267,7 +284,7 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Chrome" CornerRadius="6" Background="Transparent"
                             Padding="12,8" Margin="2,0">
-                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -305,7 +322,7 @@
                                   StrokeThickness="2.2" Visibility="Collapsed"
                                   StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
                         </Border>
-                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" Margin="9,0,0,0" VerticalAlignment="Center"
+                        <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" Margin="9,0,0,0" VerticalAlignment="Center"
                                           RecognizesAccessKey="True" />
                     </StackPanel>
                     <ControlTemplate.Triggers>
@@ -372,7 +389,7 @@
                 <ControlTemplate TargetType="ComboBoxItem">
                     <Border x:Name="Row" Background="Transparent" CornerRadius="5"
                             Padding="12,8" Margin="4,0">
-                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+                        <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsHighlighted" Value="True">
@@ -432,7 +449,7 @@
 
                         <!-- Not hit-testable, or the text would swallow the click
                              that is meant to open the list. -->
-                        <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" Margin="12,0,32,0" VerticalAlignment="Center"
+                        <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" Margin="12,0,32,0" VerticalAlignment="Center"
                                           IsHitTestVisible="False"
                                           Content="{TemplateBinding SelectionBoxItem}"
                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"

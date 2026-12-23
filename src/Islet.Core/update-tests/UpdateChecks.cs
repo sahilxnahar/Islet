@@ -444,9 +444,15 @@ internal static class UpdateChecks
 
         // …and with it off, the data folder stays where it belongs, whatever
         // ISLET_TEST_DATA says. The two are deliberately one switch.
-        Check("the data folder is the real one",
-            Log.Directory.EndsWith(@"\Islet", StringComparison.OrdinalIgnoreCase) &&
-            Log.Directory.StartsWith(
+        const string Real = @"C:\Users\someone\AppData\Roaming\Islet";
+        Check("the data folder is the real one", Log.Resolve(Real, null, null, null) == Real);
+        Check("ISLET_TEST_DATA alone does not move it", Log.Resolve(Real, null, @"C:\t", null) == Real);
+        Check("with the feed set it does", Log.Resolve(Real, "http://localhost/x", @"C:\t", null) == @"C:\t");
+        Check("a relative path never moves it", Log.Resolve(Real, "http://localhost/x", "t", "t") == Real);
+
+        // And these checks are not running in the folder of whoever started them.
+        Check("this run has a data folder of its own",
+            !Log.Directory.StartsWith(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 StringComparison.OrdinalIgnoreCase),
             Log.Directory);

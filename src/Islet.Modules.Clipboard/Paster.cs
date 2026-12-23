@@ -50,8 +50,9 @@ internal static class Paster
                 if (path is null || !File.Exists(path)) return false;
 
                 var image = new BitmapImage();
+                using var stream = AtRest.OpenFile(path);
                 image.BeginInit();
-                image.UriSource = new Uri(path);
+                image.StreamSource = stream;
                 image.CacheOption = BitmapCacheOption.OnLoad;
                 image.EndInit();
                 image.Freeze();

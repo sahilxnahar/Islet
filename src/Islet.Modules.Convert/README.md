@@ -58,14 +58,9 @@ exception when a `.heic` is dropped.
 | `ConvertWindow.xaml(.cs)` | The window. Dark theme matching `Islet.App/SettingsWindow.xaml`. |
 | `FileRow.cs` | One row in the list: the file, and what became of it. |
 
-## Wiring it in
+## In the app
 
-Not done here, deliberately — `Islet.slnx` and `Islet.App` belong to someone else
-this session. To hook it up:
-
-1. Add `src/Islet.Modules.Convert/Islet.Modules.Convert.csproj` to `Islet.slnx`.
-2. Add a `ProjectReference` to it from `Islet.App`.
-3. Register `new ConvertModule()` with the module host.
+Registered in `App.xaml.cs`.
 
 The module opens its window in `Start()` and closes it in `Stop()`. Closing the
 window with the X only hides it, so a long queue survives a stray click;

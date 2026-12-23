@@ -147,7 +147,7 @@ internal static class BiosCalls
     }
 
     /// <summary>
-    /// Sends one write command — one of the three in <see cref="AllowedWrites"/>,
+    /// Sends one write command — one of the two in <see cref="AllowedWrites"/>,
     /// and nothing else, ever.
     ///
     /// Writes always use output size 0 (<c>hpqBIOSInt0</c>), the way OmenMon sends
@@ -162,10 +162,10 @@ internal static class BiosCalls
         {
             throw new InvalidOperationException(
                 $"Command type 0x{commandType:X2} is not a permitted write. "
-                + "Only 0x1A set fan mode, 0x27 set max fan and 0x2E set fan level may be written.");
+                + "Only 0x27 set max fan and 0x2E set fan level may be written.");
         }
 
-        // Every one of the three takes exactly four bytes. A short buffer here would
+        // Both of them take exactly four bytes. A short buffer here would
         // leave the firmware reading whatever follows it.
         if (data.Length != 4)
         {

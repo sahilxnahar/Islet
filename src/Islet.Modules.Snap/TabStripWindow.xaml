@@ -67,10 +67,11 @@
                                  ToolTip is not a substitute: it is shown on hover and
                                  UI Automation does not read it as the name.
 
-                                 The deeper problem is not a name and is not fixed
-                                 here: the strip is a WS_EX_NOACTIVATE window, so
-                                 neither this nor the tab beside it can be reached by
-                                 keyboard at all. -->
+                                 Tab cannot get here: the strip is a WS_EX_NOACTIVATE
+                                 window, so that clicking it leaves the document in
+                                 front. The keyboard's way is the Shortcuts page, which
+                                 has next tab, previous tab, take this window out and
+                                 clear the group, none with a key until one is chosen. -->
                             <TextBlock Grid.Column="1" Text="&#xE8BB;" Margin="8,0,0,0"
                                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                        FontSize="{DynamicResource TypeCaption}" VerticalAlignment="Center"

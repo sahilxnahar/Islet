@@ -110,7 +110,7 @@ public partial class ScratchpadWindow : Window
     {
         if (!_placed)
         {
-            var area = SystemParameters.WorkArea;
+            var area = Placement.MoveToCursorScreen(this);
             Left = area.Left + ((area.Width - Width) / 2);
             Top = area.Top + ((area.Height - Height) / 3);
             _placed = true;

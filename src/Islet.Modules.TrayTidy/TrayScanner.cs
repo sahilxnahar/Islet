@@ -43,10 +43,13 @@ internal static class TrayScanner
     /// <summary>
     /// The chevron's accessible name is not stable: it reads "Show Hidden Icons"
     /// normally and "Show Hidden Icons Hide" while the flyout is open, so it is
-    /// matched on this fragment rather than compared whole. That makes finding it
-    /// language-dependent, which is a real limit and is written down in the README.
+    /// matched on this fragment rather than compared whole. That only works in
+    /// English; <see cref="HasChevronGlyph"/> is what finds it everywhere else.
     /// </summary>
     private const string ChevronNameFragment = "Hidden Icons";
+
+    /// <summary>The class shared by the chevron and by ordinary application icons.</summary>
+    private const string ButtonClass = "SystemTray.NormalButton";
 
     /// <summary>
     /// Classes the shell uses for its own fixed controls — clock, volume, network,
@@ -78,9 +81,11 @@ internal static class TrayScanner
         var taskbar = Taskbar();
         if (taskbar is null) return [];
 
+        var chevron = NameOf(Chevron());
+
         return Collect(taskbar, TaskbarIconId, TrayPlacement.Taskbar)
             .Where(i => !ShellChromeClasses.Contains(i.ClassName, StringComparer.Ordinal))
-            .Where(i => !i.Name.Contains(ChevronNameFragment, StringComparison.Ordinal))
+            .Where(i => !string.Equals(i.Name, chevron, StringComparison.Ordinal))
             .ToList();
     }
 
@@ -263,20 +268,96 @@ internal static class TrayScanner
 
         try
         {
-            foreach (AutomationElement candidate in Find(taskbar, TaskbarIconId))
-            {
-                var name = candidate.Current.Name;
-                if (name is not null && name.Contains(ChevronNameFragment, StringComparison.Ordinal))
-                {
-                    return candidate;
-                }
-            }
+            var buttons = Find(taskbar, TaskbarIconId).Cast<AutomationElement>().ToList();
 
-            return null;
+            return buttons.Find(b => NameOf(b)?.Contains(ChevronNameFragment, StringComparison.Ordinal) == true)
+                ?? buttons.Find(HasChevronGlyph);
         }
         catch (ElementNotAvailableException)
         {
             return null;
+        }
+    }
+
+    private static string? NameOf(AutomationElement? element)
+    {
+        try
+        {
+            return element?.Current.Name;
+        }
+        catch (ElementNotAvailableException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Whether this button is drawn with the arrow and nothing else, which is true of
+    /// the chevron in every language. An application's icon is a picture, and the
+    /// input language is letters.
+    ///
+    /// Strict on purpose: whatever this picks gets clicked, and clicking somebody's
+    /// application instead would be worse than reporting no chevron.
+    /// </summary>
+    internal static bool HasChevronGlyph(AutomationElement button)
+    {
+        try
+        {
+            if (!string.Equals(button.Current.ClassName, ButtonClass, StringComparison.Ordinal)) return false;
+
+            // The raw view, walked by hand: the text inside a button is left out of
+            // the control view, and FindAll looks only there without saying so.
+            string? only = null;
+            var walker = TreeWalker.RawViewWalker;
+
+            for (var child = walker.GetFirstChild(button); child is not null; child = walker.GetNextSibling(child))
+            {
+                if (child.Current.ControlType != ControlType.Text) continue;
+
+                var text = child.Current.Name;
+                if (string.IsNullOrEmpty(text)) continue;
+                if (only is not null) return false;
+
+                only = text;
+            }
+
+            return only is not null && IsChevronGlyph(only);
+        }
+        catch (ElementNotAvailableException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>ChevronUpMed and ChevronDownMed in the Segoe icon fonts, which is what Windows 11 draws.</summary>
+    internal static bool IsChevronGlyph(string text) => text is "\uE971" or "\uE972";
+
+    /// <summary>Whether the arrow and the English name agree, for the harness.</summary>
+    internal static (int ByName, int ByGlyph, bool Same) CompareChevronSearches()
+    {
+        var taskbar = Taskbar();
+        if (taskbar is null) return (0, 0, false);
+
+        var buttons = Find(taskbar, TaskbarIconId).Cast<AutomationElement>().ToList();
+        var named = buttons.FindAll(b => NameOf(b)?.Contains(ChevronNameFragment, StringComparison.Ordinal) == true);
+        var drawn = buttons.FindAll(HasChevronGlyph);
+
+        return (named.Count, drawn.Count,
+            named.Count == 1 && drawn.Count == 1 && Automation.Compare(named[0], drawn[0]));
+    }
+
+    /// <summary>Opens the flyout, runs the comparison again while the arrow points the other way, closes it.</summary>
+    internal static (int ByName, int ByGlyph, bool Same) CompareChevronSearchesWhileOpen()
+    {
+        if (!OpenFlyout()) return (0, 0, false);
+
+        try
+        {
+            return CompareChevronSearches();
+        }
+        finally
+        {
+            CloseFlyout();
         }
     }
 

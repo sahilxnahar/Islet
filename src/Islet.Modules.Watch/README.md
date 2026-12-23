@@ -10,10 +10,6 @@ while you hover the taskbar. This keeps the 900×170 strip you actually care abo
 at the size you can read it, forever, and the source window can be minimised,
 covered, or on another virtual desktop.
 
-Nothing outside `src\Islet.Modules.Watch\` and `src\Islet.Modules.DynamicIsland\`
-was edited. The module is **not** in `Islet.slnx` and the app does not reference
-it; the lines to add are at the bottom of this file.
-
 ```
 Islet.Modules.Watch.csproj      the module
   Interop.cs                    the whole Win32/D3D11 surface, in one place
@@ -345,41 +341,9 @@ real screen. That is what `harness\` is for, and section 3 is what it reported.
 
 ---
 
-## Wiring it into the host
+## In the app
 
-None of these files were touched; add these lines.
-
-**`Islet.slnx`** — beside the other modules:
-
-```xml
-<Project Path="src/Islet.Modules.Watch/Islet.Modules.Watch.csproj" />
-```
-
-**`src\Islet.App\Islet.App.csproj`** — in the `ProjectReference` group:
-
-```xml
-<ProjectReference Include="..\Islet.Modules.Watch\Islet.Modules.Watch.csproj" />
-```
-
-**`src\Islet.App\App.xaml.cs`** — the using, with the others:
-
-```csharp
-using Islet.Modules.Watch;
-```
-
-and the registration, beside the other `_host.Register` calls:
-
-```csharp
-// Keeps a rectangle of any window live in the island, including while that
-// window is covered or minimised — Windows has no equivalent. On by default:
-// with no watches saved it starts no capture and creates no device, and it
-// only reads a window that is already drawing itself.
-_host.Register(new WatchModule());
-```
-
-The module implements `IWorkspaceModule`, so it gets its own page in the workspace
-with no further wiring. It has no shortcut and wants none.
-
-`Islet.Modules.Watch.csproj` already references
-`Islet.Modules.DynamicIsland.csproj`, which the app references too, so nothing else
-needs to change.
+Registered in `App.xaml.cs` and on by default: with no watches saved it starts no
+capture and creates no device, and it only reads a window that is already drawing
+itself. It implements `IWorkspaceModule`, so it has its own page, and it has no
+shortcut and wants none.

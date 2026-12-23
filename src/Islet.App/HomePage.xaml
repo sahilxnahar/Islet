@@ -187,14 +187,27 @@
                 <!-- Storage -->
                 <Border x:Name="StorageTile" Style="{StaticResource Tile}" Margin="0,0,14,14"
                         AutomationProperties.Name="Storage">
-                    <DockPanel LastChildFill="True">
+                    <!-- A grid, not a dock panel: docking the bar to the bottom meant
+                         writing it first, and a screen reader reads what is written
+                         first, so it said "380 GB free" before it said "Storage". -->
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel VerticalAlignment="Top">
+                            <TextBlock Text="STORAGE" Style="{StaticResource PageLabel}" />
+                            <TextBlock x:Name="DiskValue" Style="{StaticResource Readout}" Text="—" />
+                            <TextBlock x:Name="DiskNote" Style="{StaticResource Hint}" />
+                        </StackPanel>
+
                         <!-- Free space does not move, so it gets a bar rather than
                              a graph. The bar is two star-width columns, not a
                              width set in code: a width needs a laid-out track to
                              measure, which on the first frame there is not, and
                              that is why every meter on this page used to be empty
                              for a second. -->
-                        <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                        <StackPanel Grid.Row="1" Margin="0,14,0,0">
                             <Border Style="{StaticResource Track}" Margin="0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -207,12 +220,7 @@
                             </Border>
                             <TextBlock x:Name="DiskSub" Style="{StaticResource Hint}" />
                         </StackPanel>
-                        <StackPanel VerticalAlignment="Top">
-                            <TextBlock Text="STORAGE" Style="{StaticResource PageLabel}" />
-                            <TextBlock x:Name="DiskValue" Style="{StaticResource Readout}" Text="—" />
-                            <TextBlock x:Name="DiskNote" Style="{StaticResource Hint}" />
-                        </StackPanel>
-                    </DockPanel>
+                    </Grid>
                 </Border>
 
                 <!-- Network -->

@@ -33,20 +33,33 @@ public static class Log
     /// own. It is honoured only when <c>ISLET_UPDATE_FEED</c> is also set, so there is
     /// exactly one switch to be wrong about rather than two.
     /// </para>
+    ///
+    /// <para>
+    /// The checks have a second way, <see cref="DirectoryKey"/>, set from inside
+    /// their own process by <c>src\Shared\ThrowawayDataFolder.cs</c>. Without it
+    /// every run of the checks wrote into the log and settings of whoever ran them.
+    /// Nothing outside the process can set it.
+    /// </para>
     /// </summary>
     public static string Directory { get; } = ResolveDirectory();
 
-    private static string ResolveDirectory()
+    internal const string DirectoryKey = "Islet.DataDirectory";
+
+    private static string ResolveDirectory() => Resolve(
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Islet"),
+        Environment.GetEnvironmentVariable("ISLET_UPDATE_FEED"),
+        Environment.GetEnvironmentVariable("ISLET_TEST_DATA"),
+        AppContext.GetData(DirectoryKey) as string);
+
+    /// <summary>The rule on its own, so it can be checked without moving any data.</summary>
+    internal static string Resolve(string real, string? updateFeed, string? testData, string? inProcess)
     {
-        var real = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Islet");
+        if (!string.IsNullOrWhiteSpace(updateFeed) && IsFolder(testData)) return testData!;
 
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ISLET_UPDATE_FEED"))) return real;
+        return IsFolder(inProcess) ? inProcess! : real;
 
-        var test = Environment.GetEnvironmentVariable("ISLET_TEST_DATA");
-        if (string.IsNullOrWhiteSpace(test) || !Path.IsPathFullyQualified(test)) return real;
-
-        return test;
+        static bool IsFolder(string? path) =>
+            !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path);
     }
 
     public static string FilePath => System.IO.Path.Combine(Directory, "log.txt");

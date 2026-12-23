@@ -259,39 +259,10 @@ just waits for a click or a key instead of for a release.
   wired**, so a very fast click can in principle be seen twice. The close is
   guarded by a `_closing` flag, so the second one does nothing.
 
-## To wire it in
+## In the app
 
-Nothing here touches `Islet.slnx`, `App.xaml.cs`, `MainWindow.xaml.cs`,
-`Islet.App.csproj` or the island. Three additions, plus the one new file in the
-palette described above:
-
-1. `Islet.slnx`, inside the `/src/` folder element:
-
-   ```xml
-   <Project Path="src/Islet.Modules.Radial/Islet.Modules.Radial.csproj" />
-   ```
-
-2. `src\Islet.App\Islet.App.csproj`, in the `ProjectReference` group:
-
-   ```xml
-   <ProjectReference Include="..\Islet.Modules.Radial\Islet.Modules.Radial.csproj" />
-   ```
-
-   This module references `Islet.Modules.Palette`, which the app already
-   references, so nothing new arrives in the output.
-
-3. `src\Islet.App\App.xaml.cs`, alongside the other registrations:
-
-   ```csharp
-   _host.Register(new RadialModule());
-   ```
-
-   with `using Islet.Modules.Radial;` at the top. The constructor is the default
-   one; it loads its own settings file.
-
-`RadialModule` implements `IModule` and `IConfigurableModule`, so it wants a
-settings page rather than a sidebar entry.
-
+Registered in `App.xaml.cs`. It implements `IModule` and `IConfigurableModule`, so it
+has a settings page, and it loads its own settings file.
 **One thing the host should know.** `RadialModule.Start()` adds itself to
 `ShortcutRegistry.Shared` and `Stop()` removes itself again, so a module switched
 off gives its shortcut back. It also subscribes to `ShortcutRegistry.Changed` and

@@ -30,6 +30,9 @@ public sealed class CameraModule : IConfigurableModule, IDisposable
     public string Description =>
         "A live picture of your webcam in a small floating window. Never records.";
 
+    // Switching it on claims a shortcut and nothing else: the webcam is not opened
+    public bool EnabledByDefault => true;
+
     public void Start()
     {
         _options = CameraOptions.Load();

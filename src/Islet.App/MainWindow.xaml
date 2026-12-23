@@ -47,7 +47,7 @@
                                            FontSize="14" Width="22"
                                            Foreground="{TemplateBinding Foreground}"
                                            VerticalAlignment="Center" />
-                                <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+                                <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Grid>
                         <ControlTemplate.Triggers>

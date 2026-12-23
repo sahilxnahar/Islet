@@ -4,7 +4,7 @@ Clipboard history for Islet. Everything you copy, searchable, pasted back into
 whatever you were in with one press of Enter.
 
 Module id `clipboard`, off by default. Nothing in it runs until the user switches
-it on, and `Stop()` leaves nothing behind but the JSON file.
+it on, and `Stop()` leaves nothing behind but the encrypted history.
 
 ## What it does
 
@@ -12,7 +12,7 @@ it on, and `Stop()` leaves nothing behind but the JSON file.
   with `AddClipboardFormatListener` receives `WM_CLIPBOARDUPDATE`. There is no
   timer anywhere in the module: when nothing is copied, nothing runs.
 - **Text and images.** Text is kept verbatim up to 256 KB. Images are scaled so
-  the long edge is at most 1600 px, written as PNGs in
+  the long edge is at most 1600 px, written as encrypted PNGs in
   `%APPDATA%\Islet\clipboard-images`, and referenced by file name from the
   history. Thumbnails are decoded at 96 px the first time a row scrolls into
   view and released when the window closes.
@@ -26,7 +26,11 @@ it on, and `Stop()` leaves nothing behind but the JSON file.
   Ctrl+P to pin, Delete to remove, Esc to close, click-away to close. It opens
   centred on the monitor the pointer is on, and it is built once and then shown
   and hidden rather than recreated.
-- **Persistence.** `%APPDATA%\Islet\clipboard.json`, written three seconds after
+- **Persistence.** `%APPDATA%\Islet\clipboard.dat`, encrypted by Windows for your
+  account (DPAPI), so a backup, another account or a removed disk does not give it
+  away. A program running as you still could read it. Up to 0.2.0 it was the
+  readable `clipboard.json`; the first start after updating encrypts that file and
+  the stored images and deletes the readable copies. Written three seconds after
   the last change rather than on every copy, temp-file-then-move so a crash
   cannot truncate it. Cap 200 entries by default; images capped separately at 30
   because one screenshot costs about what a thousand lines of text cost. Pinned
@@ -181,8 +185,8 @@ This is the part that had to be right.
   case-insensitively against the clipboard owner. `.exe` is accepted and
   stripped. This is on top of the markers, not instead of them.
 - Nothing leaves the machine. No network calls, no telemetry, no administrator.
-- *Forget everything* empties the list and deletes every stored PNG. Orphaned
-  PNGs are deleted on every save, so an image the user removed does not linger.
+- *Forget everything* empties the list and deletes every stored image. Orphaned
+  images are deleted on every save, so an image the user removed does not linger.
 
 ### What the log is allowed to say
 
@@ -190,7 +194,7 @@ This is the part that had to be right.
 clipboard manager can leak everything at once. Every `Log.Write` in the module was
 read, not grepped-and-assumed. `Islet.Core.Log.Write` is the only sink — the module
 has no `Console`, `Debug` or `Trace` writer, and the only files it writes are
-`clipboard.json`, `clipboard-settings.json` and the thumbnail PNGs.
+`clipboard.dat`, `clipboard-settings.json` and the encrypted images.
 
 On the two new paths, every log line is a literal string plus, at most, an
 exception *type* name or an integer:
@@ -216,11 +220,11 @@ Seven pre-existing lines elsewhere in the module do interpolate `ex.Message`
 paths that handle the files which *do* hold clipboard content:
 
 - `ClipboardStore.Load`/`Save` and `ClipboardOptions.Load`/`Save` — serialising
-  `clipboard.json`. `System.Text.Json` excludes the offending value from
+  the history. `System.Text.Json` excludes the offending value from
   `JsonException.Message` by design, giving the JSON path and byte position
   instead, so the worst case is a string like `$.entries[7].text`. The
   `IOException` cases give a file path under `%APPDATA%\Islet`.
-- The three image lines — thumbnail decode, deleting a stored PNG, tidying the
+- The three image lines — thumbnail decode, deleting a stored image, tidying the
   image folder — carry a codec error or a file path. No pixels, and nothing
   derived from an entry's text.
 
@@ -348,7 +352,7 @@ reading those files. It now cannot write them even by mistake.
 
 Two things it still does, unavoidably, and they are the ones to know about: it
 uses the **real** Windows clipboard, and a running Islet will record its test
-strings into the real `clipboard.json` like any other copy.
+strings into the real history like any other copy.
 
 ## What I could not verify
 
@@ -482,7 +486,8 @@ unhooked after `Dispose`, and `Dispose` twice doing no harm.
 |---|---|
 | `ClipboardModule.cs` | `IModule`; owns the watcher, the store and the window |
 | `ClipboardWatcher.cs` | message-only window, format listener, hotkey, every privacy check |
-| `ClipboardStore.cs` | the list, `clipboard.json`, dedupe, trimming, image files |
+| `ClipboardStore.cs` | the list, `clipboard.dat`, dedupe, trimming, image files |
+| `AtRest.cs` | encrypting the history and its images for this Windows account |
 | `ClipboardEntry.cs` | one entry; also what the list binds to |
 | `ClipboardOptions.cs` | `clipboard-settings.json` and hotkey parsing |
 | `ClipboardHistoryWindow.xaml` | the window |

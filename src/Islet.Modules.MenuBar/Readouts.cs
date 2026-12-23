@@ -360,7 +360,7 @@ internal static class Readouts
         ReadoutKind.Battery => "BAT",
         ReadoutKind.BatteryTime => "LEFT",
         ReadoutKind.BatteryTemp => "BAT°",
-        ReadoutKind.Peripheral => "DEV",
+        ReadoutKind.Peripheral => "BT BAT",
         ReadoutKind.Devices => "BT",
         ReadoutKind.Usb => "USB",
         ReadoutKind.Date => "",

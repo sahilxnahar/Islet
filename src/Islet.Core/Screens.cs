@@ -245,6 +245,15 @@ public static class Screens
         return choices;
     }
 
+    /// <summary>The monitor the pointer is on, which is the one somebody is working at.</summary>
+    public static ScreenInfo? FromCursor()
+    {
+        if (!NativeMethods.GetCursorPos(out var point)) return Primary();
+
+        var handle = NativeMethods.MonitorFromPoint(point, NativeMethods.MonitorDefaultToNearest);
+        return handle == IntPtr.Zero ? Primary() : Describe(handle);
+    }
+
     /// <summary>Which monitor a window is on now, by the nearest-monitor rule.</summary>
     public static ScreenInfo? FromWindow(IntPtr window)
     {
@@ -553,6 +562,10 @@ public static class Screens
 
         [DllImport("user32.dll")]
         internal static extern IntPtr MonitorFromPoint(Point point, uint flags);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetCursorPos(out Point point);
 
         [DllImport("user32.dll")]
         internal static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);

@@ -102,7 +102,7 @@ public partial class ShelfWindow : Window
     {
         if (!_placed)
         {
-            var area = SystemParameters.WorkArea;
+            var area = Placement.MoveToCursorScreen(this);
             Left = Math.Max(area.Left + 8, area.Right - Width - 24);
             Top = Math.Max(area.Top + 8, area.Bottom - Height - 24);
             _placed = true;

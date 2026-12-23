@@ -14,7 +14,7 @@ namespace Islet.Modules.Clipboard;
 ///
 /// Deliberately not part of <c>Islet.Core.Settings</c>: clipboard history is the one
 /// feature whose configuration is about privacy, and keeping it separate means a
-/// user can delete clipboard-settings.json and clipboard.json and have removed
+/// user can delete clipboard-settings.json and clipboard.dat and have removed
 /// every trace of the feature without touching the rest of the app.
 /// </summary>
 public sealed class ClipboardOptions

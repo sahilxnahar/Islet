@@ -193,8 +193,8 @@ internal static class Program
     }
 
     /// <summary>
-    /// Not a defect in this module, but the reason the defect in it was easy to
-    /// write. Recorded as a fact rather than a claim.
+    /// Not a defect in this module, but the reason a defect in it was easy to
+    /// write. Fixed in Islet.Core since, and kept here so it stays fixed.
     /// </summary>
     private static void CoreTrap()
     {
@@ -205,9 +205,8 @@ internal static class Program
         Console.WriteLine(
             $"    default(HotKeyResult): Outcome={untouched.Outcome}, Ok={untouched.Ok}");
         Console.WriteLine(
-            "    A never-asked result reads as a success. Anything holding one of these");
-        Console.WriteLine(
-            "    in a field must set it from a real answer before trusting it.");
+            "    A never-asked result used to read as a success. It must not again.");
+        if (untouched.Ok) throw new InvalidOperationException("default(HotKeyResult) reads as success");
     }
 
     private static string PageText(PaletteModule module)

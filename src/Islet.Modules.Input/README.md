@@ -523,41 +523,10 @@ not in `all` for that reason.
 
 ---
 
-## Wiring it into the host
+## In the app
 
-None of these files were touched; add these lines.
-
-**`Islet.slnx`** — beside the other modules:
-
-```xml
-<Project Path="src/Islet.Modules.Input/Islet.Modules.Input.csproj" />
-```
-
-**`src\Islet.App\Islet.App.csproj`** — in the `ProjectReference` group:
-
-```xml
-<ProjectReference Include="..\Islet.Modules.Input\Islet.Modules.Input.csproj" />
-```
-
-**`src\Islet.App\App.xaml.cs`** — the using, with the others:
-
-```csharp
-using Islet.Modules.Input;
-```
-
-and the registration, beside the other `_host.Register` calls:
-
-```csharp
-_host.Register(new InputModule());
-```
-
-**`src\Islet.App\App.xaml.cs`**, in `RegisterShortcuts()` — optional, and it ships
-with no shortcut until somebody chooses one on the shortcuts page:
-
-```csharp
-Bind<InputModule>("input.cleaning", "Tools", "Start cleaning mode", m => m.StartCleaning());
-```
-
+Registered in `App.xaml.cs`. Cleaning mode is also a shortcut, *Start cleaning mode*,
+which has no key until somebody chooses one on the Shortcuts page.
 `StartCleaning` does not return until input is unlocked. That is deliberate — see
 `InputLock` — and it is safe from a shortcut handler, because the thread goes on
 pumping inside the nested frame.

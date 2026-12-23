@@ -7,9 +7,11 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using Islet.Core;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
+using SystemColors = System.Windows.SystemColors;
 
 namespace Islet.App;
 
@@ -41,6 +43,9 @@ public static partial class Theme
     private static ThemeOptions _options = new();
     private static ResourceDictionary? _slot;
     private static bool _listening;
+
+    /// <summary>The colours the loaded high contrast palette was made from; empty otherwise.</summary>
+    private static string _systemColours = string.Empty;
 
     /// <summary>Raised on the UI thread after the palette has been exchanged.</summary>
     public static event EventHandler? Changed;
@@ -173,10 +178,14 @@ public static partial class Theme
         // Someone who has chosen Dark outright does not want the app following the
         // Windows light switch — but high contrast is not that switch, and it
         // overrides their choice either way, so it cannot be gated on the mode.
-        if (_options.Mode != ThemeMode.System && SystemParameters.HighContrast == IsHighContrast) return;
+        // While it is on, every change matters: going from one contrast theme to
+        // another changes all the colours and leaves it on.
+        if (_options.Mode != ThemeMode.System && !IsHighContrast && !SystemParameters.HighContrast) return;
 
+        // Behind the messages already queued, because one of them is what tells WPF
+        // that the system colours it remembers are out of date.
         var app = System.Windows.Application.Current;
-        app?.Dispatcher.BeginInvoke(Apply);
+        app?.Dispatcher.BeginInvoke(DispatcherPriority.Background, Apply);
     }
 
     /// <summary>
@@ -203,7 +212,16 @@ public static partial class Theme
         // leave high contrast.
         var contrast = SystemParameters.HighContrast;
 
-        if (_slot.MergedDictionaries.Count == 1 && IsDark == dark && IsHighContrast == contrast) return;
+        // Our own palettes never change, so the same answer means nothing to do. The
+        // high contrast one is copied from Windows when it is loaded, so there the
+        // colours have to be the same as well, or the app keeps the previous theme's.
+        var colours = contrast ? SystemColours() : string.Empty;
+
+        if (_slot.MergedDictionaries.Count == 1 && IsDark == dark
+            && IsHighContrast == contrast && colours == _systemColours)
+        {
+            return;
+        }
 
         var palette = new ResourceDictionary
         {
@@ -216,12 +234,19 @@ public static partial class Theme
         _slot.MergedDictionaries.Add(palette);
         IsDark = dark;
         IsHighContrast = contrast;
+        _systemColours = colours;
 
         DarkTitleBar.Dark = dark;
         RepaintFrames();
 
         Changed?.Invoke(null, EventArgs.Empty);
     }
+
+    /// <summary>Every system colour Theme.HighContrast.xaml takes, as one comparable value.</summary>
+    private static string SystemColours() => string.Join(' ',
+        SystemColors.WindowColor, SystemColors.WindowTextColor, SystemColors.ControlColor,
+        SystemColors.ControlTextColor, SystemColors.ControlDarkColor, SystemColors.HighlightColor, SystemColors.HighlightTextColor,
+        SystemColors.HotTrackColor, SystemColors.GrayTextColor, SystemColors.ActiveBorderColor);
 
     /// <summary>
     /// Tells DWM about the frames of windows that are already open.

@@ -3,6 +3,7 @@
 
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Islet.Core;
@@ -20,14 +21,23 @@ namespace Islet.Modules.Clipboard;
 internal sealed class ClipboardStore
 {
     /// <summary>
-    /// Images sit beside clipboard.json as ordinary PNGs rather than base64 inside
-    /// it. That keeps the JSON small enough to load in milliseconds at start-up, and
-    /// it means a user who wants to know what Islet is keeping can open the folder
-    /// and look.
+    /// Images sit beside the history as files of their own rather than base64 inside
+    /// it, which keeps the history small enough to load in milliseconds at start-up.
+    /// Both are encrypted for this Windows account; see <see cref="AtRest"/>.
     /// </summary>
     internal static string ImageDirectory { get; } = Path.Combine(Log.Directory, "clipboard-images");
 
-    private static string FilePath => Path.Combine(Log.Directory, "clipboard.json");
+    /// <summary>
+    /// Not clipboard.json, which is what it was called while it was readable. A new
+    /// name means an older Islet put back by hand starts with an empty history
+    /// instead of failing to parse this one and saving over it.
+    /// </summary>
+    internal static string FilePath => Path.Combine(Log.Directory, "clipboard.dat");
+
+    /// <summary>Where the history was kept, unencrypted, up to 0.2.0.</summary>
+    internal static string PlainFilePath => Path.Combine(Log.Directory, "clipboard.json");
+
+    internal const string ImageExtension = ".dat";
 
     private readonly ClipboardOptions _options;
 
@@ -157,12 +167,20 @@ internal sealed class ClipboardStore
 
     public void Load()
     {
+        var plain = !File.Exists(FilePath);
+        var path = plain ? PlainFilePath : FilePath;
+
         try
         {
-            if (!File.Exists(FilePath)) return;
+            if (!File.Exists(path)) return;
 
-            var json = File.ReadAllText(FilePath);
-            var file = JsonSerializer.Deserialize(json, ClipboardFileJson.Default.ClipboardFile);
+            var json = AtRest.Open(File.ReadAllBytes(path));
+
+            // File.ReadAllText used to swallow a byte-order mark; the parser does not.
+            var text = json.AsSpan();
+            if (text.StartsWith("\uFEFF"u8)) text = text[3..];
+
+            var file = JsonSerializer.Deserialize(text, ClipboardFileJson.Default.ClipboardFile);
             if (file?.Entries is null) return;
 
             foreach (var entry in file.Entries)
@@ -175,14 +193,57 @@ internal sealed class ClipboardStore
                     continue;
                 }
 
+                if (plain) ProtectImage(entry);
+
                 Entries.Add(entry);
             }
 
             Log.Write($"clipboard: loaded {Entries.Count} entries");
+
+            // Now rather than at the next copy: until this has run, the readable
+            // file is still there.
+            if (plain) Save();
+        }
+        catch (Exception ex) when (ex is JsonException or CryptographicException)
+        {
+            // Damaged, or encrypted for an account that is not this one any more.
+            // The next save would write over it, so it is put aside first.
+            Log.Write($"clipboard: the history could not be opened ({ex.GetType().Name}); it was set aside");
+            SetAside(path);
         }
         catch (Exception ex)
         {
             Log.Write($"clipboard: could not read the history: {ex.Message}");
+        }
+    }
+
+    private static void SetAside(string path)
+    {
+        try
+        {
+            File.Move(path, path + ".unreadable", overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write($"clipboard: could not set the history aside: {ex.GetType().Name}");
+        }
+    }
+
+    /// <summary>Encrypts an image kept by an older Islet, under a name that says it is not a PNG.</summary>
+    private static void ProtectImage(ClipboardEntry entry)
+    {
+        if (entry.FullImagePath is not { } old || entry.ImageFile is null) return;
+
+        try
+        {
+            var name = Path.ChangeExtension(entry.ImageFile, ImageExtension);
+            AtRest.WriteFile(Path.Combine(ImageDirectory, name), AtRest.Open(File.ReadAllBytes(old)));
+            entry.ImageFile = name;
+            // The PNG itself has no entry pointing at it now, so the save removes it.
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            Log.Write($"clipboard: could not encrypt a stored image: {ex.GetType().Name}");
         }
     }
 
@@ -193,9 +254,10 @@ internal sealed class ClipboardStore
             Directory.CreateDirectory(Log.Directory);
 
             var file = new ClipboardFile { Entries = [.. Entries] };
-            var temp = FilePath + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(file, ClipboardFileJson.Default.ClipboardFile));
-            File.Move(temp, FilePath, overwrite: true);
+            AtRest.WriteFile(FilePath, JsonSerializer.SerializeToUtf8Bytes(file, ClipboardFileJson.Default.ClipboardFile));
+
+            // Only once the encrypted one is safely in place.
+            File.Delete(PlainFilePath);
 
             RemoveOrphanImages();
         }
@@ -206,7 +268,7 @@ internal sealed class ClipboardStore
     }
 
     /// <summary>
-    /// A PNG with no entry pointing at it is a copied image the user can no longer
+    /// An image with no entry pointing at it is a copied image the user can no longer
     /// see and did not ask to keep. Leaving it on disk would be a quiet leak of both
     /// space and privacy.
     /// </summary>
@@ -221,8 +283,10 @@ internal sealed class ClipboardStore
                 .Select(e => e.ImageFile!)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var path in Directory.EnumerateFiles(ImageDirectory, "*.png"))
+            foreach (var path in Directory.EnumerateFiles(ImageDirectory))
             {
+                // Only the two kinds of file Islet has ever put here.
+                if (Path.GetExtension(path) is not (".png" or ImageExtension)) continue;
                 if (live.Contains(Path.GetFileName(path))) continue;
                 File.Delete(path);
             }

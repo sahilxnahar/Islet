@@ -65,6 +65,20 @@ internal static class Program
                 return;
             }
 
+            if (Array.IndexOf(args, "--chevron") >= 0)
+            {
+                // Needs an English Windows with something hidden: the name is the
+                // known answer the glyph is held against.
+                var shut = TrayScanner.CompareChevronSearches();
+                var open = TrayScanner.CompareChevronSearchesWhileOpen();
+                Console.WriteLine($"chevron closed: {shut}");
+                Console.WriteLine($"chevron open  : {open}");
+
+                module.Stop();
+                app.Shutdown(shut.Same && open.Same ? 0 : 1);
+                return;
+            }
+
             var invoke = ArgValue(args, "--invoke");
             if (invoke is not null)
             {

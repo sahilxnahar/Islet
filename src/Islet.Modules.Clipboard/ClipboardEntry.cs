@@ -60,7 +60,7 @@ public sealed class ClipboardEntry : INotifyPropertyChanged
     /// </summary>
     public List<string>? RemovedParameters { get; set; }
 
-    /// <summary>File name — not a path — of the PNG in the images folder.</summary>
+    /// <summary>File name — not a path — of the encrypted PNG in the images folder.</summary>
     public string? ImageFile { get; set; }
 
     /// <summary>
@@ -196,8 +196,9 @@ public sealed class ClipboardEntry : INotifyPropertyChanged
             try
             {
                 var bitmap = new BitmapImage();
+                using var stream = AtRest.OpenFile(path);
                 bitmap.BeginInit();
-                bitmap.UriSource = new Uri(path);
+                bitmap.StreamSource = stream;
                 bitmap.DecodePixelWidth = 96;
                 bitmap.CacheOption = BitmapCacheOption.OnLoad;
                 bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;

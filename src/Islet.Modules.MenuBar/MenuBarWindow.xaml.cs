@@ -358,6 +358,15 @@ public partial class MenuBarWindow : Window
 
         _strip ??= new ReadoutStrip(Items, this);
         _strip.Update(items, _options);
+
+        // The 12 either side, the mark, and some air between it and the readouts.
+        var room = Width - 24 - (_options.ShowLogo ? LogoPanel.ActualWidth + 16 : 0);
+        if (room <= 0) return;
+
+        var missing = _strip.Fit(room);
+        LogoPanel.ToolTip = missing == 0 ? null
+            : missing == 1 ? "1 readout does not fit on this screen"
+            : $"{missing} readouts do not fit on this screen";
     }
 }
 

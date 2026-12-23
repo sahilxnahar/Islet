@@ -197,19 +197,17 @@ internal static class AbsenceChecks
         var counted = new FanReadings(2, null, null, null, null, null);
         Checks.Check("a fan count on its own is not a reading", !counted.HasFans);
 
-        // Pinned, not failed: the file this is about belongs to the sensor helper.
         // The fan-control session measured command 0x2D on this board while applying
         // and removing an eight-thread load — the thermal zone moved 45 °C and the
         // level moved three counts, jittering rather than tracking. Whatever 0x2D
         // is on board 8BB2, it is not a live fan speed, and SensorServer multiplies
         // it by 100 and calls the result rpm. On this machine that is a confident
-        // wrong number; on another HP board it would be a differently wrong one.
-        Checks.Known("the fan readout calls a BIOS level 'rpm'",
-                     typeof(FanReadings).GetProperty("Fan1Rpm") is not null,
-                     "SensorServer.Sample reads hpqBIntM command 0x2D and reports "
-                     + "data[0] * 100 as Fan1Rpm. On this board 0x2D does not move with "
-                     + "cooling demand, so the number is an interpretation presented as a "
-                     + "measurement. See src/Islet.FanProbe/FAN-CONTROL.md");
+        // wrong number, so nothing shows it: every readout asks HasFanSpeeds.
+        Checks.Check("a board measured not to track has no fan speed to show",
+                     !MachineQuestions.FanLevelIsCredible("8BB2"));
+        Checks.Check("and what is shown follows that answer on this machine",
+                     both.HasFanSpeeds == MachineQuestions.FanSpeedIsReliableHere);
+        Checks.Check("no fans is still no fan speeds", !zero.HasFanSpeeds);
     }
 
     // ------------------------------------------------------------------

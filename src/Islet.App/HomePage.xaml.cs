@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -320,6 +321,10 @@ public sealed partial class HomePage : UserControl, IDisposable
         if (level == _level) return;
         _level = level;
 
+        // Only when the verdict changes, never on the once-a-second tick. Marking the
+        // line as live is not enough: WPF never raises the event by itself.
+        Announce(StatusHeadline);
+
         var key = level switch
         {
             Level.Bad => "Bad",
@@ -442,7 +447,9 @@ public sealed partial class HomePage : UserControl, IDisposable
         // FormatRate says "0" for nothing at all, which as the biggest number on a
         // tile reads as a broken reading rather than a quiet network.
         Set(NetValue, Rate(net.DownBytesPerSecond));
-        Set(NetNote, "down · up " + Rate(net.UpBytesPerSecond));
+        // Worded to follow the number above it, on screen and read aloud:
+        // "46 KB/s", "down, 73 KB/s up".
+        Set(NetNote, "down, " + Rate(net.UpBytesPerSecond) + " up");
 
         // A rate with nothing to compare it against is the hardest number on this
         // page to read, so the busiest second in the window goes underneath it.
@@ -606,7 +613,14 @@ public sealed partial class HomePage : UserControl, IDisposable
 
     private void ShowFans(FanReadings? fans)
     {
-        if (fans?.HasFans == true)
+        if (!MachineQuestions.FanSpeedIsReliableHere)
+        {
+            Set(FanLine, "Fan speed isn't shown: this laptop's reading doesn't follow its fans.");
+            EnableFansButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (fans?.HasFanSpeeds == true)
         {
             Set(FanLine, fans.Fan2Rpm is > 0
                 ? $"Fans {fans.Fan1Rpm} / {fans.Fan2Rpm} rpm"
@@ -629,7 +643,8 @@ public sealed partial class HomePage : UserControl, IDisposable
         EnableFansButton.Visibility = Visibility.Visible;
         EnableFansButton.ToolTip =
             "Fan speeds come from the BIOS, which needs administrator. Islet stays "
-            + "unelevated; a separate read-only helper does the asking.";
+            + "unelevated; a separate read-only helper does the asking. Some computers "
+            + "answer that they report no fans, and there is no way to know before asking.";
     }
 
     private void ShowBatteryDetail(BatteryReading? battery)
@@ -899,6 +914,16 @@ public sealed partial class HomePage : UserControl, IDisposable
     /// An empty string collapses the block, so a line with nothing to say takes no
     /// room rather than leaving a gap.
     /// </summary>
+    private static void Announce(UIElement element)
+    {
+        if (!AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged)) return;
+
+        var peer = UIElementAutomationPeer.FromElement(element)
+                   ?? UIElementAutomationPeer.CreatePeerForElement(element);
+
+        peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+    }
+
     private static void Set(TextBlock block, string text)
     {
         if (!string.Equals(block.Text, text, StringComparison.Ordinal)) block.Text = text;

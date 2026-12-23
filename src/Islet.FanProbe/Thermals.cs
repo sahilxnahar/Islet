@@ -1,9 +1,9 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
-using System.Diagnostics;
 using System.Globalization;
 using System.Management;
+using System.Runtime.InteropServices;
 
 namespace Islet.FanProbe;
 
@@ -139,7 +139,7 @@ internal sealed class Thermals : IDisposable
 
             return hottest;
         }
-        catch (ManagementException)
+        catch (Exception ex) when (IsWmiFailure(ex))
         {
             return null;
         }
@@ -165,11 +165,20 @@ internal sealed class Thermals : IDisposable
                 }
             }
         }
-        catch (ManagementException)
+        catch (Exception ex) when (IsWmiFailure(ex))
         {
             // Not every board publishes them; the limits have hard-coded fallbacks.
         }
     }
+
+    /// <summary>
+    /// WMI reports trouble as whatever the layer underneath threw, not only as its
+    /// own exception. This runs on a background thread, where one that escapes ends
+    /// the whole helper instead of costing a single reading.
+    /// </summary>
+    private static bool IsWmiFailure(Exception ex) =>
+        ex is ManagementException or COMException or UnauthorizedAccessException
+           or InvalidOperationException or InvalidCastException;
 
     private static double? TryProperty(ManagementObject zone, string name)
     {
@@ -202,7 +211,7 @@ internal sealed class Thermals : IDisposable
     /// Finds nvidia-smi. It lives in System32 on a driver install and is usually on
     /// PATH, but "usually" is not a basis for a thermal limit, so both are tried.
     /// </summary>
-    private static string? NvidiaSmi()
+    private static string NvidiaSmi()
     {
         var system32 = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.System), "nvidia-smi.exe");
@@ -246,42 +255,15 @@ internal sealed class Thermals : IDisposable
         }
     }
 
+    /// <summary>
+    /// Bounded. A hung nvidia-smi must not stall the thread that feeds the thermal
+    /// override — the reading simply goes stale, and stale is null.
+    /// </summary>
     private string? RunNvidiaSmi(string arguments)
     {
-        var exe = NvidiaSmi();
-        if (exe is null) return null;
-
-        try
-        {
-            using var process = Process.Start(new ProcessStartInfo(exe, arguments)
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            });
-
-            if (process is null) return null;
-
-            var output = process.StandardOutput.ReadToEnd();
-
-            // Bounded. A hung nvidia-smi must not stall the thread that feeds the
-            // thermal override — the reading simply goes stale, and stale is null.
-            if (!process.WaitForExit(5000))
-            {
-                try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-                GpuError = "nvidia-smi did not answer within five seconds";
-                return null;
-            }
-
-            GpuError = process.ExitCode == 0 ? null : $"nvidia-smi exited with {process.ExitCode}";
-            return process.ExitCode == 0 ? output : null;
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
-        {
-            GpuError = ex.Message;
-            return null;
-        }
+        var output = BoundedProcess.Run(NvidiaSmi(), arguments, TimeSpan.FromSeconds(5), out var error);
+        GpuError = error;
+        return output;
     }
 
     public void Dispose()
@@ -290,7 +272,9 @@ internal sealed class Thermals : IDisposable
         _disposed = true;
 
         _stopping.Cancel();
-        _poller?.Join(TimeSpan.FromSeconds(2));
-        _stopping.Dispose();
+
+        // If the poller is still inside a slow read it will look at the token once
+        // more on its way out, and that must not be a disposed one.
+        if (_poller?.Join(TimeSpan.FromSeconds(2)) != false) _stopping.Dispose();
     }
 }

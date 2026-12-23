@@ -24,6 +24,9 @@ public sealed class MixerModule : IModule
     public string Description =>
         "Per-app volume and mute, from the tray. Windows caps this at 100%.";
 
+    // Nothing happens until its window is opened from the tray.
+    public bool EnabledByDefault => true;
+
     public bool IsAvailable => true;
 
     public string? UnavailableReason => null;

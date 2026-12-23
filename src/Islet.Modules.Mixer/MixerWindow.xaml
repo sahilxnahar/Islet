@@ -77,7 +77,12 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Chrome" CornerRadius="6" Background="Transparent">
-                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <!-- The font is named here because the button's own does not reach text a
+                                 ContentPresenter makes, and an icon in a text font is an empty box. -->
+                            <TextBlock Text="{TemplateBinding Content}"
+                                       FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -130,7 +135,7 @@
 
             <Border Height="1" Background="{DynamicResource GlassLine}" Margin="0,0,0,12" />
 
-            <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="SessionScroll" MaxHeight="420" VerticalScrollBarVisibility="Auto">
                 <StackPanel x:Name="SessionList" />
             </ScrollViewer>
 

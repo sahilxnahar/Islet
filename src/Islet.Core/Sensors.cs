@@ -18,6 +18,13 @@ public sealed record FanReadings(
     string? Error)
 {
     public bool HasFans => Fan1Rpm is > 0 || Fan2Rpm is > 0;
+
+    /// <summary>
+    /// Whether there is a speed worth showing to somebody. Not the same question as
+    /// <see cref="HasFans"/>: at least one board answers with a number that was
+    /// measured not to follow its fans, and "5300 rpm" there is simply wrong.
+    /// </summary>
+    public bool HasFanSpeeds => HasFans && MachineQuestions.FanSpeedIsReliableHere;
 }
 
 [JsonSerializable(typeof(FanReadings))]

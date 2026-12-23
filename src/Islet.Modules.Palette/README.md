@@ -104,9 +104,9 @@ question wrongly instead of not at all.
 
 Two things follow for anyone else holding a `HotKeyResult`:
 
-- `default(HotKeyResult).Ok` is **true**. `HotKeyOutcome.Registered` is zero, so
-  a result nobody has filled in reads as a success. Set the field from a real
-  answer before trusting it, or keep a separate flag as this module now does.
+- `default(HotKeyResult).Ok` used to be **true**, because `HotKeyOutcome.Registered`
+  was zero. Zero is now `NotAttempted`, so a result nobody has filled in no longer
+  reads as a success.
 - Ask live, do not capture. The page can be opened before `Start`, and the
   answer changes the moment a new combination is saved.
 

@@ -143,12 +143,10 @@ feature that was not running and would not respond to it.
 - **Reading the hidden icons opens the shell's flyout for a moment.** Those
   icons do not exist in any tree until it is open, so there is no way around it.
   It is why the settings list has a Rescan button instead of refreshing itself.
-- **Finding the chevron depends on its English name.** It is located by looking
-  for `Hidden Icons` in the accessible name — the name is not stable even in
-  English (it reads `Show Hidden Icons Hide` while the flyout is open), and
-  there is no stable automation id to use instead. On a non-English Windows the
-  panel will report that it could not find the button rather than silently
-  showing nothing.
+- **Finding the chevron in other languages has only been checked from English.**
+  Windows gives it no stable id, so it is found by its English name and, failing
+  that, by the arrow it is drawn with. The harness's `--chevron` mode confirms both
+  pick the same button, but nobody has run it on a non-English Windows.
 - **A row click is a single left-click.** Plenty of tray icons — ShareX,
   Everything — only open their window on a double-click, so a single click
   appears to do nothing. That is the application's behaviour, not a failure to

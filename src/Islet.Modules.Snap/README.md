@@ -10,21 +10,6 @@ first run must do neither without being asked.
 
 ---
 
-## Wiring it up — not done
-
-This module is on disk but is **not** in `Islet.slnx` and **not** referenced by
-`Islet.App`. It was built in isolation while other sessions worked in those files;
-the three additive edits that put it in the suite are in
-`side-session-notes\…\snap-module.md` and in the table below.
-
-| File | Change |
-|---|---|
-| `Islet.slnx` | `<Project Path="src/Islet.Modules.Snap/Islet.Modules.Snap.csproj" />` |
-| `src\Islet.App\Islet.App.csproj` | a `ProjectReference` to the module |
-| `src\Islet.App\App.xaml.cs` | `using Islet.Modules.Snap;` and `_host.Register(new SnapModule());` |
-
----
-
 ## What it does
 
 | Position | Default shortcut |

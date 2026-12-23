@@ -295,7 +295,7 @@ internal sealed class MetricSampler
     private static int? FastestFan(FanReadings? fans)
     {
         if (fans is null) return null;
-        if (!fans.HasFans) return null;
+        if (!fans.HasFanSpeeds) return null;
         return Math.Max(fans.Fan1Rpm ?? 0, fans.Fan2Rpm ?? 0);
     }
 

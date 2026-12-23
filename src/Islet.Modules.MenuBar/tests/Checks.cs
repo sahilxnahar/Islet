@@ -715,9 +715,28 @@ internal static class Checks
         }
 
         // Switching every readout on is a thing a person can do from the settings
-        // page, so the page has to be able to warn them. This is the number it
-        // would warn about; if the strip ever gets narrower than the shipped set
-        // this check is the one that notices.
+        // page, and then the bar has to choose. It drops from the left, so the clock
+        // is the last thing to go and never does.
+        foreach (var screen in screens)
+        {
+            var host = new StackPanel { Orientation = Orientation.Horizontal };
+            var strip = new ReadoutStrip(host, new Border());
+            var items = Readouts.Build(full, Everything());
+            strip.Update(items, Everything());
+
+            var room = screen.Diu - Furniture;
+            var dropped = strip.Fit(room);
+
+            host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Check($"with everything on, what is left fits {screen.Name}", host.DesiredSize.Width <= room + 0.5);
+            Check("  and something was dropped only if it had to be", dropped > 0 == everything > room);
+            Check("  and the last readout, the clock, is still there",
+                  items[^1].Kind == ReadoutKind.Clock && host.Children[^1].Visibility == Visibility.Visible);
+
+            // Moved to a wider screen, everything comes back.
+            Check("  and all of it returns when there is room", strip.Fit(5000) == 0);
+        }
+
         Check("the shipped set is narrower than every readout at once", shipped < everything);
         Check("and the shipped set is not itself enormous", shipped < 700);
     }

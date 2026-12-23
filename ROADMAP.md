@@ -268,42 +268,18 @@ be built without the user understanding that.
 
 # What is missing that is not a feature
 
-Vorssaint's list is about what an app *does*. These are the things that decide
-whether anyone else can use what Islet already does, and none of them appear on
-it. Checked against the code on 19 December 2026.
-
-## Blocks other people using it
+Vorssaint's list is about what an app *does*. These are the things that decide whether
+anyone else can use what Islet already does. Checked on 23 December 2026.
 
 | Gap | Where it stands |
 |---|---|
-| **Second monitor** | The island positions itself with `SystemParameters.PrimaryScreenWidth`. On a laptop plus an external display it always appears on the primary screen and cannot be moved. A laptop-with-a-monitor setup is the normal case, not the edge case. |
-| **Unsigned binaries** | No Authenticode certificate, so SmartScreen warns on first run of a downloaded release and the fan probe shows the yellow elevation prompt. A certificate costs money and is issued to a verified identity; nothing in the code can substitute. |
-| **No release** | Nothing is published. There is an installer script and winget manifests, but no tag, no built artifact, no download. |
-| **Updates check but cannot update** | `Updater` asks GitHub whether a newer release exists and stops there. There is no download, no verification, no install. The promise of "update whenever you need to" is half-built. |
-| **Dark only** | Sixteen hard-coded colours in `Theme.xaml`. Islet can *switch* Windows between light and dark but renders itself dark either way, which looks broken on a light desktop. |
-| **No accessibility work** | Not one `AutomationProperties` in twenty-four XAML files. A screen reader finds unlabelled buttons; the island cannot be reached from the keyboard at all. For a suite whose point is that everyone gets the most from their machine, this is the sharpest irony in the project. |
+| **Unsigned binaries** | No Authenticode certificate, so SmartScreen warns on the first run of a download and the fan helper shows the yellow elevation prompt. A certificate costs money and is issued to a verified identity; nothing in the code can substitute. |
+| **Not in winget** | The manifests are written and have not been submitted. |
 | **English only** | No `.resx`, every string inline, `SatelliteResourceLanguages=en`. |
-
-## Blocks the project being maintainable
-
-| Gap | Where it stands |
-|---|---|
-| **No CI** | No `.github` at all: no build on push, no test run, no release workflow, no issue templates. Every check so far has been run by hand on one machine. |
-| **Ten of thirteen projects have no tests** | Only text replacement (199 checks) and snapping (44) are covered, plus a tray-tidy harness. The island, menu bar, mixer, clipboard, convert, palette, quick panel, core and the app shell have none. |
-| **One machine, one configuration** | Everything is verified on an HP Victus, Intel iGPU, 1920×1080 at 125%, Windows 11 build 26300. Nothing is known about AMD or NVIDIA-only machines, 4K, 150%+ scaling, Windows 10, or a non-English locale. |
-| **Docs are session notes** | Eight module READMEs are written as engineering handovers — "the user", "what I actually ran". Honest and genuinely useful, but they read as internal memos to a stranger. |
-| **No settings backup** | `settings.json` can be lost or corrupted with no export, import or versioning. |
-
-## Never verified, only reasoned about
-
-| Thing | Why not |
-|---|---|
-| The now-playing row with a real track | Nothing on the development machine publishes to the Windows media transport controls, VLC 3.x included. |
-| Text replacement from a physical keyboard | Every test typed synthetically. The mechanism is identical, but no hardware keystroke has been through it. |
-| Text replacement in a browser | Desktop control grants browsers read-only access. |
-| The installer | `Islet.iss` has never been compiled or run; Inno Setup is not installed. |
-
-
+| **No settings backup** | No way to export the settings or carry them to another computer. |
+| **One machine, one configuration** | Everything has been run on one HP Victus: 1920×1080 at 125%, Windows 11 build 26300. Not an AMD machine, a 4K screen, Windows 10 or a non-English Windows. [OTHER-MACHINES.md](OTHER-MACHINES.md) says what was reasoned about instead. |
+| **A second monitor** | The island and the menu bar can be put on any display, and the shelf and scratchpad follow the pointer. No second display has ever been connected to check. |
+| **Module READMEs are session notes** | They read as engineering handovers to a stranger. |
 ---
 
 Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

@@ -23,6 +23,9 @@ public sealed class QuickModule : IModule
     public string Description =>
         "Dark mode, desktop icons, hidden files, keep awake, Recycle Bin — and what is listening on which port.";
 
+    // Nothing happens until its window is opened from the tray.
+    public bool EnabledByDefault => true;
+
     public bool IsAvailable => true;
 
     public string? UnavailableReason => null;

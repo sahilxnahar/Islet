@@ -61,7 +61,7 @@ format and older CLIs cannot read the file at all.
 dotnet build Islet.slnx -c Release
 ```
 
-Thirteen projects, a few seconds. Two things about this build that surprise people:
+Under a minute. Two things about this build that surprise people:
 
 - **Warnings are errors.** `Directory.Build.props` sets `TreatWarningsAsErrors` and
   `EnforceCodeStyleInBuild`, so an unused variable fails the build. This is not
@@ -91,10 +91,19 @@ dotnet run --project src/Islet.App
 
 ## Running the checks
 
-There are two suites. Neither is a `dotnet test` project — both are console
-programs, deliberately, because the things worth checking here are either pure
-functions with no dependencies or live windows that no test framework helps with.
+Most modules, and `Islet.Core`, have a `run-checks.ps1` beside their code. None is a
+`dotnet test` project — they are console programs, deliberately, because the things
+worth checking here are either pure functions with no dependencies or live windows that
+no test framework helps with.
 
+```powershell
+pwsh -File src\Islet.Core\run-checks.ps1
+```
+
+Each prints its result and exits non-zero if anything failed. They keep their settings
+and log in a folder of their own under `%TEMP%`, never in `%APPDATA%\Islet`, so they
+cannot touch the settings of an Islet you use. Run the one beside whatever you changed.
+Three are worth knowing about:
 ### Text replacement — headless, safe, fast
 
 ```powershell
@@ -110,7 +119,7 @@ not an export, only `MapVirtualKeyExW` is, and nothing caught it until expansion
 silently stopped working on a live keyboard.)
 
 **It installs no keyboard hook and types nothing anywhere**, so it is safe to run
-while Islet itself is running. That is why it is the suite CI runs.
+while Islet itself is running.
 
 You can also point it at a real replacement list, which is checked for round-tripping
 and reachability. Only counts and trigger names are printed, never expansions:
@@ -135,13 +144,17 @@ harness rather than as unit tests: the invisible resize border only has a size w
 DWM is composing one, the work area only shrinks when there is a task bar in it, and
 a window only refuses to move when it is maximised.
 
-Two smaller harnesses under `src\Islet.Modules.TextReplace\harness\` and
-`src\Islet.Modules.TrayTidy\harness\` drive the desktop in the same way. CI compiles
-the harnesses it can and runs none of them. The text replacement one is currently
-excluded because it does not compile — `UiShot.cs` reads a
-`ReplacementsWindow.EntryList` the window no longer has — which is precisely the rot
-that compile-only step exists to catch, and worth fixing.
+### Input — swallows the keyboard and mouse for about a second
 
+```powershell
+pwsh -File src\Islet.Modules.Input\run-checks.ps1
+```
+
+It installs real hooks for about 0.8 seconds, and changes the system pointer settings
+and puts them back.
+
+The programs under each module's `harness\` folder drive the desktop in the same way
+and are run by hand. CI compiles them all and runs none.
 > **If you write a harness that sends keystrokes, read this.** During development,
 > one of these harnesses once deleted twenty-three items out of the developer's own
 > profile — Desktop, Downloads, Pictures — because it checked that Notepad was in
@@ -159,10 +172,11 @@ that compile-only step exists to catch, and worth fixing.
 
 `.github/workflows/build.yml` runs on every push and pull request, on
 `windows-latest`: restore, `dotnet build Islet.slnx -c Release` with warnings as
-errors, the text replacement suite, and a compile-only pass over the
-desktop-driving harnesses.
+errors, every `run-checks.ps1` under `src\` except two, the theme and update checks,
+and a compile-only pass over the desktop-driving harnesses. A new module's suite is
+picked up without anybody adding it.
 
-It does **not** run the Snap suite, or either of the other live harnesses. A hosted
+The two it does **not** run are Snap and Input, nor any live harness. A hosted
 runner has no composited desktop to speak of, no task bar in a meaningful work area,
 and no interactive session where `RegisterHotKey` means anything, so wiring them up
 would produce a red cross on every single run — and a check that always fails is
@@ -306,6 +320,7 @@ Two more habits that follow from the same cause:
 
 If you can work in your own clone or worktree instead, do that and ignore all of
 this.
+
 ## Pull requests
 
 Small and single-purpose beats large and comprehensive, mostly because a large

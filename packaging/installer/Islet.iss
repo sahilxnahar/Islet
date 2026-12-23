@@ -156,7 +156,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 ; Nothing reads it, but matching it means a shortcut made here and one made by the
 ; settings window are indistinguishable, so neither can be told apart by a user
 ; looking at the properties sheet.
-Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Parameters: "--background"; Comment: "{#AppName}"; Tasks: startupicon
+Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Parameters: "--background"; Comment: "{#AppName}"; Tasks: startupicon; Flags: uninsneveruninstall
 
 [Run]
 ; Interactive install: offer to start it, ticked.
@@ -168,13 +168,9 @@ Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName} now"; Flags: now
 ; can never both fire.
 Filename: "{app}\{#AppExeName}"; Flags: nowait runasoriginaluser; Check: WantsRelaunch
 
-[UninstallDelete]
-; The startup shortcut, whether Setup created it or the user later ticked "Start
-; at login" in Islet's own settings window. Inno removes only the [Icons] it made
-; itself, so without this an app-created shortcut would survive the uninstall and
-; point at a deleted executable — a login-time error dialog for a program that is
-; no longer there.
-Type: files; Name: "{userstartup}\{#AppName}.lnk"
+; The startup shortcut is removed by RemoveStartupShortcut in [Code], and only if it
+; starts the copy being uninstalled. The app writes the same file, so it may belong
+; to a portable Islet somewhere else that the user is keeping.
 
 ; Nothing below this line, and nothing anywhere else in this file, touches
 ; {userappdata}\Islet. That folder holds settings.json, the text-replacement list,
@@ -197,6 +193,40 @@ begin
       Exit;
     end;
   end;
+end;
+
+// Whether Setup made the shortcut or the user ticked "Start at login" later, one left
+// behind would point at a deleted executable and show an error at every sign-in. One
+// that points somewhere else is not ours to remove.
+procedure RemoveStartupShortcut();
+var
+  Shell, Shortcut: Variant;
+  Path, Target, Folder: String;
+begin
+  Path := ExpandConstant('{userstartup}\{#AppName}.lnk');
+  if not FileExists(Path) then
+    Exit;
+
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Shortcut := Shell.CreateShortcut(Path);
+    Target := Shortcut.TargetPath;
+  except
+    Log('Could not read the startup shortcut: ' + GetExceptionMessage);
+    Exit;
+  end;
+
+  Folder := AddBackslash(ExpandConstant('{app}'));
+  if CompareText(Copy(Target, 1, Length(Folder)), Folder) = 0 then
+    DeleteFile(Path)
+  else
+    Log('Leaving the startup shortcut, which starts ' + Target);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    RemoveStartupShortcut();
 end;
 
 // Islet holds a low-level keyboard hook while the text-replacement module runs.

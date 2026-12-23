@@ -81,6 +81,10 @@ public partial class QuickWindow : Window
 
         ReadState();
 
+        // 720 suits a tall screen. On a short one the panel scrolls instead of running
+        // under the taskbar.
+        MaxHeight = Math.Min(720, SystemParameters.WorkArea.Height - 24);
+
         Show();
         Activate();
         _tick.Start();

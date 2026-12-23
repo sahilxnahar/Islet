@@ -73,7 +73,12 @@
                                      should leave a wake, not three flashes. -->
                                 <Border x:Name="Wash" CornerRadius="15" Opacity="0"
                                         Background="{DynamicResource GlassHover}" />
-                                <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <!-- The font is named here because the button's own does not reach text a
+                                     ContentPresenter makes, and an icon in a text font is an empty box. -->
+                                <TextBlock Text="{TemplateBinding Content}"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -143,7 +148,7 @@
                             <Grid>
                                 <Border x:Name="Wash" CornerRadius="11" Opacity="0"
                                         Background="{DynamicResource GlassHover}" />
-                                <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"
+                                <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}"
                                                   Margin="{TemplateBinding Padding}"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>

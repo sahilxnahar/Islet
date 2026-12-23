@@ -39,7 +39,11 @@ public interface IModule
     /// module that changes how the machine behaves: a first run must not silently
     /// swap your power plan, mute your notifications or move your windows about.
     /// </summary>
-    bool EnabledByDefault => true;
+    /// <remarks>
+    /// There is deliberately no default. Five modules once ran on a fresh install
+    /// only because nobody had said either way; leaving it out no longer compiles.
+    /// </remarks>
+    bool EnabledByDefault { get; }
 
     /// <summary>
     /// Switch the module on. Called on the UI thread. Nothing expensive should happen

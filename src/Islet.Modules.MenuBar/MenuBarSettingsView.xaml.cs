@@ -184,7 +184,9 @@ public partial class MenuBarSettingsView : UserControl
     {
         ReadoutKind.CpuTemp => "ACPI thermal zone, read without administrator. Present on most machines.",
         ReadoutKind.Gpu or ReadoutKind.GpuTemp => "From nvidia-smi. Nothing to show on an AMD or Intel-only machine.",
-        ReadoutKind.Fan => "Needs Islet's elevated sensor helper, which asks once for administrator.",
+        ReadoutKind.Fan => MachineQuestions.FanSpeedIsReliableHere
+            ? "Needs Islet's elevated sensor helper, which asks once for administrator."
+            : "This laptop's fan reading does not follow its fans, so it stays off the bar.",
         ReadoutKind.Power => "Measured at the battery, so there is nothing to measure on mains with a full battery.",
         ReadoutKind.BatteryTime => "Windows' own estimate. Absent while charging and for a while after plugging in.",
         ReadoutKind.BatteryTemp => "Few laptops implement this. Where one does not, the readout stays off the bar.",

@@ -106,6 +106,12 @@ public partial class MixerWindow : Window
         // window does not flash at WPF's default position first.
         Opacity = 0;
 
+        // The heights in the XAML suit a tall screen. On a short one the list of apps
+        // gives way, so that the bottom of the window stays above the taskbar.
+        var room = SystemParameters.WorkArea.Height;
+        MaxHeight = Math.Min(620, room - 24);
+        SessionScroll.MaxHeight = Math.Clamp(room - 240, 80, 420);
+
         // Position AFTER showing. With SizeToContent the height is not known
         // until WPF has laid the window out, and measuring a window that has
         // never been rendered yields zero — which silently parks the whole
@@ -136,8 +142,13 @@ public partial class MixerWindow : Window
         _updating = true;
         try
         {
+            // With nothing to play through, the volume reads as 0 — the same as turned
+            // all the way down, except that dragging it does nothing.
+            var hasOutput = AudioMixer.HasOutput();
+            MasterSlider.IsEnabled = hasOutput;
+            MasterMute.IsEnabled = hasOutput;
             MasterSlider.Value = AudioMixer.MasterVolume();
-            MasterValue.Text = Percent(MasterSlider.Value);
+            MasterValue.Text = hasOutput ? Percent(MasterSlider.Value) : "—";
             // One COM round-trip, not two: MasterMuted() was being asked twice
             // per tick, and each ask costs about 0.4 ms.
             var muted = AudioMixer.MasterMuted();
@@ -170,7 +181,10 @@ public partial class MixerWindow : Window
                 _rows.Remove(pid);
             }
 
-            EmptyNote.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            EmptyNote.Text = hasOutput
+                ? "Nothing is playing audio."
+                : "No speakers or headphones are connected.";
+            EmptyNote.Visibility = _rows.Count == 0 || !hasOutput ? Visibility.Visible : Visibility.Collapsed;
         }
         finally
         {

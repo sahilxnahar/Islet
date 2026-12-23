@@ -59,7 +59,7 @@ install, and the person then has no way to find out why.
 | A machine with no battery | `PercentRemaining` 100 and, on a 255 flag, the word "Charging" | `Power.Describe()` asks about the battery's existence first and returns an empty string, which collapses the whole line |
 | A battery estimate over 24 hours | `TimeSpan.Hours` wrapped, so 27h 46m printed as 3h 46m | `(int)TotalHours` |
 | More than one drive | only the Windows drive, ever | `DiskAndNetwork.AllDrives()`, fixed drives only, system drive first |
-| No audio output device | `MasterVolume()` returns 0, identical to muted | `AudioMixer.HasOutput()` exists for callers to ask first — **the mixer window does not yet ask**, see part three |
+| No audio output device | `MasterVolume()` returns 0, identical to muted | `AudioMixer.HasOutput()`; the mixer shows a dash and says nothing is connected |
 
 `DiskSnapshot.HasReading` and `NetworkSnapshot.HasLink` are the whole mechanism.
 They are the question every caller now asks before printing anything, and the
@@ -108,14 +108,10 @@ with the real caption font, in `src/Islet.Modules.MenuBar/tests`.
 
 - The **shipped** set of readouts wants **263 DIU**. It fits every screen tested,
   including a 1366×768 panel at 125% where only 1093 DIU exist. No problem.
-- **Every readout switched on** wants **1366 DIU**, and the window's grid puts
-  them in a column that overflows to the right rather than wrapping. It is 90 DIU
-  too wide for a 1366×768 panel at 100%, 176 too wide for this very machine at
-  150%, and 376 too wide in portrait. What falls off the right-hand edge is the
-  clock, because the clock is last.
-
-So the bar is fine out of the box and a person who ticks everything loses the one
-readout they look at. See part three.
+- **Every readout switched on** wants **1366 DIU**. That is 90 DIU too wide for a
+  1366×768 panel at 100%, 176 too wide for this very machine at 150%, and 376 too
+  wide in portrait. The clock is last, so it used to be what fell off the right-hand
+  edge; now readouts are left out from the left until the rest fit.
 
 ---
 
@@ -182,7 +178,8 @@ does. That is the design. It has not been observed.
   is reached at all. No real drive here has been above 21%.
 - **A desktop PC.** Every no-battery path is now driven by `Power.FromRaw` with
   the bytes a desktop answers. No desktop has run this.
-- **A machine with no audio output device.** See part three.
+- **A machine with no audio output device.** The mixer has words for it; no such
+  machine has shown them.
 - **A high-contrast theme, a 4K panel, a portrait monitor, an ultrawide.** The
   fit arithmetic is posed against all of them; no pixel has been drawn on any.
 
@@ -196,62 +193,28 @@ XAML; it does not.
 
 ---
 
-## Part three: still wrong
+## Part three: what was wrong
 
-These are faults, not uncertainties. They are listed rather than fixed because
-each lives in a file another session is working in, and a change made across
-somebody's open edits is how work gets lost in a shared checkout.
+Six faults were listed here, all found by reasoning about other machines. They have
+been fixed. What each does now, since most have still only been seen on this laptop:
 
-**1. Fan speeds are a BIOS level multiplied by 100 and called rpm.**
-`SensorServer.Sample` reads `hpqBIntM` command `0x2D` and reports `data[0] * 100`
-as `Fan1Rpm`. The fan-control work measured `0x2D` on this board while applying
-and removing an eight-thread load: the thermal zone moved 45 °C and the level
-moved three counts, jittering rather than tracking. Whatever `0x2D` is on board
-8BB2, it is not a live fan speed. The island, the dashboard and the menu bar all
-print it with the word "rpm" after it. On this machine that is a confident wrong
-number; on another HP board it would be a differently wrong one. Pinned as a
-`Known` defect in the Core checks, so a fix shows up there by itself. Full
-measurements in `src/Islet.FanProbe/FAN-CONTROL.md`.
-
-**2. The mixer shows 0% on a machine with no audio device.** `MasterVolume()`
-returns 0 when there is no default endpoint, which is the same answer it gives
-for a machine turned all the way down — and the slider then does nothing when
-dragged. `AudioMixer.HasOutput()` now exists; `MixerWindow.Refresh` needs to ask
-it and show a line instead of a slider. One line in a file the hot-key sessions
-own.
-
-**3. Five windows place themselves on the primary monitor only.** `MixerWindow`,
-`QuickWindow`, `ShelfWindow`, `ScratchpadWindow` and TrayTidy's `RevealWindow`
-all position with `SystemParameters.WorkArea`, which describes the primary screen
-and nothing else. For the three that hang off the tray that is defensible —
-Windows 11 keeps the notification area on the primary monitor — but Shelf and
-Scratchpad are "stick to the edge of the screen you are working on" windows and
-should follow the cursor's monitor. `Overlay.cs` in Snap and `PaletteWindow` both
-already do this correctly and are worth copying: find the monitor under the
-cursor, fall back to `SystemParameters.WorkArea` only when there is none.
-
-**4. `QuickWindow` and `MixerWindow` can grow past the work area.** Both are
-`SizeToContent="Height"` with a `MaxHeight` written in XAML — 720 and 620 — which
-at 150% is 1080 and 930 physical pixels against a 1020-pixel work area. Their
-positioning already clamps the *top* edge, so the overflow goes off the bottom.
-The fix is the one `WelcomeWindow` uses: set `MaxHeight` from the monitor's work
-area at `SourceInitialized` rather than writing a number in XAML.
-
-**5. Turning on every menu bar readout pushes the clock off the right-hand
-edge** on any screen narrower than about 1456 DIU. Measured: 1366 DIU of
-readouts plus roughly 90 of furniture. The settings page could say so — it knows
-how many are ticked and the strip knows how wide it wants to be — or the strip
-could drop readouts from the left when it does not fit, the way a macOS menu bar
-does. Neither exists.
-
-**6. A UAC prompt to be told there are no fans.** On a board with no vendor
-interface the dashboard shows "Fan speeds need administrator" and a button; the
-person elevates, and then reads "This board reports no fans." There is no cheap
-way to know the answer in advance — asking is what finds out — but the button's
-wording could be honest that it may come back with nothing.
+1. **Fan speeds.** `SensorServer` still reads command `0x2D` and multiplies by 100,
+   because that is how other tools read it. On a board where that was measured not to
+   follow the fans — 8BB2, this one — nothing shows it: every readout asks
+   `FanReadings.HasFanSpeeds`. Another board with the same fault would need adding to
+   the list in `MachineQuestions.cs`.
+2. **The mixer with no audio device** shows a dash, switches the slider and the mute
+   button off, and says that no speakers or headphones are connected.
+3. **The shelf and the scratchpad** open on the monitor the pointer is on. The mixer,
+   the quick panel and the tray list stay on the primary one, where the notification
+   area is.
+4. **The mixer and the quick panel** are never taller than the work area. The quick
+   panel scrolls; in the mixer the list of apps does.
+5. **The menu bar** leaves readouts out from the left until the rest fit, so the clock
+   stays. Hovering the Islet mark says how many are missing.
+6. **The fan button** says before you press it that the answer may be "no fans".
 
 ---
-
 ## Running the checks
 
 ```

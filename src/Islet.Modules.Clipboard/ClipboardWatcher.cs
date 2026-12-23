@@ -467,11 +467,11 @@ internal sealed class ClipboardWatcher : IDisposable
         var bytes = buffer.ToArray();
 
         var hash = Convert.ToHexString(SHA256.HashData(bytes));
-        var file = hash[..16] + ".png";
+        var file = hash[..16] + ClipboardStore.ImageExtension;
 
         Directory.CreateDirectory(ClipboardStore.ImageDirectory);
         var path = Path.Combine(ClipboardStore.ImageDirectory, file);
-        if (!File.Exists(path)) File.WriteAllBytes(path, bytes);
+        if (!File.Exists(path)) AtRest.WriteFile(path, bytes);
 
         return new ClipboardEntry
         {
