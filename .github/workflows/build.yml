@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install the .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           # Two separate reasons this cannot be an older SDK. The target framework
           # is net10.0-windows10.0.19041.0, and Islet.slnx is the XML solution
