@@ -36,7 +36,7 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The release notes are the tag's own message, so the annotated tag
           # object has to be present, not just the commit it points at.
