@@ -56,17 +56,23 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Clipboard history** | Searchable history on `Ctrl+Shift+V`, with pinning. Honours the standard markers that password managers use to keep secrets out of clipboard tools. |
 | **Convert** | Drop files in, pick a format. Images go through Windows' own codecs — HEIC, JPEG, PNG, WEBP, TIFF and whatever else your machine has. Audio and video if `ffmpeg` is on PATH. |
 | **Snap** | Window layouts beyond what Windows offers: halves, quarters, thirds, two-thirds, centre — on keyboard shortcuts. |
-| **Command palette** | `Ctrl+Space` for everything Islet can do. |
+| **Command palette** | `Ctrl+Space` for Windows' own switches, keeping the PC awake, finding what holds a port, and the Settings pages people hunt for. It does not reach Islet's other modules yet. |
 | **Quick panel** | Dark mode, desktop icons, hidden files, file extensions, taskbar auto-hide, keep awake, and the Recycle Bin — without the trip through Settings. |
 | **Ports** | What is listening on which port, and whose it is. For when something already has 3000. |
 | **Tray tidy** | Take charge of which icons are in the tray and which are hidden. |
 | **Game mode** | High performance power plan, notifications silenced, chosen apps closed — and put back exactly as it found them, even if Islet is killed mid-session. |
-| **Fans and temperature** | GPU, CPU zone and NVMe temperatures with no prompt at all. Fan speeds through a separate read-only helper, which is the one part that asks for administrator. |
+| **Fans and temperature** | GPU, CPU zone and NVMe temperatures with no prompt at all. Fan readings on some HP laptops, through a separate helper that is the one part to ask for administrator — on the only laptop tried, that number barely moved under load, so treat it as unproven. Islet does not control fans. |
+| **This machine** | What your computer is, what it can do, and why anything Islet cannot offer on it is missing. |
+| **Pomodoro** | A focus timer in the island: a block of work, then a break, counting down in the pill. |
 | **Alerts** | Tells you when the machine is in trouble — sustained CPU, a temperature that stays high, a disk filling up — instead of leaving you to notice. Every threshold is yours to set, and nothing fires on a brief spike. |
 | **Display brightness** | Every screen on one page, including the external monitors Windows cannot dim at all. Uses the monitor's own DDC/CI control where it exists, and a software dimmer where it does not. |
 | **Mouse and keyboard** | The pointer and keyboard behaviour Windows buries or lacks: smooth and linear scrolling, pointer acceleration off, focus follows mouse, side buttons bound to anything, a click filter for a worn switch, key debounce, and the Windows key opening the palette. All off until you ask. |
 | **Upkeep** | A measured account of where your disk went — Windows' own housekeeping, caches, package managers, build output, folders whose program is gone — biggest first, with what each one costs to clear and whether it comes back. The parts only Windows can clear show its command rather than being faked. Plus a `winget upgrade` front end and an uninstaller that runs the publisher's own uninstaller first and then offers you the mess it left. Nothing is ticked for you; folders go to the Recycle Bin. |
 | **Shelf and scratchpad** | Somewhere to put a file on its way between two places, and somewhere to put a thought. Drag files onto the shelf and off it again. |
+| **Sound devices** | Mute every microphone with one shortcut, switch to your preferred speakers when they appear, and send one app's sound to a device of its own. Never yet heard playing out of two devices at once. |
+| **Bluetooth on sleep** | Disconnects the Bluetooth devices you choose when the laptop sleeps, so your headphones go back to your phone. Not yet tried with real headphones. |
+| **Camera preview** | A live picture of your webcam in a small floating window. Never records. |
+| **Wallpaper** | A picture per screen, and a folder to rotate through. |
 | **Watch** | Pin a corner of any window into the island and keep watching it after the window is buried — a build, a download, a long query. |
 | **Coding agents** | Which AI coding agents are running, in which folder, for how long, and what they are costing in CPU and memory. Reads nothing but the process list. |
 | **Radial menu** | Hold a chord and the commands you use most appear in a ring under the pointer. |
@@ -113,9 +119,8 @@ The downloads are **not code-signed** — Islet has no code-signing certificate,
 Windows warns about an unknown publisher. Islet checks each download against the
 `.sha256` published beside it, which proves the file arrived whole and nothing more:
 the checksum comes from the same server as the file, so it is not evidence that the
-release is genuine. `winget upgrade --id SahilNahar.Islet` is stronger, because
-winget checks a hash recorded in `microsoft/winget-pkgs` — a different origin,
-reviewed by other people.
+release is genuine. Islet is not in winget, so there is no independent second check
+to offer you yet.
 
 And Islet only replaces itself where it can tell how it got there. A copy Setup
 installed gets the new installer; a copy you unzipped gets its folder swapped, with
@@ -130,10 +135,15 @@ is GitHub, only to ask whether a newer release exists and to fetch it if you say
 and the automatic half of that is off until you switch it on.
 
 Islet does not require administrator. The one exception is `Islet.Sensors.exe`,
-a separate executable that reads fan speeds from your laptop's firmware. It only
-ever reads — the command allowlist makes writing to the BIOS unrepresentable in
-the code — and it exits when Islet exits. If you never switch fan readings on, it
-never runs.
+a separate executable that asks your laptop's firmware about its fans. As Islet
+starts it, it only reads, and it exits when Islet exits. If you never switch fan
+readings on, it never runs.
+
+That executable does contain unfinished fan control. It is switched off: Islet never
+passes the flag that enables it, and no fan command has ever been sent to a real
+machine. It stays off because the fan reading did not follow temperature on the one
+laptop tried, so nothing could confirm that a change had worked.
+[FAN-CONTROL.md](src/Islet.FanProbe/FAN-CONTROL.md) has the measurements.
 
 ## What it has not been tried on
 

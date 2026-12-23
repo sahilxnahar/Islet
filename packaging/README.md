@@ -435,9 +435,9 @@ bugs that nothing else would have: `ProductInfoHeaderValue("Islet")` throws, so
 every check failed before it was sent; and `APPDATA` does not redirect
 `Environment.GetFolderPath`, so the first run started the user's modules.
 
-`winget upgrade` remains the better route for anyone who has it, because winget
-checks the hash recorded in `microsoft/winget-pkgs`, which is a different origin
-from the download.
+`winget upgrade` would be the better route, because winget checks a hash recorded in
+`microsoft/winget-pkgs`, which is a different origin from the download. It is not
+available: the manifest has never been submitted.
 
 ## Code signing
 
@@ -446,9 +446,9 @@ SmartScreen warning until enough people install it anyway, and the app's updater
 verify that a download arrived intact but not that GitHub served what was built.
 Fixing it properly needs an Authenticode certificate; an OV certificate is a few
 hundred a year and still has to build SmartScreen reputation, and an EV one is more.
-Until then, the honest position is that winget is the safest way to install Islet,
-because the hash in `microsoft/winget-pkgs` was reviewed by someone other than the
-author.
+Submitting the winget manifest would help in the meantime, because the hash in
+`microsoft/winget-pkgs` is reviewed by someone other than the author. That has not
+been done, so today there is no independently checked way to install Islet.
 
 ---
 

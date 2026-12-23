@@ -30,7 +30,8 @@ already in Windows, and a handful are the real opportunities.
 > per-app output, sideways scrolling on a held key, chat downloads and Bluetooth
 > on sleep - were built on 22 December. What is left is nine things Windows or
 > an installed program already does, four that do not apply to Windows, and the
-> fan control this board accepts no writes for.
+> fan control, which is written but switched off: no write has ever been sent,
+> because nothing on this board could confirm that one had worked.
 
 ---
 
@@ -225,7 +226,7 @@ Run elevated with `--read-opcodes`. Wire format from
 |---|---|---|
 | `0x10` fan count | `02 00 00 00` | **2 fans** |
 | `0x2C` fan type | `01 00 00 00 …` | type 1 |
-| `0x2D` fan level | `35 33 00 00 …` | **5300 and 5100 rpm** |
+| `0x2D` fan level | `35 33 00 00 …` | 53 and 51 — first read as 5300 and 5100 rpm, since doubted; see below |
 | `0x2F` fan table | `01 0C 18 00 …` | a table is present |
 | `0x26` max fan status | `01 00 00 00` | max-fan flag set |
 | `0x23` temperature | `00 00 00 00` | zero — see below |
@@ -239,12 +240,14 @@ Two caveats on the numbers. `0x23` returns zero where the ACPI thermal zone
 reports a real temperature, matching OmenMon's own note that the BIOS temperature
 reading is unreliable; the thermal zone is the better source. And `0x2D` returning
 `0x35`/`0x33` is being read as hundreds of rpm because that is how OmenMon reads
-it — plausible for a gaming laptop under light load, but unverified against a
-second source on this board.
+it. **That reading did not survive a load test:** the CPU zone went from 52 to
+97 °C and the level stayed between 52 and 54. It is not a live fan speed here.
 
-Writes remain untried and unrepresentable in the code: `BiosCalls.AllowedReads`
-refuses any command type outside the eight above, so set-fan-level (`0x2E`),
-set-fan-table (`0x32`) and set-fan-mode (`0x1A`) cannot be sent even by mistake.
+Writes remain untried, but they are no longer impossible in the code.
+`BiosCalls.AllowedWrites` permits set-fan-level (`0x2E`) and set-max-fan (`0x27`);
+set-fan-table (`0x32`) and set-fan-mode (`0x1A`) are still refused. The control loop
+sends nothing unless the helper is started with `--allow-fan-control`, and Islet
+never passes it. [FAN-CONTROL.md](src/Islet.FanProbe/FAN-CONTROL.md) says why.
 
 What would make *writing* defensible, in order:
 
@@ -253,7 +256,7 @@ What would make *writing* defensible, in order:
    firmware if Islet stops — because the failure mode of a half-finished fan
    controller is a laptop whose fans are off.
 
-Reading fan speed **works on this board**. Showing it continuously in Islet is a
+The board **answers** the fan query, whatever the number is worth. Showing it in Islet is a
 separate architectural problem, though: every read needs administrator, and Islet
 itself must stay `asInvoker`. That means a small elevated helper running
 alongside, started once with one UAC prompt, feeding readings back to Islet over a

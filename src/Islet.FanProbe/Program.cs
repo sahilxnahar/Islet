@@ -81,7 +81,7 @@ internal static class Program
         report.AppendLine(CultureInfo.InvariantCulture, $"Elevated: {IsElevated()}");
         report.AppendLine();
         report.AppendLine(withOpcodes
-            ? "This probe sends READ commands only. Writes are unrepresentable in the code."
+            ? "This probe sends READ commands only."
             : "This probe only reads WMI properties. It does not invoke a BIOS method.");
         report.AppendLine();
 

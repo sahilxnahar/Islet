@@ -188,9 +188,10 @@ writes to `%APPDATA%\Islet` and `%LOCALAPPDATA%\Programs\Islet` and nowhere else
 SYSTEM, no "just once, to set it up" elevation prompt.
 
 The single exception is `Islet.Sensors.exe`, the fan-speed reader, which is a
-*separate* executable, is marked `requireAdministrator`, only ever reads — the
-command allowlist makes writing to the BIOS unrepresentable in the code — and never
-starts unless the user switches fan readings on. It is deliberately not referenced by
+*separate* executable, is marked `requireAdministrator`, and never starts unless the
+user switches fan readings on. Started by Islet, it only reads. It also contains fan
+control that is switched off behind `--allow-fan-control`, which Islet never passes;
+read `src/Islet.FanProbe/FAN-CONTROL.md` before touching that. It is deliberately not referenced by
 the main app's assembly. If a feature you want needs administrator, the shape to
 propose is "another thing like the fan probe", not "Islet asks for elevation now".
 
