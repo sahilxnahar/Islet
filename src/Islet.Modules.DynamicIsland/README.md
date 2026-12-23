@@ -196,7 +196,7 @@ Three were tried against the real hardware on this machine. **One returned a num
 device. **1 device out of 209 present devices carried it.**
 
 ```
- 80%  iPhone   BTHLE\DEV_7BDC489D7F70\7&D7CBBA5&0&7BDC489D7F70
+ 80%  iPhone   BTHLE\DEV_AABBCCDDEEFF\7&1A2B3C4&0&AABBCCDDEEFF
 ```
 
 Read again an hour later it said **63%**, and again later **63%** — so it is a live
@@ -390,7 +390,7 @@ the ledger:
 
 ```
 [  20.1s] WARNED #1  iPhone — Battery 63% — nearly out
-[  20.1s] ledger now: [BTHLE\DEV_7BDC489D7F70\7&D7CBBA5&0&7BDC489D7F70]
+[  20.1s] ledger now: [BTHLE\DEV_AABBCCDDEEFF\7&1A2B3C4&0&AABBCCDDEEFF]
 [  95.1s] done. 1 warning(s) over roughly 4 poll(s).
 ```
 
