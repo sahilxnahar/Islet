@@ -17,3 +17,6 @@ using System.Runtime.CompilerServices;
 // it through cases this machine is not in, and the swap script's quoting has to be
 // read as text because the only other way to test it is to let it run.
 [assembly: InternalsVisibleTo("Islet.Core.UpdateTests")]
+
+// The focus timer's harness reads the real Do Not Disturb to prove it was put back.
+[assembly: InternalsVisibleTo("Islet.Modules.Pomodoro.Harness")]

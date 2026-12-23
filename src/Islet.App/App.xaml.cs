@@ -149,6 +149,7 @@ public partial class App : System.Windows.Application
         // before anything else happens.
         Log.Phase("recover game mode");
         GameMode.RecoverIfInterrupted();
+        DoNotDisturb.Shared.RecoverIfInterrupted();
 
         // The shortcut on disk is the truth, not the flag in settings.json. If the
         // user deleted it by hand, or the app was moved so the shortcut points

@@ -4,6 +4,7 @@
 using System;
 using System.Globalization;
 using System.Windows.Controls;
+using Islet.Core;
 
 namespace Islet.Modules.Pomodoro;
 
@@ -40,6 +41,7 @@ public partial class PomodoroSettingsView : UserControl
 
         AutoStartBreaks.Click += (_, _) => OnChanged();
         AutoStartFocus.Click += (_, _) => OnChanged();
+        SilenceNotifications.Click += (_, _) => OnChanged();
     }
 
     private void Load()
@@ -53,6 +55,13 @@ public partial class PomodoroSettingsView : UserControl
 
         AutoStartBreaks.IsChecked = _options.AutoStartBreaks;
         AutoStartFocus.IsChecked = _options.AutoStartFocus;
+        SilenceNotifications.IsChecked = _options.SilenceNotifications;
+
+        if (!DoNotDisturb.Shared.IsAvailable)
+        {
+            SilenceNotifications.IsEnabled = false;
+            SilenceHint.Text = "This copy of Windows does not let Islet turn Do Not Disturb on, so the timer runs without it.";
+        }
 
         _loading = false;
     }
@@ -111,6 +120,7 @@ public partial class PomodoroSettingsView : UserControl
 
         _options.AutoStartBreaks = AutoStartBreaks.IsChecked == true;
         _options.AutoStartFocus = AutoStartFocus.IsChecked == true;
+        _options.SilenceNotifications = SilenceNotifications.IsChecked == true;
 
         _save();
     }

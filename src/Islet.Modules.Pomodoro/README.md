@@ -87,6 +87,25 @@ long a block should be, not where one got to. A timer that resumes a focus block
 the app was quit and reopened an hour later is a timer counting down something nobody
 is doing.
 
+## Quiet while you focus
+
+While a focus block counts down, Windows' Do Not Disturb is on. It goes off for a
+break, a pause, a stop, or when Islet closes. The switch is on the settings page and
+is on by default. Notifications are not lost: they wait in the notification centre,
+Islet's own alerts included, and whatever somebody marked as a priority in Windows
+still comes through.
+
+`DoNotDisturb` in Islet.Core does it, and game mode shares it. The two can overlap,
+so it goes off only when both have finished. If it was already on, or somebody
+changes it by hand during a block, it is left alone. A note is written to
+`%APPDATA%\Islet\do-not-disturb-restore.txt` before anything changes, so if Islet is
+killed the next start puts it back.
+
+It uses the shell's own quiet hours object, which is undocumented. The registry value
+game mode used before, `ToastEnabled`, was measured on Windows 11 build 26300 with a
+real notification and did not stop the banner. If a Windows update takes the object
+away, the timer runs without it and the settings page says so.
+
 ## Where it appears
 
 In the pill: the countdown and a glyph, and nothing else. No label, no buttons, and
@@ -168,6 +187,7 @@ dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release --
 dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release -- live 150 open
 dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release -- shot <folder>
 dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release -- survive
+dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release -- quiet
 ```
 
 `live` puts a real island on the real screen with a one-minute block counting down in

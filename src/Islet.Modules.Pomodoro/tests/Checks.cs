@@ -53,6 +53,7 @@ internal static class Checks
         AutoStartChecks();
         LapseChecks();
         ReadoutChecks();
+        QuietChecks();
         OptionsChecks();
 
         Console.WriteLine();
@@ -82,6 +83,38 @@ internal static class Checks
         });
 
     private static DateTimeOffset At(double minutes) => Start + TimeSpan.FromMinutes(minutes);
+
+    /// <summary>
+    /// When Windows is asked to be quiet: while focus is counting down, and never
+    /// otherwise. Only the decision; Do Not Disturb itself is not touched here.
+    /// </summary>
+    private static void QuietChecks()
+    {
+        Section("When notifications are silenced");
+
+        var clock = NewClock(autoFocus: true);
+        bool Quiet() => PomodoroModule.WantsQuiet(clock.Options, clock);
+
+        Check("not before anything starts", !PomodoroModule.WantsQuiet(clock.Options, null) && !Quiet());
+        clock.StartOrResume(At(0));
+        Check("during a focus block", Quiet());
+        clock.Pause(At(5));
+        Check("not while it is held", !Quiet());
+        clock.StartOrResume(At(6));
+        Check("again once it carries on", Quiet());
+        clock.Options.SilenceNotifications = false;
+        Check("switching it off mid-block takes effect", !Quiet());
+        clock.Options.SilenceNotifications = true;
+        clock.Tick(At(26));
+        Check("not during the break", clock.Phase == IslandTimerPhase.ShortBreak && !Quiet());
+        clock.Tick(At(31));
+        Check("again when the next block starts itself", clock.Phase == IslandTimerPhase.Focus && Quiet());
+        clock.Tick(At(300));
+        Check("not after a block the machine slept through", !Quiet());
+        clock.StartOrResume(At(301));
+        clock.Stop();
+        Check("not after a stop", !Quiet());
+    }
 
     // ------------------------------------------------------------------
 
@@ -418,6 +451,9 @@ internal static class Checks
     /// </summary>
     private static void OptionsChecks()
     {
+        Check("a file from before the switch existed gets quiet on",
+            JsonSerializer.Deserialize<PomodoroOptions>("{\"FocusMinutes\":30}")?.SilenceNotifications == true);
+
         Section("The settings file");
 
         var fresh = new PomodoroOptions();

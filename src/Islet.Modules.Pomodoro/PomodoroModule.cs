@@ -42,6 +42,9 @@ public sealed class PomodoroModule : IModule, IConfigurableModule
     /// </summary>
     public const string ToggleShortcutId = "pomodoro.toggle";
 
+    /// <summary>The name this holds Do Not Disturb under.</summary>
+    private const string QuietFor = "a focus block";
+
     /// <summary>Segoe Fluent Icons: the stopwatch.</summary>
     private const string Glyph = "\uE916";
 
@@ -50,6 +53,9 @@ public sealed class PomodoroModule : IModule, IConfigurableModule
     private DispatcherTimer? _tick;
     private bool _running;
     private bool _optionsLoaded;
+
+    /// <summary>Whether this block has asked for quiet. Asked once, not once a second.</summary>
+    private bool _quiet;
 
     public string Id => "pomodoro";
 
@@ -95,6 +101,7 @@ public sealed class PomodoroModule : IModule, IConfigurableModule
 
         _clock?.Stop();
         _clock = null;
+        SyncQuiet();
 
         // The island outlives this module — it is a separate module and a static
         // slot — so leaving a countdown on it would be a timer nothing is driving,
@@ -291,6 +298,30 @@ public sealed class PomodoroModule : IModule, IConfigurableModule
     {
         var state = _clock?.Read(Now) ?? IslandTimerState.Idle;
         IslandTimer.Publish(state);
+        SyncQuiet();
+    }
+
+    /// <summary>
+    /// Quiet is for a focus block that is actually counting down. A break is when
+    /// somebody wants to see what came in, and a held block is not focus.
+    /// </summary>
+    internal static bool WantsQuiet(PomodoroOptions options, PomodoroClock? clock) =>
+        options.SilenceNotifications &&
+        clock is { IsRunning: true, IsPaused: false, Phase: IslandTimerPhase.Focus };
+
+    /// <summary>
+    /// Called wherever the reading is published, which is everywhere the answer can
+    /// change. Acts only on a change of answer, so somebody who switches Do Not Disturb
+    /// off by hand during a block does not have it switched back on a second later.
+    /// </summary>
+    private void SyncQuiet()
+    {
+        var wanted = WantsQuiet(_options, _clock);
+        if (wanted == _quiet) return;
+
+        _quiet = wanted;
+        if (wanted) DoNotDisturb.Shared.Begin(QuietFor);
+        else DoNotDisturb.Shared.End(QuietFor);
     }
 
     /// <summary>

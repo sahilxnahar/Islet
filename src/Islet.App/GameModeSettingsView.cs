@@ -38,7 +38,7 @@ public sealed class GameModeSettingsView : UserControl
 
         var silence = new CheckBox
         {
-            Content = "Turn notification banners off",
+            Content = "Turn on Do Not Disturb",
             IsChecked = settings.GameModeSilenceNotifications,
             Margin = new Thickness(0, 12, 0, 0),
         };
@@ -53,7 +53,8 @@ public sealed class GameModeSettingsView : UserControl
         whatItDoes.Children.Add(highPerformance);
         whatItDoes.Children.Add(silence);
         whatItDoes.Children.Add(Hint(
-            "Both are put back the moment you turn game mode off — and if Islet is "
+            "Notifications, Islet's own alerts included, wait in the notification centre. "
+            + "Both are put back the moment you turn game mode off — and if Islet is "
             + "killed or crashes while it is on, the next start puts them back instead."));
 
         var refresh = new Button

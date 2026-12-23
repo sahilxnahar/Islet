@@ -9,7 +9,12 @@ using System.Text.Json.Serialization;
 namespace Islet.Core;
 
 /// <summary>What to put back if game mode is interrupted.</summary>
-public sealed record RestorePoint(string? PowerScheme, bool ToastsEnabled);
+/// <param name="ToastsEnabled">
+/// Only ever read, never written. Versions up to 0.2.0 silenced notifications by
+/// clearing a registry value, and a file one of them left behind still has to be
+/// honoured. See <see cref="DoNotDisturb"/> for what is used now, and why.
+/// </param>
+public sealed record RestorePoint(string? PowerScheme, bool? ToastsEnabled = null);
 
 [JsonSerializable(typeof(RestorePoint))]
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
@@ -27,8 +32,10 @@ internal sealed partial class GameModeJson : JsonSerializerContext;
 public static partial class GameMode
 {
     private static Guid? _previousPowerScheme;
-    private static bool? _previousToasts;
     private static readonly List<string> ClosedApps = [];
+
+    /// <summary>The name this holds Do Not Disturb under.</summary>
+    private const string QuietFor = "game mode";
 
     /// <summary>
     /// Where the pre-game-mode state is parked while game mode is on.
@@ -62,8 +69,8 @@ public static partial class GameMode
         if (options.HighPerformancePower && TrySetPowerScheme(HighPerformance))
             done.Add("Power plan set to High performance");
 
-        if (options.SilenceNotifications && TrySetToasts(false))
-            done.Add("Notification banners off");
+        if (options.SilenceNotifications && DoNotDisturb.Shared.Begin(QuietFor))
+            done.Add("Do Not Disturb on");
 
         ClosedApps.Clear();
         foreach (var name in options.AppsToClose)
@@ -98,11 +105,7 @@ public static partial class GameMode
             _previousPowerScheme = null;
         }
 
-        if (_previousToasts is { } toasts)
-        {
-            TrySetToasts(toasts);
-            _previousToasts = null;
-        }
+        DoNotDisturb.Shared.End(QuietFor);
 
         // Apps are deliberately not reopened. Launching something a person closed,
         // possibly mid-document, is not a favour.
@@ -133,10 +136,9 @@ public static partial class GameMode
                     _ = PowerSetActiveScheme(IntPtr.Zero, ref g);
                 }
 
-                _previousToasts = null;
-                TrySetToasts(saved.ToastsEnabled);
+                if (saved.ToastsEnabled is { } toasts) RestoreToasts(toasts);
 
-                Log.Write("Game mode did not shut down cleanly last time; power plan and notifications restored");
+                Log.Write("Game mode did not shut down cleanly last time; restored");
             }
 
             ClearRestorePoint();
@@ -151,9 +153,7 @@ public static partial class GameMode
     {
         try
         {
-            var point = new RestorePoint(
-                PowerScheme: _previousPowerScheme?.ToString(),
-                ToastsEnabled: _previousToasts ?? true);
+            var point = new RestorePoint(PowerScheme: _previousPowerScheme?.ToString());
 
             // Atomic, because this file exists only to be read after a crash: a
             // truncated one would strand the machine on a changed power plan with
@@ -200,22 +200,18 @@ public static partial class GameMode
         }
     }
 
-    private static bool TrySetToasts(bool enabled)
+    /// <summary>For a restore point written by 0.2.0 or earlier. Nothing turns this off any more.</summary>
+    private static void RestoreToasts(bool enabled)
     {
         try
         {
             using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(
                 @"Software\Microsoft\Windows\CurrentVersion\PushNotifications");
-            if (key is null) return false;
-
-            _previousToasts ??= (int?)key.GetValue("ToastEnabled") != 0;
-            key.SetValue("ToastEnabled", enabled ? 1 : 0, Microsoft.Win32.RegistryValueKind.DWord);
-            return true;
+            key?.SetValue("ToastEnabled", enabled ? 1 : 0, Microsoft.Win32.RegistryValueKind.DWord);
         }
         catch (Exception ex)
         {
             Log.Write($"Notification toggle failed: {ex.Message}");
-            return false;
         }
     }
 

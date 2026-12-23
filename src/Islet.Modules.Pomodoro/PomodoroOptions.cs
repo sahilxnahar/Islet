@@ -59,6 +59,14 @@ internal sealed class PomodoroOptions
     /// </summary>
     public bool AutoStartFocus { get; set; }
 
+    /// <summary>
+    /// Whether Windows' Do Not Disturb is on while a focus block counts down.
+    ///
+    /// On, because a focus timer that lets a chat message slide over the work is only
+    /// counting. Nothing is lost by it: notifications wait in the notification centre.
+    /// </summary>
+    public bool SilenceNotifications { get; set; } = true;
+
     internal static PomodoroOptions Load()
     {
         try

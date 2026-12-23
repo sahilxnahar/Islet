@@ -45,6 +45,9 @@ internal static class Harness
             "shot" => Shot(args),
             "survive" => Survive(),
             "settings" => SettingsShot(args),
+            "quiet" => Quiet(),
+            "hold" => Hold(),
+            "recover" => Recover(),
             _ => Help(),
         };
     }
@@ -56,6 +59,9 @@ internal static class Harness
         Console.WriteLine("  harness shot [folder]         render the pill and the panel, mid-block and on a break");
         Console.WriteLine("  harness survive               close the island mid-block and prove the block carried on");
         Console.WriteLine("  harness settings [folder]     render the settings page offscreen, against the real theme");
+        Console.WriteLine("  harness quiet                 real Do Not Disturb, through a block, a pause and a stop");
+        Console.WriteLine("  harness hold                  start a silenced block and wait to be killed");
+        Console.WriteLine("  harness recover               what the next start does about a run that was killed");
         return 1;
     }
 
@@ -73,7 +79,69 @@ internal static class Harness
         BlocksBeforeLongBreak = 4,
         AutoStartBreaks = true,
         AutoStartFocus = false,
+
+        // Off, so the other modes leave the real Do Not Disturb alone.
+        SilenceNotifications = false,
     };
+
+    private static PomodoroModule StartQuiet()
+    {
+        _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+
+        var options = Quick();
+        options.SilenceNotifications = true;
+
+        var module = new PomodoroModule { SuppliedOptions = options };
+        module.Start();
+        return module;
+    }
+
+    private static string Windows() => new WindowsQuietSwitch().Read()?.Split('.')[^1] ?? "(no answer)";
+
+    /// <summary>
+    /// The one mode that changes a Windows setting. It ends with it as it was found,
+    /// and exits non-zero if any step did not do what it should.
+    /// </summary>
+    private static int Quiet()
+    {
+        var before = Windows();
+        var module = StartQuiet();
+        var ok = true;
+
+        void Step(string what, Action act, string expected)
+        {
+            act();
+            Pump(TimeSpan.FromSeconds(1.5));
+            var now = Windows();
+            ok &= now == expected;
+            Say($"{what,-22} {now}{(now == expected ? "" : $"   WRONG, expected {expected}")}");
+        }
+
+        Step("before", () => { }, before);
+        Step("focus block started", module.Toggle, "PriorityOnly");
+        Step("held", module.Toggle, before);
+        Step("carried on", module.Toggle, "PriorityOnly");
+        Step("module stopped", module.Stop, before);
+
+        return ok ? 0 : 1;
+    }
+
+    private static int Hold()
+    {
+        StartQuiet().Toggle();
+        Pump(TimeSpan.FromSeconds(1));
+        Say($"holding: {Windows()}");
+        Pump(TimeSpan.FromSeconds(40));
+        return 1;
+    }
+
+    private static int Recover()
+    {
+        Say($"found:  {Windows()}");
+        DoNotDisturb.Shared.RecoverIfInterrupted();
+        Say($"now:    {Windows()}");
+        return 0;
+    }
 
     /// <summary>
     /// Puts a real island on the real screen with a block counting down in it, and

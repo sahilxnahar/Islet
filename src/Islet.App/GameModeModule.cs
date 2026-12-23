@@ -18,7 +18,7 @@ public sealed class GameModeModule(Settings settings) : IModule, IConfigurableMo
     public string Name => "Game mode";
 
     public string Description =>
-        "High performance power plan, notification banners off, and optionally closes " +
+        "High performance power plan, Do Not Disturb on, and optionally closes " +
         "apps you have chosen. Switching it off puts all of it back.";
 
     public bool IsAvailable => true;

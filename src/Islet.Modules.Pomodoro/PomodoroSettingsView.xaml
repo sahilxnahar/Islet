@@ -68,6 +68,16 @@
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
+                <TextBlock Text="WHILE YOU FOCUS" Style="{StaticResource Heading}" />
+
+                <CheckBox x:Name="SilenceNotifications" Content="Silence Windows notifications" />
+                <TextBlock x:Name="SilenceHint" Style="{StaticResource Hint}" Margin="26,2,0,0"
+                           Text="Turns on Windows' Do Not Disturb while a focus block counts down, and turns it off for a break, a pause or a stop. Notifications wait for you in the notification centre, and anything you marked as a priority in Windows still comes through. Islet's own alerts wait there too. If Do Not Disturb was already on, Islet leaves it on." />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
                 <TextBlock Text="WHERE IT IS" Style="{StaticResource Heading}" />
                 <TextBlock Style="{StaticResource Hint}"
                            Text="The block counts down in the island: in the pill while it is closed, with buttons when you point at it. It keeps going if the island is hidden, moved, rebuilt by a settings change, or switched off — the timer belongs to Islet, and the island is one view of it." />
