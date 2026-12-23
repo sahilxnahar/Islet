@@ -137,7 +137,24 @@ jobs:
           $tag = $env:GITHUB_REF_NAME
           $version = $tag -replace '^v', ''
 
+          # actions/checkout writes a LIGHTWEIGHT tag of the same name over the
+          # annotated one it fetched, so `git tag -l --format='%(contents)'` here
+          # returns the tip COMMIT's message, not the tag's. v0.2.0 shipped with
+          # "Set the version to 0.2.0 for release" as its release notes because of
+          # this. Re-fetching the tag restores the annotated object.
+          git fetch --tags --force --quiet
+
           $message = (git tag -l --format='%(contents)' $tag | Out-String).Trim()
+
+          # If it still matches the commit, the notes would be plumbing rather than
+          # notes. Not fatal — a lightweight tag is allowed, and then the file table
+          # is the whole body — but it must be visible in the log rather than
+          # discovered on the releases page afterwards.
+          $commitMessage = (git log -1 --format='%B' "$tag^{commit}" | Out-String).Trim()
+          if ($message -eq $commitMessage) {
+              Write-Host "::warning::The notes for $tag are the commit message, not a tag message. Tag with -a/-m for release notes."
+              $message = ''
+          }
 
           # release.md opens with its own "# Islet <version>" heading, which would
           # be a second title under the one GitHub already shows.

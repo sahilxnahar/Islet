@@ -304,11 +304,15 @@ if ($setupPath) {
     $notes += ('| `{0}` | {1:N1} MB | `{2}` |' -f (Split-Path -Leaf $setupPath), ((Get-Item $setupPath).Length / 1MB), $setupHash)
 }
 $notes += ''
-$notes += 'Installs per-user. No administrator rights, and nothing written outside your own profile.'
+# No winget line here. It used to print `winget install --id SahilNahar.Islet`,
+# which is a command that fails: the manifest is step 6 of packaging/README.md's
+# checklist, it has never been submitted, and `winget search` finds nothing. A
+# release page is the first thing a stranger sees, and the worst thing on it is
+# an install command that does not work. Put the line back when the manifest is
+# actually in winget-pkgs, not before.
+$notes += 'Take `Islet-Setup-<version>.exe` unless you specifically want the portable zip; they contain the same program. Both are per-user: no administrator rights, and nothing is written outside your own profile.'
 $notes += ''
-$notes += '```'
-$notes += "winget install --id SahilNahar.Islet"
-$notes += '```'
+$notes += 'The downloads are not code-signed, so Windows warns about an unknown publisher the first time — **More info**, then **Run anyway**. The hashes above, and the `.sha256` beside each file, are there so you can check what you got.'
 
 $notesPath = Join-Path $distDir 'release.md'
 Set-Content -Path $notesPath -Value ($notes -join "`n")
