@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Dictation</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The speech process, the checks and the harness are programs of their own. -->
+    <Compile Remove="worker\**;tests\**;harness\**" />
+    <None Remove="worker\**;tests\**;harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
+    <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+    <!-- For the two ends of the pipe, and so that Islet.Dictation.exe is put beside Islet.exe. -->
+    <ProjectReference Include="worker\Islet.Dictation.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The process that turns speech into text. A program of its own because it needs most of a
+    gigabyte while it works, and because a fault in the engine must not take Islet with it.
+    It has no window, no settings and no code that uses the network.
+  -->
+  <PropertyGroup>
+    <!-- WinExe, not Exe: a console window must not flash up when somebody starts to speak. -->
+    <OutputType>WinExe</OutputType>
+    <!-- What Task Manager shows while it runs. -->
+    <AssemblyName>Islet.Dictation</AssemblyName>
+    <RootNamespace>Islet.Dictation.Worker</RootNamespace>
+    <ApplicationIcon>..\..\..\assets\icon.ico</ApplicationIcon>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EventSourceSupport>false</EventSourceSupport>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Both ends of the pipe are written once, here, and used by both programs. -->
+    <InternalsVisibleTo Include="Islet.Modules.Dictation" />
+    <InternalsVisibleTo Include="Islet.Modules.Dictation.Tests" />
+    <InternalsVisibleTo Include="Islet.Modules.Dictation.Harness" />
+  </ItemGroup>
+
+</Project>

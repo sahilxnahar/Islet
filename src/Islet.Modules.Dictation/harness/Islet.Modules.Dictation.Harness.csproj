@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: the real engine with recordings from files, typing into
+    windows of its own, the real download, pictures of the page, and what it all costs.
+    It never listens to the microphone.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <!-- For a text box and a password box of the older kind. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Islet.Modules.Dictation.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Dictation.Harness</AssemblyName>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF is what the module is written in. Without this every Button is one of two. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Dictation.csproj" />
+    <ProjectReference Include="..\worker\Islet.Dictation.csproj" />
+  </ItemGroup>
+
+</Project>
