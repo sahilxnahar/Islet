@@ -8,6 +8,7 @@ using Islet.Core;
 using Islet.Modules.Alerts;
 using Islet.Modules.Bluetooth;
 using Islet.Modules.Audio;
+using Islet.Modules.Automations;
 using Islet.Modules.Agents;
 using Islet.Modules.Camera;
 using Islet.Modules.Clipboard;
@@ -326,6 +327,12 @@ public partial class App : System.Windows.Application
         // the view is on screen.
         _host.Register(new AgentsModule());
 
+        // "When this happens, do that", with what the other modules offer the palette. Off by
+        // default: it does things nobody pressed a button for.
+        var automations = new AutomationsModule();
+        _host.Register(automations);
+        automations.Connect(_host, page => ShowSettings(page));
+
         // The palette offers what every other module can do, and opens their pages.
         _host.Modules.OfType<PaletteModule>().First().Connect(new PaletteHost(
             _host,
@@ -363,6 +370,10 @@ public partial class App : System.Windows.Application
         {
             if (_settings.IsModuleEnabled(module)) _host.Start(module);
         }
+
+        // For rules that begin with "when Islet starts". After the loop, so that every module
+        // such a rule may ask for is running.
+        automations.IsletStarted();
 
         // The handshake the swap helper is waiting for, answered here rather than at
         // the top of OnStartup on purpose: a process that exists is not the same as a

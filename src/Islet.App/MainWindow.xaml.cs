@@ -358,7 +358,7 @@ public sealed partial class MainWindow : Window
         "dynamic-island" or "menu-bar" or "quick-panel" or "palette" or "radial" or "tray-tidy" => OnScreen,
         "snap" or "layouts" or "desk" or "input" or "dictation" or "wallpaper" => WindowsAndInput,
         "mixer" or "audio" or "display" or "camera" or "capture" => SoundAndPicture,
-        "game-mode" or "pomodoro" or "alerts" or "watch" or "agents" => FocusAndAlerts,
+        "game-mode" or "pomodoro" or "alerts" or "watch" or "agents" or "automations" => FocusAndAlerts,
         "clipboard" or "shelf" => FilesAndClipboard,
         "bluetooth" or "startup" or "machine" or "power" or "network" => ThisPc,
         _ => More,
@@ -383,6 +383,7 @@ public sealed partial class MainWindow : Window
         "capture" => "screenshot snip snipping print screen ocr text qr color colour picker eyedropper hex rgb record recording video film gif",
         "files" => "rename batch bulk duplicates copies same space locked in use open photos date number",
         "dictation" => "speech to text voice typing speak talk microphone transcribe whisper wispr hindi",
+        "automations" => "rules when if then trigger schedule automatic macro routine shortcut plugged battery idle wifi",
         "timers" => "countdown stopwatch lap alarm clock reminder remind snooze",
         "usage" => "screen time usage how long spent apps programs hours limit week",
         "power" => "battery saver unplugged laptop brightness plan light dark night schedule",
@@ -425,6 +426,7 @@ public sealed partial class MainWindow : Window
         "power" => "\uEBC0",
         "game-mode" => "\uE7FC",
         "alerts" => "\uE7BA",
+        "automations" => "\uE895",    // two arrows going round
         "audio" => "\uE720",          // microphone
         "camera" => "\uE714",         // a camera, not a film reel
         "wallpaper" => "\uE91B",      // a picture frame

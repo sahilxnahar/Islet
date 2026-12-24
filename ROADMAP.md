@@ -275,7 +275,7 @@ anyone else can use what Islet already does. Checked on 23 December 2026.
 |---|---|
 | **Unsigned binaries** | No Authenticode certificate, so SmartScreen warns on the first run of a download and the fan helper shows the yellow elevation prompt. A certificate costs money and is issued to a verified identity; nothing in the code can substitute. |
 | **Not in winget** | The manifests are written and have not been submitted. |
-| **English only** | No `.resx`, every string inline, `SatelliteResourceLanguages=en`. |
+| **Mostly English** | Islet can now speak other languages (`src/Islet.Core/Languages`), and the setting is there. Only Pomodoro has been translated so far, into Hindi that no native speaker has read yet. Everything else is still in English. |
 | **One machine, one configuration** | Everything has been run on one HP Victus: 1920×1080 at 125%, Windows 11 build 26300. Not an AMD machine, a 4K screen, Windows 10 or a non-English Windows. [OTHER-MACHINES.md](OTHER-MACHINES.md) says what was reasoned about instead. |
 | **A second monitor** | The island and the menu bar can be put on any display, and the shelf and scratchpad follow the pointer. No second display has ever been connected to check. |
 | **Module READMEs are session notes** | They read as engineering handovers to a stranger. |

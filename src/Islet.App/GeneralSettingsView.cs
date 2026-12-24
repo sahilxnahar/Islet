@@ -66,6 +66,14 @@ public sealed class GeneralSettingsView : UserControl
 
         stack.Children.Add(Card("STARTUP AND UPDATES", _startAtLogin, _checkUpdates, updateCard));
 
+        // Goes round by the same door as a restore: App.OnExit starts Islet again once
+        // everything has been put down.
+        stack.Children.Add(Card("LANGUAGE", new LanguagePicker(static () =>
+        {
+            BackupView.RestartWanted = true;
+            Application.Current.Shutdown();
+        })));
+
         _showFans = Check("Read fan speeds",
             "Fan speeds live behind the BIOS, which needs administrator. Islet itself "
             + "stays unelevated: a separate helper does the asking, only ever reads, and "

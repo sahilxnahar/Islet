@@ -66,7 +66,7 @@ public sealed class BackupView : UserControl
     private string? _copies;
 
     /// <summary>Set when Islet is closing so that a restore can be applied by the next one.</summary>
-    internal static bool RestartWanted { get; private set; }
+    internal static bool RestartWanted { get; set; }
 
     public BackupView(ModuleHost? host)
     {

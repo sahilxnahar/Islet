@@ -84,11 +84,18 @@ public static class DataFiles
             StaysHere = ["migrationOffered"],
         },
         Keep("appearance-settings.json", "Light or dark"),
+        Keep("language.json", "Which language Islet is in"),
         Keep("alerts-settings.json", "Alerts"),
         Keep("audio-settings.json", "Sound devices and routing") with
         {
             // Overrides Windows still holds on this computer and must be told to drop.
             StaysHere = ["PendingClears"],
+        },
+        Keep("automations.json", "Automations, the rules you made") with
+        {
+            // Which files and programs a rule was allowed to open on this computer, and the
+            // key that vouches for it. A restored rule waits to be allowed again.
+            StaysHere = ["seen", "seenKey"],
         },
         Keep("bluetooth.json", "Bluetooth on sleep"),
         Keep("camera-settings.json", "Camera"),
@@ -172,6 +179,7 @@ public static class DataFiles
         Leave("battery-mode-restore.json", "Undoes battery mode on this computer after a crash."),
         Leave("reminders.json", "Timers and reminders. Something the user wrote, not a setting."),
         Leave("usage", "How long each app was used, and which are left out. Private, and encrypted so that only one Windows account can read it."),
+        Leave("automations-runs.json", "When each rule last ran on this computer. A record, not a choice."),
         Leave("rename-undo.jsonl", "Undoes the last rename on this computer."),
         Leave("game-mode-restore.json", "Undoes game mode on this computer after a crash."),
         Leave("do-not-disturb-restore.txt", "Undoes Do Not Disturb on this computer after a crash."),
