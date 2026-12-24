@@ -379,7 +379,7 @@ internal static class PluginChecks
 
         var asked = Encoding.UTF8.GetString(PluginAnswer.Question("dice", "2d6 \"é\"\n😀"));
         Check("a question is one line of ASCII", asked.All(char.IsAscii) && asked.IndexOf('\n', StringComparison.Ordinal) == asked.Length - 1, asked);
-        Check("that says what was typed", JsonDocument.Parse(asked).RootElement.GetProperty("text").GetString() == "2d6 \"é\"\n😀");
+        Check("that says what was typed", JsonElement.Parse(asked).GetProperty("text").GetString() == "2d6 \"é\"\n😀");
     }
 
     private static void AskingChecks()
@@ -466,9 +466,12 @@ internal static class PluginChecks
         Check("one that starts as many as it can gets a few", many is > 0 and < PluginProcess.MostPrograms, $"{many}");
         Check("and they are ended", AllGone(many));
 
-        // It says how far it got. Twenty times 50 MB is where it gives up by itself, for the sake of whoever runs this.
-        reply = Ask("$all = New-Object System.Collections.ArrayList\n$n = 0\ntry { while ($n -lt 20) { [void]$all.Add((New-Object byte[] 50MB)); $n++ } } catch { }\n$all = $null; [GC]::Collect()\n\"{`\"results`\":[{`\"title`\":`\"$n`\"}]}\"", 10);
-        Check("one that eats memory gets no more than its share", reply.Results is [{ Title: var got }] && int.Parse(got, System.Globalization.CultureInfo.InvariantCulture) is > 0 and <= 10, reply.Problem + reply.Message + string.Join("|", reply.Results));
+        // It writes down each 50 MB as it gets it. At the limit it may live to answer or may not,
+        // so the answer proves nothing. Twenty is where it gives up by itself, for the sake of whoever runs this.
+        var eaten = pids + ".eaten";
+        Ask($"$all = New-Object System.Collections.ArrayList\ntry {{ while ($all.Count -lt 20) {{ [void]$all.Add((New-Object byte[] 50MB)); [IO.File]::AppendAllText('{eaten}', 'x') }} }} catch {{ }}\n'{{\"results\":[]}}'", 10);
+        var got = File.Exists(eaten) ? new FileInfo(eaten).Length : 0;
+        Check("one that eats memory gets no more than its share", got is > 0 and <= 10, $"{got} times 50 MB");
 
         Check("one that says nothing", Ask("exit 0").Problem is not null);
         Check("one that fails", Ask("exit 3") is { Problem: { } three } && three.Contains('3', StringComparison.Ordinal));
