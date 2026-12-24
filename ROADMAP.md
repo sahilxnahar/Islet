@@ -29,10 +29,11 @@ already in Windows, and a handful are the real opportunities.
 > **On 24 December it is 54 of 66.** Screenshots, copying text and the colour
 > picker were left to ShareX and PowerToys until then, and are now built in. The
 > command bar went back to partly built: it had been marked as searching apps and
-> files, and never has. What is left is that search, screen recording, four things
-> Windows already does, four that do not apply to Windows, and the fan control,
-> which is written but switched off: no write has ever been sent, because nothing
-> on this board could confirm that one had worked.
+> files when it did not. It does now, and only the clipboard is missing from it. What
+> is left is that, screen recording, four things Windows already does, four that do
+> not apply to Windows, and the fan control, which is written but switched off: no
+> write has ever been sent, because nothing on this board could confirm that one
+> had worked.
 
 ---
 
@@ -107,7 +108,7 @@ already in Windows, and a handful are the real opportunities.
 |---|---|---|
 | Dynamic Island | Music, notifications, timers around the camera cutout | ✅ **Built.** Notifications from other apps and the next meeting are off by default |
 | AI agents | Follow Claude, Codex, Copilot, Cursor in the island | ✅ **Built.** `src/Islet.Modules.Agents` |
-| Command bar | Search apps, files, clipboard; calculate; convert | 🔨 **Partly built.** `src/Islet.Modules.Palette` runs every Islet feature and calculates and converts as you type; no currencies, which would need live rates. It does not search apps or files yet |
+| Command bar | Search apps, files, clipboard; calculate; convert | 🔨 **Partly built.** `src/Islet.Modules.Palette` finds installed apps, files and folders, runs every Islet feature, and calculates and converts as you type; no currencies, which would need live rates. It opens the clipboard history but does not search inside it yet |
 | Quick panel | Floating palette of favourite tools | ✅ **Built.** Ctrl+Shift+Q, or `Islet.exe --quick` |
 | Quick toggles | Appearance, desktop icons, eject, empty Trash, lock | ✅ **Built** into the quick panel |
 | Quit apps | List open apps and quit them | ✅ **Built** into game mode — asks each app to close, never kills |

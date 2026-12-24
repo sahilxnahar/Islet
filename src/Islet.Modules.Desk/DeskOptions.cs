@@ -88,6 +88,12 @@ internal sealed class DeskOptions
     /// <summary>Whether a shortcut may hide a window and leave an icon in the tray for it.</summary>
     public bool HideToTray { get; set; }
 
+    /// <summary>Whether a shortcut may keep a window above the others.</summary>
+    public bool KeepOnTop { get; set; }
+
+    /// <summary>Whether such a window gets a coloured edge, where Windows can draw one.</summary>
+    public bool KeepOnTopEdge { get; set; } = true;
+
     internal CornerSetting For(ScreenCorner corner) => corner switch
     {
         ScreenCorner.TopLeft => TopLeft,

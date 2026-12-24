@@ -7,7 +7,6 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
-using System.Windows.Threading;
 using Islet.Core;
 
 namespace Islet.Modules.Desk;
@@ -49,12 +48,12 @@ internal sealed class TrayWindows : IDisposable
     }
 
     private readonly HiddenNote _note;
+    private readonly Notice _notice = new();
     private readonly List<Item> _items = [];
     private readonly NativeMethods.WinEventProc _onEvent;
     private readonly uint _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
 
     private BareWindow? _window;
-    private DispatcherTimer? _noticeEnds;
     private uint _nextId = 1;
 
     /// <summary>
@@ -97,7 +96,7 @@ internal sealed class TrayWindows : IDisposable
             else if (each == hwnd) return "Windows would not say which program that window belongs to.";
         }
 
-        var item = new Item { Id = _nextId++, Title = NameOf(hwnd), Windows = windows };
+        var item = new Item { Id = _nextId++, Title = WindowReader.NameOf(hwnd), Windows = windows };
 
         _items.Add(item);
         if (!WriteNote())
@@ -142,7 +141,7 @@ internal sealed class TrayWindows : IDisposable
         if (!Until(() => !StillHidden(item), Patience))
         {
             // Busy, not lost: the request is waiting for it. The icon and the note stay.
-            Notify("Not back yet", $"{item.Title} is not responding. It will appear when it does.");
+            _notice.Show("Not back yet", $"{item.Title} is not responding. It will appear when it does.");
             return false;
         }
 
@@ -198,7 +197,7 @@ internal sealed class TrayWindows : IDisposable
         }
 
         _items.Clear();
-        EndNotice();
+        _notice.Dispose();
         _window?.Dispose();
         _window = null;
     }
@@ -283,12 +282,6 @@ internal sealed class TrayWindows : IDisposable
     {
         _older = _older.FindAll(IsHidden);
         return _note.Write([.. _older, .. _items.SelectMany(i => i.Windows)]);
-    }
-
-    private static string NameOf(IntPtr hwnd)
-    {
-        var title = NativeMethods.TitleOf(hwnd).Trim();
-        return title.Length == 0 ? "A window with no title" : title;
     }
 
     // ---- the icons ----
@@ -384,38 +377,5 @@ internal sealed class TrayWindows : IDisposable
         {
             NativeMethods.DestroyMenu(menu);
         }
-    }
-
-    // ---- saying why not ----
-
-    /// <summary>
-    /// A notification, from an icon that is there only as long as it is. Islet has one icon
-    /// of its own and this module cannot reach it.
-    /// </summary>
-    internal void Notify(string title, string text)
-    {
-        const uint noticeId = 0xFFFF;
-        EndNotice();
-
-        var data = Data(noticeId);
-        data.Flags = NativeMethods.NifIcon | NativeMethods.NifTip | NativeMethods.NifInfo;
-        data.Icon = NativeMethods.LoadIcon(NativeMethods.GetModuleHandle(IntPtr.Zero), 32512);
-        if (data.Icon == IntPtr.Zero) data.Icon = NativeMethods.LoadIcon(IntPtr.Zero, 32512);
-        data.Tip = "Islet";
-        data.InfoTitle = title;
-        data.Info = text.Length < 256 ? text : text[..255];
-        if (!NativeMethods.ShellNotifyIcon(NativeMethods.NimAdd, ref data)) return;
-
-        _noticeEnds = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
-        _noticeEnds.Tick += (_, _) => EndNotice();
-        _noticeEnds.Start();
-    }
-
-    private void EndNotice()
-    {
-        if (_noticeEnds is null) return;
-        _noticeEnds.Stop();
-        _noticeEnds = null;
-        RemoveIcon(0xFFFF);
     }
 }

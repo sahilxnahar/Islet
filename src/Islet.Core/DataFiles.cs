@@ -94,7 +94,7 @@ public static class DataFiles
             Paths = ["Folder"],
         },
         Keep("clipboard-settings.json", "Clipboard settings, not the history"),
-        Keep("desk.json", "Hot corners"),
+        Keep("desk.json", "Hot corners, and hiding or keeping windows on top"),
         Keep("display-settings.json", "Brightness"),
         Keep("input-settings.json", "Mouse, touchpad and keyboard") with
         {
@@ -157,6 +157,7 @@ public static class DataFiles
         Leave("game-mode-restore.json", "Undoes game mode on this computer after a crash."),
         Leave("do-not-disturb-restore.txt", "Undoes Do Not Disturb on this computer after a crash."),
         Leave("hidden-windows.json", "Brings back windows hidden on this computer if Islet is stopped."),
+        Leave("windows-on-top.json", "Lets go of windows kept on top on this computer if Islet is stopped."),
         Leave("fan-probe.txt", "A report about this computer's fans."),
         Leave("fan-bringup.txt", "A report about this computer's fans."),
         Leave("fan-restore.json", "Gives this computer's fans back after a crash."),

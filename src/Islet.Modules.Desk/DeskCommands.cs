@@ -16,6 +16,32 @@ public sealed partial class DeskModule : IOffersCommands
         yield return Shell("desk.notification-centre", CornerAction.NotificationCentre, "What came in while you were busy", "notifications action center calendar");
         yield return Shell("desk.display-off", CornerAction.DisplayOff, "Any key or movement turns it back on", "screen monitor blank sleep dark");
 
+        if (CanKeepOnTop)
+        {
+            yield return new ModuleCommand
+            {
+                Id = "desk.keep-on-top",
+                Title = "Keep this window on top, or stop",
+                Subtitle = "It stays above the others until you choose this again",
+                Glyph = "\uE840",
+                Keywords = "always pin topmost front float above unpin",
+                Run = context => context.WindowInFront == 0 ? "There is no window in front to keep on top." : ToggleOnTop(context.WindowInFront),
+            };
+
+            if (WindowsOnTopCount > 0)
+            {
+                yield return new ModuleCommand
+                {
+                    Id = "desk.let-windows-go",
+                    Title = "Stop keeping windows on top",
+                    Subtitle = "Every window Islet is keeping there goes back among the others",
+                    Glyph = "\uE77A",
+                    Keywords = "always unpin topmost all",
+                    Run = _ => LetAllWindowsGo() ? null : "One of them is not responding. Try again when it does.",
+                };
+            }
+        }
+
         if (!CanHideWindows) yield break;
 
         yield return new ModuleCommand

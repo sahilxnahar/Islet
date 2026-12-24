@@ -10,7 +10,7 @@ using Islet.Core;
 namespace Islet.Modules.Desk;
 
 /// <summary>
-/// One window that has been hidden, in enough detail to be sure of finding the same one
+/// One window that has been hidden or kept on top, in enough detail to be sure of finding the same one
 /// again: handles are reused, and so are process ids. No title, because titles are private
 /// and this is a file on a disk.
 /// </summary>
@@ -33,13 +33,16 @@ internal sealed record HiddenWindow(long Handle, uint ProcessId, long ProcessSta
 
 /// <summary>
 /// What is hidden right now, on disk, written before anything is hidden and rewritten as
-/// windows come back. If Islet is killed, this is the only thing that knows.
+/// windows come back. If Islet is killed, this is the only thing that knows. A second file
+/// of the same kind holds the windows being kept on top.
 /// </summary>
 internal sealed class HiddenNote
 {
     private readonly string _path;
 
     internal static string DefaultPath => Path.Combine(Log.Directory, "hidden-windows.json");
+
+    internal static string OnTopPath => Path.Combine(Log.Directory, "windows-on-top.json");
 
     internal HiddenNote(string path) => _path = path;
 
@@ -51,7 +54,7 @@ internal sealed class HiddenNote
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
-            Log.Write($"desk: the list of hidden windows could not be read ({ex.GetType().Name})");
+            Log.Write($"desk: a list of windows could not be read ({ex.GetType().Name})");
             return [];
         }
     }
@@ -74,7 +77,7 @@ internal sealed class HiddenNote
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Log.Write($"desk: the list of hidden windows could not be written ({ex.GetType().Name})");
+            Log.Write($"desk: a list of windows could not be written ({ex.GetType().Name})");
             return false;
         }
     }

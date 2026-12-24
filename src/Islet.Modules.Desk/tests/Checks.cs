@@ -30,6 +30,7 @@ internal static partial class Checks
         CornerTrackerChecks();
         FullScreenChecks();
         RuleChecks();
+        TopRuleChecks();
         NoteChecks();
         ShortcutChecks();
         OptionsChecks();
@@ -239,6 +240,29 @@ internal static partial class Checks
             WindowRules.Refuse(window)?.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
     }
 
+    private static void TopRuleChecks()
+    {
+        Console.WriteLine("Which windows may be kept on top");
+
+        var ordinary = new WindowFacts { Exists = true, Visible = true, ClassName = "Notepad", Responding = true };
+
+        Check("an ordinary one may", WindowRules.RefuseOnTop(ordinary) is null);
+        Check("a small tool window may", WindowRules.RefuseOnTop(ordinary with { ToolWindow = true }) is null);
+        Check("one waiting for its dialog may", WindowRules.RefuseOnTop(ordinary with { Disabled = true }) is null);
+        Check("a folder may", WindowRules.RefuseOnTop(ordinary with { ClassName = "CabinetWClass", OfTheShell = true }) is null);
+        Check("nothing in front", WindowRules.RefuseOnTop(default) is not null);
+        Check("not one of Islet's", Says(ordinary with { Ours = true }, "Islet"));
+        Check("not one with more rights than Islet", Says(ordinary with { OutOfReach = true }, "administrator"));
+        Check("not one that has stopped answering", Says(ordinary with { Responding = false }, "not responding"));
+        Check("not a dialog without its window", Says(ordinary with { HasOwner = true }, "main window"));
+        Check("not the taskbar", Says(ordinary with { ClassName = "Shell_TrayWnd", OfTheShell = true }, "Windows itself"));
+        Check("not one that is there by its own choice", Says(ordinary with { OnTop = true }, "already"));
+        Check("which is no reason not to hide it", WindowRules.Refuse(ordinary with { OnTop = true }) is null);
+
+        static bool Says(WindowFacts window, string word) =>
+            WindowRules.RefuseOnTop(window)?.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
+    }
+
     private static void NoteChecks()
     {
         Console.WriteLine("Finding the same window again");
@@ -279,6 +303,10 @@ internal static partial class Checks
         var key = DeskModule.DefaultHideShortcut;
         Check("reads the way the page says it", key.ToString() == "Ctrl+Alt+Shift+M");
         Check("takes nothing well known", ShadowedShortcuts.Describe(key) is null);
+        var top = DeskModule.DefaultTopShortcut;
+        Check("the one for keeping on top does too", top.ToString() == "Ctrl+Alt+Shift+T");
+        Check("and takes nothing well known, nor the other one", ShadowedShortcuts.Describe(top) is null && top != key);
+        Check("switched off, keeping on top says so and does nothing", new DeskModule().ToggleOnTop() is { Length: > 0 });
         Check("switched off, hiding says so and does nothing", new DeskModule().HideWindow() is { Length: > 0 });
     }
 
@@ -288,7 +316,9 @@ internal static partial class Checks
 
         var fresh = new DeskOptions();
         Check("everything starts switched off",
-            !fresh.HotCorners && !fresh.HideToTray && Enum.GetValues<ScreenCorner>().All(c => fresh.For(c).Action == CornerAction.Nothing));
+            !fresh.HotCorners && !fresh.HideToTray && !fresh.KeepOnTop && Enum.GetValues<ScreenCorner>().All(c => fresh.For(c).Action == CornerAction.Nothing));
+
+        Check("a settings file from before there was an edge gets one", DeskOptions.Parse("{ \"KeepOnTop\": true }") is { KeepOnTop: true, KeepOnTopEdge: true });
 
         fresh.HotCorners = true;
         fresh.BottomLeft = Set(CornerAction.Lock, 500, CornerKey.Alt);
@@ -316,12 +346,13 @@ internal static partial class Checks
         var controls = Controls(page).ToList();
         var names = controls.Select(c => UIElementAutomationPeer.CreatePeerForElement(c)?.GetName() ?? "").ToList();
 
-        Check("has two switches and three lists for each corner",
-            controls.OfType<CheckBox>().Count() == 2 && controls.OfType<ComboBox>().Count() == 12);
+        var switches = WindowsVersion.IsWin11 ? 4 : 3;
+        Check("has a switch for each feature and three lists for each corner",
+            controls.OfType<CheckBox>().Count() == switches && controls.OfType<ComboBox>().Count() == 12);
         Check("every control has a name a screen reader can say", names.TrueForAll(n => n.Trim().Length > 0));
         Check("and no two have the same one", names.Distinct(StringComparer.Ordinal).Count() == names.Count);
         Check("every control can be reached with Tab", controls.TrueForAll(c => c is { Focusable: true, IsTabStop: true }));
-        Check("both switches start off", controls.OfType<CheckBox>().All(c => c.IsChecked == false));
+        Check("every feature's switch starts off", controls.OfType<CheckBox>().Where(c => c.IsEnabled).All(c => c.IsChecked == false));
 
         static System.Collections.Generic.IEnumerable<Control> Controls(DependencyObject from)
         {

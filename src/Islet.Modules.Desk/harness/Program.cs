@@ -14,6 +14,7 @@ namespace Islet.Modules.Desk.Harness;
 /// tray-cost      what one hidden window costs while it is hidden
 /// tray-verdicts  what would be said about each window open now. Hides nothing
 /// tray-store     hide and bring back a Store app, which this opens and closes itself
+/// top            keep windows in other processes on top, and let them go
 /// actions        show the desktop, task view and the notification centre, for real
 /// </summary>
 internal static class Program
@@ -33,9 +34,11 @@ internal static class Program
             case "tray-store": return TrayTrial.Store();
             case "victim": return Victim.Run(args[1]);
             case "hide-and-wait": return TrayTrial.HideAndWait(args[1], args[2]);
+            case "top": return TopTrial.Run();
+            case "keep-and-wait": return TopTrial.KeepAndWait(args[1], args[2]);
             case "actions": return CornerTrial.Actions();
             default:
-                Console.WriteLine("corners | corner-cost | actions | tray | tray-busy | tray-killed | tray-cost | tray-verdicts | tray-store");
+                Console.WriteLine("corners | corner-cost | actions | tray | tray-busy | tray-killed | tray-cost | tray-verdicts | tray-store | top");
                 return 1;
         }
     }

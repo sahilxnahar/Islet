@@ -31,6 +31,9 @@ internal static partial class NativeMethods
     internal const uint SwpNoMove = 0x0002;
     internal const uint SwpNoActivate = 0x0010;
 
+    /// <summary>Asks and returns, so a program that is busy cannot hold Islet up.</summary>
+    internal const uint SwpAsync = 0x4000;
+
     internal const int SwHide = 0;
     internal const int SwShowNoActivate = 4;
 
@@ -47,6 +50,7 @@ internal static partial class NativeMethods
     internal const int VkMenu = 0x12;
 
     internal static readonly IntPtr HwndTopmost = -1;
+    internal static readonly IntPtr HwndNotTopmost = -2;
 
     internal delegate IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 
@@ -241,6 +245,9 @@ internal static partial class NativeMethods
 
     [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial uint RegisterWindowMessage(string name);
+
+    [LibraryImport("dwmapi.dll")]
+    internal static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     // ---- whose window it is ----
 

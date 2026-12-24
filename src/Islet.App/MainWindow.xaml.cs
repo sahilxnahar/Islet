@@ -382,7 +382,7 @@ public sealed partial class MainWindow : Window
         "capture" => "screenshot snip snipping print screen ocr text qr color colour picker eyedropper hex rgb",
         "files" => "rename batch bulk duplicates copies same space locked in use open photos date number",
         "power" => "battery saver unplugged laptop brightness plan light dark night schedule",
-        "desk" => "corner minimise minimize hide windows tray show desktop mac",
+        "desk" => "corner minimise minimize hide windows tray show desktop mac always on top pin topmost front",
         "startup" => "boot slow login autostart start programs launch speed",
         "snap" => "windows layout tile tabs switcher alt resize maximise",
         "tray-tidy" => "icons notification area hide",

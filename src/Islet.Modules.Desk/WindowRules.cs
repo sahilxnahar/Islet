@@ -30,6 +30,9 @@ internal readonly record struct WindowFacts
     internal bool Disabled { get; init; }
 
     internal bool ToolWindow { get; init; }
+
+    /// <summary>It is above the ordinary windows already.</summary>
+    internal bool OnTop { get; init; }
 }
 
 /// <summary>
@@ -52,15 +55,12 @@ internal static class WindowRules
         "WorkerW",
     ];
 
-    /// <summary>Why not, in a sentence for the person who asked, or null if it may be.</summary>
+    /// <summary>Why it may not be hidden, in a sentence for the person who asked, or null if it may.</summary>
     internal static string? Refuse(WindowFacts window)
     {
         if (!window.Exists || !window.Visible) return "There is no window in front to hide.";
         if (window.Ours) return "That is one of Islet's own windows.";
-
-        if (Array.IndexOf(PartOfWindows, window.ClassName) >= 0 ||
-            (window.OfTheShell && Array.IndexOf(Folders, window.ClassName) < 0))
-            return "That is part of Windows itself.";
+        if (IsPartOfWindows(window)) return "That is part of Windows itself.";
 
         if (window.OutOfReach)
             return "That program is running as administrator. Windows would not let Islet bring its window back.";
@@ -72,4 +72,27 @@ internal static class WindowRules
 
         return null;
     }
+
+    /// <summary>
+    /// Why it may not be kept on top, or null if it may. Less is refused than for hiding,
+    /// since nothing can be lost: a small tool window is a fine thing to keep in view.
+    /// </summary>
+    internal static string? RefuseOnTop(WindowFacts window)
+    {
+        if (!window.Exists || !window.Visible) return "There is no window in front to keep on top.";
+        if (window.Ours) return "That is one of Islet's own windows.";
+        if (IsPartOfWindows(window)) return "That is part of Windows itself.";
+        if (window.OutOfReach) return "That program is running as administrator, and Windows does not let Islet change its windows.";
+        if (!window.Responding) return "That program is not responding. Try again when it does.";
+        if (window.HasOwner) return "That window belongs to another one. Choose the main window, and this one comes with it.";
+
+        // Its own choice, and taking it away later would undo something Islet did not do.
+        if (window.OnTop) return "That window keeps itself on top already.";
+
+        return null;
+    }
+
+    private static bool IsPartOfWindows(WindowFacts window) =>
+        Array.IndexOf(PartOfWindows, window.ClassName) >= 0 ||
+        (window.OfTheShell && Array.IndexOf(Folders, window.ClassName) < 0);
 }

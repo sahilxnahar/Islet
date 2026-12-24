@@ -149,6 +149,35 @@ While a window is hidden, one event hook listens to the thread that owns it. It 
 0 ms of CPU over five seconds. With
 nothing hidden, nothing runs.
 
+## Keeping a window on top
+
+A shortcut, `Ctrl+Alt+Shift+T` until somebody changes it, keeps the window in front above
+the others, and the same again lets it go. The settings page lists what is being kept.
+
+Windows does the keeping, through a flag every window has, so nothing runs while a window
+is up there: no timer, no hook. The care is all in taking the flag off again.
+
+- **Only what Islet put there is let go.** Plenty of programs set the flag themselves, and
+  those windows are refused, because letting go later would undo somebody else's choice.
+- **It is written down**, in `%APPDATA%\Islet\windows-on-top.json`, with no titles. If Islet
+  is killed, `DeskModule.RecoverIfInterrupted()` lets go at the next start.
+- **A program that has stopped answering** cannot hold Islet up: requests are posted, and
+  one that is not acted on in a quarter of a second stays in the note.
+- **The coloured edge** is `DWMWA_BORDER_COLOR`, which Windows 11 draws and Windows 10 does
+  not have. There is no way to read the colour a program had set for itself, so letting go
+  gives the window Windows' ordinary edge. Few programs set one.
+- **Windows that close, or that something else puts back**, are forgotten the next time
+  anybody looks at the list.
+
+Refused, with the reason: programs running as administrator, parts of Windows, Islet's own
+windows, dialogs, programs that are not responding, and windows already on top.
+
+`harness top`, 35 checks, all passing, with windows of its own: the order of two windows
+that overlap, the edge read back from the screen, a floating palette, a program that stops
+answering, a killed process, and the real shortcut. Not tried: anybody else's program, a
+second screen, Windows 10, and a window kept on top over the Dynamic Island, where whichever
+was used last is in front.
+
 ## Focus guard: not built, and why
 
 The idea was to stop programs taking the keyboard while somebody is typing. It was tried on
@@ -227,7 +256,8 @@ _host.Register(new DeskModule());
 ```
 
 The module is on by default and everything in it is off, so each feature has one switch.
-`desk.json` belongs in a backup. `hidden-windows.json` must never be in one.
+`desk.json` belongs in a backup. `hidden-windows.json` and `windows-on-top.json` must
+never be in one.
 
 ## What the command palette could offer
 
@@ -239,6 +269,8 @@ The module is on by default and everything in it is off, so each feature has one
 | `desk.display-off` | Turn the display off | `DeskActions.Run(CornerAction.DisplayOff)` |
 | `desk.hide-window` | Hide this window in the tray | `HideWindow(window)`; a returned sentence says why not |
 | `desk.show-hidden-windows` | Bring back the hidden windows | `ShowAllHiddenWindows()` |
+| `desk.keep-on-top` | Keep this window on top, or stop | `ToggleOnTop(window)`; a returned sentence says why not |
+| `desk.let-windows-go` | Stop keeping windows on top | `LetAllWindowsGo()` |
 
-The last two only while `CanHideWindows` is true, and the last only while
-`HiddenWindowCount` is not nought. Lock is not listed because the palette has it already.
+The ones about windows only while their feature is on, and the two that put things back
+only while there is something to put back. Lock is not listed because the palette has it already.

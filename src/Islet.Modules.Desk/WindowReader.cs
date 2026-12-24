@@ -40,7 +40,15 @@ internal static class WindowReader
             HasOwner = owner != IntPtr.Zero && NativeMethods.IsWindowVisible(owner),
             Disabled = (style & NativeMethods.WsDisabled) != 0,
             ToolWindow = (exStyle & NativeMethods.WsExToolWindow) != 0,
+            OnTop = (exStyle & NativeMethods.WsExTopmost) != 0,
         };
+    }
+
+    /// <summary>What to call a window on a page. Never written down.</summary>
+    internal static string NameOf(IntPtr hwnd)
+    {
+        var title = NativeMethods.TitleOf(hwnd).Trim();
+        return title.Length == 0 ? "A window with no title" : title;
     }
 
     /// <summary>What to write down about a window, or null if it is not there.</summary>
