@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand. It copies only parts of the screen that its own windows
+    cover, takes no keyboard and no pointer, and writes no picture unless it is given a
+    folder, and then only of its own windows.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Capture.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Capture.Harness</AssemblyName>
+    <!-- The same awareness Islet.exe declares, or every coordinate would be a different one. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\tests\QrSamples.cs" />
+    <ProjectReference Include="..\Islet.Modules.Capture.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, like the checks beside every other module. Everything it looks
+    at it drew itself: it never copies the screen, shows a window, or uses the clipboard.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Capture.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Capture.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Capture.csproj" />
+  </ItemGroup>
+
+</Project>
