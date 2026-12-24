@@ -685,7 +685,7 @@ internal static class Checks
         Eq("the sample interval survives", 7, back.SampleSeconds);
 
         Check("the settings file is beside the other modules'",
-            AlertOptions.FilePath.EndsWith(@"Islet\alerts-settings.json", StringComparison.OrdinalIgnoreCase),
+            string.Equals(System.IO.Path.GetDirectoryName(AlertOptions.FilePath), Log.Directory, StringComparison.OrdinalIgnoreCase),
             AlertOptions.FilePath);
 
         // A hand-edited file must not be able to produce a sampling busy loop, nor

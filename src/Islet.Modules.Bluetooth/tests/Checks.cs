@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Islet.Core;
 using Islet.Modules.Bluetooth;
 
 namespace Islet.Modules.Bluetooth.Tests;
@@ -372,8 +373,7 @@ internal static class Checks
                 !BluetoothSleepOptions.Load(path).DisconnectOnSleep);
 
             Check("the file lives beside the other modules' settings",
-                BluetoothSleepOptions.FilePath.EndsWith(
-                    Path.Combine("Islet", "bluetooth.json"), StringComparison.OrdinalIgnoreCase));
+                string.Equals(Path.GetDirectoryName(BluetoothSleepOptions.FilePath), Log.Directory, StringComparison.OrdinalIgnoreCase));
         }
         finally
         {

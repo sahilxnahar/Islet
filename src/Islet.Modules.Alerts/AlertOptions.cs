@@ -23,10 +23,7 @@ internal sealed class AlertOptions
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "alerts-settings.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "alerts-settings.json");
 
     /// <summary>The six rules, each with its own switch, threshold and duration.</summary>
     public RuleSet Rules { get; set; } = new();

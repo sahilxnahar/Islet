@@ -4,6 +4,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Islet.Core;
 
 namespace Islet.Modules.Input;
 
@@ -65,10 +66,7 @@ internal sealed class InputOptions
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "input-settings.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "input-settings.json");
 
     // ---- scroll direction ----------------------------------------------
 

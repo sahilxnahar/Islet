@@ -22,10 +22,7 @@ internal sealed class TrayTidyOptions
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "traytidy-settings.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "traytidy-settings.json");
 
     /// <summary>Summons the hidden-icons panel from anywhere.</summary>
     public string Hotkey { get; set; } = "Ctrl+Alt+H";

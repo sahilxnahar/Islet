@@ -29,10 +29,7 @@ internal sealed class IslandExtrasOptions
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "island-extras.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "island-extras.json");
 
     /// <summary>Whether to say so when a file finishes arriving in the watched folder.</summary>
     public bool WatchDownloads { get; set; }

@@ -23,10 +23,7 @@ internal sealed class DisplayOptions
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "display-settings.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "display-settings.json");
 
     /// <summary>
     /// Whether to put each screen back where it was last left, when Islet starts

@@ -25,10 +25,7 @@ internal sealed class PomodoroOptions
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "pomodoro.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "pomodoro.json");
 
     /// <summary>How long a focus block is, in minutes.</summary>
     public int FocusMinutes { get; set; } = 25;

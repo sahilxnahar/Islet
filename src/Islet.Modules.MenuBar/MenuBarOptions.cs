@@ -52,10 +52,7 @@ internal sealed class MenuBarOptions
         Converters = { new JsonStringEnumConverter() },
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "menubar-settings.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "menubar-settings.json");
 
     /// <summary>Keyed by <see cref="ReadoutKind"/> name, so the file reads as prose.</summary>
     public Dictionary<string, ReadoutSettings> Readouts { get; set; } = [];

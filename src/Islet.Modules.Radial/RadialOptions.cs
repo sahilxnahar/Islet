@@ -4,6 +4,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Islet.Core;
 
 namespace Islet.Modules.Radial;
 
@@ -87,10 +88,7 @@ internal sealed class RadialOptions
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "radial-settings.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "radial-settings.json");
 
     /// <summary>
     /// How many slots the ring has. Eight by default: 45 degrees each, which is

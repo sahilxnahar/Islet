@@ -37,10 +37,7 @@ public sealed class ThemeOptions
         Converters = { new JsonStringEnumConverter() },
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "appearance-settings.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "appearance-settings.json");
 
     /// <summary>
     /// Following Windows is the default, and is what most people mean by a theme

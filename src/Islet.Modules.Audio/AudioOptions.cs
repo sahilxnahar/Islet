@@ -42,10 +42,7 @@ internal sealed class AudioOptions
         PropertyNameCaseInsensitive = true,
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "audio-settings.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "audio-settings.json");
 
     /// <summary>One remembered device in the output priority list.</summary>
     internal sealed class RankedDevice

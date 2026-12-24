@@ -4,6 +4,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Islet.Core;
 
 namespace Islet.Modules.Watch;
 
@@ -91,10 +92,7 @@ internal sealed class WatchOptions
         PropertyNameCaseInsensitive = true,
     };
 
-    internal static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "watch.json");
+    internal static string FilePath => Path.Combine(Log.Directory, "watch.json");
 
     public List<WatchEntry> Watches { get; set; } = [];
 

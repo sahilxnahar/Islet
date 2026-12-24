@@ -453,8 +453,8 @@ internal static class Checks
             // The real path is named rather than written to, so that a mistake here
             // would show up as a failing check rather than as somebody's watches
             // being overwritten by a test run.
-            Check("the real file lives in %APPDATA%\\Islet",
-                WatchOptions.FilePath.EndsWith(Path.Combine("Islet", "watch.json"), StringComparison.OrdinalIgnoreCase));
+            Check("the real file lives in Islet's own folder",
+                string.Equals(Path.GetDirectoryName(WatchOptions.FilePath), Islet.Core.Log.Directory, StringComparison.OrdinalIgnoreCase));
         }
         finally
         {

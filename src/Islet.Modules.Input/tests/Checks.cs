@@ -580,7 +580,7 @@ internal static class Checks
         Check("and so is unidentified scrolling", unknownOnly.WantsScrollHook);
 
         Check("the settings file is under Islet's own folder",
-            InputOptions.FilePath.Contains(@"Islet\input-settings.json", StringComparison.OrdinalIgnoreCase));
+            string.Equals(System.IO.Path.GetDirectoryName(InputOptions.FilePath), Islet.Core.Log.Directory, StringComparison.OrdinalIgnoreCase));
     }
 
     // ---- the lock -------------------------------------------------------

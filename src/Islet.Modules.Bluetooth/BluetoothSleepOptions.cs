@@ -101,10 +101,7 @@ public sealed class BluetoothSleepOptions
     /// <c>%APPDATA%\Islet\bluetooth.json</c>, the same shape as every other
     /// module's options file.
     /// </summary>
-    internal static string FilePath => System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "Islet",
-        "bluetooth.json");
+    internal static string FilePath => System.IO.Path.Combine(Log.Directory, "bluetooth.json");
 
     private static readonly JsonSerializerOptions Json = new()
     {
