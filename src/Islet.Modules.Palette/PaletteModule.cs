@@ -3,6 +3,7 @@
 
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Modules.Palette.Plugins;
 using Islet.Modules.Palette.Search;
 
 namespace Islet.Modules.Palette;
@@ -59,7 +60,10 @@ public sealed class PaletteModule : IModule, IConfigurableModule
 
     public string Id => "palette";
 
-    public string Name => "Command palette";
+    /// <summary>What its page is called, which is what the rows that lead to it ask for.</summary>
+    internal const string PageTitle = "Command palette";
+
+    public string Name => PageTitle;
 
     public string Description =>
         "A search box over everything, on a shortcut. Type a few letters to open an app or a " +
@@ -116,6 +120,9 @@ public sealed class PaletteModule : IModule, IConfigurableModule
 
     public PaletteSettings Settings => _settings;
 
+    /// <summary>Commands other people made. Nothing is read until somebody asks.</summary>
+    internal PluginSet Plugins { get; init; } = new();
+
     /// <summary>
     /// Hands over the running modules, which is what puts their commands, their pages
     /// and their switches in the list. Without it the palette has only its own.
@@ -127,6 +134,7 @@ public sealed class PaletteModule : IModule, IConfigurableModule
         if (_running) return;
 
         _running = true;
+        Plugins.Start();
 
         ApplyShortcut();
     }
@@ -141,6 +149,7 @@ public sealed class PaletteModule : IModule, IConfigurableModule
         // and a hidden window still keeps a handle and a render target alive.
         _window?.Close();
         _window = null;
+        Plugins.Stop();
     }
 
     /// <summary>
@@ -187,7 +196,7 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     {
         if (!_running) return;
 
-        _window ??= new PaletteWindow(_settings, () => _host, new AppList(), () => new WindowsIndex());
+        _window ??= new PaletteWindow(_settings, () => _host, new AppList(), () => new WindowsIndex(), Plugins);
         _window.Toggle();
     }
 

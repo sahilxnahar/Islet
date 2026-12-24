@@ -52,6 +52,9 @@ internal static class Opening
         return Reveal(file.Path) ? CommandOutcome.Done : CommandOutcome.Say("Windows could not show its folder.");
     }
 
+    /// <summary>In the browser. Only ever given one that has been found to be a web address.</summary>
+    public static CommandOutcome Address(Uri address) => Go(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true });
+
     /// <summary>The index can be a little behind the disk.</summary>
     private const string Gone = "That is no longer there.";
 

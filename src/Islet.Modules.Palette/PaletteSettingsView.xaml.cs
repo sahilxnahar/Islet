@@ -64,6 +64,8 @@ public partial class PaletteSettingsView : UserControl
             ForgetButton.Content = "Forgotten";
         };
 
+        PluginsCard.Show(module.Plugins);
+
         RefreshShortcutStatus();
         _loading = false;
     }

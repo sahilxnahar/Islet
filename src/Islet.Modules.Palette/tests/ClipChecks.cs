@@ -289,7 +289,7 @@ internal static class ClipChecks
         modules.Register(history);
         if (history.On) modules.Start(history);
         var host = new PaletteHost(modules, page => opened?.Add(page), (_, _) => { });
-        var window = new PaletteWindow(settings ?? new PaletteSettings(), () => host, apps, index, TimeSpan.Zero);
+        var window = new PaletteWindow(settings ?? new PaletteSettings(), () => host, apps, index, pause: TimeSpan.Zero);
         window.Load(inFront);
         return window;
     }

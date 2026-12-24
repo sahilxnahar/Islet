@@ -98,7 +98,8 @@ public sealed record PaletteCommand
     /// What a screen reader says for the row. Without it, it reads out the whole record,
     /// property names, braces and all.
     /// </summary>
-    public string Spoken => (Subtitle.Length == 0 ? Title : $"{Title}. {Subtitle}")
+    public string Spoken => (From is null ? string.Empty : $"From the plug-in {From}: ")
+                            + (Subtitle.Length == 0 ? Title : $"{Title}. {Subtitle}")
                             + (Second is null ? string.Empty : $". Control Enter to {Second.Name}");
 
     /// <summary>Shown in place of the glyph once there is one.</summary>
@@ -124,6 +125,18 @@ public sealed record PaletteCommand
 
     /// <summary>What Enter does, to fit after "Enter to". Null for the usual word.</summary>
     public string? Verb { get; init; }
+
+    /// <summary>
+    /// The plug-in this row's words are from. Shown as a mark on the row, and said before
+    /// anything else, since the words after it could say anything.
+    /// </summary>
+    public string? From { get; init; }
+
+    /// <summary>
+    /// For one that takes a moment and has something to say at the end of it: what to show
+    /// meanwhile. The palette stays, and closing it does not stop what was begun.
+    /// </summary>
+    public string? Working { get; init; }
 
     /// <summary>The file this row is, for one that is.</summary>
     internal FoundFile? File { get; init; }

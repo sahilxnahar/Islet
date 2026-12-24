@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "Jotter",
+  "author": "Sahil Nahar",
+  "description": "Keeps short notes in a text file in your Documents folder, one to a line.",
+  "run": "jotter.ps1",
+  "commands": [
+    {
+      "keyword": "jot",
+      "title": "Jot something down",
+      "description": "For example, jot: buy milk"
+    }
+  ]
+}

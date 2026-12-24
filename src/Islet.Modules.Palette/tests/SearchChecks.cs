@@ -501,7 +501,7 @@ internal static class SearchChecks
         Check("an index that fails half way keeps what it found", Shown(some) is [{ Title: "excel.txt" }], Titles(Shown(some)));
         some.Close();
 
-        var broken = new PaletteWindow(new PaletteSettings(), () => null, null, () => throw new IndexException(Trouble.NoAnswer), TimeSpan.Zero);
+        var broken = new PaletteWindow(new PaletteSettings(), () => null, null, () => throw new IndexException(Trouble.NoAnswer), pause: TimeSpan.Zero);
         broken.Load(0);
         broken.Query.Text = Secret;
         Finished(broken);
@@ -747,7 +747,7 @@ internal static class SearchChecks
 
     private static PaletteWindow Window(Pretend? index, AppList? apps = null, PaletteSettings? settings = null, TimeSpan? pause = null)
     {
-        var window = new PaletteWindow(settings ?? new PaletteSettings(), () => null, apps, index is null ? null : index.Open, pause ?? TimeSpan.Zero);
+        var window = new PaletteWindow(settings ?? new PaletteSettings(), () => null, apps, index is null ? null : index.Open, pause: pause ?? TimeSpan.Zero);
         window.Load(0);
         return window;
     }

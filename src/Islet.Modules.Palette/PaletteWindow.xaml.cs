@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Islet.Core;
 using Islet.Modules.Palette.Answers;
+using Islet.Modules.Palette.Plugins;
 using Islet.Modules.Palette.Search;
 
 namespace Islet.Modules.Palette;
@@ -36,6 +37,12 @@ public partial class PaletteWindow : Window
 
     private const string NothingFound = "Nothing matches that.";
 
+    /// <summary>
+    /// Longer than for files, because a program is started each time. Longer than the gap
+    /// between two letters, shorter than a person takes to look up.
+    /// </summary>
+    private static readonly TimeSpan UsualPluginPause = TimeSpan.FromMilliseconds(250);
+
     private readonly PaletteSettings _settings;
     private readonly DispatcherTimer _closeAfterMessage;
     private readonly Func<PaletteHost?> _host;
@@ -45,6 +52,9 @@ public partial class PaletteWindow : Window
     private readonly AppIcons _icons = new();
     private readonly FileFinder? _files;
     private readonly ClipPictures _pictures = new();
+    private readonly PluginSet? _plugins;
+    private readonly TimeSpan _pluginPause;
+    private LatestWorker? _pluginWorker;
 
     private List<PaletteCommand> _catalogue = [];
 
@@ -68,6 +78,21 @@ public partial class PaletteWindow : Window
 
     /// <summary>Set while what is on show is what somebody copied, and nothing else.</summary>
     private bool _showingClips;
+
+    /// <summary>The plug-in that is being asked, or whose answer is on show, and nothing else.</summary>
+    private AskedPlugin? _asked;
+
+    /// <summary>
+    /// Set until it has answered. What it said last stays on show, faded, and Enter does
+    /// nothing: it would be about something that is no longer what was typed.
+    /// </summary>
+    private bool _asking;
+
+    /// <summary>Counts what was asked, for an answer to something that has been typed over.</summary>
+    private int _askings;
+
+    /// <summary>What a command that stays open is at, until it is done or nobody waits for it.</summary>
+    private object? _working;
 
     /// <summary>What to say when there are no rows.</summary>
     private string _nothing = NothingFound;
@@ -99,10 +124,14 @@ public partial class PaletteWindow : Window
 
     /// <param name="apps">The installed apps. Null finds none.</param>
     /// <param name="index">Opens the index of files, on the thread that will ask it. Null finds none.</param>
-    /// <param name="pause">How long typing has to stop before files are looked for.</param>
+    /// <param name="plugins">Commands other people made. Null for none.</param>
+    /// <param name="pause">How long typing has to stop before files are looked for, or a plug-in is asked.</param>
     internal PaletteWindow(
-        PaletteSettings settings, Func<PaletteHost?>? host, AppList? apps, Func<IFileIndex>? index, TimeSpan? pause = null)
+        PaletteSettings settings, Func<PaletteHost?>? host, AppList? apps, Func<IFileIndex>? index,
+        PluginSet? plugins = null, TimeSpan? pause = null)
     {
+        _plugins = plugins;
+        _pluginPause = pause ?? UsualPluginPause;
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _host = host ?? (() => null);
         _apps = apps;
@@ -131,6 +160,7 @@ public partial class PaletteWindow : Window
             _files?.Dispose();
             _icons.Dispose();
             _pictures.Dispose();
+            _pluginWorker?.Dispose();
         };
     }
 
@@ -184,6 +214,7 @@ public partial class PaletteWindow : Window
         Answering.Refresh();
         _catalogue = Commands.Build();
         if (_host() is { } host) _catalogue.AddRange(host.Commands(windowInFront));
+        if (_plugins is not null) _catalogue.AddRange(PluginRows.WaysIn(_plugins));
 
         Query.Text = string.Empty;
         ResetFooter();
@@ -208,6 +239,12 @@ public partial class PaletteWindow : Window
         _files?.Dispose();
         _icons.Rest();
         _pictures.Dispose();
+
+        // A question ends here, and the program with it. Something it was told to do does not.
+        _pluginWorker?.Dispose();
+        _pluginWorker = null;
+        _working = null;
+        NotAsking();
     }
 
     /// <summary>
@@ -239,6 +276,14 @@ public partial class PaletteWindow : Window
             ResetFooter();
         }
 
+        // Nor does anybody who types on wait for what the last one is doing.
+        if (_working is not null)
+        {
+            _working = null;
+            _showingMessage = false;
+            ResetFooter();
+        }
+
         if (!_forgetting) Filter();
     }
 
@@ -253,9 +298,18 @@ public partial class PaletteWindow : Window
         _showingClips = false;
         if (Clips.IsAskedFor(query, out var clip) && _host() is { History: { } history } host)
         {
+            NotAsking();
             ShowClips(host, history, clip);
             return;
         }
+
+        if (_plugins?.IsAskedFor(query) is { } asked)
+        {
+            AskPlugin(asked);
+            return;
+        }
+
+        NotAsking();
 
         var live = Commands.ForQuery(query, _settings.ConfirmRiskyCommands, _ports.Read);
         var results = Ranking.Rank(live, _catalogue, query, _settings.RecencyOf, _settings.MaxResults, AppsFor(query));
@@ -300,6 +354,54 @@ public partial class PaletteWindow : Window
         _pictures.Fetch(_rows.Select(row => row.Picture).OfType<RowIcon>().ToList());
 
         ShowWhetherAnything();
+    }
+
+    /// <summary>What a plug-in has to say, and only that. It is told what comes after its keyword.</summary>
+    private void AskPlugin(AskedPlugin asked)
+    {
+        _looking = false;
+        if (_asked is null || _asked.Plugin != asked.Plugin || _asked.Keyword != asked.Keyword) Results.ItemsSource = _rows = [];
+
+        (_asked, _asking) = (asked, true);
+        _nothing = $"Asking the plug-in \"{asked.Plugin.Name}\"…";
+        Results.Opacity = 0.5;
+        Divider.Visibility = Visibility.Visible;
+        ShowWhetherAnything();
+        ResetFooter();
+
+        var asking = ++_askings;
+        _pluginWorker ??= new LatestWorker("Palette: plug-ins");
+        _pluginWorker.Do(stale =>
+        {
+            var reply = _plugins!.Ask(asked, stale);
+            if (!reply.Stopped) Dispatcher.BeginInvoke(DispatcherPriority.Normal, () => OnPluginAnswered(asked, reply, asking));
+        }, _pluginPause);
+    }
+
+    private void OnPluginAnswered(AskedPlugin asked, PluginReply reply, int asking)
+    {
+        if (_closed || asking != _askings || !_asking) return;
+
+        _asking = false;
+        Results.Opacity = 1;
+        _nothing = $"The plug-in \"{asked.Plugin.Name}\" has nothing for that.";
+        _rows = [.. PluginRows.For(_plugins!, asked, reply, () => _host()?.OpenPage(PaletteModule.PageTitle)).Take(_settings.MaxResults)];
+        Results.ItemsSource = _rows;
+        Results.SelectedIndex = _rows.Count > 0 ? 0 : -1;
+        ShowWhetherAnything();
+        if (!_showingMessage) ResetFooter();
+    }
+
+    /// <summary>Back to everything else. A program that is still being asked is ended.</summary>
+    private void NotAsking()
+    {
+        if (_asked is null) return;
+
+        (_asked, _asking) = (null, false);
+        _askings++;
+        _pluginWorker?.Drop();
+        Results.Opacity = 1;
+        if (!_showingMessage) ResetFooter();
     }
 
     private IEnumerable<(PaletteCommand Command, int Score)> AppsFor(string query) =>
@@ -355,7 +457,7 @@ public partial class PaletteWindow : Window
     /// </summary>
     private void OnAppsRead()
     {
-        if (_closed || _handingOver || _showingMessage || _showingClips || Query.Text.Trim() is not { Length: > 0 } query) return;
+        if (_closed || _handingOver || _showingMessage || _showingClips || _asked is not null || Query.Text.Trim() is not { Length: > 0 } query) return;
 
         foreach (var (row, _) in AppsFor(query).OrderByDescending(entry => entry.Score)) AddRow(row);
 
@@ -458,7 +560,7 @@ public partial class PaletteWindow : Window
     /// <param name="second">With Ctrl held: the other thing that can be done with the row.</param>
     internal void Accept(bool second = false)
     {
-        if (_showingMessage || _handingOver) return;
+        if (_showingMessage || _handingOver || _asking) return;
 
         if (second)
         {
@@ -502,6 +604,12 @@ public partial class PaletteWindow : Window
         if (command.TakesItsTime)
         {
             OpenAside(command, run);
+            return;
+        }
+
+        if (command.Working is { } working)
+        {
+            WorkAside(command, run, working);
             return;
         }
 
@@ -566,6 +674,29 @@ public partial class PaletteWindow : Window
         thread.Start();
     }
 
+    /// <summary>Runs something on a thread of its own, with the palette open to say how it went.</summary>
+    private void WorkAside(PaletteCommand command, Func<CommandOutcome> run, string working)
+    {
+        var token = _working = new object();
+        _showingMessage = true;
+        Footer.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+        Footer.Text = working;
+
+        new Thread(() =>
+        {
+            var outcome = RunSafely(command, run);
+            Dispatcher.BeginInvoke(DispatcherPriority.Normal, () =>
+            {
+                // Closed or typed over: nobody is waiting to hear.
+                if (_closed || !ReferenceEquals(_working, token)) return;
+
+                _working = null;
+                _showingMessage = false;
+                Finish(outcome);
+            });
+        }) { IsBackground = true, Name = "Palette: working" }.Start();
+    }
+
     private static CommandOutcome RunSafely(PaletteCommand command, Func<CommandOutcome> run)
     {
         try
@@ -612,6 +743,12 @@ public partial class PaletteWindow : Window
     private void ResetFooter()
     {
         Footer.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
+
+        if (_asking)
+        {
+            Footer.Text = $"Asking the plug-in \"{_asked?.Plugin.Name}\"…    Esc to close";
+            return;
+        }
 
         var chosen = Results.SelectedItem as PaletteCommand;
         var second = chosen?.Second is { } other ? $"    Ctrl+Enter to {other.Name}" : string.Empty;

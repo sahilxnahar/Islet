@@ -98,6 +98,9 @@ internal static class Ranking
     {
         if (ReferenceEquals(command, first)) return false;
 
+        // A plug-in calls its commands what it likes, and "Google Chrome" is not for it to be.
+        if (command.From is not null) return false;
+
         var (chosen, app) = (recencyOf(command.Id), recencyOf(first.Id));
         if (app >= 0 && (chosen < 0 || app < chosen)) return false;
 

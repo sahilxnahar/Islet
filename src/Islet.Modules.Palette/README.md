@@ -189,6 +189,52 @@ picture is shown small at the end of its row.
 It goes through `IPrivateHistory` in `Islet.Core`, apart from `IOffersCommands`, whose rule
 is that a title never has private text in it. All of it is in `Search\Clips.cs`.
 
+## Plug-ins
+
+Commands other people have made. How to make one is in
+[`samples/plugins`](../../samples/plugins/README.md). All of it is in `Plugins\`.
+
+A plug-in is somebody else's program with the user's rights, and nothing here changes that.
+What is done is to make sure that it runs only when somebody has said so, that what runs is
+what they said it of, and that nothing it says can pass for Islet's.
+
+### What was decided
+
+- **Never in Islet.** It is a program of its own, started for one question and over after it.
+  A crash or a hang there is a row that says so.
+- **It ends, with what it started.** It is in a job from its first instruction, so there is no
+  moment to start something outside it. 5 seconds for an answer, 10 for doing something, 64 KB,
+  16 programs, 512 MB. The job is not a cage: a program that has Windows start something for
+  it, as a scheduled task does, has got past it.
+- **Off, three times over.** Plug-ins as a whole are off. In the folder is not on. On is for
+  the files as they were on the page: their whole contents and names, hidden ones and what is
+  behind them (alternate streams) included.
+- **What was looked at is what runs.** The files are read before every run and held open until
+  it is over, so that none can be swapped in between. If anything is different it does not
+  run, and stays off until somebody has looked again, also if it is changed back.
+- **`plugins.dat` is not in a backup** and is sealed for one Windows account on one computer.
+  A backup or a copied data folder turns nothing on. A program running as the same person
+  could forge it, and would have no need to.
+- **A keyword and a colon**, for the reason `clip:` has one. A plug-in is handed what follows
+  its own and nothing else. While it is asked nothing else is looked for.
+- **Three things a result may ask for.** Copying text and opening a web address do no harm
+  once it can be seen what they are: the footer names the site, and the palette says what was
+  copied, whatever the row said. The third, being run again, asks nothing of Islet, and lets
+  a plug-in act on Enter and not at every letter. Not files or programs, since a row could
+  say one thing and start another. Not pasting, not Islet's settings, not the search box.
+- **Its rows are marked by Islet**: the same picture, a "Plug-in" tag in a column no title can
+  push out, its name first in the line below, and first of all in what a screen reader says.
+  With the same name as a command or an app it comes second. It is never in the recent list.
+- **Its text is cleaned** of whatever could make a line look like something else, and a name
+  that looks like Islet's or Microsoft's, down to `lslet`, is refused.
+- **Scripts run in Windows' own PowerShell** by its whole path, with the policy that blocks
+  scripts set aside for this one, since the person was shown it and said yes. A policy set by
+  whoever manages the computer still holds.
+
+With plug-ins off, what is read is one small file that says so, once, and nothing at all if it
+was never made. An answer takes about 80 ms from a small C# program and 250 from PowerShell,
+after a pause of a quarter of a second. The first start of a new program can take a second.
+
 ## What the modules add
 
 Only while the module is on. Titles say what will happen now, so "Pause the focus
@@ -443,7 +489,11 @@ that throws, one that is off, confirmations, private text kept out of titles, an
 the switches, and what is and is not an answer, with some two hundred checks on things
 that must not get one. The search is checked against a pretend Start menu, a pretend
 index and files made for it, and nothing it finds is started. What was copied is checked
-with a pretend history. 1,020 checks. Nothing they do goes near the real clipboard.
+with a pretend history. 1,357 checks. Nothing they do goes near the real clipboard.
+
+The ones about plug-ins do start programs: small scripts they write into a throwaway folder,
+and the two samples. They hang, flood, start others, eat memory, want an administrator, change
+after they were turned on and lead out of their folder. They take half a minute of it.
 
 **Not tried: pasting a clip for real.** That a clip reaches the clipboard and then the window
 behind the palette has been checked with both ends replaced, never on a real screen. The code

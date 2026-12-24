@@ -5,6 +5,7 @@
 <UserControl x:Class="Islet.Modules.Palette.PaletteSettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:plugins="clr-namespace:Islet.Modules.Palette.Plugins"
              Background="Transparent"
              FontFamily="Segoe UI Variable Text, Segoe UI"
              TextOptions.TextFormattingMode="Display"
@@ -17,6 +18,7 @@
         </Style>
     </UserControl.Resources>
 
+    <StackPanel>
     <Border Background="{DynamicResource Surface}" CornerRadius="10" Padding="16"
             BorderBrush="{DynamicResource Line}" BorderThickness="1">
         <StackPanel>
@@ -78,4 +80,7 @@
                     BorderThickness="0" />
         </StackPanel>
     </Border>
+
+    <plugins:PluginsView x:Name="PluginsCard" Margin="0,16,0,0" />
+    </StackPanel>
 </UserControl>

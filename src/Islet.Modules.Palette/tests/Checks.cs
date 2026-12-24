@@ -64,6 +64,7 @@ internal static class Checks
         AnswerChecks.Run(Everything());
         SearchChecks.Run(Everything());
         ClipChecks.Run(Everything());
+        PluginChecks.Run(Everything());
 
         Console.WriteLine();
         Console.WriteLine(_failed == 0

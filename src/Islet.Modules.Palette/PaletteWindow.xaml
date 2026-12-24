@@ -116,6 +116,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
                                 <TextBlock Grid.Column="0" Text="{Binding Glyph}"
@@ -154,6 +155,22 @@
                                                FontSize="{DynamicResource TypeCaption}" Margin="0,2,0,0"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
+
+                                <!-- On every row whose words are a plug-in's, and on no other. In a
+                                     column of its own, so that no title is long enough to push it out. -->
+                                <Border Grid.Column="3" CornerRadius="4" Padding="8,2" Margin="16,0,0,0" VerticalAlignment="Center"
+                                        BorderBrush="{DynamicResource Warn}" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding From}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="Plug-in" Foreground="{DynamicResource Warn}" FontSize="{DynamicResource TypeCaption}" />
+                                </Border>
 
                                 <!-- No taller than the two lines beside it, so that the row
                                      does not grow when it turns up. -->

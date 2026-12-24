@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "Letter case",
+  "author": "Sahil Nahar",
+  "description": "Writes what you type in capitals, small letters and the ways programmers join words, and counts it.",
+  "run": "letter-case.exe",
+  "commands": [
+    {
+      "keyword": "case",
+      "title": "Change capitals and small letters",
+      "description": "For example, case: the quick brown fox"
+    }
+  ]
+}
