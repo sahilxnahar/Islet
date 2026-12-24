@@ -47,6 +47,9 @@ public static partial class Theme
     /// <summary>The colours the loaded high contrast palette was made from; empty otherwise.</summary>
     private static string _systemColours = string.Empty;
 
+    /// <summary>The one copy there is. The sidebar keeps its arrangement in the same file.</summary>
+    internal static ThemeOptions Options => _options;
+
     /// <summary>Raised on the UI thread after the palette has been exchanged.</summary>
     public static event EventHandler? Changed;
 

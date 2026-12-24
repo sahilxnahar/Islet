@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Shared;
 using Path = System.Windows.Shapes.Path;
 using Point = System.Windows.Point;
 
@@ -36,8 +37,9 @@ namespace Islet.App;
 /// zone through PDH, a storage IOCTL per drive, nvidia-smi, the fan helper down a
 /// named pipe, which together measured about 700 ms — is read on a background thread
 /// and says so in words while it is doing it. The one genuinely unknowable value at
-/// t=0 is processor load, because a rate needs two samples; it says "measuring" for
-/// a quarter of a second rather than showing a confident zero.
+/// t=0 is processor load, because a rate needs two samples; for a quarter of a second
+/// the page shows the average since Windows started, which it says it is, and which
+/// stays afterwards as the line to compare the last minute with.
 ///
 /// NOTHING RUNS BEHIND A HIDDEN WINDOW. The window is hidden for almost all of its
 /// life. The timer stops on <see cref="UIElement.IsVisibleChanged"/>, the background
@@ -123,7 +125,7 @@ public sealed partial class HomePage : UserControl, IDisposable
     private readonly DispatcherTimer _timer;
     private readonly DispatcherTimer _firstSample;
     private readonly History _cpu = new(Window);
-    private readonly History _memory = new(Window);
+    private readonly History _memory = new(5);
     private readonly History _network = new(Window);
 
     private CancellationTokenSource? _reading;
@@ -137,6 +139,18 @@ public sealed partial class HomePage : UserControl, IDisposable
     private int _columns;
     private bool _disposed;
 
+    /// <summary>The processor since Windows started, as a percentage. Read once: it moves by less than anybody could see.</summary>
+    private readonly double? _average;
+
+    private readonly Dictionary<string, RunningRow> _running = [];
+    private string _starters = "?";
+
+    private sealed record RunningRow(Grid Face, TextBlock Title, TextBlock Detail, StackPanel Buttons)
+    {
+        /// <summary>What the buttons do now. They are looked up here when pressed, as they change under the same button.</summary>
+        internal IReadOnlyList<RunningAction> Actions { get; set; } = [];
+    }
+
     public HomePage(Settings settings, ModuleHost host)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -147,7 +161,13 @@ public sealed partial class HomePage : UserControl, IDisposable
         InitializeComponent();
 
         EnableFansButton.Click += (_, _) => StartFans();
-        BuildModuleChips();
+        AllFeatures.Click += (_, _) => Open("Features");
+        _host.StateChanged += OnModuleChanged;
+        _average = ProcessorSinceStart.Percent();
+        BelowAverage.Height = new GridLength(_average ?? 0, GridUnitType.Star);
+        AboveAverage.Height = new GridLength(100 - (_average ?? 0), GridUnitType.Star);
+        CountModules();
+        ShowPinned();
         MachineLine.Text = DescribeMachine();
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -237,6 +257,8 @@ public sealed partial class HomePage : UserControl, IDisposable
         ShowStorage(disk);
         ShowNetwork(net);
         ShowPower(power);
+
+        ShowRunning();
 
         Set(UptimeValue, "Up " + Describe(system.Uptime));
         Judge(system, disk, power);
@@ -378,35 +400,27 @@ public sealed partial class HomePage : UserControl, IDisposable
 
     private void ShowProcessor()
     {
-        var drawable = _cpu.Count >= 3;
+        var average = _average is { } since ? $"{since:0}% on average since Windows started" : "";
 
-        // While a rate cannot exist yet, the number is simply absent and the graph
-        // says what it is waiting for. Putting the word "measuring" where the
-        // number goes was worse than the em dash it replaced: it is the largest
-        // thing on the page for a quarter of a second.
-        Set(CpuValue, _cpuKnown ? $"{_cpu.Latest:0}%" : "");
-        Set(CpuPeak, drawable ? $"peak {_cpu.Max():0}%" : "");
+        // Until there is a rate, the largest number on the card is the average, and the
+        // line under the graph says that is what it is.
+        Set(CpuValue, _cpuKnown ? $"{_cpu.Latest:0}%" : _average is { } first ? $"{first:0}%" : "");
+        Set(CpuPeak, _cpu.Count < 3 ? "" : $"peak {_cpu.Max():0}%");
+        Set(CpuSpan, string.Join(" · ", ((string[])[
+            _cpu.Count < 3 ? "" : _cpu.Count < Window ? $"last {_cpu.Count} seconds" : "last minute",
+            average]).Where(s => s.Length > 0)));
 
-        Set(CpuSpan, !_cpuKnown || _cpu.Count < 3
-            ? Environment.ProcessorCount + " logical processors"
-            : _cpu.Count < Window
-                ? $"last {_cpu.Count} seconds · {Environment.ProcessorCount} logical processors"
-                : $"last minute · {Environment.ProcessorCount} logical processors");
-
-        CpuGraphEmpty.Visibility = drawable ? Visibility.Collapsed : Visibility.Visible;
-        CpuMidline.Visibility = drawable ? Visibility.Visible : Visibility.Collapsed;
         DrawSpark(CpuGraphHost, CpuLine, CpuFill, _cpu, 100);
     }
 
     private void ShowMemory(SystemSnapshot system)
     {
         Set(MemValue, $"{system.MemoryPercent:0}%");
-        Set(MemNote, $"{SystemStats.FormatBytes(system.MemoryUsedBytes)} of " +
-                     $"{SystemStats.FormatBytes(system.MemoryTotalBytes)}");
 
         // The number people act on is the headroom, not the share used.
-        Set(MemSub, SystemStats.FormatBytes(system.MemoryTotalBytes - system.MemoryUsedBytes) + " free");
-        DrawSpark(MemGraphHost, MemLine, null, _memory, 100);
+        Set(MemNote, SystemStats.FormatBytes(system.MemoryTotalBytes - system.MemoryUsedBytes) + " free of "
+                     + SystemStats.FormatBytes(system.MemoryTotalBytes));
+        SetBar(MemUsedColumn, MemFreeColumn, system.MemoryPercent);
     }
 
     private void ShowStorage(DiskSnapshot disk)
@@ -418,16 +432,14 @@ public sealed partial class HomePage : UserControl, IDisposable
         if (!disk.HasReading)
         {
             Set(DiskValue, "");
-            Set(DiskNote, "No drive answered");
-            Set(DiskSub, "Windows would not report free space.");
+            Set(DiskNote, "Windows would not report free space.");
             SetBar(DiskUsedColumn, DiskFreeColumn, 0);
             return;
         }
 
         var used = (disk.TotalBytes - disk.FreeBytes) * 100.0 / disk.TotalBytes;
         Set(DiskValue, $"{used:0}%");
-        Set(DiskNote, $"used on {disk.Drive}");
-        Set(DiskSub, SystemStats.FormatBytes(disk.FreeBytes) + " free");
+        Set(DiskNote, SystemStats.FormatBytes(disk.FreeBytes) + $" free on {disk.Drive}");
         SetBar(DiskUsedColumn, DiskFreeColumn, used);
     }
 
@@ -438,8 +450,8 @@ public sealed partial class HomePage : UserControl, IDisposable
         if (!net.HasLink)
         {
             Set(NetValue, "");
-            Set(NetNote, "No network");
-            Set(NetSub, "Nothing is connected.");
+            Set(NetNote, "Nothing is connected.");
+            Set(NetSub, "");
             NetLine.Data = null;
             return;
         }
@@ -473,11 +485,11 @@ public sealed partial class HomePage : UserControl, IDisposable
         {
             // A card reading "no battery" is a card about nothing. The machine
             // line at the foot of the page says "on mains" instead.
-            PowerTile.Visibility = Visibility.Collapsed;
+            ShowPowerTile(Visibility.Collapsed);
             return;
         }
 
-        PowerTile.Visibility = Visibility.Visible;
+        ShowPowerTile(Visibility.Visible);
         Set(BatteryValue, battery.PercentRemaining + "%");
         SetBar(BatteryChargeColumn, BatteryEmptyColumn, battery.PercentRemaining);
 
@@ -495,6 +507,14 @@ public sealed partial class HomePage : UserControl, IDisposable
         // line. It used to be written out here and again in the island, and the two
         // copies had already drifted — the thing a headless check could never see.
         Set(BatteryNote, battery.Describe());
+    }
+
+    /// <summary>With it or without it, the row of tiles is as wide as the page.</summary>
+    private void ShowPowerTile(Visibility visibility)
+    {
+        if (PowerTile.Visibility == visibility) return;
+        PowerTile.Visibility = visibility;
+        Relayout();
     }
 
     // ===================================================================== //
@@ -728,82 +748,173 @@ public sealed partial class HomePage : UserControl, IDisposable
     }
 
     // ===================================================================== //
-    //  Modules: a row of destinations, not a settings page                  //
+    //  What is running, and what was pinned                                 //
     // ===================================================================== //
 
     /// <summary>
-    /// Every module used to get a card here, with its description and its switch —
-    /// twenty-two of them, four fifths of the page, each one a name that is already
-    /// a row in the sidebar three centimetres to the left. What is useful on a
-    /// dashboard is which of them are actually running, and a way in. So: a chip
-    /// each, running ones lit, and a click opens that module's own page, where the
-    /// switch and the settings are.
+    /// Once a second, and it touches only what is different. The rows are kept while what
+    /// they are about goes on, so a button is not replaced under somebody's finger or
+    /// under the keyboard.
     /// </summary>
-    private void BuildModuleChips()
+    private void ShowRunning()
     {
-        var running = 0;
+        var now = RunningNow.Read(_host, _settings, Open);
 
-        foreach (var module in _host.Modules)
+        foreach (var gone in _running.Keys.Except(now.Select(r => r.Id)).ToList())
         {
-            var on = _host.IsRunning(module.Id);
-            if (on) running++;
-            ModuleChips.Children.Add(ModuleChip(module, on));
+            RunningRows.Children.Remove(_running[gone].Face);
+            _running.Remove(gone);
         }
 
-        ModulesCount.Text = $"{running} of {_host.Modules.Count} running";
+        foreach (var item in now)
+        {
+            if (!_running.TryGetValue(item.Id, out var row))
+            {
+                _running[item.Id] = row = MakeRow(item);
+                RunningRows.Children.Add(row.Face);
+            }
+
+            Set(row.Title, item.Title);
+            Set(row.Detail, item.Detail);
+
+            var same = row.Actions.Select(a => a.Label).SequenceEqual(item.Actions.Select(a => a.Label));
+            row.Actions = item.Actions;
+            if (!same || row.Buttons.Children.Count == 0) MakeButtons(row, item);
+        }
+
+        NothingRunning.Visibility = now.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Starters.Visibility = NothingRunning.Visibility;
+        if (now.Count == 0) ShowStarters();
     }
 
-    private Button ModuleChip(IModule module, bool running)
+    private static RunningRow MakeRow(Running item)
     {
-        var dot = new Ellipse
+        var glyph = new TextBlock
         {
-            Width = 7,
-            Height = 7,
-            Margin = new Thickness(0, 0, 8, 0),
+            Text = item.Glyph, FontFamily = Glyphs, FontSize = 16, Width = 28,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        dot.SetResourceReference(Shape.FillProperty, running ? "Accent" : "Line");
+        glyph.SetResourceReference(ForegroundProperty, "Accent");
 
-        var label = new TextBlock { Text = module.Name, VerticalAlignment = VerticalAlignment.Center };
+        var title = Look.Text("");
+        title.FontWeight = FontWeights.SemiBold;
+        var detail = Look.Hint("");
+        detail.Margin = new Thickness(0);
+        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title, detail } };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
-        var content = new StackPanel { Orientation = Orientation.Horizontal };
-        content.Children.Add(dot);
-        content.Children.Add(label);
-
-        var chip = new Button
-        {
-            Style = (Style)FindResource("GhostButton"),
-            Content = content,
-            Padding = new Thickness(11, 6, 13, 6),
-            Margin = new Thickness(0, 0, 8, 8),
-        };
-
-        if (!running) chip.SetResourceReference(ForegroundProperty, "Faint");
-
-        if (module.IsAvailable)
-        {
-            chip.ToolTip = module.Description;
-        }
-        else
-        {
-            chip.IsEnabled = false;
-            chip.ToolTip = module.UnavailableReason ?? "Not available on this machine.";
-        }
-
-        // A button whose content is a panel has no name of its own to derive, and
-        // the state is carried by a seven-pixel dot that a screen reader cannot
-        // see. Both go in the spoken name, with what the click does.
-        AutomationProperties.SetName(chip, module.IsAvailable
-            ? $"{module.Name}, {(running ? "running" : "not running")}. Opens its page."
-            : $"{module.Name}, not available on this machine.");
-
-        chip.Click += (_, _) => OpenModulePage(module);
-        return chip;
+        var face = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        face.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        face.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        face.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(words, 1);
+        Grid.SetColumn(buttons, 2);
+        face.Children.Add(glyph);
+        face.Children.Add(words);
+        face.Children.Add(buttons);
+        return new RunningRow(face, title, detail, buttons);
     }
 
-    private static void OpenModulePage(IModule module)
+    private void MakeButtons(RunningRow row, Running item)
     {
-        if (Application.Current?.MainWindow is MainWindow window) window.Reveal(module.Name);
+        row.Buttons.Children.Clear();
+        for (var i = 0; i < item.Actions.Count; i++)
+        {
+            var which = i;
+            row.Buttons.Children.Add(Small(item.Actions[i].Label, item.Actions[i].Spoken, () =>
+            {
+                if (which < row.Actions.Count) Do(row.Actions[which]);
+            }));
+        }
+
+        // Nothing to press here means it is done on the module's own page.
+        if (item.Actions.Count == 0 && item.Page is { } page)
+            row.Buttons.Children.Add(Small("Open", $"Open {page}", () => Open(page)));
+    }
+
+    private void Do(RunningAction action)
+    {
+        if (action.Confirm is { } question
+            && MessageBox.Show(System.Windows.Window.GetWindow(this)!, question, "Islet", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+            return;
+
+        try
+        {
+            action.Run();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
+        {
+            Log.Write($"Home: '{action.Spoken}' failed: {ex.Message}");
+        }
+
+        ShowRunning();
+    }
+
+    private void ShowStarters()
+    {
+        var starters = RunningNow.Starters(_host, Open);
+        var words = string.Join('|', starters.Select(s => s.Label));
+        if (words == _starters) return;
+
+        _starters = words;
+        Starters.Children.Clear();
+        foreach (var starter in starters)
+        {
+            var button = Small(starter.Label, starter.Spoken, () => Do(starter));
+            button.Margin = new Thickness(0, 0, 8, 8);
+            Starters.Children.Add(button);
+        }
+    }
+
+    /// <summary>The features that were pinned in the sidebar, in the same order.</summary>
+    internal void ShowPinned()
+    {
+        PinnedRow.Children.Clear();
+        foreach (var id in Theme.Options.Favourites)
+        {
+            if (_host.Modules.FirstOrDefault(m => m.Id == id) is not { } module) continue;
+
+            var glyph = new TextBlock
+            {
+                Text = ModuleCatalogue.GlyphOf(module), FontFamily = Glyphs, FontSize = 14,
+                Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
+            };
+            glyph.SetResourceReference(ForegroundProperty, "Accent");
+            var button = Small("", $"{module.Name}, open its page", () => Open(module.Name));
+            button.Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children = { glyph, new TextBlock { Text = module.Name, VerticalAlignment = VerticalAlignment.Center } },
+            };
+            button.Margin = new Thickness(0, 0, 8, 8);
+            PinnedRow.Children.Add(button);
+        }
+
+        NothingPinned.Visibility = PinnedRow.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnModuleChanged(IModule module) => Dispatcher.BeginInvoke(CountModules);
+
+    private void CountModules()
+    {
+        if (_disposed) return;
+
+        AllFeatures.Content = $"{_host.Modules.Count(m => _host.IsRunning(m.Id))} of {_host.Modules.Count} features on";
+        AutomationProperties.SetName(AllFeatures, AllFeatures.Content + ". See them all.");
+    }
+
+    private static Button Small(string label, string spoken, Action click)
+    {
+        var button = Look.Button(label, spoken, click);
+        button.Padding = new Thickness(11, 5, 11, 5);
+        return button;
+    }
+
+    private static readonly System.Windows.Media.FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+    private static void Open(string page)
+    {
+        if (Application.Current?.MainWindow is MainWindow window) window.Reveal(page);
     }
 
     private static string DescribeMachine()
@@ -933,29 +1044,38 @@ public sealed partial class HomePage : UserControl, IDisposable
     }
 
     /// <summary>
-    /// Four tiles side by side need about 180 px each to say anything. The window
+    /// Four tiles side by side need about 170 px each to say anything. The window
     /// goes down to 820 px wide, which leaves this page about 500, so the row folds
     /// to two rather than squeezing.
     ///
-    /// It never folds to one. The tiles are a uniform grid, so every cell is as tall
-    /// as the tallest — in a single column that is four cards the height of the heat
-    /// tile, most of them empty, and a page you scroll past rather than read.
+    /// It never folds to one, which would be four cards with most of their width empty,
+    /// and a page you scroll past rather than read.
     /// </summary>
     private void Relayout()
     {
         var width = ActualWidth;
-        var columns = width >= 700 ? 4 : 2;
+        var beside = width >= 700;
+        var columns = !beside ? 2 : PowerTile.Visibility == Visibility.Visible ? 4 : 3;
 
         if (columns != _columns)
         {
             _columns = columns;
-            Tiles.Columns = columns;
+            Tiles.Across = columns;
+
+            // The pairs of cards above them go one under the other at the same width.
+            HeatColumn.Width = beside ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            Grid.SetColumn(HeatTile, beside ? 1 : 0);
+            Grid.SetRow(HeatTile, beside ? 0 : 1);
+            ProcessorCard.Margin = new Thickness(0, 0, beside ? 12 : 0, 12);
+            PinnedColumn.Width = beside ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+            Grid.SetColumn(PinnedCard, beside ? 1 : 0);
+            Grid.SetRow(PinnedCard, beside ? 0 : 1);
+            RunningCard.Margin = new Thickness(0, 0, beside ? 12 : 0, 12);
         }
 
         // The graphs are sized by the layout, so they have to be redrawn when it
         // changes; nothing else here depends on width.
         DrawSpark(CpuGraphHost, CpuLine, CpuFill, _cpu, 100);
-        DrawSpark(MemGraphHost, MemLine, null, _memory, 100);
         DrawSpark(NetGraphHost, NetLine, null, _network, Math.Max(_network.Max(), 256 * 1024));
     }
 
@@ -973,6 +1093,7 @@ public sealed partial class HomePage : UserControl, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _host.StateChanged -= OnModuleChanged;
 
         Pause();
     }
