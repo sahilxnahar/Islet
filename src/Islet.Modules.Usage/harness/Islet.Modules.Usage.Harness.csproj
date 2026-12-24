@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: Windows' real events, pictures of the pages drawn off the
+    screen, and what counting costs. It says how many programs and events it saw, never
+    which, and what it records it deletes.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Usage.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Usage.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\tests\FakeDesk.cs" Link="FakeDesk.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Usage.csproj" />
+  </ItemGroup>
+
+</Project>

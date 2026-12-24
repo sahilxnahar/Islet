@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Usage</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks and the harness are programs of their own. -->
+    <Compile Remove="tests\**;harness\**" />
+    <None Remove="tests\**;harness\**" />
+
+    <!-- Built from the Timers module's own files, so there is one copy to put right. -->
+    <Compile Include="..\Islet.Modules.Timers\Look.cs" Link="Timers\Look.cs" />
+    <Compile Include="..\Islet.Modules.Timers\Quiet.cs" Link="Timers\Quiet.cs" />
+    <Compile Include="..\Islet.Modules.Timers\CornerNotice.cs" Link="Timers\CornerNotice.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>
