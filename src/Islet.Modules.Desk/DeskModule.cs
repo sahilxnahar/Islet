@@ -34,7 +34,7 @@ public sealed partial class DeskModule : IModule, IConfigurableModule, IDisposab
 
     public string Id => "desk";
 
-    public string Name => "Desk";
+    public string Name => "Hot corners and hide to tray";
 
     public string Description =>
         "Push the pointer into a corner of the screen to do something, and hide a window in the tray until you want it.";

@@ -121,9 +121,10 @@ Automation and is not a test.
 
 ## What is still worth doing
 
-- **393 ms is a long time to show a settings page.** The hardware-rendering
-  comparison rules out rendering, so this is construction cost. The pages are
-  built in code rather than parsed from XAML.
+- **The page times above are mostly the measuring tool.** They were taken from
+  outside through UI Automation, which walks the whole page each time. Timed from
+  inside the process on 24 December 2026, a first visit takes 29 ms at the median of
+  31 pages and 129 ms at worst. The memory figures are not affected.
 - **The decay curve was never obtained**, only its endpoints: 121 MB shortly
   after a walk, 14.7 MB eight minutes later. Where it falls in between is
   unmeasured.

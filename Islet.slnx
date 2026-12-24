@@ -15,6 +15,9 @@
     <Project Path="src/Islet.FanProbe/Islet.FanProbe.csproj" />
     <Project Path="src/Islet.Modules.Machine/Islet.Modules.Machine.csproj" />
     <Project Path="src/Islet.Modules.Pomodoro/Islet.Modules.Pomodoro.csproj" />
+    <Project Path="src/Islet.Modules.Desk/Islet.Modules.Desk.csproj" />
+    <Project Path="src/Islet.Modules.Layouts/Islet.Modules.Layouts.csproj" />
+    <Project Path="src/Islet.Modules.Startup/Islet.Modules.Startup.csproj" />
     <Project Path="src/Islet.Modules.MenuBar/Islet.Modules.MenuBar.csproj" />
     <Project Path="src/Islet.Modules.Mixer/Islet.Modules.Mixer.csproj" />
     <Project Path="src/Islet.Modules.Palette/Islet.Modules.Palette.csproj" />

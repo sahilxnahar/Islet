@@ -12,7 +12,7 @@ namespace Islet.Modules.Startup;
 /// that ends when the reading is done, so an Islet whose page is never opened pays
 /// for one small object.
 /// </summary>
-public sealed class StartupModule : IModule, IWorkspaceModule
+public sealed partial class StartupModule : IModule, IWorkspaceModule
 {
     public string Id => "startup";
 

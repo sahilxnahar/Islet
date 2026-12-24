@@ -34,7 +34,7 @@ public sealed class GeneralSettingsView : UserControl
     private readonly RadioButton _themeLight;
     private bool _loading = true;
 
-    public GeneralSettingsView(Settings settings)
+    public GeneralSettingsView(Settings settings, ModuleHost host)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
@@ -43,14 +43,16 @@ public sealed class GeneralSettingsView : UserControl
 
         _startAtLogin = Check("Start Islet when I sign in",
             "A shortcut in your Startup folder — nothing is written to the registry.");
-        _startAtLogin.Click += (_, _) => OnStartAtLoginChanged();
+        _startAtLogin.Checked += (_, _) => OnStartAtLoginChanged();
+        _startAtLogin.Unchecked += (_, _) => OnStartAtLoginChanged();
 
         _checkUpdates = Check("Look for new versions",
             "Asks GitHub, once a day, whether a newer release exists — never on a metered "
             + "connection, and never sending anything about you or this machine. It is the "
             + "only network request Islet makes on its own, and it is off until you switch "
             + "it on. Nothing is ever downloaded without you pressing the button below.");
-        _checkUpdates.Click += (_, _) => Save();
+        _checkUpdates.Checked += (_, _) => Save();
+        _checkUpdates.Unchecked += (_, _) => Save();
 
         // The card below the tick-box, rather than a button hidden in ABOUT. An update
         // is a thing you do, not a thing you configure.
@@ -68,7 +70,8 @@ public sealed class GeneralSettingsView : UserControl
             "Fan speeds live behind the BIOS, which needs administrator. Islet itself "
             + "stays unelevated: a separate helper does the asking, only ever reads, and "
             + "exits when Islet does.");
-        _showFans.Click += (_, _) => OnShowFansChanged();
+        _showFans.Checked += (_, _) => OnShowFansChanged();
+        _showFans.Unchecked += (_, _) => OnShowFansChanged();
         _fanNote = new TextBlock
         {
             Style = (Style)Application.Current.FindResource("Hint"),
@@ -121,11 +124,13 @@ public sealed class GeneralSettingsView : UserControl
             + "Measured on this machine: 90 MB and 1.8% of a core on, against 57 MB and 0.9% "
             + "off. Worth trying if Islet feels sluggish on yours. Takes effect next start.");
         _hardwareRendering.IsChecked = settings.UseHardwareRendering;
-        _hardwareRendering.Click += (_, _) =>
+        RoutedEventHandler hardwareRenderingChanged = (_, _) =>
         {
             _settings.UseHardwareRendering = _hardwareRendering.IsChecked == true;
             _settings.Save();
         };
+        _hardwareRendering.Checked += hardwareRenderingChanged;
+        _hardwareRendering.Unchecked += hardwareRenderingChanged;
         stack.Children.Add(Card("DRAWING", _hardwareRendering));
 
         // Three states rather than a switch: "follow Windows" is a different thing
@@ -178,6 +183,8 @@ public sealed class GeneralSettingsView : UserControl
         // that start the same thing and disagree about its state is a bug waiting.
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
         buttons.Children.Add(logButton);
+
+        stack.Children.Add(new BackupView(host));
 
         stack.Children.Add(Card("ABOUT",
             new TextBlock
@@ -242,9 +249,17 @@ public sealed class GeneralSettingsView : UserControl
         if (_loading) return;
         var wanted = _startAtLogin.IsChecked == true;
         var ok = wanted ? StartupShortcut.Enable() : StartupShortcut.Disable();
-        if (!ok) _startAtLogin.IsChecked = StartupShortcut.IsEnabled;
+        if (!ok) Correct(_startAtLogin, StartupShortcut.IsEnabled);
         _settings.StartAtLogin = StartupShortcut.IsEnabled;
         _settings.Save();
+    }
+
+    /// <summary>Shows what really happened, without that counting as another press.</summary>
+    private void Correct(CheckBox box, bool on)
+    {
+        _loading = true;
+        box.IsChecked = on;
+        _loading = false;
     }
 
     private void OnShowFansChanged()
@@ -253,7 +268,7 @@ public sealed class GeneralSettingsView : UserControl
 
         if (_showFans.IsChecked == true)
         {
-            if (!Sensors.Start()) _showFans.IsChecked = false;
+            if (!Sensors.Start()) Correct(_showFans, on: false);
         }
         else
         {

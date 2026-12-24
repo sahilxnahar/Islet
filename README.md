@@ -48,7 +48,7 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 
 | | |
 |---|---|
-| **App window** | One window with every tool and every setting in it: a dashboard of what the machine is doing, the tools you use, and a page per module. Opens from the tray or `Islet.exe --open`, and closing it only puts it away. |
+| **App window** | One window with every tool and every setting in it: a dashboard of what the machine is doing, the tools you use, and a page per module. Opens from the tray or `Islet.exe --open`, and closing it only puts it away. From the next release, `Ctrl+F` finds a feature by what it does. |
 | **Dynamic Island** | A pill at the top of the screen. Point at it for the time, battery, CPU and memory meters, fan speed, and what is playing with transport controls. Auto-hides if you want it to. |
 | **Menu bar** | A strip across the top with the readouts you choose — CPU, memory, GPU, free disk, network throughput, fans, battery, date, clock. It reserves its own height, so maximised windows stop below it. |
 | **Volume mixer** | Per-app volume and mute from the tray, with live level meters. Honest about the one thing it cannot do: Windows caps per-app volume at 100%. |
@@ -56,7 +56,10 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Clipboard history** | Searchable history on `Ctrl+Shift+V`, with pinning. Honours the standard markers that password managers use to keep secrets out of clipboard tools. |
 | **Convert** | Drop files in, pick a format. Images go through Windows' own codecs — HEIC, JPEG, PNG, WEBP, TIFF and whatever else your machine has. Audio and video if `ffmpeg` is on PATH. |
 | **Snap** | Window layouts beyond what Windows offers: halves, quarters, thirds, two-thirds, centre — on keyboard shortcuts. |
-| **Command palette** | `Ctrl+Space` for Windows' own switches, keeping the PC awake, finding what holds a port, and the Settings pages people hunt for. It does not reach Islet's other modules yet. |
+| **Window layouts** | Save where every window is under a name, and put them back with a click or a shortcut. It can do the same by itself when your monitors come back, which has not yet been tried with a real second monitor. Off until you ask. From the next release. |
+| **Hot corners and hide to tray** | Push the pointer into a corner of the screen to show the desktop, open Task view and so on. Hide any window behind an icon in the tray; a window left hidden by a crash is brought back at the next start. Both off until you ask. From the next release. |
+| **At sign-in** | Everything that starts when you sign in, what each one cost at your last sign-in and since, and a switch for each. From the next release. |
+| **Command palette** | `Ctrl+Space` for Windows' own switches, keeping the PC awake, finding what holds a port, and the Settings pages people hunt for. From the next release it also reaches Islet's other features: snapping, layouts, brightness, a focus block, and every module's page and switch. |
 | **Quick panel** | Dark mode, desktop icons, hidden files, file extensions, taskbar auto-hide, keep awake, and the Recycle Bin — without the trip through Settings. |
 | **Ports** | What is listening on which port, and whose it is. For when something already has 3000. |
 | **Tray tidy** | Take charge of which icons are in the tray and which are hidden. |
@@ -76,6 +79,7 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Watch** | Pin a corner of any window into the island and keep watching it after the window is buried — a build, a download, a long query. |
 | **Coding agents** | Which AI coding agents are running, in which folder, for how long, and what they are costing in CPU and memory. Reads nothing but the process list. |
 | **Radial menu** | Hold a chord and the commands you use most appear in a ring under the pointer. |
+| **Backup and problem reports** | Your settings, shortcuts and text replacements in one file, to restore here or on another computer. Clipboard history is never in it. And a report to paste into a bug report, shown to you first. From the next release. |
 | **Shortcuts** | Every keyboard shortcut in Islet, in one list, each one rebindable — and it tells you when another program already owns a combination instead of silently doing nothing. |
 
 ## Install

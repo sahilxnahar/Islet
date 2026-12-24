@@ -27,7 +27,7 @@ public sealed record LayoutSummary(string Id, string Name, string Detail);
 /// </summary>
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
     Justification = "A module's lifetime is Start and Stop. Stop disposes the watcher, and the semaphore never makes a handle.")]
-public sealed class LayoutsModule : IModule, IConfigurableModule
+public sealed partial class LayoutsModule : IModule, IConfigurableModule
 {
     public const string SaveShortcutId = "layouts.save";
     public const string RestoreShortcutId = "layouts.restore";

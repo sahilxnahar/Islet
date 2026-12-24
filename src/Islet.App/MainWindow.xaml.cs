@@ -290,8 +290,8 @@ public sealed partial class MainWindow : Window
             Title = "Settings",
             Subtitle = "How Islet itself behaves.",
             Glyph = "\uE713",
-            Keywords = "options preferences theme dark light update updates version startup sign login",
-            Build = () => new GeneralSettingsView(_settings),
+            Keywords = "options preferences theme dark light update updates version startup sign login backup restore export import move diagnostics report bug issue",
+            Build = () => new GeneralSettingsView(_settings, _host),
         });
 
         if (_pages.Count > 0 && _pages[0].Button is not null)
@@ -378,6 +378,9 @@ public sealed partial class MainWindow : Window
         "quick-panel" => "toggles wifi settings",
         "palette" => "launcher search commands run spotlight",
         "radial" => "pie wheel ring",
+        "layouts" => "windows arrange arrangement position restore save workspace monitor dock",
+        "desk" => "corner minimise minimize hide windows tray show desktop mac",
+        "startup" => "boot slow login autostart start programs launch speed",
         "snap" => "windows layout tile tabs switcher alt resize maximise",
         "tray-tidy" => "icons notification area hide",
         "game-mode" => "gaming performance fps power",
@@ -407,6 +410,8 @@ public sealed partial class MainWindow : Window
         "palette" => "\uE773",
         "snap" => "\uE744",
         "tray-tidy" => "\uE712",
+        "layouts" => "\uE737",
+        "desk" => "\uE75B",
         "game-mode" => "\uE7FC",
         "alerts" => "\uE7BA",
         "audio" => "\uE720",          // microphone

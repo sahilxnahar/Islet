@@ -12,9 +12,11 @@ using Islet.Modules.Agents;
 using Islet.Modules.Camera;
 using Islet.Modules.Clipboard;
 using Islet.Modules.Convert;
+using Islet.Modules.Desk;
 using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
 using Islet.Modules.Input;
+using Islet.Modules.Layouts;
 using Islet.Modules.Machine;
 using Islet.Modules.MenuBar;
 using Islet.Modules.Mixer;
@@ -24,6 +26,7 @@ using Islet.Modules.Shelf;
 using Islet.Modules.Radial;
 using Islet.Modules.Quick;
 using Islet.Modules.Snap;
+using Islet.Modules.Startup;
 using Islet.Modules.TextReplace;
 using Islet.Modules.TrayTidy;
 using Islet.Modules.Upkeep;
@@ -112,6 +115,10 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // A restore the user asked for is finished here, before anything has read a
+        // setting. Any later and the running copy would write its own back over it.
+        SettingsBackup.ApplyPending();
+
         _settings = Settings.Load();
 
         // Where the update check looks. Empty until now, which is what kept Updater
@@ -150,6 +157,10 @@ public partial class App : System.Windows.Application
         Log.Phase("recover game mode");
         GameMode.RecoverIfInterrupted();
         DoNotDisturb.Shared.RecoverIfInterrupted();
+
+        // Even when that module is off: a copy of Islet that was killed may have left
+        // somebody's window hidden, and nothing else will bring it back.
+        DeskModule.RecoverIfInterrupted();
 
         // The shortcut on disk is the truth, not the flag in settings.json. If the
         // user deleted it by hand, or the app was moved so the shortcut points
@@ -193,6 +204,13 @@ public partial class App : System.Windows.Application
         _host.Register(new QuickModule());
         _host.Register(new PaletteModule());
         _host.Register(new SnapModule());
+
+        // Saved arrangements of windows. Off by default, like Snap, because it moves them.
+        _host.Register(new LayoutsModule());
+
+        // Hot corners, and hiding a window in the tray. On, with both of them off
+        // inside it, so that each one has a single switch.
+        _host.Register(new DeskModule());
         _host.Register(new TrayTidyModule());
 
         // Watches what the menu bar already reads and says something when the
@@ -249,6 +267,10 @@ public partial class App : System.Windows.Application
         _host.Register(new WatchModule());
         _host.Register(new MachineModule());
 
+        // What starts when you sign in, and what each one costs. It reads when its page
+        // is opened and at no other time.
+        _host.Register(new StartupModule());
+
         // A focus block, counting down in the island. On by default, and it costs one
         // object until somebody starts one: no timer, no file read, and a shortcut
         // bound to nothing.
@@ -262,6 +284,19 @@ public partial class App : System.Windows.Application
         // until you open its page — the scan belongs to the view and runs only while
         // the view is on screen.
         _host.Register(new AgentsModule());
+
+        // The palette offers what every other module can do, and opens their pages.
+        _host.Modules.OfType<PaletteModule>().First().Connect(new PaletteHost(
+            _host,
+            page => ShowSettings(page),
+            (module, on) =>
+            {
+                _settings.SetModuleEnabled(module.Id, on);
+                _settings.Save();
+            })
+        {
+            Pages = ["Home", "Shortcuts", "Settings"],
+        });
 
         Log.Phase("create the tray icon");
         _tray = new TrayIcon(_host, _settings, () => ShowSettings(), () => Shutdown());
@@ -358,7 +393,8 @@ public partial class App : System.Windows.Application
                             string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase) ||
                             string.Equals(a, "--updated", StringComparison.OrdinalIgnoreCase));
 
-        if (openWindow) ShowSettings();
+        // After a restore, the page that says how it went.
+        if (openWindow) ShowSettings(SettingsBackup.LastOutcome is null ? null : "Settings");
     }
 
     /// <summary>The argument after <paramref name="flag"/>, or null if there is not one.</summary>
@@ -526,6 +562,9 @@ public partial class App : System.Windows.Application
         var staged = _updates?.Staged;
         _updates?.Dispose();
         if (staged is not null) UpdateApply.Start(staged);
+
+        // An update starts Islet again by itself, so only one of the two may.
+        else if (BackupView.RestartWanted) BackupView.StartAgain();
 
         base.OnExit(e);
     }

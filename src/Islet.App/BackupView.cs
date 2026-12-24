@@ -1,37 +1,6 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
-// TO SHOW THIS VIEW. Four small edits, none of them made here. The first is the one
-// that matters: without it, "Restore" restarts Islet and nothing has been restored.
-//
-// 1. App.xaml.cs, OnStartup — immediately ABOVE `_settings = Settings.Load();`, which
-//    is after the single-instance check and before anything has read a setting:
-//
-//        SettingsBackup.ApplyPending();
-//
-// 2. App.xaml.cs, OnExit — replace `if (staged is not null) UpdateApply.Start(staged);`
-//    An update starts Islet again by itself, so only one of the two may:
-//
-//        if (staged is not null) UpdateApply.Start(staged);
-//        else if (BackupView.RestartWanted) BackupView.StartAgain();
-//
-// 3. MainWindow.xaml.cs, BuildNavigation — the General page needs the host, so that a
-//    report can say which features are on:
-//
-//        Build = () => new GeneralSettingsView(_settings, _host),
-//
-// 4. GeneralSettingsView.cs — take it, and add the view above the ABOUT card:
-//
-//        public GeneralSettingsView(Settings settings, ModuleHost host)
-//        ...
-//        stack.Children.Add(new BackupView(host));
-//        stack.Children.Add(Card("ABOUT",
-//
-// The restarted copy is given --settings, which opens the window. To land on the page
-// that says how the restore went rather than on Home, the end of OnStartup can be
-//
-//        if (openWindow) ShowSettings(SettingsBackup.LastOutcome is null ? null : "Settings");
-
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;

@@ -10,6 +10,7 @@ using System.Windows.Forms;
 using Islet.Core;
 using Islet.Modules.Alerts;
 using Islet.Modules.Convert;
+using Islet.Modules.Layouts;
 using Islet.Modules.Mixer;
 using Islet.Modules.Palette;
 using Islet.Modules.Quick;
@@ -83,6 +84,14 @@ public sealed partial class TrayIcon : IDisposable
         // notification system: it arrives as a real toast and lands in the Action
         // Centre, with no package and no AppUserModelID registration to do it.
         AlertNotifier.Attach(ShowAlert);
+
+        // A layout restored by its shortcut has no page open to say that a window
+        // would not move.
+        LayoutNotifier.Attach((title, message) =>
+        {
+            _onBalloonClick = null;
+            _icon.ShowBalloonTip(10_000, title, message, ToolTipIcon.Info);
+        });
 
         // Clicking a notification opens Islet, unless the balloon that raised it
         // asked for something else — the taskbar hint below does.
@@ -711,6 +720,7 @@ public sealed partial class TrayIcon : IDisposable
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
 
         AlertNotifier.Attach(null);
+        LayoutNotifier.Attach(null);
         _icon.Visible = false;
         _icon.Dispose();
 

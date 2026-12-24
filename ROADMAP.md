@@ -60,7 +60,7 @@ already in Windows, and a handful are the real opportunities.
 | Feature | What it does | Islet |
 |---|---|---|
 | App switcher | Previews, search, display filters | ✅ **Built.** `SwitcherWindow.xaml.cs` with `WindowList.cs` and `WindowFilter.cs` |
-| Window layout | Snap, move between displays, restore | ✅ **Built** anyway — 16 shortcuts, thirds and quarters Windows has no chord for |
+| Window layout | Snap, move between displays, restore | ✅ **Built** anyway — 16 shortcuts, thirds and quarters Windows has no chord for, and named layouts that are saved and put back (`Islet.Modules.Layouts`) |
 | Dock preview | Hover to preview windows | ✅ **Built.** `Thumbnail.cs` draws live window previews |
 | Dock clicks | Click an active icon to minimise or cycle | 🪟 |
 | Maximize windows | Green button fills the screen | ✅ **Built.** `WindowActions.cs` |
@@ -276,7 +276,6 @@ anyone else can use what Islet already does. Checked on 23 December 2026.
 | **Unsigned binaries** | No Authenticode certificate, so SmartScreen warns on the first run of a download and the fan helper shows the yellow elevation prompt. A certificate costs money and is issued to a verified identity; nothing in the code can substitute. |
 | **Not in winget** | The manifests are written and have not been submitted. |
 | **English only** | No `.resx`, every string inline, `SatelliteResourceLanguages=en`. |
-| **No settings backup** | No way to export the settings or carry them to another computer. |
 | **One machine, one configuration** | Everything has been run on one HP Victus: 1920×1080 at 125%, Windows 11 build 26300. Not an AMD machine, a 4K screen, Windows 10 or a non-English Windows. [OTHER-MACHINES.md](OTHER-MACHINES.md) says what was reasoned about instead. |
 | **A second monitor** | The island and the menu bar can be put on any display, and the shelf and scratchpad follow the pointer. No second display has ever been connected to check. |
 | **Module READMEs are session notes** | They read as engineering handovers to a stranger. |
