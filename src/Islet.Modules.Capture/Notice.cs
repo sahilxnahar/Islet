@@ -14,11 +14,13 @@ internal sealed class Notice : QuietWindow
     private static Notice? _current;
 
     private readonly DispatcherTimer _life;
+    private readonly CornerPlace _place;
 
     private Notice(ScreenInfo? screen, string text, string? detail, bool stay, (string Label, Action Run)[] actions)
         : base(screen)
     {
         Title = "Islet: " + text;
+        _place = new CornerPlace(() => MoveTo(_place!.Spot));
 
         var words = new StackPanel { MaxWidth = 360, VerticalAlignment = VerticalAlignment.Center };
         words.Children.Add(Look.Spoken(text, "Ink"));
@@ -56,6 +58,7 @@ internal sealed class Notice : QuietWindow
         Closed += (_, _) =>
         {
             _life.Stop();
+            _place.Leave();
             if (_current == this) _current = null;
         };
 
@@ -78,6 +81,7 @@ internal sealed class Notice : QuietWindow
 
     internal static void CloseAny() => _current?.Close();
 
+    /// <summary>Above a reminder or a limit notice that is already in the corner, never over it.</summary>
     protected override (int X, int Y) Spot(ScreenRect work, int width, int height, int margin) =>
-        (work.Right - width - margin, work.Bottom - height - margin);
+        _place.Take(work, width, height, margin);
 }

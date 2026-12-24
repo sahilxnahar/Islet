@@ -19,7 +19,7 @@ it on, and `Stop()` leaves nothing behind but the encrypted history.
 - **Source app.** Taken from `GetClipboardOwner()` (falling back to the
   foreground window) and shown on each row. Blank for an elevated app, which an
   ordinary process cannot open to ask.
-- **A global hotkey**, `Ctrl+Shift+V` by default, through `RegisterHotKey`. Not
+- **A global hotkey**, `Ctrl+Alt+V` by default, through `RegisterHotKey`. Not
   Win+V — Windows owns that one. Configurable, and press it again to dismiss.
 - **The window**: instant substring search as you type, ↑/↓/PgUp/PgDn to move
   without leaving the search box, Enter to paste into the window you came from,
@@ -384,7 +384,7 @@ strings into the real history like any other copy.
   expected to set the clipboard markers instead, and Islet honours those — but I
   could not test a real password manager, only synthetic markers. If you have
   one installed, copying from it is the one manual check worth doing.
-- **Another app already holding `Ctrl+Shift+V`.** `RegisterHotKey` failing is
+- **Another app already holding `Ctrl+Alt+V`.** `RegisterHotKey` failing is
   handled — it is logged and the window says so — but nothing on this machine
   was holding the combination, so that path ran only in theory.
 - **Elevated source apps.** The "source app is blank" path was not exercised; no

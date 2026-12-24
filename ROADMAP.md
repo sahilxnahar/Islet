@@ -26,14 +26,12 @@ already in Windows, and a handful are the real opportunities.
 > looked like Bluetooth was the clipboard clearing itself. Both are corrected
 > below. Open the module before changing a row here.
 >
-> **On 24 December it is 56 of 66.** Screenshots, recording, copying text and the
+> **On 24 December it is 57 of 66.** Screenshots, recording, copying text and the
 > colour picker were left to ShareX and PowerToys until then, and are now built in. The
-> command bar went back to partly built: it had been marked as searching apps and
-> files when it did not. It does now, and only the clipboard is missing from it. What
-> is left is that, four things Windows already does, four that do not apply to
-> Windows, and the fan control, which is written but switched off: no
-> write has ever been sent, because nothing on this board could confirm that one
-> had worked.
+> command bar had been marked as searching apps, files and the clipboard before it did.
+> It does now. What is left is four things Windows already does, four that do not apply
+> to Windows, and the fan control, which is written but switched off: no write has ever
+> been sent, because nothing on this board could confirm that one had worked.
 
 ---
 
@@ -94,7 +92,7 @@ already in Windows, and a handful are the real opportunities.
 
 | Feature | What it does | Islet |
 |---|---|---|
-| Clipboard history | Search text, images, files; pin | ✅ **Built** anyway — Ctrl+Shift+V, searchable, pinnable, skips password managers |
+| Clipboard history | Search text, images, files; pin | ✅ **Built** anyway — Ctrl+Alt+V, searchable, pinnable, skips password managers |
 | Auto clear clipboard | Clear after a delay, sleep or lock | ✅ **Built.** `ClipboardAutoClear.cs`, on a delay or on sleep |
 | Paste as plain text | Paste without the formatting it came with | 🪟 Ctrl+Shift+V does this in most apps |
 | Shelf | Park files near the cursor while dragging | ✅ **Built.** `src/Islet.Modules.Shelf` |
@@ -108,7 +106,7 @@ already in Windows, and a handful are the real opportunities.
 |---|---|---|
 | Dynamic Island | Music, notifications, timers around the camera cutout | ✅ **Built.** Notifications from other apps and the next meeting are off by default |
 | AI agents | Follow Claude, Codex, Copilot, Cursor in the island | ✅ **Built.** `src/Islet.Modules.Agents` |
-| Command bar | Search apps, files, clipboard; calculate; convert | 🔨 **Partly built.** `src/Islet.Modules.Palette` finds installed apps, files and folders, runs every Islet feature, and calculates and converts as you type; no currencies, which would need live rates. It opens the clipboard history but does not search inside it yet |
+| Command bar | Search apps, files, clipboard; calculate; convert | ✅ **Built** in `src/Islet.Modules.Palette`. Finds installed apps, files and folders, runs every Islet feature, calculates and converts as you type, and searches the clipboard history after `clip:`. No currencies, which would need live rates |
 | Quick panel | Floating palette of favourite tools | ✅ **Built.** Ctrl+Shift+Q, or `Islet.exe --quick` |
 | Quick toggles | Appearance, desktop icons, eject, empty Trash, lock | ✅ **Built** into the quick panel |
 | Quit apps | List open apps and quit them | ✅ **Built** into game mode — asks each app to close, never kills |

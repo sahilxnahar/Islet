@@ -56,15 +56,15 @@ internal abstract class QuietWindow : Window
     private void Place()
     {
         var handle = new WindowInteropHelper(this).Handle;
-        if (_screen is null || handle == IntPtr.Zero) return;
+        if (_screen is null || ActualHeight <= 0 || handle == IntPtr.Zero) return;
 
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var width = (int)Math.Ceiling(ActualWidth * scale);
         var height = (int)Math.Ceiling(ActualHeight * scale);
-        var (x, y) = Spot(_screen.WorkArea, width, height, (int)Math.Round(Space.Lg * scale));
-
-        NativeMethods.SetWindowPos(
-            handle, IntPtr.Zero, x, y, 0, 0,
-            NativeMethods.SwpNoSize | NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate);
+        MoveTo(Spot(_screen.WorkArea, width, height, (int)Math.Round(Space.Lg * scale)));
     }
+
+    protected void MoveTo((int X, int Y) spot) => NativeMethods.SetWindowPos(
+        new WindowInteropHelper(this).Handle, IntPtr.Zero, spot.X, spot.Y, 0, 0,
+        NativeMethods.SwpNoSize | NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate);
 }
