@@ -165,6 +165,9 @@ internal static class Commands
     private const string GlyphSearch = "";
     private const string GlyphTaskbar = "";
 
+    /// <summary>With both names in it, because somebody types the one they have as often as the one they want.</summary>
+    internal static string ThemeTitle(bool dark) => dark ? "Switch from dark to light theme" : "Switch from light to dark theme";
+
     /// <summary>The commands that are always there.</summary>
     public static List<PaletteCommand> Build()
     {
@@ -180,7 +183,7 @@ internal static class Commands
             new()
             {
                 Id = "theme",
-                Title = dark ? "Switch to the light theme" : "Switch to the dark theme",
+                Title = ThemeTitle(dark),
                 Subtitle = dark ? "Apps and the shell go light" : "Apps and the shell go dark",
                 Glyph = dark ? GlyphSun : GlyphMoon,
                 Keywords = "appearance colour color light dark night day mode personalise",

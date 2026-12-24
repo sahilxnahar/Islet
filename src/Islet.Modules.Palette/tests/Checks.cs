@@ -138,6 +138,14 @@ internal static class Checks
                 string.Join(", ", got.Take(4).Select(c => c.Id)));
         }
 
+        // Whichever of the two this computer has on now.
+        foreach (var dark in new[] { true, false })
+        {
+            var then = everything.ConvertAll(c => c.Id == "theme" ? c with { Title = Commands.ThemeTitle(dark) } : c);
+            foreach (var typed in new[] { "dark", "light", "theme" })
+                Check($"\"{typed}\" finds it with the {(dark ? "dark" : "light")} theme on", Rank(then, typed)[0].Id == "theme", Rank(then, typed)[0].Id);
+        }
+
         Check("letters in nothing find nothing", Rank(everything, "zzzq").Count == 0);
         Check("the list stops at the length asked for", Rank(everything, "e", limit: 5).Count == 5);
 
