@@ -4,6 +4,7 @@
 using System;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
@@ -84,6 +85,9 @@ internal static partial class Checks
             Check("a cancelled run stops", stopped);
             Check("and stops at once", clock.Elapsed < TimeSpan.FromSeconds(2));
 
+            Check("a cookie the server sets is not sent back", !_cookieCameBack);
+            Awkward();
+
             // The scheme rule is a rule, not a convention: setting it somewhere it may not
             // go has to fail before a single byte moves.
             SpeedTest.BaseAddress = "http://example.com";
@@ -107,6 +111,56 @@ internal static partial class Checks
         {
             SpeedTest.BaseAddress = was;
             ((IDisposable)listener).Dispose();
+        }
+    }
+
+    private static volatile string _mood = "";
+    private static volatile bool _cookieCameBack;
+    private static volatile bool _redirectWasFollowed;
+
+    /// <summary>A line that stalls, a server that sends elsewhere, and one that is not there.</summary>
+    private static void Awkward()
+    {
+        static (SpeedResult? Result, Exception? Error, TimeSpan Took) Run()
+        {
+            var clock = Stopwatch.StartNew();
+            try
+            {
+                return (SpeedTest.RunAsync(null, CancellationToken.None).GetAwaiter().GetResult(), null, clock.Elapsed);
+            }
+            catch (Exception ex)
+            {
+                return (null, ex, clock.Elapsed);
+            }
+        }
+
+        var limit = SpeedTest.LegLimit;
+        SpeedTest.LegLimit = TimeSpan.FromSeconds(1);
+        try
+        {
+            _mood = "stall";
+            var (slow, _, took) = Run();
+            Check("a download that stalls is given up", took < TimeSpan.FromSeconds(8));
+            Check("and measured by what did arrive", slow?.DownMbps is > 0 and < 1);
+            Check("which is all that is counted", slow?.BytesReceived is > 0 and < 1024 * 1024);
+            Check("the upload is still measured", slow?.UpMbps is > 0);
+
+            _mood = "elsewhere";
+            var (_, sentAway, _) = Run();
+            Check("a redirect ends the test", sentAway is HttpRequestException);
+            Check("and is not followed", !_redirectWasFollowed);
+
+            _mood = "";
+            var there = SpeedTest.BaseAddress;
+            SpeedTest.BaseAddress = $"http://localhost:{FreePort().ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+            var (_, nobody, _) = Run();
+            SpeedTest.BaseAddress = there;
+            Check("no answer at all is a failure and not a result", nobody is HttpRequestException);
+        }
+        finally
+        {
+            _mood = "";
+            SpeedTest.LegLimit = limit;
         }
     }
 
@@ -140,6 +194,17 @@ internal static partial class Checks
 
             try
             {
+                if (context.Request.Cookies.Count > 0) _cookieCameBack = true;
+                context.Response.Headers["Set-Cookie"] = "who=somebody; Path=/";
+                if (context.Request.Url?.AbsolutePath == "/elsewhere") _redirectWasFollowed = true;
+
+                if (_mood == "elsewhere")
+                {
+                    context.Response.Redirect("/elsewhere");
+                    context.Response.Close();
+                    continue;
+                }
+
                 if (context.Request.Url?.AbsolutePath == "/__up")
                 {
                     using var body = context.Request.InputStream;
@@ -156,6 +221,16 @@ internal static partial class Checks
 
                 context.Response.StatusCode = 200;
                 context.Response.ContentLength64 = wanted;
+
+                if (_mood == "stall" && wanted > 0)
+                {
+                    // Some of it, and then nothing more while the client waits.
+                    context.Response.OutputStream.Write(new byte[32 * 1024], 0, 32 * 1024);
+                    context.Response.OutputStream.Flush();
+                    Thread.Sleep(1200);
+                    context.Response.Abort();
+                    continue;
+                }
 
                 var chunk = new byte[64 * 1024];
                 var left = wanted;

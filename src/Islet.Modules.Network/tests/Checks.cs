@@ -281,6 +281,8 @@ internal static partial class Checks
         Eq("an empty file", 0, Results.Parse("").Runs.Count);
         Eq("a file somebody broke", 0, Results.Parse("{ not json").Runs.Count);
         Eq("a file that is not the right shape", 0, Results.Parse("[1,2,3]").Runs.Count);
+        Eq("a list that is null", 0, Results.Parse("{\"Runs\":null}").Runs.Count);
+        Eq("a run that is null", 0, Results.Parse("{\"Runs\":[null]}").Runs.Count);
 
         var kept = new Results();
         for (var i = 0; i < Results.Keep + 5; i++)

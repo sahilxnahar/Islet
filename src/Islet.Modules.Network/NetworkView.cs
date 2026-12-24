@@ -339,7 +339,7 @@ internal sealed class NetworkView : UserControl
         {
             _history.Children.Add(Look.Text("Nothing yet.", "Muted"));
             _history.Children.Add(Look.Hint(
-                $"Runs are kept in {Results.FileName}, beside Islet's settings. A run records its figures and " +
+                $"Runs are kept in network.json, beside Islet's settings. A run records its figures and " +
                 "the time, and nothing about the network it ran on."));
             return;
         }

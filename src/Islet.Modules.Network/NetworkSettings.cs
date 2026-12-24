@@ -49,7 +49,7 @@ internal sealed class NetworkSettings : UserControl
 
         var results = Look.Card(page, "Past results");
         var kept = Look.Text(
-            $"Up to {Results.Keep} runs are kept in {Results.FileName}, beside Islet's other settings. Each " +
+            $"Up to {Results.Keep} runs are kept in network.json, beside Islet's other settings. Each " +
             "one records its figures and the time, and nothing about the network it ran on.",
             "Muted");
         results.Children.Add(kept);

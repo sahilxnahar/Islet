@@ -24,16 +24,14 @@ namespace Islet.Modules.Network;
 /// </summary>
 internal sealed class Results
 {
-    /// <summary>The name this module uses in the data folder. Islet.Core's DataFiles.cs must list it.</summary>
-    internal const string FileName = "network.json";
-
     /// <summary>
     /// Enough to see whether the line is behaving differently from last week, and few
     /// enough that the file never becomes a record worth stealing.
     /// </summary>
     internal const int Keep = 10;
 
-    internal static string Path => System.IO.Path.Combine(Log.Directory, FileName);
+    /// <summary>Written out here, where the check that every data file is listed in DataFiles.cs looks.</summary>
+    internal static string FilePath => Path.Combine(Log.Directory, "network.json");
 
     private static readonly JsonSerializerOptions Shape = new()
     {
@@ -63,11 +61,11 @@ internal sealed class Results
     {
         try
         {
-            return File.Exists(Path) ? Parse(File.ReadAllText(Path)) : new Results();
+            return File.Exists(FilePath) ? Parse(File.ReadAllText(FilePath)) : new Results();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            Log.Write($"network: could not read {FileName}: {ex.Message}");
+            Log.Write($"network: could not read network.json: {ex.Message}");
             return new Results();
         }
     }
@@ -84,8 +82,8 @@ internal sealed class Results
 
             // A file with a hundred runs in it, however it got there, is trimmed on read
             // rather than kept and quietly grown.
-            read.Runs = read.Runs
-                .Where(r => r.TakenUtc != default)
+            read.Runs = (read.Runs ?? [])
+                .Where(r => r is not null && r.TakenUtc != default)
                 .OrderByDescending(r => r.TakenUtc)
                 .Take(Keep)
                 .ToList();
@@ -94,7 +92,7 @@ internal sealed class Results
         }
         catch (JsonException ex)
         {
-            Log.Write($"network: {FileName} did not parse: {ex.Message}");
+            Log.Write($"network: network.json did not parse: {ex.Message}");
             return new Results();
         }
     }
@@ -126,15 +124,15 @@ internal sealed class Results
             {
                 // Clearing the list deletes the file. Leaving an empty one behind would
                 // mean the clear button only looked like it had worked.
-                if (File.Exists(Path)) File.Delete(Path);
+                if (File.Exists(FilePath)) File.Delete(FilePath);
                 return;
             }
 
-            File.WriteAllText(Path, JsonSerializer.Serialize(this, Shape));
+            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(this, Shape));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Log.Write($"network: could not write {FileName}: {ex.Message}");
+            Log.Write($"network: could not write network.json: {ex.Message}");
         }
     }
 }

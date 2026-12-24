@@ -89,6 +89,13 @@ internal static class SpeedTest
     private const int UploadRuns = 3;
     private const long UploadBytes = 2 * 1024 * 1024;
 
+    /// <summary>
+    /// How long one leg may take. A download that is still going then is measured by what
+    /// did arrive, so a slow line gets a figure too; anything else counts as not finished.
+    /// Settable only for the checks.
+    /// </summary>
+    internal static TimeSpan LegLimit { get; set; } = TimeSpan.FromSeconds(20);
+
     /// <summary>What a run costs at most, for the sentence above the button.</summary>
     internal static long BudgetBytes => (DownloadRuns * DownloadBytes) + (UploadRuns * UploadBytes);
 
@@ -102,8 +109,6 @@ internal static class SpeedTest
     {
         Guard();
 
-        // A short timeout per request, not per run: a stalled transfer should give up
-        // rather than sit there, and cancellation should not have to wait for it.
         using var http = NewClient();
 
         long received = 0;
@@ -113,6 +118,7 @@ internal static class SpeedTest
 
         report?.Invoke(SpeedStage.Latency);
         var trips = await LatencyAsync(http, cancellationToken).ConfigureAwait(false);
+        if (trips.Count == 0) throw new HttpRequestException($"{Host} did not answer.");
 
         report?.Invoke(SpeedStage.Download);
         var downSpan = TimeSpan.Zero;
@@ -121,6 +127,7 @@ internal static class SpeedTest
         {
             var (bytes, elapsed) = await DownloadAsync(http, DownloadBytes, cancellationToken).ConfigureAwait(false);
             received += bytes;
+            if (bytes == 0) break;
 
             // The first run is thrown away: it pays for the TLS handshake and for TCP's
             // slow start, neither of which is the line's speed. It still counts towards
@@ -140,6 +147,7 @@ internal static class SpeedTest
         {
             var (bytes, elapsed) = await UploadAsync(http, UploadBytes, cancellationToken).ConfigureAwait(false);
             sent += bytes;
+            if (bytes == 0) break;
             if (i == 0 || elapsed <= TimeSpan.Zero) continue;
 
             upSpan += elapsed;
@@ -167,7 +175,13 @@ internal static class SpeedTest
     /// </summary>
     private static HttpClient NewClient()
     {
-        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        // No cookies, which .NET otherwise keeps and sends back, and no following a redirect:
+        // the page has named the one host this talks to. The time limit is on each leg,
+        // because this one stops counting once the headers are in.
+        var http = new HttpClient(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false })
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
         http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Islet", null));
         return http;
     }
@@ -194,6 +208,18 @@ internal static class SpeedTest
         }
     }
 
+    private static CancellationTokenSource Leg(CancellationToken cancellationToken)
+    {
+        var leg = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        leg.CancelAfter(LegLimit);
+        return leg;
+    }
+
+    /// <summary>The line or the limit, and not somebody pressing Stop.</summary>
+    private static bool IsUnfinished(Exception ex, CancellationToken cancellationToken) =>
+        ex is HttpRequestException or IOException
+        || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested);
+
     private static Uri Down(long bytes) =>
         new($"{BaseAddress}/__down?bytes={bytes.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
 
@@ -212,15 +238,20 @@ internal static class SpeedTest
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            using var leg = Leg(cancellationToken);
             var clock = Stopwatch.StartNew();
             try
             {
-                using var response = await http.GetAsync(Down(0), cancellationToken).ConfigureAwait(false);
-                _ = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+                using var response = await http.GetAsync(Down(0), leg.Token).ConfigureAwait(false);
+                response.EnsureSuccessStatusCode();
+                _ = await response.Content.ReadAsByteArrayAsync(leg.Token).ConfigureAwait(false);
             }
-            catch (HttpRequestException ex)
+            catch (Exception ex) when (IsUnfinished(ex, cancellationToken))
             {
                 Log.Write($"network: a latency request failed: {ex.Message}");
+
+                // Nine waits for a host that is not there would be three minutes.
+                if (ex is OperationCanceledException) break;
                 continue;
             }
 
@@ -237,26 +268,31 @@ internal static class SpeedTest
     private static async Task<(long Bytes, TimeSpan Elapsed)> DownloadAsync(
         HttpClient http, long bytes, CancellationToken cancellationToken)
     {
+        using var leg = Leg(cancellationToken);
         var clock = Stopwatch.StartNew();
         long read = 0;
 
         try
         {
             using var response = await http
-                .GetAsync(Down(bytes), HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+                .GetAsync(Down(bytes), HttpCompletionOption.ResponseHeadersRead, leg.Token)
                 .ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
 
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            await using var stream = await response.Content.ReadAsStreamAsync(leg.Token).ConfigureAwait(false);
             var buffer = new byte[64 * 1024];
 
             int got;
-            while ((got = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+            while ((got = await stream.ReadAsync(buffer, leg.Token).ConfigureAwait(false)) > 0)
             {
                 read += got;
             }
         }
-        catch (HttpRequestException ex)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            Log.Write($"network: a download leg reached its limit after {read:N0} bytes");
+        }
+        catch (Exception ex) when (IsUnfinished(ex, cancellationToken))
         {
             Log.Write($"network: a download leg failed: {ex.Message}");
             return (read, TimeSpan.Zero);
@@ -273,6 +309,7 @@ internal static class SpeedTest
         // a compressing proxy in the middle would show up as an absurd figure rather than
         // quietly flattering the result.
         var payload = new byte[bytes];
+        using var leg = Leg(cancellationToken);
         var clock = Stopwatch.StartNew();
 
         try
@@ -280,11 +317,11 @@ internal static class SpeedTest
             using var content = new ByteArrayContent(payload);
             content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
 
-            using var response = await http.PostAsync(Up(), content, cancellationToken).ConfigureAwait(false);
+            using var response = await http.PostAsync(Up(), content, leg.Token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            _ = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+            _ = await response.Content.ReadAsByteArrayAsync(leg.Token).ConfigureAwait(false);
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (IsUnfinished(ex, cancellationToken))
         {
             Log.Write($"network: an upload leg failed: {ex.Message}");
             return (0, TimeSpan.Zero);
