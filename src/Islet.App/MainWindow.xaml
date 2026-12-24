@@ -6,6 +6,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:app="clr-namespace:Islet.App"
         Title="Islet"
         Width="1080" Height="720"
         MinWidth="820" MinHeight="560"
@@ -30,39 +31,47 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
-            <Setter Property="Margin" Value="8,2,8,2" />
+            <Setter Property="Margin" Value="8,1" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Grid>
                             <Border x:Name="Chrome" CornerRadius="7" Background="Transparent"
-                                    Padding="12,8" />
+                                    BorderBrush="Transparent" BorderThickness="1" />
                             <Border x:Name="Bar" Width="3" Height="16" CornerRadius="2"
-                                    HorizontalAlignment="Left" Margin="-6,0,0,0"
+                                    HorizontalAlignment="Left"
                                     Background="{DynamicResource AccentSweep}"
                                     Visibility="Collapsed" />
-                            <StackPanel Orientation="Horizontal" Margin="12,8" IsHitTestVisible="False">
-                                <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}"
+                            <!-- The glyph sits in a box as wide as the icons-only sidebar
+                                 leaves for it, so nothing moves sideways between the two. -->
+                            <DockPanel Margin="0,8" IsHitTestVisible="False">
+                                <TextBlock x:Name="Glyph" DockPanel.Dock="Left" Text="{TemplateBinding Tag}"
                                            FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                           FontSize="14" Width="22"
+                                           FontSize="15" Width="42" TextAlignment="Center"
                                            Foreground="{TemplateBinding Foreground}"
                                            VerticalAlignment="Center" />
-                                <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
-                            </StackPanel>
+                                <TextBlock x:Name="Words" Text="{TemplateBinding Content}" TextTrimming="CharacterEllipsis"
+                                           Foreground="{TemplateBinding Foreground}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            </DockPanel>
                         </Grid>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="app:Nav.Narrow" Value="True">
+                                <Setter TargetName="Words" Property="Visibility" Value="Collapsed" />
+                                <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavHover}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource HoverEdge}" />
                                 <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Press}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavActive}" />
                                 <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
-                                <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                                <Setter Property="Foreground" Value="{DynamicResource NavActiveInk}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.4" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -70,11 +79,107 @@
             </Setter>
         </Style>
 
-        <Style x:Key="NavGroup" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Dimmer}" />
+        <!-- A heading that opens and closes. Icons only, it is the group's own icon with a
+             small arrow, because the name is the only thing that told the headings apart. -->
+        <Style x:Key="NavGroup" TargetType="app:GroupHeading">
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
             <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="16,16,0,8" />
+            <Setter Property="Margin" Value="8,6,8,1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="app:GroupHeading">
+                        <Border x:Name="Chrome" CornerRadius="7" Background="Transparent"
+                                BorderBrush="Transparent" BorderThickness="1">
+                            <Grid Margin="0,7">
+                                <TextBlock x:Name="Words" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                           Margin="12,0,28,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}" Visibility="Collapsed"
+                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15"
+                                           FontWeight="Normal" Margin="6,0,0,0" Width="22"
+                                           Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                <Path x:Name="Arrow" Data="M 0,0 L 4,4 L 0,8" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.4"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="9" Height="9" Stretch="None"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="app:Nav.Narrow" Value="True">
+                                <Setter TargetName="Words" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Arrow" Property="Margin" Value="0,0,1,0" />
+                                <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Arrow" Property="Data" Value="M 0,2 L 4,6 L 8,2" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="False" />
+                                    <Condition Property="app:Nav.HoldsPage" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                            </MultiTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavHover}" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource HoverEdge}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A small square icon: the pin beside a title, the two at the top of the sidebar. -->
+        <ControlTemplate x:Key="IconFace" TargetType="ButtonBase">
+            <Border x:Name="Chrome" CornerRadius="6" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                <TextBlock Text="{TemplateBinding Content}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                           FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource NavHover}" />
+                    <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource HoverEdge}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Press}" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style x:Key="IconToggle" TargetType="ToggleButton">
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Template" Value="{StaticResource IconFace}" />
+        </Style>
+
+        <Style x:Key="PinToggle" TargetType="ToggleButton" BasedOn="{StaticResource IconToggle}">
+            <Setter Property="Content" Value="&#xE734;" />
+            <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Content" Value="&#xE735;" />
+                    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Width" Value="42" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Template" Value="{StaticResource IconFace}" />
         </Style>
 
         <Style x:Key="CaptionButton" TargetType="Button">
@@ -116,15 +221,19 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="232" />
+            <ColumnDefinition x:Name="SidebarColumn" Width="232" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- ============ Sidebar ============ -->
-        <Border Grid.Column="0" Background="{DynamicResource NavBg}" BorderBrush="{DynamicResource Line}"
+        <!-- One stop for Tab each for the search box, the list, and what is under it. Inside
+             the list the arrow keys move, and Left and Right close and open a heading;
+             MainWindow.xaml.cs has the whole of it. -->
+        <Border x:Name="Sidebar" Grid.Column="0" Background="{DynamicResource NavBg}" BorderBrush="{DynamicResource Line}"
                 BorderThickness="0,0,1,0">
             <Grid>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -132,21 +241,42 @@
                 </Grid.RowDefinitions>
 
                 <!-- The mark, drawn rather than loaded, so the sidebar costs no image. -->
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="16,16,0,12">
-                    <Border Width="26" Height="26" CornerRadius="8" Background="{DynamicResource Surface}"
-                            BorderBrush="{DynamicResource Line}" BorderThickness="1">
-                        <Border Width="16" Height="7" CornerRadius="3.5"
+                <DockPanel Grid.Row="0" Margin="13,12,8,10" LastChildFill="False">
+                    <ToggleButton x:Name="NarrowSwitch" Style="{StaticResource IconToggle}" Content="&#xE700;"
+                                  AutomationProperties.Name="Show only icons in the sidebar" />
+                    <StackPanel x:Name="Mark" Orientation="Horizontal" Margin="8,0,0,0">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <Trigger Property="app:Nav.Narrow" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Border Width="16" Height="7" CornerRadius="3.5" VerticalAlignment="Center"
                                 Background="{DynamicResource AccentSweep}" />
-                    </Border>
-                    <TextBlock Text="Islet" FontSize="{DynamicResource TypeSubtitle}" FontWeight="SemiBold"
-                               Margin="12,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
+                        <TextBlock Text="Islet" FontSize="{DynamicResource TypeSubtitle}" FontWeight="SemiBold"
+                                   Margin="9,0,0,2" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
 
-                <!-- The list below is longer than the window is tall, and somebody looking
-                     for the volume does not know which heading it went under. -->
+                <!-- Somebody looking for the volume does not know which heading it went under. -->
                 <Border Grid.Row="1" Margin="12,0,12,8" CornerRadius="7"
-                        Background="{DynamicResource Surface}"
-                        BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                        Background="{DynamicResource Surface}" BorderThickness="1">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
+                            <Style.Triggers>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                </Trigger>
+                                <Trigger Property="app:Nav.Narrow" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -159,8 +289,9 @@
                                    Margin="4,0,0,0" VerticalAlignment="Center"
                                    FontSize="{DynamicResource TypeBody}"
                                    Foreground="{DynamicResource Faint}" IsHitTestVisible="False" />
+                        <!-- The border round it lights up instead of a ring round the text. -->
                         <TextBox x:Name="SearchBox" Grid.Column="1" Background="Transparent"
-                                 BorderThickness="0" Padding="2,7,6,7"
+                                 BorderThickness="0" Padding="2,7,6,7" FocusVisualStyle="{x:Null}"
                                  FontSize="{DynamicResource TypeBody}"
                                  Foreground="{DynamicResource Ink}"
                                  CaretBrush="{DynamicResource Ink}"
@@ -171,24 +302,67 @@
                     </Grid>
                 </Border>
 
+                <Button x:Name="SearchButton" Grid.Row="1" Content="&#xE721;" HorizontalAlignment="Left" Margin="8,0,0,4"
+                        AutomationProperties.Name="Find a feature" ToolTip="Find a feature (Ctrl+F)">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <Trigger Property="app:Nav.Narrow" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <StackPanel x:Name="TopRows" Grid.Row="2" Margin="0,2,0,4"
+                            KeyboardNavigation.TabNavigation="Once" />
+
                 <!-- Not a tab stop. A ScrollViewer is focusable by default, so every page
-                     began with a stop that announced itself as "pane" and did nothing;
-                     the sections below are all reachable by Tab, and the arrow keys
-                     still scroll once focus is inside. -->
-                <ScrollViewer Grid.Row="2" Focusable="False" VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled" Padding="0,4,0,8">
-                    <StackPanel x:Name="NavList"
-                                AutomationProperties.Name="Sections" />
+                     began with a stop that announced itself as "pane" and did nothing. -->
+                <ScrollViewer Grid.Row="3" Focusable="False" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <!-- The bar lies over the edge of the list. Beside it, it made these
+                         rows shorter than the ones above and below. -->
+                    <ScrollViewer.Template>
+                        <ControlTemplate TargetType="ScrollViewer">
+                            <Grid>
+                                <ScrollContentPresenter />
+                                <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Width="9"
+                                           Minimum="0" Maximum="{TemplateBinding ScrollableHeight}"
+                                           ViewportSize="{TemplateBinding ViewportHeight}"
+                                           Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                           Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                                           AutomationProperties.Name="Scroll the list of features" />
+                            </Grid>
+                        </ControlTemplate>
+                    </ScrollViewer.Template>
+                    <StackPanel x:Name="NavList" Margin="0,0,0,8" AutomationProperties.Name="Sections"
+                                KeyboardNavigation.TabNavigation="Once" />
                 </ScrollViewer>
 
-                <TextBlock x:Name="NothingFound" Grid.Row="2" Style="{StaticResource Hint}"
+                <TextBlock x:Name="NothingFound" Grid.Row="3" Style="{StaticResource Hint}"
                            Margin="16,8,16,0" Visibility="Collapsed"
                            AutomationProperties.LiveSetting="Polite"
                            Text="No page matches that." />
 
-                <Border Grid.Row="3" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"
-                        Padding="16,12">
-                    <TextBlock x:Name="VersionLabel" Style="{StaticResource Hint}" Margin="0" />
+                <Border Grid.Row="4" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,6,0,8">
+                    <StackPanel>
+                        <StackPanel x:Name="BottomRows" KeyboardNavigation.TabNavigation="Once" />
+                        <TextBlock x:Name="VersionLabel" Margin="20,6,0,2">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                    <Setter Property="FontSize" Value="{DynamicResource TypeCaption}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="app:Nav.Narrow" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
                 </Border>
             </Grid>
         </Border>
@@ -221,8 +395,12 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Margin="0,0,0,16">
-                    <TextBlock x:Name="PageTitle" Style="{StaticResource Title}" />
-                    <TextBlock x:Name="PageSubtitle" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="PageTitle" Style="{StaticResource Title}" VerticalAlignment="Center" />
+                        <ToggleButton x:Name="PinSwitch" Style="{StaticResource PinToggle}" Margin="10,0,0,0"
+                                      AutomationProperties.Name="Pin this page to favourites" />
+                    </StackPanel>
+                    <TextBlock x:Name="PageSubtitle" Style="{StaticResource Hint}" Margin="0,2,0,0" />
                 </StackPanel>
 
                 <ContentPresenter Grid.Row="1" x:Name="PageHost" Margin="0,0,0,24" />

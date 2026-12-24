@@ -317,9 +317,11 @@ function Get-IsletWindow {
     $radio = New-Object System.Windows.Automation.PropertyCondition(
         $auto::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)
     foreach ($w in $auto::RootElement.FindAll($scope::Children, $byPid)) {
-        # The app window is the one with a sidebar: more than a handful of radio
-        # buttons. The island and the menu bar are windows of the same process.
-        if ($w.FindAll($scope::Descendants, $radio).Count -ge 6) { return $w }
+        # The app window is the one with a sidebar, whose rows are radio buttons that
+        # say they are pages. The island and the menu bar are windows of the same process.
+        foreach ($r in $w.FindAll($scope::Descendants, $radio)) {
+            if ($r.Current.AutomationId -like 'page.*') { return $w }
+        }
     }
     throw 'The Islet window is not open. Run Islet.exe --open, then run this again.'
 }
@@ -328,12 +330,26 @@ if (-not $HarnessOnly) {
     $window = Get-IsletWindow
     $radio = New-Object System.Windows.Automation.PropertyCondition(
         $auto::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)
-    foreach ($r in $window.FindAll($scope::Descendants, $radio)) { $pages += $r.Current.Name }
+
+    # A row under a closed heading is not there to be found, so every heading is opened
+    # first. Islet remembers which are open, so the ones opened here are closed afterwards.
+    $expand = [System.Windows.Automation.ExpandCollapsePattern]::Pattern
+    $byClass = New-Object System.Windows.Automation.PropertyCondition($auto::ClassNameProperty, 'GroupHeading')
+    $opened = @()
+    foreach ($h in $window.FindAll($scope::Descendants, $byClass)) {
+        $fold = $h.GetCurrentPattern($expand)
+        if ($fold.Current.ExpandCollapseState -eq 'Collapsed') { $fold.Expand(); $opened += $fold }
+    }
+    $null = Wait-Settled $window
+
+    foreach ($r in $window.FindAll($scope::Descendants, $radio)) {
+        if ($r.Current.AutomationId -like 'page.*') { $pages += $r.Current.Name }
+    }
 
     foreach ($page in $pages) {
         # Select the page, then let it build.
         foreach ($r in $window.FindAll($scope::Descendants, $radio)) {
-            if ($r.Current.Name -eq $page) {
+            if ($r.Current.Name -eq $page -and $r.Current.AutomationId -like 'page.*') {
                 try { $r.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() } catch { }
                 break
             }
@@ -346,6 +362,8 @@ if (-not $HarnessOnly) {
         Invoke-Walk $window $page $violations $mute ([ref]$checked)
         $surfaces++
     }
+
+    foreach ($fold in $opened) { try { $fold.Collapse() } catch { } }
 
     # The other windows of the running process: the menu bar strip, which is a
     # window and not a page, and the island. The island is another session's work

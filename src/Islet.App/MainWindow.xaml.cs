@@ -4,10 +4,14 @@
 using System.Windows.Threading;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using Islet.Core;
+using ContextMenu = System.Windows.Controls.ContextMenu;
+using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace Islet.App;
 
@@ -33,16 +37,45 @@ public sealed partial class MainWindow : Window
         public object? View { get; set; }
         public RadioButton? Button { get; set; }
 
-        /// <summary>The heading this page sits under, so an empty one can be hidden.</summary>
-        public TextBlock? Heading { get; set; }
+        /// <summary>The module it belongs to. Only these can be pinned.</summary>
+        public string? ModuleId { get; init; }
+
+        /// <summary>The heading this page belongs under, whether or not it is pinned above it.</summary>
+        public Section? Home { get; init; }
 
         /// <summary>Words people look for that the title and subtitle do not contain.</summary>
         public string Keywords { get; init; } = string.Empty;
     }
 
+    /// <summary>A heading and the rows under it.</summary>
+    private sealed class Section
+    {
+        public required string Name { get; init; }
+        public required GroupHeading Heading { get; init; }
+        public StackPanel Rows { get; } = new();
+
+        /// <summary>
+        /// Open on screen. Not the same as what is remembered: going to a page opens the
+        /// heading it is under, and that is not a decision anybody made about the sidebar.
+        /// </summary>
+        public bool IsOpen { get; set; }
+    }
+
+    private const double WideSidebar = 232;
+    private const double NarrowSidebar = 60;
+
     private readonly Settings _settings;
     private readonly ModuleHost _host;
     private readonly List<Page> _pages = [];
+    private readonly List<Section> _sections = [];
+    private Section _favourites = null!;
+    private Page? _current;
+
+    /// <summary>Wide for the moment, because somebody pressed Ctrl+F in a sidebar with no room to type in.</summary>
+    private bool _widened;
+
+    /// <summary>Set while the window itself is moving its own switches.</summary>
+    private bool _arranging;
 
     public MainWindow(Settings settings, ModuleHost host)
     {
@@ -51,6 +84,7 @@ public sealed partial class MainWindow : Window
         _settings = settings;
         _host = host;
 
+        Motion.SlideSwitches();
         InitializeComponent();
 
         MinButton.Click += (_, _) => WindowState = WindowState.Minimized;
@@ -66,37 +100,69 @@ public sealed partial class MainWindow : Window
 
         SearchBox.TextChanged += (_, _) => Filter();
         SearchBox.PreviewKeyDown += OnSearchKey;
+        SearchBox.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(NarrowAgain);
+        SearchButton.Click += (_, _) => GoToSearch();
+        NarrowSwitch.Checked += (_, _) => SetNarrow(true);
+        NarrowSwitch.Unchecked += (_, _) => SetNarrow(false);
+        PinSwitch.Checked += (_, _) => Pin(true);
+        PinSwitch.Unchecked += (_, _) => Pin(false);
+        Sidebar.PreviewKeyDown += OnSidebarKey;
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key != Key.F || Keyboard.Modifiers != ModifierKeys.Control) return;
-            SearchBox.Focus();
-            SearchBox.SelectAll();
+            if (Keyboard.Modifiers != ModifierKeys.Control) return;
+            if (e.Key == Key.F) GoToSearch();
+            else if (e.Key == Key.B) NarrowSwitch.IsChecked = NarrowSwitch.IsChecked != true;
+            else return;
             e.Handled = true;
         };
     }
 
-    /// <summary>Leaves only the pages that match what is typed, and the headings that still have one.</summary>
+    // ------------------------------------------------------------------ search
+
+    private bool IsSearching => SearchBox.Text.Trim().Length > 0;
+
+    private void GoToSearch()
+    {
+        if (Theme.Options.NarrowSidebar)
+        {
+            _widened = true;
+            ShowWidth();
+            UpdateLayout();
+        }
+
+        SearchBox.Focus();
+        SearchBox.SelectAll();
+    }
+
+    /// <summary>Back to icons, once nobody is typing and nothing is typed.</summary>
+    private void NarrowAgain()
+    {
+        if (!_widened || SearchBox.IsKeyboardFocusWithin || IsSearching) return;
+        _widened = false;
+        ShowWidth();
+    }
+
+    /// <summary>
+    /// Leaves only the pages that match what is typed, under every heading, open or closed.
+    /// Which headings are open is not touched, so clearing the box puts the sidebar back.
+    /// </summary>
     private void Filter()
     {
         var query = SearchBox.Text;
         SearchPlaceholder.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var headings = new HashSet<TextBlock>();
         var any = false;
         foreach (var page in _pages)
         {
             var keep = PageSearch.Matches(query, page.Title, page.Subtitle, page.Keywords);
             page.Button!.Visibility = keep ? Visibility.Visible : Visibility.Collapsed;
-            if (!keep) continue;
-
-            any = true;
-            if (page.Heading is not null) headings.Add(page.Heading);
+            any |= keep;
         }
 
-        foreach (var heading in _pages.Select(p => p.Heading).OfType<TextBlock>())
-            heading.Visibility = headings.Contains(heading) ? Visibility.Visible : Visibility.Collapsed;
-
+        ShowSections();
         NothingFound.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+
+        foreach (var page in _pages) (page.View as FeaturesPage)?.Search(query);
     }
 
     private void OnSearchKey(object sender, System.Windows.Input.KeyEventArgs e)
@@ -107,7 +173,14 @@ public sealed partial class MainWindow : Window
                 SearchBox.Clear();
                 break;
 
-            case Key.Enter when SearchBox.Text.Trim().Length > 0 && FirstMatch() is { } match:
+            // A second Escape gives the narrow sidebar back.
+            case Key.Escape when _widened:
+                SearchButton.Focus();
+                _widened = false;
+                ShowWidth();
+                break;
+
+            case Key.Enter when IsSearching && FirstMatch() is { } match:
                 match.IsChecked = true;
                 break;
 
@@ -128,8 +201,79 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private RadioButton? FirstMatch()
     {
-        var shown = _pages.Where(p => p.Button!.Visibility == Visibility.Visible).ToList();
-        return (shown.FirstOrDefault(p => PageSearch.Matches(SearchBox.Text, p.Title)) ?? shown.FirstOrDefault())?.Button;
+        var shown = Stops().OfType<RadioButton>().ToList();
+        return shown.FirstOrDefault(b => PageSearch.Matches(SearchBox.Text, b.Content as string)) ?? shown.FirstOrDefault();
+    }
+
+    // ------------------------------------------------------- moving with the keys
+
+    /// <summary>
+    /// Every heading and row that can be seen, from top to bottom.
+    ///
+    /// The sidebar is one stop for Tab, and the arrow keys move in it, as in a menu or a
+    /// tree: at one stop a row it was thirty-eight presses of Tab from the search box to the
+    /// page. WPF's own arrow keys go by where things are drawn, and stop at the edge of
+    /// each scrolling part, so the order is worked out here.
+    /// </summary>
+    private List<ToggleButton> Stops()
+    {
+        var stops = new List<ToggleButton>();
+        Collect(TopRows);
+        foreach (var section in _sections)
+        {
+            if (section.Heading.Visibility != Visibility.Visible) continue;
+            stops.Add(section.Heading);
+            if (section.Rows.Visibility == Visibility.Visible) Collect(section.Rows);
+        }
+
+        Collect(BottomRows);
+        return stops;
+
+        void Collect(StackPanel panel) =>
+            stops.AddRange(panel.Children.OfType<RadioButton>().Where(b => b.Visibility == Visibility.Visible));
+    }
+
+    private void OnSidebarKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (Keyboard.FocusedElement is not ToggleButton at || Keyboard.Modifiers != ModifierKeys.None) return;
+
+        var stops = Stops();
+        var index = stops.IndexOf(at);
+        if (index < 0) return;
+
+        var section = _sections.Find(s => ReferenceEquals(s.Heading, at));
+        ToggleButton? to = null;
+        switch (e.Key)
+        {
+            case Key.Down: to = stops[Math.Min(index + 1, stops.Count - 1)]; break;
+            case Key.Up: to = stops[Math.Max(index - 1, 0)]; break;
+            case Key.Home: to = stops[0]; break;
+            case Key.End: to = stops[^1]; break;
+
+            case Key.Right when section is { IsOpen: false }: at.IsChecked = true; break;
+            case Key.Right when section is not null: to = stops[Math.Min(index + 1, stops.Count - 1)]; break;
+            case Key.Left when section is { IsOpen: true }: at.IsChecked = false; break;
+            case Key.Left when section is null && at.Parent is StackPanel rows:
+                to = _sections.Find(s => ReferenceEquals(s.Rows, rows))?.Heading;
+                break;
+
+            case Key.Enter: at.IsChecked = section is null || at.IsChecked != true; break;
+
+            // The first row that starts with what was pressed, going round from here.
+            case >= Key.A and <= Key.Z:
+                var letter = e.Key.ToString();
+                to = stops.Skip(index + 1).Concat(stops.Take(index)).FirstOrDefault(s =>
+                    (s.Content as string)?.StartsWith(letter, StringComparison.CurrentCultureIgnoreCase) == true);
+                break;
+
+            default:
+                return;
+        }
+
+        e.Handled = true;
+        if (to is null) return;
+        to.Focus();
+        to.BringIntoView();
     }
 
     /// <summary>
@@ -208,15 +352,20 @@ public sealed partial class MainWindow : Window
             string.Equals(p.Title, pageTitle, StringComparison.OrdinalIgnoreCase));
         if (page?.Button is null) return;
 
-        // The page asked for may be one the search box is hiding.
+        // The page asked for may be one the search box is hiding, or one under a heading
+        // that is closed. Opening the page opens the heading.
         SearchBox.Clear();
         page.Button.IsChecked = true;
         page.Button.BringIntoView();
     }
 
+    // ------------------------------------------------------------- the sidebar
+
     private void BuildNavigation()
     {
-        Add(null, new Page
+        _arranging = true;
+
+        Add(TopRows, new Page
         {
             Title = "Home",
             Subtitle = "What this machine is doing, and what Islet is running.",
@@ -224,59 +373,51 @@ public sealed partial class MainWindow : Window
             Build = () => new HomePage(_settings, _host),
         });
 
-        // Tools: the modules you open and use, as opposed to configure. Each gets
-        // ONE row here, not two. All five also appeared under MODULES below, so
-        // the sidebar listed "Text replacements" and "Convert" verbatim twice in
-        // the same list. The switch and the settings now sit behind a segment on
-        // the tool's own page, which is where someone looks for them anyway.
-        var tools = _host.Modules.OfType<IWorkspaceModule>().ToList();
-        var first = true;
-        foreach (var tool in tools)
+        Add(TopRows, new Page
         {
-            var t = tool;
-            Add(first ? "TOOLS" : null, new Page
+            Title = "Features",
+            Subtitle = "Everything Islet can do, and a switch for each of them.",
+            Glyph = "\uE71D",
+            Keywords = "modules tools all list setup setups one click start enable switch on off everything",
+            Build = () =>
             {
-                Title = t.Name,
-                Subtitle = t.Description,
-                Glyph = t.Glyph,
-                Keywords = KeywordsFor(t.Id),
-                Build = () => new ToolPage(
-                    t.Name,
-                    t.CreateWorkspaceView,
-                    () => new ModulePage(_settings, _host, (IModule)t)),
-            });
-            first = false;
-        }
+                var features = new FeaturesPage(_settings, _host, title => Reveal(title));
+                features.Search(SearchBox.Text);
+                return features;
+            },
+        });
+
+        _favourites = AddSection(new ModuleGroup("Favourites", "\uE734"));
 
         // Every module gets a page, including the ones with nothing to configure:
         // a feature that is missing from this list looks like a feature that is
-        // missing from the app.
-        //
-        // Under headings by what they are for. They were one list called MODULES in
-        // the order they happen to be registered, which was fine at eight of them and
-        // was twenty by the time anybody had to scroll to find the volume.
-        //
-        // The tools above already have a row; listing them again here is what once
-        // put the same name twice in one sidebar.
-        var modules = _host.Modules.Where(m => m is not IWorkspaceModule).ToList();
-        foreach (var group in Groups)
+        // missing from the app. One row each, whether or not it has a tool as well as
+        // settings: ToolPage puts the two behind a segment.
+        foreach (var group in ModuleCatalogue.Groups)
         {
-            first = true;
-            foreach (var m in modules.Where(m => GroupOf(m.Id) == group))
+            var modules = _host.Modules.Where(m => ModuleCatalogue.GroupOf(m.Id) == group).ToList();
+            if (modules.Count == 0) continue;
+
+            var section = AddSection(group);
+            foreach (var m in modules)
             {
-                Add(first ? group : null, new Page
+                Add(section.Rows, new Page
                 {
                     Title = m.Name,
                     Subtitle = m.Description,
-                    Glyph = GlyphFor(m.Id),
-                    Keywords = KeywordsFor(m.Id),
-                    Build = () => new ModulePage(_settings, _host, m),
+                    Glyph = ModuleCatalogue.GlyphOf(m),
+                    Keywords = ModuleCatalogue.KeywordsFor(m.Id),
+                    ModuleId = m.Id,
+                    Home = section,
+                    Build = m is IWorkspaceModule tool
+                        ? () => new ToolPage(m.Name, tool.CreateWorkspaceView, () => new ModulePage(_settings, _host, m))
+                        : () => new ModulePage(_settings, _host, m),
                 });
-                first = false;
             }
         }
 
-        Add("ISLET", new Page
+        // Always in sight, below the part that scrolls.
+        Add(BottomRows, new Page
         {
             Title = "Shortcuts",
             Subtitle = "Every key Islet holds, and what it does.",
@@ -285,7 +426,7 @@ public sealed partial class MainWindow : Window
             Build = () => new ShortcutsView(ShortcutRegistry.Shared),
         });
 
-        Add(null, new Page
+        Add(BottomRows, new Page
         {
             Title = "Settings",
             Subtitle = "How Islet itself behaves.",
@@ -294,27 +435,43 @@ public sealed partial class MainWindow : Window
             Build = () => new GeneralSettingsView(_settings, _host),
         });
 
-        if (_pages.Count > 0 && _pages[0].Button is not null)
-            _pages[0].Button!.IsChecked = true;
+        NarrowSwitch.IsChecked = Theme.Options.NarrowSidebar;
+        _arranging = false;
+
+        ShowFavourites();
+        ShowSections();
+        ShowWidth();
+        _pages[0].Button!.IsChecked = true;
     }
 
-    private void Add(string? group, Page page)
+    private Section AddSection(ModuleGroup group)
     {
-        if (group is not null)
+        // What somebody pinned is there to be seen, so the first heading starts open.
+        var open = _sections.Count == 0
+            ? !Theme.Options.OpenGroups.Contains(FavouritesClosed)
+            : Theme.Options.OpenGroups.Contains(group.Name);
+        var heading = new GroupHeading
         {
-            page.Heading = new TextBlock
-            {
-                Text = group,
-                Style = (Style)FindResource("NavGroup"),
-            };
-            NavList.Children.Add(page.Heading);
-        }
-        else if (_pages.Count > 1)
-        {
-            // Home has no heading, so the page after it must not borrow one.
-            page.Heading = _pages[^1].Heading;
-        }
+            Content = group.Name,
+            Tag = group.Glyph,
+            Style = (Style)FindResource("NavGroup"),
+        };
+        var section = new Section { Name = group.Name, Heading = heading, IsOpen = open };
+        heading.IsChecked = open;
+        heading.Checked += (_, _) => OnHeading(section, open: true);
+        heading.Unchecked += (_, _) => OnHeading(section, open: false);
 
+        _sections.Add(section);
+        NavList.Children.Add(heading);
+        NavList.Children.Add(section.Rows);
+        return section;
+    }
+
+    /// <summary>Kept in the list of open headings, with a name no heading has.</summary>
+    private const string FavouritesClosed = "-Favourites";
+
+    private void Add(StackPanel to, Page page)
+    {
         var button = new RadioButton
         {
             Content = page.Title,
@@ -322,12 +479,152 @@ public sealed partial class MainWindow : Window
             Style = (Style)FindResource("NavItem"),
             GroupName = "nav",
         };
+        AutomationProperties.SetAutomationId(button, "page." + (page.ModuleId ?? page.Title));
         button.Checked += (_, _) => Open(page);
+        if (page.ModuleId is not null) button.ContextMenu = RowMenu;
 
         page.Button = button;
-        NavList.Children.Add(button);
+        to.Children.Add(button);
         _pages.Add(page);
     }
+
+    private void OnHeading(Section section, bool open)
+    {
+        section.IsOpen = open;
+        ShowSections();
+        if (_arranging) return;
+        if (open) Motion.Arrive(section.Rows);
+
+        // Favourites is the one that starts open, so it is remembered when it is closed.
+        var startsOpen = ReferenceEquals(section, _favourites);
+        var name = startsOpen ? FavouritesClosed : section.Name;
+        Theme.Options.OpenGroups.Remove(name);
+        if (open != startsOpen) Theme.Options.OpenGroups.Add(name);
+        Theme.Options.Save();
+    }
+
+    private void ShowSections()
+    {
+        foreach (var section in _sections)
+        {
+            var any = section.Rows.Children.OfType<RadioButton>().Any(b => b.Visibility == Visibility.Visible);
+            section.Heading.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+            section.Rows.Visibility = any && (section.IsOpen || IsSearching) ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    // ----------------------------------------------------------------- width
+
+    private void SetNarrow(bool narrow)
+    {
+        if (_arranging) return;
+        Theme.Options.NarrowSidebar = narrow;
+        Theme.Options.Save();
+        _widened = false;
+        ShowWidth();
+    }
+
+    private void ShowWidth()
+    {
+        var narrow = Theme.Options.NarrowSidebar && !_widened;
+        SidebarColumn.Width = new GridLength(narrow ? NarrowSidebar : WideSidebar);
+        Nav.SetNarrow(Sidebar, narrow);
+
+        // The name says what pressing it does; whether it is pressed says how things are.
+        var words = Theme.Options.NarrowSidebar ? "Show names in the sidebar" : "Show only icons in the sidebar";
+        AutomationProperties.SetName(NarrowSwitch, words);
+        NarrowSwitch.ToolTip = words + " (Ctrl+B)";
+    }
+
+    // ------------------------------------------------------------- favourites
+
+    private static List<string> Pinned => Theme.Options.Favourites;
+
+    /// <summary>
+    /// Puts every row where it belongs: under Favourites, in the order they were pinned, or
+    /// under its own heading. A pinned page has one row and not two, because the same name
+    /// twice in one list reads as a mistake.
+    /// </summary>
+    private void ShowFavourites()
+    {
+        var had = Keyboard.FocusedElement;
+
+        _favourites.Rows.Children.Clear();
+        foreach (var section in _sections.Skip(1)) section.Rows.Children.Clear();
+
+        foreach (var page in _pages.Where(p => p.Home is not null && !Pinned.Contains(p.ModuleId!)))
+            page.Home!.Rows.Children.Add(page.Button!);
+
+        // By id, so one belonging to a module this version does not have is left alone and
+        // not forgotten.
+        foreach (var id in Pinned)
+        {
+            if (_pages.Find(p => p.ModuleId == id) is { } page) _favourites.Rows.Children.Add(page.Button!);
+        }
+
+        // Moving a row takes the focus off it.
+        if (had is RadioButton { IsVisible: true } row) row.Focus();
+    }
+
+    private void Pin(bool on)
+    {
+        if (!_arranging && _current?.ModuleId is { } id) Pin(id, on);
+    }
+
+    private void Pin(string id, bool on)
+    {
+        Pinned.Remove(id);
+        if (on) Pinned.Add(id);
+        SavePins();
+    }
+
+    private void SavePins()
+    {
+        Theme.Options.Save();
+        ShowFavourites();
+        ShowSections();
+        ShowHeading();
+        (_pages[0].View as HomePage)?.ShowPinned();
+    }
+
+    /// <summary>One menu for every row. It is filled in when it opens, for the row it opened on.</summary>
+    private ContextMenu RowMenu => _rowMenu ??= BuildRowMenu();
+
+    private ContextMenu? _rowMenu;
+
+    private ContextMenu BuildRowMenu()
+    {
+        var menu = new ContextMenu { Style = (Style)FindResource("MenuPanel") };
+        menu.Opened += (_, _) =>
+        {
+            menu.Items.Clear();
+            if (_pages.Find(p => ReferenceEquals(p.Button, menu.PlacementTarget)) is not { ModuleId: { } id }) return;
+
+            var at = Pinned.IndexOf(id);
+            Item(at < 0 ? "Pin to favourites" : "Unpin from favourites", () => Pin(id, at < 0));
+            if (at > 0) Item("Move up", () => Move(at, -1));
+            if (at >= 0 && at < Pinned.Count - 1) Item("Move down", () => Move(at, 1));
+        };
+
+        // Something has to be in it, or Windows does not open it.
+        Item("Pin to favourites", () => { });
+        return menu;
+
+        void Item(string words, Action chosen)
+        {
+            var item = new MenuItem { Header = words, Style = (Style)FindResource("MenuRow") };
+            item.Click += (_, _) => chosen();
+            menu.Items.Add(item);
+        }
+
+        void Move(int from, int by)
+        {
+            (Pinned[from], Pinned[from + by]) = (Pinned[from + by], Pinned[from]);
+            SavePins();
+        }
+    }
+
+    // ------------------------------------------------------------------ pages
 
     private void Open(Page page)
     {
@@ -336,108 +633,28 @@ public sealed partial class MainWindow : Window
         // would jump back to the top each time you came back to it.
         page.View ??= page.Build();
 
+        _current = page;
         PageTitle.Text = page.Title;
         PageSubtitle.Text = page.Subtitle;
         PageHost.Content = page.View;
+        ShowHeading();
     }
 
-    private const string OnScreen = "ON SCREEN";
-    private const string WindowsAndInput = "WINDOWS AND INPUT";
-    private const string SoundAndPicture = "SOUND AND PICTURE";
-    private const string FocusAndAlerts = "FOCUS AND ALERTS";
-    private const string FilesAndClipboard = "FILES AND CLIPBOARD";
-    private const string ThisPc = "THIS PC";
-    private const string More = "MORE";
-
-    private static readonly string[] Groups =
-        [OnScreen, WindowsAndInput, SoundAndPicture, FocusAndAlerts, FilesAndClipboard, ThisPc, More];
-
-    /// <summary>A module nobody has placed lands under MORE rather than nowhere.</summary>
-    private static string GroupOf(string moduleId) => moduleId switch
+    /// <summary>The pin beside the title, and the heading the page is under.</summary>
+    private void ShowHeading()
     {
-        "dynamic-island" or "menu-bar" or "quick-panel" or "palette" or "radial" or "tray-tidy" => OnScreen,
-        "snap" or "layouts" or "desk" or "input" or "dictation" or "wallpaper" => WindowsAndInput,
-        "mixer" or "audio" or "display" or "camera" or "capture" => SoundAndPicture,
-        "game-mode" or "pomodoro" or "alerts" or "watch" or "agents" or "automations" => FocusAndAlerts,
-        "clipboard" or "shelf" => FilesAndClipboard,
-        "bluetooth" or "startup" or "machine" or "power" or "network" => ThisPc,
-        _ => More,
-    };
+        if (_current is not { } page) return;
 
-    /// <summary>What somebody types when they do not know what Islet calls it.</summary>
-    private static string KeywordsFor(string moduleId) => moduleId switch
-    {
-        "dynamic-island" => "music media now playing clock notch pill",
-        "menu-bar" => "top bar cpu gpu memory ram network battery readouts mac",
-        "mixer" => "sound audio speaker loud app volume",
-        "audio" => "microphone mic mute speaker headphones output input",
-        "display" => "screen monitor dim brighter backlight",
-        "text-replace" => "snippets expander autocorrect abbreviations typing",
-        "clipboard" => "copy paste history",
-        "convert" => "heic jpg png pdf image video format files",
-        "quick-panel" => "toggles wifi settings",
-        "palette" => "launcher search commands run spotlight",
-        "radial" => "pie wheel ring",
-        "layouts" => "windows arrange arrangement position restore save workspace monitor dock open start launch apps together set",
-        "network" => "wifi wi-fi internet connection speed test ip address dns router signal band channel ssid",
-        "capture" => "screenshot snip snipping print screen ocr text qr color colour picker eyedropper hex rgb record recording video film gif",
-        "files" => "rename batch bulk duplicates copies same space locked in use open photos date number",
-        "dictation" => "speech to text voice typing speak talk microphone transcribe whisper wispr hindi",
-        "automations" => "rules when if then trigger schedule automatic macro routine shortcut plugged battery idle wifi",
-        "timers" => "countdown stopwatch lap alarm clock reminder remind snooze",
-        "usage" => "screen time usage how long spent apps programs hours limit week",
-        "power" => "battery saver unplugged laptop brightness plan light dark night schedule",
-        "desk" => "corner minimise minimize hide windows tray show desktop mac always on top pin topmost front",
-        "startup" => "boot slow login autostart start programs launch speed",
-        "snap" => "windows layout tile tabs switcher alt resize maximise",
-        "tray-tidy" => "icons notification area hide",
-        "game-mode" => "gaming performance fps power",
-        "pomodoro" => "timer focus break concentrate",
-        "alerts" => "notifications warnings battery low hot",
-        "camera" => "webcam video mirror",
-        "wallpaper" => "background desktop picture",
-        "input" => "mouse keyboard scroll scrolling acceleration trackpad debounce super key",
-        "upkeep" => "clean cleaner cache junk storage space disk uninstall apps",
-        "shelf" => "drop files notes scratchpad",
-        "watch" => "follow window changes region",
-        "bluetooth" => "headphones sleep wireless",
-        "machine" => "fan fans hardware specs laptop pc temperature heat",
-        "agents" => "claude ai code",
-        _ => string.Empty,
-    };
+        _arranging = true;
+        var pinned = page.ModuleId is { } id && Pinned.Contains(id);
+        PinSwitch.Visibility = page.ModuleId is null ? Visibility.Collapsed : Visibility.Visible;
+        PinSwitch.IsChecked = pinned;
+        PinSwitch.ToolTip = pinned ? "Unpin from favourites" : "Pin to favourites";
+        AutomationProperties.SetName(PinSwitch, $"Pin {page.Title} to favourites");
 
-    private static string GlyphFor(string moduleId) => moduleId switch
-    {
-        "dynamic-island" => "\uE7C4",
-        "menu-bar" => "\uE7F4",
-        "mixer" => "\uE767",
-        "text-replace" => "\uE8D2",
-        "clipboard" => "\uE8C8",
-        "convert" => "\uE8B5",
-        "quick-panel" => "\uE945",
-        "palette" => "\uE773",
-        "snap" => "\uE744",
-        "tray-tidy" => "\uE712",
-        "layouts" => "\uE737",
-        "network" => "\uE701",
-        "desk" => "\uE75B",
-        "dictation" => "\uEC71",      // a microphone that is on; sound devices has the plain one
-        "capture" => "\uE7A8",        // a crop frame
-        "power" => "\uEBC0",
-        "game-mode" => "\uE7FC",
-        "alerts" => "\uE7BA",
-        "automations" => "\uE895",    // two arrows going round
-        "audio" => "\uE720",          // microphone
-        "camera" => "\uE714",         // a camera, not a film reel
-        "wallpaper" => "\uE91B",      // a picture frame
-
-        "display" => "\uE706",
-        "input" => "\uE962",
-        "upkeep" => "\uE74D",
-        "shelf" => "\uE74C",
-        "watch" => "\uE890",
-        "radial" => "\uE91B",
-        "agents" => "\uE756",
-        _ => "\uE700",
-    };
+        var under = pinned ? _favourites : page.Home;
+        foreach (var section in _sections) Nav.SetHoldsPage(section.Heading, ReferenceEquals(section, under));
+        if (under is { IsOpen: false }) under.Heading.IsChecked = true;
+        _arranging = false;
+    }
 }
