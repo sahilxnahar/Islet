@@ -13,6 +13,8 @@
     <Project Path="src/Islet.Modules.Display/Islet.Modules.Display.csproj" />
     <Project Path="src/Islet.Modules.DynamicIsland/Islet.Modules.DynamicIsland.csproj" />
     <Project Path="src/Islet.Modules.Files/Islet.Modules.Files.csproj" />
+    <Project Path="src/Islet.Modules.FolderRules/Islet.Modules.FolderRules.csproj" />
+    <Project Path="src/Islet.Modules.Preview/Islet.Modules.Preview.csproj" />
     <Project Path="src/Islet.Modules.Input/Islet.Modules.Input.csproj" />
     <Project Path="src/Islet.FanProbe/Islet.FanProbe.csproj" />
     <Project Path="src/Islet.Modules.Machine/Islet.Modules.Machine.csproj" />
@@ -28,6 +30,9 @@
     <Project Path="src/Islet.Modules.Power/Islet.Modules.Power.csproj" />
     <Project Path="src/Islet.Modules.Network/Islet.Modules.Network.csproj" />
     <Project Path="src/Islet.Modules.Timers/Islet.Modules.Timers.csproj" />
+    <Project Path="src/Islet.Modules.TextTools/Islet.Modules.TextTools.csproj" />
+    <Project Path="src/Islet.Modules.Presenter/Islet.Modules.Presenter.csproj" />
+    <Project Path="src/Islet.Modules.EyeBreaks/Islet.Modules.EyeBreaks.csproj" />
     <Project Path="src/Islet.Modules.Automations/Islet.Modules.Automations.csproj" />
     <Project Path="src/Islet.Modules.Dictation/Islet.Modules.Dictation.csproj" />
     <Project Path="src/Islet.Modules.Dictation/worker/Islet.Dictation.csproj" />

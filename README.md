@@ -46,6 +46,10 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 </table>
 ## What it does
 
+A Features page lists every part of Islet with a switch, and setups such as Essentials and Focus
+switch on several at once, with an undo. The sidebar has a search box, pins and an icons-only width. That page,
+the setups and the pins are from the next release.
+
 | | |
 |---|---|
 | **App window** | One window with every tool and every setting in it: a dashboard of what the machine is doing, the tools you use, and a page per module. Opens from the tray or `Islet.exe --open`, and closing it only puts it away. From the next release, `Ctrl+F` finds a feature by what it does. |
@@ -53,7 +57,8 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Menu bar** | A strip across the top with the readouts you choose — CPU, memory, GPU, free disk, network throughput, fans, battery, date, clock. It reserves its own height, so maximised windows stop below it. |
 | **Volume mixer** | Per-app volume and mute from the tray, with live level meters. Honest about the one thing it cannot do: Windows caps per-app volume at 100%. |
 | **Text replacement** | Type `omw`, get "On my way!". The macOS feature, on Windows — with case matching, multi-line expansions, and an importer for an Apple `.plist` list. |
-| **Clipboard history** | Searchable history on `Ctrl+Alt+V`, with pinning. Honours the standard markers that password managers use to keep secrets out of clipboard tools. |
+| **Clipboard history** | Searchable history on `Ctrl+Alt+V`, with pinning. Honours the standard markers that password managers use to keep secrets out of clipboard tools. From the next release it can also collect several copies and paste them one after another, off until you ask. |
+| **Text tools** | Select text in any app and press `Ctrl+Alt+J` for a small bar beside it: search the web, open a link, change capitals, tidy spaces, count words, copy without formatting, put in quotes. Or have it read aloud, offline, with the voices that Windows has. Your text is never saved. Off until you ask. Hindi has not yet been heard, for want of a Hindi voice here. From the next release. |
 | **Convert** | Drop files in, pick a format. Images go through Windows' own codecs — HEIC, JPEG, PNG, WEBP, TIFF and whatever else your machine has. Audio and video if `ffmpeg` is on PATH. |
 | **Snap** | Window layouts beyond what Windows offers: halves, quarters, thirds, two-thirds, centre — on keyboard shortcuts. |
 | **Window layouts** | Save where every window is under a name, and put them back with a click or a shortcut. It can do the same by itself when your monitors come back, which has not yet been tried with a real second monitor. Or make a set of apps, files, folders and web addresses, and open them all with one press. Off until you ask. From the next release. |
@@ -76,11 +81,15 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Sound devices** | Mute every microphone with one shortcut, switch to your preferred speakers when they appear, and send one app's sound to a device of its own. Never yet heard playing out of two devices at once. |
 | **Bluetooth on sleep** | Disconnects the Bluetooth devices you choose when the laptop sleeps, so your headphones go back to your phone. Not yet tried with real headphones. |
 | **Screenshots and screen recording** | A picture of an area, a window or a screen, with arrows, boxes, text and numbered steps, and a way to cover part of it that really removes what was there. Copy text out of anything on screen, offline; pick a colour; read a QR code. Record an area, a window or a screen to a video, with the computer's sound or a microphone if you want them, then trim it or make a GIF. Off until you ask. The microphone has not yet been tried with a real one. From the next release. |
+| **Presenter tools** | For lessons, calls and demos: draw on the screen with a mouse, a pen or a finger, zoom in round the pointer, dim everything but the window in use, and show clicks and shortcut keys, never what you type. Escape ends all of it. Off until you ask. Not yet tried with a real pen, a touch screen or a call. From the next release. |
 | **Dictation** | Hold or press a shortcut you choose and speak, and it is typed where your cursor is. Your voice is turned into text on this computer and is never sent anywhere. English and Hindi were tried with recordings, not yet both in one sentence; its maker lists about thirty more languages. Needs a 514 MB download that starts only when you press its button. Off until you ask. Not yet tried with a real microphone. From the next release. |
 | **Timers and reminders** | Several countdowns at once, a stopwatch with laps, and reminders at a time or on chosen days. One that came due while the laptop slept says that it is late. A running timer counts down in the Dynamic Island. From the next release. |
+| **Eye breaks** | A small reminder to look away from the screen, 20 seconds after every 20 minutes of use, and a longer break if you want one. It waits during films, calls, full-screen apps and Do Not Disturb, and never takes the keyboard. Off until you ask. From the next release. |
 | **Automations** | "When this happens, do these things": when the laptop is unplugged, an app starts, a time of day comes, a monitor or a headset is connected, or nobody has been there for a while. Choose from lists what Islet should do, open an app or a file, or show a notice. It never answers a question for you, never runs anything as administrator, and stops a rule that goes round in circles. Off until you ask. From the next release. |
 | **Time in apps** | How long each app was in front, by day and by week, with a gentle daily limit if you want one. The app's name only, never a title or a website, encrypted, and only on this computer. Off until you ask. From the next release. |
 | **Files** | Rename many files at once and see every new name first, with an undo. Find files you have twice, and send the spare copies to the Recycle Bin. See which program has a file open. From the next release. |
+| **Folder rules** | Rules that keep a folder such as Downloads tidy: move, rename or recycle files by type, name, size, age, or the site they came from. A rule shows you exactly what it would do before you switch it on, never replaces a file or deletes one for good, and every run can be undone. Off until you ask. From the next release. |
+| **Quick preview** | Select a file in File Explorer and press Space to see it: pictures, PDF, text and code, Markdown, tables, sound, film, and what is in a zip. The arrow keys go to the next one. PowerToys Peek and QuickLook answer the same key, so use one of them. Off until you ask. From the next release. |
 | **Battery mode and dark theme** | When the laptop is unplugged: a dimmer screen, another power plan, the Islet features you choose switched off, and everything put back when it is plugged in. Light and dark at times you pick. Off until you ask. Not yet tried by really pulling out the cable. From the next release. |
 | **Camera preview** | A live picture of your webcam in a small floating window. Never records. |
 | **Wallpaper** | A picture per screen, and a folder to rotate through. |

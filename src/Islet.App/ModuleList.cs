@@ -15,7 +15,9 @@ using Islet.Modules.Desk;
 using Islet.Modules.Dictation;
 using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
+using Islet.Modules.EyeBreaks;
 using Islet.Modules.Files;
+using Islet.Modules.FolderRules;
 using Islet.Modules.Input;
 using Islet.Modules.Layouts;
 using Islet.Modules.Machine;
@@ -25,12 +27,15 @@ using Islet.Modules.Network;
 using Islet.Modules.Palette;
 using Islet.Modules.Pomodoro;
 using Islet.Modules.Power;
+using Islet.Modules.Preview;
+using Islet.Modules.Presenter;
 using Islet.Modules.Quick;
 using Islet.Modules.Radial;
 using Islet.Modules.Shelf;
 using Islet.Modules.Snap;
 using Islet.Modules.Startup;
 using Islet.Modules.TextReplace;
+using Islet.Modules.TextTools;
 using Islet.Modules.Timers;
 using Islet.Modules.TrayTidy;
 using Islet.Modules.Upkeep;
@@ -154,13 +159,30 @@ internal static class ModuleList
         // and only ever between its shortcut and the end of the sentence.
         host.Register(new DictationModule());
 
+        // What to do with text selected in another program, and reading it aloud. Off by
+        // default: it takes a shortcut, and reads what is selected when that is pressed.
+        host.Register(new TextToolsModule());
+
         // Rename many files, find duplicates, and see what has a file open. On by default:
         // it does nothing at all until a button on its page is pressed.
         host.Register(new FilesModule());
 
+        // Rules that tidy folders such as Downloads. Off by default: it moves things nobody
+        // is holding. A rule does nothing until somebody has seen what it would do.
+        host.Register(new FolderRulesModule());
+
+        // Space shows the file that is selected in File Explorer. Off by default: it listens
+        // for a key everybody types, and PowerToys Peek and QuickLook answer the same one.
+        host.Register(new PreviewModule());
+
         // Screenshots, text and colours from the screen. Off until asked for: ShareX and
         // PowerToys do the same, and somebody may have them already.
         host.Register(new CaptureModule());
+
+        // Draw on the screen, zoom, dim the rest, show clicks and shortcut keys. Off until
+        // asked for: PowerToys does some of it. Enabling it registers one shortcut; its thread
+        // and windows are there only while one of the tools is on.
+        host.Register(new PresenterModule());
 
         // What the laptop does when it is unplugged, and the theme by time of day. Off
         // until asked for: it changes the brightness, the power plan and the theme.
@@ -172,6 +194,10 @@ internal static class ModuleList
         // object until somebody starts one: no timer, no file read, and a shortcut
         // bound to nothing.
         host.Register(new PomodoroModule());
+
+        // A reminder to look away from the screen. Off until asked for, because it interrupts.
+        // One timer, four times a minute, while it is on.
+        host.Register(new EyeBreaksModule());
 
         // A ring of actions at the cursor, drawn from the palette's command list so
         // the two cannot drift apart. Off by default: it takes a chord.

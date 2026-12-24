@@ -25,12 +25,21 @@ internal static class KnownCommands
         ["bluetooth.on-sleep"] = ["Disconnect your Bluetooth devices on sleep", "Keep Bluetooth devices connected on sleep"],
         ["camera.toggle"] = ["Show the camera preview", "Hide the camera preview"],
         ["capture.record-pause"] = ["Pause recording", "Go on recording"],
+        ["clipboard.collect"] = ["Collect copies to paste in order", "Stop collecting copies"],
         ["dictation.press"] = ["Start dictating", "Finish dictating and type it"],
         ["display.dim"] = ["Dim every screen", "Stop dimming the screens"],
+        ["eye-breaks.pause"] = ["Pause eye breaks", "Carry on with eye breaks"],
         ["mixer.toggle"] = ["Show the volume mixer", "Hide the volume mixer"],
         ["pomodoro.toggle"] = ["Start a focus block", "Pause the focus block", "Carry on with the focus block"],
         ["power.battery-mode"] = ["Turn battery mode on", "Turn battery mode off"],
+        ["presenter.dim"] = ["Dim everything but the window in use", "Stop dimming the other windows"],
+        ["presenter.draw"] = ["Draw on the screen", "Stop drawing and keep what is drawn"],
+        ["presenter.keys"] = ["Show the shortcut keys I press", "Stop showing the shortcut keys"],
+        ["presenter.pointer"] = ["Show a ring round the pointer", "Stop showing a ring round the pointer"],
+        ["presenter.toolbar"] = ["Show the presenter toolbar", "Hide the presenter toolbar"],
+        ["presenter.zoom"] = ["Zoom in on the screen", "Zoom back out"],
         ["quick-panel.toggle"] = ["Show the quick panel", "Hide the quick panel"],
+        ["text-tools.pause"] = ["Pause the reading", "Go on reading aloud"],
         ["timers.stopwatch"] = ["Start the stopwatch", "Pause the stopwatch", "Carry on with the stopwatch"],
         ["usage.pause"] = ["Pause counting time in apps", "Carry on counting time in apps"],
         ["watch.show"] = ["Watch the same window again", "Stop watching"],
@@ -48,7 +57,8 @@ internal static class KnownCommands
     /// <summary>Does something to one window, so the rule has to say whose.</summary>
     private static readonly HashSet<string> ForAWindow = new(StringComparer.Ordinal)
     {
-        "clipboard.history", "desk.hide-window", "desk.keep-on-top", "dictation.press", "snap.tabs.add",
+        "clipboard.all", "clipboard.history", "clipboard.next", "desk.hide-window", "desk.keep-on-top", "dictation.press", "snap.tabs.add",
+        "text-tools.read", "text-tools.show",
     };
 
     /// <summary>
@@ -65,6 +75,7 @@ internal static class KnownCommands
 
     internal static bool ActsOnAWindow(string id) =>
         ForAWindow.Contains(id) ||
+        id.StartsWith("text-tools.do.", StringComparison.Ordinal) ||
         (id.StartsWith("snap.", StringComparison.Ordinal) && id is not "snap.switcher" and not "snap.tabs.clear");
 
     internal static bool WatchesOrListens(string id) => Listening.Contains(id);

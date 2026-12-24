@@ -17,7 +17,8 @@ $ErrorActionPreference = 'Stop'
 $dotnet = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet\dotnet.exe'
 if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
 
-$what = if ($args.Count -eq 0) { @('update') } else { $args }
+# In brackets, or one word on its own would be text and arrive letter by letter.
+$what = @(if ($args.Count -eq 0) { "update" } else { $args })
 
 & $dotnet run --project (Join-Path $PSScriptRoot 'tool\Islet.Languages.Tool.csproj') -c Release --nologo -- @what
 exit $LASTEXITCODE

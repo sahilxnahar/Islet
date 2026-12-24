@@ -168,11 +168,11 @@ internal sealed partial class ToolbarView : UserControl
 
     private Button Push(StackPanel row, string glyph, string name, Action pressed)
     {
-        var button = new Button { Content = Icon(glyph), Style = (Style)Resources["push"] };
-        Label(button, name);
-        button.Click += (_, _) => pressed();
-        row.Children.Add(button);
-        return button;
+        var push = new Button { Content = Icon(glyph), Style = (Style)Resources["push"] };
+        Label(push, name);
+        push.Click += (_, _) => pressed();
+        row.Children.Add(push);
+        return push;
     }
 
     /// <summary>Its own font and the button's colour, both of which the app's style for text would change.</summary>

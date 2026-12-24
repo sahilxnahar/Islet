@@ -6,6 +6,7 @@ using System.Threading;
 using System.Windows;
 using Islet.Core;
 using Islet.Modules.Automations;
+using Islet.Modules.FolderRules;
 using Islet.Modules.Convert;
 using Islet.Modules.Desk;
 using Islet.Modules.Display;
@@ -176,6 +177,9 @@ public partial class App : System.Windows.Application
 
         var automations = _host.Modules.OfType<AutomationsModule>().First();
         automations.Connect(_host, page => ShowSettings(page));
+
+        // For the button in its notice, when a rule wants to touch more files than it may.
+        _host.Modules.OfType<FolderRulesModule>().First().Connect(page => ShowSettings(page));
 
         // The palette offers what every other module can do, and opens their pages.
         _host.Modules.OfType<PaletteModule>().First().Connect(new PaletteHost(

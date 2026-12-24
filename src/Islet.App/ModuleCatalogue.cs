@@ -56,9 +56,9 @@ internal static class ModuleCatalogue
     {
         "dynamic-island" or "menu-bar" or "quick-panel" or "palette" or "radial" or "tray-tidy" or "watch" => OnScreen,
         "snap" or "layouts" or "desk" or "input" => Windows,
-        "mixer" or "audio" or "display" or "camera" or "capture" or "wallpaper" => Sound,
-        "pomodoro" or "timers" or "alerts" or "automations" or "usage" or "game-mode" => Focus,
-        "clipboard" or "shelf" or "text-replace" or "dictation" or "convert" or "files" => Files,
+        "mixer" or "audio" or "display" or "camera" or "capture" or "presenter" or "wallpaper" => Sound,
+        "pomodoro" or "timers" or "eye-breaks" or "alerts" or "automations" or "usage" or "game-mode" => Focus,
+        "clipboard" or "shelf" or "text-replace" or "text-tools" or "dictation" or "convert" or "files" or "folder-rules" or "preview" => Files,
         "power" or "bluetooth" or "startup" or "machine" or "network" or "upkeep" or "agents" => ThisPc,
         _ => Other,
     };
@@ -92,7 +92,8 @@ internal static class ModuleCatalogue
         "audio" => TrKeywords("microphone mic mute speaker headphones output input"),
         "display" => TrKeywords("screen monitor dim brighter backlight"),
         "text-replace" => TrKeywords("snippets expander autocorrect abbreviations typing"),
-        "clipboard" => TrKeywords("copy paste history"),
+        "clipboard" => TrKeywords("copy paste history queue order several one after another"),
+        "text-tools" => TrKeywords("selected selection popup bar uppercase lowercase capitals case count words read aloud speak voice tts search"),
         "convert" => TrKeywords("heic jpg png pdf image video format files"),
         "quick-panel" => TrKeywords("toggles wifi settings"),
         "palette" => TrKeywords("launcher search commands run spotlight"),
@@ -101,9 +102,13 @@ internal static class ModuleCatalogue
         "network" => TrKeywords("wifi wi-fi internet connection speed test ip address dns router signal band channel ssid"),
         "capture" => TrKeywords("screenshot snip snipping print screen ocr text qr color colour picker eyedropper hex rgb record recording video film gif"),
         "files" => TrKeywords("rename batch bulk duplicates copies same space locked in use open photos date number"),
+        "folder-rules" => TrKeywords("downloads tidy clean sort organise organize automatic move rename recycle old installers hazel"),
+        "preview" => TrKeywords("quick look quicklook peek space bar view file pdf picture video without opening"),
         "dictation" => TrKeywords("speech to text voice typing speak talk microphone transcribe whisper wispr hindi"),
         "automations" => TrKeywords("rules when if then trigger schedule automatic macro routine shortcut plugged battery idle wifi"),
         "timers" => TrKeywords("countdown stopwatch lap alarm clock reminder remind snooze"),
+        "presenter" => TrKeywords("draw annotate pen marker arrow zoom magnify spotlight focus clicks pointer cursor keystrokes teach lesson demo presentation zoomit"),
+        "eye-breaks" => TrKeywords("eyes rest look away pause reminder 20 minutes stretch"),
         "usage" => TrKeywords("screen time usage how long spent apps programs hours limit week"),
         "power" => TrKeywords("battery saver unplugged laptop brightness plan light dark night schedule"),
         "desk" => TrKeywords("corner minimise minimize hide windows tray show desktop mac always on top pin topmost front"),
@@ -132,7 +137,9 @@ internal static class ModuleCatalogue
         "mixer" => "\uE767",
         "text-replace" => "\uE8D2",
         "clipboard" => "\uE8C8",
+        "text-tools" => "\uE8AC",     // an A with a cursor
         "convert" => "\uE8B5",
+        "preview" => "\uE8FF",
         "quick-panel" => "\uE945",
         "palette" => "\uE773",
         "snap" => "\uE744",
@@ -156,6 +163,8 @@ internal static class ModuleCatalogue
         "watch" => "\uE890",
         "radial" => "\uEA3A",         // a ring
         "pomodoro" => "\uE916",       // a stopwatch
+        "eye-breaks" => "\uE7B3",     // an eye with rays; watch has the plain one
+        "presenter" => "\uE76D",      // a pen on a screen
         "bluetooth" => "\uE702",
         "agents" => "\uE756",
         _ => "\uEA86",                // a piece of a puzzle: nobody has chosen one yet

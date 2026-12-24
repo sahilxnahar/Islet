@@ -108,6 +108,11 @@ public static class DataFiles
         Keep("clipboard-settings.json", "Clipboard settings, not the history"),
         Keep("desk.json", "Hot corners, and hiding or keeping windows on top"),
         Keep("display-settings.json", "Brightness"),
+        Keep("folder-rules.json", "Folder rules, which wait to be looked at on the new computer") with
+        {
+            // Which rules were switched on on this computer, and the key that vouches for it.
+            StaysHere = ["seen", "seenKey"],
+        },
         Keep("input-settings.json", "Mouse, touchpad and keyboard") with
         {
             // The pointer speed Windows had before Islet changed it. Carrying it over
@@ -135,12 +140,16 @@ public static class DataFiles
         Keep("network.json", "Past speed test results"),
         Keep("menubar-settings.json", "Menu bar"),
         Keep("messaging-downloads.json", "Messaging download rules"),
+        Keep("eye-breaks.json", "Eye breaks, not how long the computer was used"),
+        Keep("presenter.json", "Presenter tools, never what was drawn"),
         Keep("palette-settings.json", "Command palette") with
         {
             // A record of what was used, not a choice anyone made.
             StaysHere = ["recent"],
         },
         Keep("pomodoro.json", "Focus timer"),
+        Keep("text-tools.json", "Choices for selected text and reading aloud, never the text"),
+        Keep("preview.json", "Choices for the quick preview"),
         Keep("timers.json", "Timer and reminder choices"),
         Keep("dictation.json", "Dictation choices, never what was said"),
         Keep("usage.json", "Choices for time in apps, not what is recorded or which apps are left out"),
@@ -181,6 +190,7 @@ public static class DataFiles
         Leave("usage", "How long each app was used, and which are left out. Private, and encrypted so that only one Windows account can read it."),
         Leave("automations-runs.json", "When each rule last ran on this computer. A record, not a choice."),
         Leave("rename-undo.jsonl", "Undoes the last rename on this computer."),
+        Leave("folder-rules-history.json", "What the folder rules did on this computer, so that it can be undone."),
         Leave("game-mode-restore.json", "Undoes game mode on this computer after a crash."),
         Leave("do-not-disturb-restore.txt", "Undoes Do Not Disturb on this computer after a crash."),
         Leave("hidden-windows.json", "Brings back windows hidden on this computer if Islet is stopped."),
