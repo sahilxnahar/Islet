@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the checks beside every other module: no test
+    framework, no packages. The clock, the alarm and the bell in it are pretend ones, so it
+    makes no sound, shows no window and is safe to run while Islet is live.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Timers.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Timers.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Timers.csproj" />
+  </ItemGroup>
+
+</Project>

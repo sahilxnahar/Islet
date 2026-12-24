@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: Windows' real clock and timer, pictures of the pages drawn
+    off the screen, and what waiting costs. It changes nothing on the computer and makes no
+    sound.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Timers.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Timers.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Timers.csproj" />
+  </ItemGroup>
+
+</Project>
