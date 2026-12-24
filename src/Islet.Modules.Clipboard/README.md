@@ -153,6 +153,10 @@ Two things had to be got right:
 It cannot paste into a program that runs as administrator. Windows drops the keys without
 saying so, and the count goes down all the same: go back one.
 
+Switched on and not in use it is two more shortcuts and nothing else: no thread, no timer,
+and no memory that could be measured. While the control is on the screen the process has
+about 19 MB more, and it goes when the control does (`order-idle` in the Text Tools harness).
+
 ### When another part of Islet uses the clipboard
 
 Text Tools sometimes copies to read a selection, and puts back what was there. It says so

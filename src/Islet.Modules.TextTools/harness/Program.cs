@@ -20,7 +20,7 @@ namespace Islet.Modules.TextTools.Harness;
 /// </summary>
 internal static partial class Program
 {
-    private const string Usage = "reading | whole | mouse | edge | order | order-edge | speech | idle | pictures FOLDER";
+    private const string Usage = "reading | whole | mouse | edge | order | order-edge | speech | idle | order-idle | pictures FOLDER";
 
     private static int _failed;
 
@@ -39,6 +39,7 @@ internal static partial class Program
             case ["window", var kind]: return TestWindow.Run(kind);
             case ["speech"]: Speech(); break;
             case ["idle"]: Idle(); break;
+            case ["order-idle"]: OrderIdle(); break;
             case ["pictures", var folder]: Pictures(folder); break;
             default: Console.WriteLine(Usage); return 2;
         }

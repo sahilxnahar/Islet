@@ -115,5 +115,5 @@ real clipboard does it on a hidden desktop with one of its own.
 
 `harness` is for trying it on real windows, which it opens itself: `reading`, `whole`, `mouse`, `edge`
 (Microsoft Edge with a throwaway profile), `order` and `order-edge` (pasting in order, which is part of
-Clipboard history), `speech`, `idle` and `pictures FOLDER`. The first six press
+Clipboard history), `speech`, `idle`, `order-idle` and `pictures FOLDER`. The first six press
 keys, so leave the keyboard alone while they run. They wait until you do, and put the clipboard back.

@@ -48,6 +48,30 @@ internal static partial class Program
         foreach (var thing in things) order.Take(new ClipboardEntry { Text = thing });
     }
 
+    /// <summary>What paste in order costs while nobody uses it, and with ten short copies waiting.</summary>
+    private static void OrderIdle()
+    {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadTheme(app, light: false);
+        ShortcutRegistry.Shared.Add(new ShortcutAction("harness.any", "Tools", "Any", default), static () => { });
+
+        // The first window of a program loads the graphics driver, and Islet has always had one by then.
+        var first = new Window { ShowActivated = false, ShowInTaskbar = false, Width = 200, Height = 100, Left = 0, Top = 0, Title = "Islet harness" };
+        first.Show();
+        Wait(12);
+        Console.WriteLine($"  before:                       {Cost()}");
+        using var module = OrderModule();
+        Wait(12);
+        Console.WriteLine($"  switched on:                  {Cost()}");
+        Collect(module.Order!, [.. Enumerable.Range(1, 10).Select(static n => $"copy {n}")]);
+        Wait(10);
+        Console.WriteLine($"  ten copies waiting:           {Cost()}");
+        module.Order!.Cancel();
+        Wait(10);
+        Console.WriteLine($"  cancelled:                    {Cost()}");
+        first.Close();
+    }
+
     private static void OrderLive()
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
