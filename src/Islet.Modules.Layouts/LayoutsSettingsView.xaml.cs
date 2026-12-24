@@ -12,7 +12,7 @@ using Islet.Core;
 namespace Islet.Modules.Layouts;
 
 /// <summary>
-/// The saved layouts, and the two options.
+/// The saved layouts, the sets (<see cref="SetsCard"/>), and the two options.
 ///
 /// Every button names its layout to a screen reader: four rows of "Restore, Replace,
 /// Rename, Delete" are otherwise sixteen buttons with four names. And since restoring,
@@ -30,6 +30,7 @@ public partial class LayoutsSettingsView : UserControl
     {
         _module = module;
         InitializeComponent();
+        SetsHost.Child = new SetsCard(module);
 
         StartMissing.IsChecked = module.StartMissing;
         FollowMonitors.IsChecked = module.FollowMonitors;
@@ -129,8 +130,10 @@ public partial class LayoutsSettingsView : UserControl
 
         NoneYet.Visibility = layouts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        UndoButton.Content = _module.UndoText ?? "";
-        UndoButton.Visibility = _module.UndoText is null ? Visibility.Collapsed : Visibility.Visible;
+        // What was done to a set is undone beside the sets.
+        var undo = _module.UndoIsOfSets ? null : _module.UndoText;
+        UndoButton.Content = undo ?? "";
+        UndoButton.Visibility = undo is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private Border Row(LayoutSummary layout)

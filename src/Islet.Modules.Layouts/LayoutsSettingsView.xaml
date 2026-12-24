@@ -57,6 +57,9 @@
             </StackPanel>
         </Border>
 
+        <!-- SetsCard.cs -->
+        <Border x:Name="SetsHost" Style="{StaticResource Card}" />
+
         <Border Style="{StaticResource Card}">
             <StackPanel>
                 <TextBlock Text="WHEN RESTORING" Style="{StaticResource Heading}" />
@@ -83,7 +86,9 @@
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="Windows does not let Islet move a program running as administrator. When that happens, Islet names the program." />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                           Text="Layouts cover the virtual desktop you are looking at. The Shortcuts page has a shortcut for each layout; none has a key until you give it one." />
+                           Text="Layouts cover the virtual desktop you are looking at. The Shortcuts page has a shortcut for each layout and each set; none has a key until you give it one." />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                           Text="A set never opens anything as administrator. A web address opens every time, because Islet cannot see which pages a browser has open." />
             </StackPanel>
         </Border>
 

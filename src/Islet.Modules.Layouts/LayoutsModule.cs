@@ -15,8 +15,8 @@ public sealed record LayoutSummary(string Id, string Name, string Detail);
 /// <summary>
 /// Saves where every window is under a name, and puts them back.
 ///
-/// Costs nothing until used. Starting reads one small file, if there is one, because a
-/// saved layout can have a shortcut and a shortcut has to be claimed to work. There is
+/// Costs nothing until used. Starting reads two small files, if they are there, because a
+/// layout or a set can have a shortcut and a shortcut has to be claimed to work. There is
 /// no window, no timer and no hook unless "put windows back when monitors return" is
 /// on, and what that costs is set out in <see cref="MonitorWatcher"/>.
 ///
@@ -51,21 +51,27 @@ public sealed partial class LayoutsModule : IModule, IConfigurableModule
     private string _lastComplaint = "";
 
     /// <summary>The one thing that can be taken back, and what to call doing so.</summary>
-    private (string Text, Func<Task<string>> Do)? _undo;
+    private (string Text, Func<Task<string>> Do, bool OfSets)? _undo;
 
-    public LayoutsModule() : this(new Desktop())
+    public LayoutsModule() : this(new Desktop(), new Launcher())
     {
     }
 
-    /// <summary>For the checks and the harness, which supply a desktop of their own.</summary>
-    internal LayoutsModule(IDesktop desktop) => _desktop = desktop;
+    /// <summary>For the checks and the harness, which supply a desktop and pretend programs of their own.</summary>
+    /// <param name="pause">Between looks for a window that should be on its way.</param>
+    internal LayoutsModule(IDesktop desktop, ILauncher launcher, TimeSpan? pause = null)
+    {
+        _desktop = desktop;
+        _launcher = launcher;
+        _pause = pause ?? TimeSpan.FromMilliseconds(250);
+    }
 
     public string Id => "layouts";
 
     public string Name => "Window layouts";
 
     public string Description =>
-        "Saves where all your windows are under a name, and puts them back there.";
+        "Saves where all your windows are, puts them back, and opens a set of apps together.";
 
     /// <summary>
     /// Off until asked for, like the Snap module and for its reason: it moves windows
@@ -93,8 +99,7 @@ public sealed partial class LayoutsModule : IModule, IConfigurableModule
         shortcuts.Add(new ShortcutAction(UndoShortcutId, Group, "Undo the last layout change", default),
             () => FromShortcut(UndoAsync, alwaysSay: false));
 
-        foreach (var layout in Store.Layouts) AddShortcut(layout);
-
+        SyncShortcuts();
         SyncWatcher();
     }
 
@@ -102,6 +107,8 @@ public sealed partial class LayoutsModule : IModule, IConfigurableModule
     {
         if (!_running) return;
         _running = false;
+
+        _opening?.Cancel();
 
         var watching = _watcher is not null;
         SyncWatcher();
@@ -113,13 +120,14 @@ public sealed partial class LayoutsModule : IModule, IConfigurableModule
         shortcuts.Remove(SaveShortcutId);
         shortcuts.Remove(RestoreShortcutId);
         shortcuts.Remove(UndoShortcutId);
-        foreach (var layout in Store.Layouts) shortcuts.Remove(ShortcutIdOf(layout));
+        foreach (var (id, _, _) in PerItemShortcuts()) shortcuts.Remove(id);
 
         _undo = null;
 
         // Read again on the next start, so that a settings file put back from a backup
         // while this was off is the one that counts.
         _store = null;
+        _sets = null;
     }
 
     public object CreateSettingsView() => new LayoutsSettingsView(this);
@@ -131,6 +139,9 @@ public sealed partial class LayoutsModule : IModule, IConfigurableModule
 
     /// <summary>What undoing would do, "Undo deleting Work", or null when there is nothing to undo.</summary>
     public string? UndoText => _undo?.Text;
+
+    /// <summary>What can be undone was done to a set, so the page offers it beside the sets.</summary>
+    internal bool UndoIsOfSets => _undo is { OfSets: true };
 
     /// <summary>
     /// Saves the windows as they are now. A layout that already has this name is
@@ -247,17 +258,19 @@ public sealed partial class LayoutsModule : IModule, IConfigurableModule
 
     // ------------------------------------------------------------------
 
-    private async Task<(string Text, RestoreReport? Report)> RestoreAsync(string id, SavedLayout? exactly)
+    private async Task<(string Text, RestoreReport? Report)> RestoreAsync(
+        string id, SavedLayout? exactly, bool stillComing = false)
     {
         if ((exactly ?? Store.Find(id)) is not { } layout) return ("That layout is no longer there.", null);
 
-        var startMissing = exactly is null && Store.StartMissing;
+        // A set has just opened what it is for. Its own list says what that is.
+        var startMissing = exactly is null && !stillComing && Store.StartMissing;
 
         var (before, report) = await OffThread(async () =>
         {
             var now = Arranger.Capture(_desktop, "", "", DateTime.UtcNow);
             var done = await Arranger.RestoreAsync(
-                _desktop, layout, bringForward: true, startMissing, TimeSpan.FromMilliseconds(500), looks: 40);
+                _desktop, layout, bringForward: true, startMissing, _pause * 2, looks: 40, stillComing);
             return (now, done);
         });
 
@@ -355,48 +368,54 @@ public sealed partial class LayoutsModule : IModule, IConfigurableModule
 
     private const string NotWritten = " It could not be written to disk, so it will be lost when Islet closes.";
 
-    private void SetUndo(string text, Func<Task<string>> undo)
+    private void SetUndo(string text, Func<Task<string>> undo, bool ofSets = false)
     {
-        _undo = (text, undo);
+        _undo = (text, undo, ofSets);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private bool Commit()
+    private bool Commit(Func<bool>? save = null)
     {
-        var written = Store.Save();
+        var written = (save ?? Store.Save)();
         if (_running) SyncShortcuts();
         return written;
     }
 
     // ---- shortcuts ----
 
-    private static string ShortcutIdOf(SavedLayout layout) => "layouts.restore." + layout.Id;
+    private const string RestorePrefix = "layouts.restore.";
 
-    private void AddShortcut(SavedLayout layout)
+    /// <summary>One for each layout and each set: its id, what it is called, and what it does.</summary>
+    private IEnumerable<(string Id, string Name, Action Run)> PerItemShortcuts()
     {
-        var id = layout.Id;
-        ShortcutRegistry.Shared.Add(
-            new ShortcutAction(ShortcutIdOf(layout), Group, $"Restore {layout.Name}", default),
-            () => FromShortcut(() => RestoreAsync(id), alwaysSay: false));
+        foreach (var layout in Store.Layouts)
+        {
+            yield return (RestorePrefix + layout.Id, $"Restore {layout.Name}",
+                () => FromShortcut(() => RestoreAsync(layout.Id), alwaysSay: false));
+        }
+
+        foreach (var set in SetsFile.Sets)
+            yield return (OpenPrefix + set.Id, $"Open {set.Name}", () => OpenFromShortcut(set.Id));
     }
 
     /// <summary>
-    /// One shortcut per layout, listed on the Shortcuts page and bound to nothing. A
-    /// deleted layout's key goes back to Windows but stays in the file, so undoing the
-    /// deletion brings the key back with it.
+    /// Listed on the Shortcuts page and bound to nothing. The key of a layout or set that
+    /// is deleted goes back to Windows but stays in the file, so undoing the deletion
+    /// brings the key back with it.
     /// </summary>
     private void SyncShortcuts()
     {
         var shortcuts = ShortcutRegistry.Shared;
         var listed = shortcuts.Bindings
             .Select(b => b.Action)
-            .Where(a => a.Id.StartsWith("layouts.restore.", StringComparison.Ordinal))
+            .Where(a => a.Id.StartsWith(RestorePrefix, StringComparison.Ordinal) ||
+                        a.Id.StartsWith(OpenPrefix, StringComparison.Ordinal))
             .ToDictionary(a => a.Id, a => a.Name, StringComparer.Ordinal);
 
-        foreach (var layout in Store.Layouts)
+        foreach (var (id, name, run) in PerItemShortcuts())
         {
-            if (!listed.Remove(ShortcutIdOf(layout), out var name) || name != $"Restore {layout.Name}")
-                AddShortcut(layout);
+            if (!listed.Remove(id, out var now) || now != name)
+                shortcuts.Add(new ShortcutAction(id, Group, name, default), run);
         }
 
         foreach (var id in listed.Keys) shortcuts.Remove(id);

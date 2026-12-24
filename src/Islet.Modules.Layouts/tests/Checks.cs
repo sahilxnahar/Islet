@@ -28,7 +28,7 @@ namespace Islet.Modules.Layouts.Tests;
 /// arrangement overwritten by the heap Windows makes when a monitor goes. Nothing here
 /// sees the real desktop, so it is safe to run while Islet is.
 /// </summary>
-internal static class Checks
+internal static partial class Checks
 {
     private static int _passed;
     private static int _failed;
@@ -62,6 +62,7 @@ internal static class Checks
         StoreChecks();
         ModuleChecks();
         ShortcutChecks();
+        SetChecks();
         PageChecks();
 
         Console.WriteLine();
@@ -623,7 +624,7 @@ internal static class Checks
         Section("Save, restore, rename, delete and undo");
 
         var desktop = Desktop3();
-        var module = new LayoutsModule(desktop);
+        var module = ModuleOn(desktop);
         Check("it is off until asked for", !module.EnabledByDefault);
 
         Eq("saving says so", "Saved 3 windows as Work.", module.SaveAsync(" Work ").Result);
@@ -671,7 +672,7 @@ internal static class Checks
     {
         Section("Shortcuts");
 
-        var module = new LayoutsModule(Desktop3());
+        var module = ModuleOn(Desktop3());
         List<ShortcutBinding> Mine() => [.. ShortcutRegistry.Shared.Bindings.Where(b => b.Action.Id.StartsWith("layouts.", StringComparison.Ordinal))];
 
         module.SaveAsync("Work").Wait();
@@ -718,7 +719,7 @@ internal static class Checks
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
 
         var desktop = Desktop3();
-        var module = new LayoutsModule(desktop);
+        var module = ModuleOn(desktop);
         var view = (LayoutsSettingsView)module.CreateSettingsView();
         Lay(view);
 
@@ -763,11 +764,13 @@ internal static class Checks
         Check("deleting can be undone from the page", module.Layouts[0].Name == "Office");
 
         foreach (var layout in module.Layouts) module.Delete(layout.Id);
+
+        SetsOnThePage();
     }
 
     private static void CheckNames(FrameworkElement view, string where)
     {
-        var controls = All(view).OfType<Control>().Where(c => c.IsVisibleIn(view) && c is Button or TextBox or CheckBox).ToList();
+        var controls = All(view).OfType<Control>().Where(c => c.IsVisibleIn(view) && c is Button or TextBox or CheckBox or ComboBox).ToList();
         var names = controls.Select(NameOf).ToList();
 
         Check($"{where}: every control can be reached with Tab", controls.Count > 5 && controls.All(c => c.IsTabStop && c.Focusable));

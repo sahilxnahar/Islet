@@ -10,6 +10,38 @@ public sealed partial class LayoutsModule : IOffersCommands
 {
     public IEnumerable<ModuleCommand> Commands()
     {
+        foreach (var set in Sets)
+        {
+            yield return new ModuleCommand
+            {
+                Id = OpenPrefix + set.Id,
+                Title = "Open " + set.Name,
+                Subtitle = set.NeedsChecking ? "Needs looking through first" : set.Detail,
+                Glyph = "\uE8A7",
+                Keywords = "set start launch apps together workspace",
+                OpensWindow = true,
+                Run = context =>
+                {
+                    if (set.NeedsChecking) context.OpenPage?.Invoke(Name);
+                    OpenFromShortcut(set.Id);
+                    return null;
+                },
+            };
+        }
+
+        if (Opening is { } busy)
+        {
+            yield return new ModuleCommand
+            {
+                Id = "layouts.open-stop",
+                Title = "Stop opening " + busy,
+                Subtitle = "What is open stays open",
+                Glyph = "\uE71A",
+                Keywords = "cancel set apps",
+                Run = _ => StopOpening(),
+            };
+        }
+
         foreach (var layout in Layouts)
         {
             yield return Offer("layouts.restore." + layout.Id, "Restore " + layout.Name, layout.Detail,

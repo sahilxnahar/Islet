@@ -28,7 +28,7 @@ namespace Islet.Modules.Layouts.Harness;
 ///
 /// <para>Modes: <c>arrange</c> and <c>refuse</c> are the two halves of the checks. Each
 /// opens windows of its own and sees no others, so they can run side by side, which is
-/// what run-live-checks.ps1 does. <c>shot &lt;folder&gt;</c> draws the settings page
+/// what run-live-checks.ps1 does, and <c>sets</c> as well. <c>shot &lt;folder&gt;</c> draws the settings page
 /// to a file. <c>time</c> reads the whole desktop's windows, changes nothing, prints
 /// counts and milliseconds only. The rest are used by the checks on copies of this
 /// program.</para>
@@ -48,6 +48,8 @@ internal static class Program
             case "nudge": return Nudge(args);
             case "shot": return Shot(args[1]);
             case "time": return Time();
+            case null when Path.GetFileNameWithoutExtension(Environment.ProcessPath)!.StartsWith(Pretend, StringComparison.Ordinal):
+                return ShowWindow(["window", Path.GetFileNameWithoutExtension(Environment.ProcessPath)!, "40", "40", "420", "260"]);
         }
 
         try
@@ -56,8 +58,9 @@ internal static class Program
             {
                 case "arrange": Arrange().GetAwaiter().GetResult(); break;
                 case "refuse": Refuse().GetAwaiter().GetResult(); break;
+                case "sets": OpenSets().GetAwaiter().GetResult(); break;
                 default:
-                    Console.WriteLine("arrange | refuse | shot <folder> | time");
+                    Console.WriteLine("arrange | refuse | sets | shot <folder> | time");
                     return 2;
             }
         }
@@ -123,6 +126,8 @@ internal static class Program
         return process;
     }
 
+    private static void NothingToOpen(ProcessStartInfo _) => throw new InvalidOperationException("This check opens nothing.");
+
     private static string Text(int number) => number.ToString(CultureInfo.InvariantCulture);
 
     private static Desktop OnlyMine()
@@ -184,7 +189,7 @@ internal static class Program
         Check("one that cannot be resized reads as such", !Now("E").Resizable && Now("A").Resizable);
 
         // ---- save, move, restore ----
-        var module = new LayoutsModule(desktop);
+        var module = new LayoutsModule(desktop, new Launcher(NothingToOpen));
         Console.WriteLine("  " + await module.SaveAsync("Check"));
         var id = module.Layouts.Single().Id;
         var saved = desktop.Windows().ToDictionary(w => w.Title, w => (w.Facts.Bounds, w.Facts.Shown));
@@ -216,7 +221,7 @@ internal static class Program
         Open("layouts check B", 700, 500, 400, 300);
         Open("layouts check A", 100, 500, 400, 300);
         WaitFor(2);
-        module = new LayoutsModule(OnlyMine());
+        module = new LayoutsModule(OnlyMine(), new Launcher(NothingToOpen));
         Console.WriteLine("  " + await module.RestoreAsync(id));
         Thread.Sleep(500);
         Check("closed and opened again, two windows of one program find their own places",
@@ -419,6 +424,100 @@ internal static class Program
         return 0;
     }
 
+    // ---- sets ----
+
+    /// <summary>
+    /// What the pretend programs are called. They are copies of this one, which opens a
+    /// window when it finds itself under such a name: a set cannot pass it arguments.
+    /// </summary>
+    private const string Pretend = "IsletPretend";
+
+    /// <summary>The real launcher and the real desktop, which sees the pretend programs' windows and no others.</summary>
+    private static async Task OpenSets()
+    {
+        string Copy(string name)
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, Pretend + name + ".exe");
+            File.Copy(Environment.ProcessPath!, path, overwrite: true);
+            return path;
+        }
+
+        string mail = Copy("Mail"), chat = Copy("Chat");
+        static Process[] Running(string name) => Process.GetProcessesByName(Pretend + name);
+
+        var desktop = new Desktop(id =>
+        {
+            try
+            {
+                using var process = Process.GetProcessById((int)id);
+                return process.ProcessName.StartsWith(Pretend, StringComparison.Ordinal);
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        });
+
+        try
+        {
+            var module = new LayoutsModule(desktop, new Launcher());
+            module.AddSet("Work");
+            var id = module.Sets[0].Id;
+            module.AddItem(id, SetItems.File(mail));
+            module.AddItem(id, SetItems.File(chat));
+
+            Check("adding things starts nothing", Running("Mail").Length + Running("Chat").Length == 0);
+            var said = await module.OpenSetAsync(id);
+            Check("both start: " + said, said == $"Opened {Pretend}Mail.exe and {Pretend}Chat.exe.");
+            Check("one of each", Running("Mail").Length == 1 && Running("Chat").Length == 1);
+
+            OpenWindow WindowOf(string name) => desktop.Windows().Single(w => w.Title == Pretend + name);
+            MoveRaw(WindowOf("Mail").Handle, 60, 80, 700, 500);
+            MoveRaw(WindowOf("Chat").Handle, 800, 120, 640, 420);
+            await Task.Delay(300);
+            var wanted = (Mail: WindowOf("Mail").Facts.Bounds, Chat: WindowOf("Chat").Facts.Bounds);
+            await module.SaveAsync("Desk");
+            module.SetLayoutOf(id, module.Layouts[0].Id);
+
+            foreach (var process in Running("Mail")) process.Kill();
+            await Task.Delay(500);
+            var regedit = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "regedit.exe");
+            var before = Process.GetProcessesByName("regedit").Length;
+            module.AddItem(id, SetItems.File(regedit));
+            module.AddItem(id, SetItems.File(@"C:\Islet check\not there.txt"));
+            module.MoveItem(id, 2, -1);
+            module.MoveItem(id, 1, -1);
+
+            said = await module.OpenSetAsync(id);
+            Check("only the missing one starts: " + said, said.Contains($"Opened {Pretend}Mail.exe.", StringComparison.Ordinal) &&
+                said.Contains($"Already open: {Pretend}Chat.exe.", StringComparison.Ordinal) && Running("Chat").Length == 1);
+            Check("the other two are named, and neither stopped it", said.Contains("Could not open regedit.exe, because it asks to run as administrator", StringComparison.Ordinal) &&
+                said.Contains("Could not open not there.txt, because it is no longer there.", StringComparison.Ordinal));
+            Check("nothing asked for administrator", Process.GetProcessesByName("regedit").Length == before && Process.GetProcessesByName("consent").Length == 0);
+            Check("and both windows are where the layout has them",
+                WindowOf("Mail").Facts.Bounds == wanted.Mail && WindowOf("Chat").Facts.Bounds == wanted.Chat);
+
+            said = await module.OpenSetAsync(id);
+            Check("a second time starts nothing", !said.Contains("Opened", StringComparison.Ordinal) && Running("Mail").Length == 1 && Running("Chat").Length == 1);
+
+            // Read, and nothing done with it. Counts only: what is installed here is nobody's business.
+            var launcher = new Launcher();
+            var watch = Stopwatch.StartNew();
+            var apps = launcher.Apps();
+            Console.WriteLine($"        {apps.Count} apps in the Start menu, {watch.ElapsedMilliseconds} ms; {launcher.OpenFolders().Count} folders open; " +
+                              $"{launcher.FreeMemory() / 1024 / 1024} MB free");
+            Check("the Start menu's list can be read", apps.Count > 10 && apps.All(a => a.Id.Length > 0 && a.Name.Length > 0));
+            Check("and has File Explorer in it", apps.Any(a => a.Id == "Microsoft.Windows.Explorer"));
+        }
+        finally
+        {
+            foreach (var process in Running("Mail").Concat(Running("Chat"))) process.Kill();
+            await Task.Delay(300);
+            File.Delete(mail);
+            File.Delete(chat);
+        }
+    }
+
     // ---- the page ----
 
     private static int Shot(string folder)
@@ -426,7 +525,7 @@ internal static class Program
         Directory.CreateDirectory(folder);
         _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
 
-        foreach (var theme in new[] { "Dark", "Light" })
+        foreach (var (theme, editing) in new[] { ("Dark", false), ("Light", false), ("Dark", true), ("Light", true) })
         {
             Application.Current.Resources.MergedDictionaries.Clear();
             foreach (var file in new[] { $"Theme.{theme}.xaml", "Theme.xaml" })
@@ -448,11 +547,32 @@ internal static class Program
             };
             store.Save();
 
-            var module = new LayoutsModule(OnlyMine());
+            var sets = new SetStore
+            {
+                Sets =
+                [
+                    new()
+                    {
+                        Id = "w", Name = "Work", LayoutId = "a",
+                        Items =
+                        [
+                            new() { Kind = SetItemKind.App, Target = "Example.Mail!App", AppName = "Mail" },
+                            SetItems.File(@"C:\Work\Plan 2026.docx"), SetItems.Folder(@"C:\Work\Reports"), SetItems.Address("calendar.example.com/week")!,
+                        ],
+                    },
+                    new() { Id = "e", Name = "Evening", Items = [SetItems.Address("example.com")!, new() { Kind = SetItemKind.App, Target = "Example.Music!App", AppName = "Music" }] },
+                ],
+            };
+            foreach (var set in sets.Sets) sets.MarkSeen(set);
+            sets.Sets.Add(new() { Id = "o", Name = "From the old laptop", Items = [new() { Kind = SetItemKind.App, Target = "Example.Notes!App", AppName = "Notes" }, SetItems.File(@"D:\Tools\timer.exe")] });
+            sets.Save();
+
+            var module = new LayoutsModule(OnlyMine(), new Launcher(NothingToOpen));
             module.Delete("a");
             var page = new Border { Padding = new Thickness(24), Child = (UIElement)module.CreateSettingsView(), Width = 760 };
             _ = module.UndoAsync();
             page.SetResourceReference(Border.BackgroundProperty, "Bg");
+            if (editing) Press(page, "Edit the set Work");
             page.Measure(new Size(760, double.PositiveInfinity));
             page.Arrange(new Rect(page.DesiredSize));
             page.UpdateLayout();
@@ -462,11 +582,30 @@ internal static class Program
             picture.Render(page);
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(picture));
-            using var output = File.Create(Path.Combine(folder, $"layouts-{theme}.png"));
+            using var output = File.Create(Path.Combine(folder, $"layouts-{theme}{(editing ? "-editing" : "")}.png"));
             encoder.Save(output);
         }
 
         return 0;
+    }
+
+    private static void Press(FrameworkElement page, string name)
+    {
+        page.Measure(new Size(760, double.PositiveInfinity));
+        page.Arrange(new Rect(page.DesiredSize));
+        page.UpdateLayout();
+        Under(page).OfType<Button>().Single(b => System.Windows.Automation.AutomationProperties.GetName(b) == name)
+            .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+
+        static IEnumerable<DependencyObject> Under(DependencyObject root)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                yield return child;
+                foreach (var below in Under(child)) yield return below;
+            }
+        }
     }
 
     private static void Check(string what, bool ok)

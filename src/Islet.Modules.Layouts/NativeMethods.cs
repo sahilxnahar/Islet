@@ -183,6 +183,26 @@ internal static partial class NativeMethods
     [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial int GetApplicationUserModelId(IntPtr process, ref uint length, [Out] char[] id);
 
+    // ---- how much room there is ----
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct MemoryStatus
+    {
+        public uint Length;
+        public uint Load;
+        public ulong TotalPhysical;
+        public ulong AvailablePhysical;
+        public ulong TotalPageFile;
+        public ulong AvailablePageFile;
+        public ulong TotalVirtual;
+        public ulong AvailableVirtual;
+        public ulong AvailableExtended;
+    }
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GlobalMemoryStatusEx(ref MemoryStatus status);
+
     // ---- being told that windows moved ----
 
     internal const uint EventSystemForeground = 0x0003;

@@ -54,13 +54,12 @@ internal sealed record RestoreReport(
         }
     }
 
-    internal static string List(IReadOnlyList<string> names)
+    internal static string List(IReadOnlyList<string> names, int most = 5)
     {
         var distinct = names.Distinct().ToList();
-        const int Most = 5;
 
-        if (distinct.Count > Most)
-            return string.Join(", ", distinct.Take(Most)) + $" and {distinct.Count - Most} more";
+        if (distinct.Count > most)
+            return string.Join(", ", distinct.Take(most)) + $" and {distinct.Count - most} more";
 
         return distinct.Count < 2
             ? string.Concat(distinct)
@@ -95,8 +94,13 @@ internal static class Arranger
     /// </param>
     /// <param name="startMissing">Start programs with no window open at all.</param>
     /// <param name="pause">How long to wait between looks for a started program's window.</param>
+    /// <param name="stillComing">
+    /// Windows of this layout are on their way, because something else has just started
+    /// their programs. Waits for them until they are all placed or no more arrive.
+    /// </param>
     internal static async Task<RestoreReport> RestoreAsync(
-        IDesktop desktop, SavedLayout layout, bool bringForward, bool startMissing, TimeSpan pause, int looks)
+        IDesktop desktop, SavedLayout layout, bool bringForward, bool startMissing, TimeSpan pause, int looks,
+        bool stillComing = false)
     {
         var foreground = desktop.Foreground;
         var outcomes = new WindowOutcome?[layout.Windows.Count];
@@ -107,6 +111,7 @@ internal static class Arranger
 
         var notStarted = new List<string>();
         if (startMissing) await StartMissingAsync().ConfigureAwait(false);
+        if (stillComing) await WaitForTheRestAsync().ConfigureAwait(false);
 
         if (bringForward)
         {
@@ -148,6 +153,22 @@ internal static class Arranger
 
                 outcomes[waiting[match.Saved]] = new WindowOutcome(wanted.AppName, result);
                 handles[waiting[match.Saved]] = window.Handle;
+            }
+        }
+
+        async Task WaitForTheRestAsync()
+        {
+            const int QuietLooks = 10;
+            var seen = open.Select(w => w.Handle).ToHashSet();
+
+            for (int look = 0, quiet = 0; look < looks && quiet < QuietLooks && outcomes.Contains(null); look++)
+            {
+                await Task.Delay(pause).ConfigureAwait(false);
+
+                var windows = desktop.Windows();
+                var arrived = windows.Count(w => seen.Add(w.Handle));
+                quiet = arrived > 0 ? 0 : quiet + 1;
+                if (arrived > 0) PutBack(windows);
             }
         }
 

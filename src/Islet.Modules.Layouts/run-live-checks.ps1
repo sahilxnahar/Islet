@@ -9,7 +9,8 @@
     no administrator prompt, so it is safe while the machine is in use, but windows do
     appear and move about for some seconds. They close themselves if this is stopped.
 
-    The two halves run at the same time. They cannot see each other's windows.
+    The three parts run at the same time. They cannot see each other's windows. The one
+    for sets starts copies of this program under other names, and nothing else.
 
     Usage:  .\run-live-checks.ps1
 #>
@@ -26,7 +27,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $exe = Join-Path $PSScriptRoot 'harness\bin\Release\net10.0-windows10.0.19041.0\Islet.Modules.Layouts.Harness.exe'
 $failed = 0
 
-'arrange', 'refuse' | ForEach-Object -Parallel {
+'arrange', 'refuse', 'sets' | ForEach-Object -Parallel {
     $said = & $using:exe $_
     [pscustomobject]@{ Part = $_; Said = $said; Code = $LASTEXITCODE }
 } | ForEach-Object {
