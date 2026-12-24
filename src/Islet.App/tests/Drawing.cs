@@ -92,7 +92,7 @@ internal static class Drawing
     private static MainWindow Window(bool running)
     {
         Theme.Options.Favourites = ["layouts", "pomodoro", "mixer"];
-        Theme.Options.OpenGroups = ["On screen"];
+        Theme.Options.OpenGroups = ["screen"];
         Theme.Options.NarrowSidebar = false;
 
         var settings = new Settings();

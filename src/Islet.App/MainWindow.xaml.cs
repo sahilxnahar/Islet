@@ -15,6 +15,15 @@ using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace Islet.App;
 
+/// <summary>The pages that belong to no module. A module's page has the module's own id.</summary>
+internal static class PageIds
+{
+    internal const string Home = "home";
+    internal const string Features = "features";
+    internal const string Shortcuts = "shortcuts";
+    internal const string Settings = "settings";
+}
+
 /// <summary>
 /// The app window: a sidebar of pages and one content area, the thing you open and
 /// leave open while you work.
@@ -30,6 +39,9 @@ public sealed partial class MainWindow : Window
     /// <summary>A sidebar entry and the view it shows, built only when first opened.</summary>
     private sealed class Page
     {
+        /// <summary>What it is found and remembered by. The title is what it is called, in whatever language Islet speaks.</summary>
+        public required string Id { get; init; }
+
         public required string Title { get; init; }
         public required string Subtitle { get; init; }
         public required string Glyph { get; init; }
@@ -50,7 +62,7 @@ public sealed partial class MainWindow : Window
     /// <summary>A heading and the rows under it.</summary>
     private sealed class Section
     {
-        public required string Name { get; init; }
+        public required string Id { get; init; }
         public required GroupHeading Heading { get; init; }
         public StackPanel Rows { get; } = new();
 
@@ -86,6 +98,7 @@ public sealed partial class MainWindow : Window
 
         Motion.SlideSwitches();
         InitializeComponent();
+        PageText.Translate(this);
 
         MinButton.Click += (_, _) => WindowState = WindowState.Minimized;
         MaxButton.Click += (_, _) => WindowState =
@@ -340,24 +353,32 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Bring the window up, or back up if it is hidden or minimised.</summary>
-    public void Reveal(string? pageTitle = null)
+    /// <param name="page">
+    /// The id of a page: a module's own, or one in <see cref="PageIds"/>. Its title is
+    /// understood as well, because that is what the modules and the palette ask with.
+    /// </param>
+    public void Reveal(string? page = null)
     {
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
 
-        if (pageTitle is null) return;
-
-        var page = _pages.FirstOrDefault(p =>
-            string.Equals(p.Title, pageTitle, StringComparison.OrdinalIgnoreCase));
-        if (page?.Button is null) return;
+        if (page is null || Find(page)?.Button is not { } row) return;
 
         // The page asked for may be one the search box is hiding, or one under a heading
         // that is closed. Opening the page opens the heading.
         SearchBox.Clear();
-        page.Button.IsChecked = true;
-        page.Button.BringIntoView();
+        row.IsChecked = true;
+        row.BringIntoView();
     }
+
+    /// <summary>
+    /// The id first, exactly as it is written. One page's title may one day be another's id,
+    /// in some language, and then the id is what was meant.
+    /// </summary>
+    private Page? Find(string idOrTitle) =>
+        _pages.Find(p => p.Id == idOrTitle)
+        ?? _pages.Find(p => string.Equals(p.Title, idOrTitle, StringComparison.OrdinalIgnoreCase));
 
     // ------------------------------------------------------------- the sidebar
 
@@ -367,27 +388,29 @@ public sealed partial class MainWindow : Window
 
         Add(TopRows, new Page
         {
-            Title = "Home",
-            Subtitle = "What this machine is doing, and what Islet is running.",
+            Id = PageIds.Home,
+            Title = Tr("Home"),
+            Subtitle = Tr("What this machine is doing, and what Islet is running."),
             Glyph = "\uE80F",
             Build = () => new HomePage(_settings, _host),
         });
 
         Add(TopRows, new Page
         {
-            Title = "Features",
-            Subtitle = "Everything Islet can do, and a switch for each of them.",
+            Id = PageIds.Features,
+            Title = Tr("Features"),
+            Subtitle = Tr("Everything Islet can do, and a switch for each of them."),
             Glyph = "\uE71D",
-            Keywords = "modules tools all list setup setups one click start enable switch on off everything",
+            Keywords = TrKeywords("modules tools all list setup setups one click start enable switch on off everything"),
             Build = () =>
             {
-                var features = new FeaturesPage(_settings, _host, title => Reveal(title));
+                var features = new FeaturesPage(_settings, _host, page => Reveal(page));
                 features.Search(SearchBox.Text);
                 return features;
             },
         });
 
-        _favourites = AddSection(new ModuleGroup("Favourites", "\uE734"));
+        _favourites = AddSection(ModuleCatalogue.Favourites);
 
         // Every module gets a page, including the ones with nothing to configure:
         // a feature that is missing from this list looks like a feature that is
@@ -403,6 +426,7 @@ public sealed partial class MainWindow : Window
             {
                 Add(section.Rows, new Page
                 {
+                    Id = m.Id,
                     Title = m.Name,
                     Subtitle = m.Description,
                     Glyph = ModuleCatalogue.GlyphOf(m),
@@ -419,19 +443,21 @@ public sealed partial class MainWindow : Window
         // Always in sight, below the part that scrolls.
         Add(BottomRows, new Page
         {
-            Title = "Shortcuts",
-            Subtitle = "Every key Islet holds, and what it does.",
+            Id = PageIds.Shortcuts,
+            Title = Tr("Shortcuts"),
+            Subtitle = Tr("Every key Islet holds, and what it does."),
             Glyph = "\uE765",
-            Keywords = "keyboard hotkeys keys",
+            Keywords = TrKeywords("keyboard hotkeys keys"),
             Build = () => new ShortcutsView(ShortcutRegistry.Shared),
         });
 
         Add(BottomRows, new Page
         {
-            Title = "Settings",
-            Subtitle = "How Islet itself behaves.",
+            Id = PageIds.Settings,
+            Title = Tr("Settings"),
+            Subtitle = Tr("How Islet itself behaves."),
             Glyph = "\uE713",
-            Keywords = "options preferences theme dark light update updates version startup sign login backup restore export import move diagnostics report bug issue",
+            Keywords = TrKeywords("options preferences theme dark light update updates version startup sign login backup restore export import move diagnostics report bug issue"),
             Build = () => new GeneralSettingsView(_settings, _host),
         });
 
@@ -449,14 +475,14 @@ public sealed partial class MainWindow : Window
         // What somebody pinned is there to be seen, so the first heading starts open.
         var open = _sections.Count == 0
             ? !Theme.Options.OpenGroups.Contains(FavouritesClosed)
-            : Theme.Options.OpenGroups.Contains(group.Name);
+            : Theme.Options.OpenGroups.Contains(group.Id);
         var heading = new GroupHeading
         {
             Content = group.Name,
             Tag = group.Glyph,
             Style = (Style)FindResource("NavGroup"),
         };
-        var section = new Section { Name = group.Name, Heading = heading, IsOpen = open };
+        var section = new Section { Id = group.Id, Heading = heading, IsOpen = open };
         heading.IsChecked = open;
         heading.Checked += (_, _) => OnHeading(section, open: true);
         heading.Unchecked += (_, _) => OnHeading(section, open: false);
@@ -467,8 +493,8 @@ public sealed partial class MainWindow : Window
         return section;
     }
 
-    /// <summary>Kept in the list of open headings, with a name no heading has.</summary>
-    private const string FavouritesClosed = "-Favourites";
+    /// <summary>Kept in the list of open headings, with an id no heading has.</summary>
+    private const string FavouritesClosed = "-favourites";
 
     private void Add(StackPanel to, Page page)
     {
@@ -479,7 +505,7 @@ public sealed partial class MainWindow : Window
             Style = (Style)FindResource("NavItem"),
             GroupName = "nav",
         };
-        AutomationProperties.SetAutomationId(button, "page." + (page.ModuleId ?? page.Title));
+        AutomationProperties.SetAutomationId(button, "page." + page.Id);
         button.Checked += (_, _) => Open(page);
         if (page.ModuleId is not null) button.ContextMenu = RowMenu;
 
@@ -497,9 +523,9 @@ public sealed partial class MainWindow : Window
 
         // Favourites is the one that starts open, so it is remembered when it is closed.
         var startsOpen = ReferenceEquals(section, _favourites);
-        var name = startsOpen ? FavouritesClosed : section.Name;
-        Theme.Options.OpenGroups.Remove(name);
-        if (open != startsOpen) Theme.Options.OpenGroups.Add(name);
+        var id = startsOpen ? FavouritesClosed : section.Id;
+        Theme.Options.OpenGroups.Remove(id);
+        if (open != startsOpen) Theme.Options.OpenGroups.Add(id);
         Theme.Options.Save();
     }
 
@@ -531,9 +557,9 @@ public sealed partial class MainWindow : Window
         Nav.SetNarrow(Sidebar, narrow);
 
         // The name says what pressing it does; whether it is pressed says how things are.
-        var words = Theme.Options.NarrowSidebar ? "Show names in the sidebar" : "Show only icons in the sidebar";
+        var words = Theme.Options.NarrowSidebar ? Tr("Show names in the sidebar") : Tr("Show only icons in the sidebar");
         AutomationProperties.SetName(NarrowSwitch, words);
-        NarrowSwitch.ToolTip = words + " (Ctrl+B)";
+        NarrowSwitch.ToolTip = $"{words} (Ctrl+B)";    // Not translated: what is on the keys
     }
 
     // ------------------------------------------------------------- favourites
@@ -601,13 +627,13 @@ public sealed partial class MainWindow : Window
             if (_pages.Find(p => ReferenceEquals(p.Button, menu.PlacementTarget)) is not { ModuleId: { } id }) return;
 
             var at = Pinned.IndexOf(id);
-            Item(at < 0 ? "Pin to favourites" : "Unpin from favourites", () => Pin(id, at < 0));
-            if (at > 0) Item("Move up", () => Move(at, -1));
-            if (at >= 0 && at < Pinned.Count - 1) Item("Move down", () => Move(at, 1));
+            Item(at < 0 ? Tr("Pin to favourites") : Tr("Unpin from favourites"), () => Pin(id, at < 0));
+            if (at > 0) Item(Tr("Move up"), () => Move(at, -1));
+            if (at >= 0 && at < Pinned.Count - 1) Item(Tr("Move down"), () => Move(at, 1));
         };
 
         // Something has to be in it, or Windows does not open it.
-        Item("Pin to favourites", () => { });
+        Item(Tr("Pin to favourites"), () => { });
         return menu;
 
         void Item(string words, Action chosen)
@@ -649,8 +675,8 @@ public sealed partial class MainWindow : Window
         var pinned = page.ModuleId is { } id && Pinned.Contains(id);
         PinSwitch.Visibility = page.ModuleId is null ? Visibility.Collapsed : Visibility.Visible;
         PinSwitch.IsChecked = pinned;
-        PinSwitch.ToolTip = pinned ? "Unpin from favourites" : "Pin to favourites";
-        AutomationProperties.SetName(PinSwitch, $"Pin {page.Title} to favourites");
+        PinSwitch.ToolTip = pinned ? Tr("Unpin from favourites") : Tr("Pin to favourites");
+        AutomationProperties.SetName(PinSwitch, Tr($"Pin {page.Title} to favourites"));
 
         var under = pinned ? _favourites : page.Home;
         foreach (var section in _sections) Nav.SetHoldsPage(section.Heading, ReferenceEquals(section, under));

@@ -110,7 +110,7 @@ internal static class HomeChecks
         return host;
     }
 
-    private static ModuleCommand Command(string id, string title, string subtitle, Action run, string? confirm = null) => new()
+    internal static ModuleCommand Command(string id, string title, string subtitle, Action run, string? confirm = null) => new()
     {
         Id = id, Title = title, Subtitle = subtitle, Confirm = confirm,
         Run = _ =>

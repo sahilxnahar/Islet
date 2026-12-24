@@ -32,7 +32,7 @@ internal sealed class SetupPicker : StackPanel
         _modules = modules;
 
         var choices = new WrapPanel { Margin = new Thickness(-3, 0, 0, 0) };
-        AutomationProperties.SetName(choices, "Setups");
+        AutomationProperties.SetName(choices, Tr("Setups"));
 
         // Two pickers can be alive at once, and a shared name would let one clear the other.
         var group = "setup-" + Guid.NewGuid().ToString("N");
@@ -83,13 +83,13 @@ internal sealed class SetupPicker : StackPanel
         Say(_willSwitchOn, Plan switch
         {
             null => null,
-            { WillSwitchOn.Count: 0 } => "Everything in it is on already.",
-            _ => "Will switch on: " + SetupPlan.Names(Plan.WillSwitchOn) + ".",
+            { WillSwitchOn.Count: 0 } => Tr("Everything in it is on already."),
+            _ => Tr($"Will switch on: {SetupPlan.Names(Plan.WillSwitchOn)}."),
         });
         Say(_alreadyOn, Plan is { AlreadyOn.Count: > 0, WillSwitchOn.Count: > 0 }
-            ? "Already on: " + SetupPlan.Names(Plan.AlreadyOn) + "." : null);
+            ? Tr($"Already on: {SetupPlan.Names(Plan.AlreadyOn)}.") : null);
         Say(_cannotRun, Plan is { CannotRun.Count: > 0 }
-            ? "Not on this computer: " + SetupPlan.Names(Plan.CannotRun) + "." : null);
+            ? Tr($"Not on this computer: {SetupPlan.Names(Plan.CannotRun)}.") : null);
         Changed?.Invoke();
     }
 

@@ -121,7 +121,7 @@ public partial class App : System.Windows.Application
         UpdateCheck.Controller = _updates;
         // "Settings" is the nav entry GeneralSettingsView sits behind; see
         // MainWindow.BuildNav. The update card is the first thing on it.
-        UpdateCheck.ShowUpdateCard = () => ShowSettings("Settings");
+        UpdateCheck.ShowUpdateCard = () => ShowSettings(PageIds.Settings);
 
         // Downloads, swap scripts and the folder the previous version was kept in.
         // One sweep at startup, then never thought about again.
@@ -187,7 +187,8 @@ public partial class App : System.Windows.Application
                 _settings.Save();
             })
         {
-            Pages = ["Home", "Features", "Shortcuts", "Settings"],
+            // Shown in its list, and what it asks for a page with: the titles as they are in the window.
+            Pages = [Tr("Home"), Tr("Features"), Tr("Shortcuts"), Tr("Settings")],
         });
 
         Log.Phase("create the tray icon");
@@ -290,7 +291,7 @@ public partial class App : System.Windows.Application
                             string.Equals(a, "--updated", StringComparison.OrdinalIgnoreCase));
 
         // After a restore, the page that says how it went.
-        if (openWindow) ShowSettings(SettingsBackup.LastOutcome is null ? null : "Settings");
+        if (openWindow) ShowSettings(SettingsBackup.LastOutcome is null ? null : PageIds.Settings);
     }
 
     /// <summary>The argument after <paramref name="flag"/>, or null if there is not one.</summary>
@@ -378,7 +379,7 @@ public partial class App : System.Windows.Application
 
         registry.Add(
             new ShortcutAction("app.shortcuts", "Islet", "Open the shortcuts page", default),
-            () => ShowSettings("Shortcuts"));
+            () => ShowSettings(PageIds.Shortcuts));
 
         Bind<QuickModule>("quick.toggle", "Tools", "Show the quick panel", m => m.Toggle());
         Bind<MixerModule>("mixer.toggle", "Tools", "Show the volume mixer", m => m.Toggle());

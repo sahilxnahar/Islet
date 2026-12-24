@@ -21,6 +21,14 @@ if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
 
 $project = Join-Path $PSScriptRoot 'tests\Islet.App.Tests.csproj'
 
+# No --nologo: dotnet run does not know it and hands it to the checks, which take it for
+# the name of a part to run.
 $with = if ($Draw) { @('--', '--draw', $Draw) } else { @() }
-& $dotnet run --project $project -c Release --nologo @with
-exit $LASTEXITCODE
+& $dotnet run --project $project -c Release @with
+$first = $LASTEXITCODE
+if ($Draw) { exit $first }
+
+# Once more in the made-up language, which needs a run of its own.
+& $dotnet run --project $project -c Release --no-build -- --pretend
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+exit $first

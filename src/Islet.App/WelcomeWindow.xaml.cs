@@ -28,8 +28,9 @@ public partial class WelcomeWindow : Window
         _settings = settings;
 
         InitializeComponent();
+        PageText.Translate(this);
 
-        var setups = new SetupPicker(settings, (host ?? ModuleList.Create(settings)).Modules, without: "I will choose myself");
+        var setups = new SetupPicker(settings, (host ?? ModuleList.Create(settings)).Modules, without: Tr("I will choose myself"));
         SetupHost.Content = setups;
 
         // The list of what it would switch on is under the choices, and may be out of sight.

@@ -159,9 +159,10 @@ public sealed partial class HomePage : UserControl, IDisposable
         _host = host;
 
         InitializeComponent();
+        PageText.Translate(this);
 
         EnableFansButton.Click += (_, _) => StartFans();
-        AllFeatures.Click += (_, _) => Open("Features");
+        AllFeatures.Click += (_, _) => Open(PageIds.Features);
         _host.StateChanged += OnModuleChanged;
         _average = ProcessorSinceStart.Percent();
         BelowAverage.Height = new GridLength(_average ?? 0, GridUnitType.Star);
@@ -400,14 +401,14 @@ public sealed partial class HomePage : UserControl, IDisposable
 
     private void ShowProcessor()
     {
-        var average = _average is { } since ? $"{since:0}% on average since Windows started" : "";
+        var average = _average is { } since ? Tr($"{since:0}% on average since Windows started") : "";
 
         // Until there is a rate, the largest number on the card is the average, and the
         // line under the graph says that is what it is.
         Set(CpuValue, _cpuKnown ? $"{_cpu.Latest:0}%" : _average is { } first ? $"{first:0}%" : "");
-        Set(CpuPeak, _cpu.Count < 3 ? "" : $"peak {_cpu.Max():0}%");
+        Set(CpuPeak, _cpu.Count < 3 ? "" : Tr($"peak {_cpu.Max():0}%"));
         Set(CpuSpan, string.Join(" · ", ((string[])[
-            _cpu.Count < 3 ? "" : _cpu.Count < Window ? $"last {_cpu.Count} seconds" : "last minute",
+            _cpu.Count < 3 ? "" : _cpu.Count < Window ? Plural(_cpu.Count, $"last {_cpu.Count} second", $"last {_cpu.Count} seconds") : Tr("last minute"),
             average]).Where(s => s.Length > 0)));
 
         DrawSpark(CpuGraphHost, CpuLine, CpuFill, _cpu, 100);
@@ -418,8 +419,9 @@ public sealed partial class HomePage : UserControl, IDisposable
         Set(MemValue, $"{system.MemoryPercent:0}%");
 
         // The number people act on is the headroom, not the share used.
-        Set(MemNote, SystemStats.FormatBytes(system.MemoryTotalBytes - system.MemoryUsedBytes) + " free of "
-                     + SystemStats.FormatBytes(system.MemoryTotalBytes));
+        var free = SystemStats.FormatBytes(system.MemoryTotalBytes - system.MemoryUsedBytes);
+        var total = SystemStats.FormatBytes(system.MemoryTotalBytes);
+        Set(MemNote, Tr($"{free} free of {total}"));
         SetBar(MemUsedColumn, MemFreeColumn, system.MemoryPercent);
     }
 
@@ -432,14 +434,14 @@ public sealed partial class HomePage : UserControl, IDisposable
         if (!disk.HasReading)
         {
             Set(DiskValue, "");
-            Set(DiskNote, "Windows would not report free space.");
+            Set(DiskNote, Tr("Windows would not report free space."));
             SetBar(DiskUsedColumn, DiskFreeColumn, 0);
             return;
         }
 
         var used = (disk.TotalBytes - disk.FreeBytes) * 100.0 / disk.TotalBytes;
         Set(DiskValue, $"{used:0}%");
-        Set(DiskNote, SystemStats.FormatBytes(disk.FreeBytes) + $" free on {disk.Drive}");
+        Set(DiskNote, Tr($"{SystemStats.FormatBytes(disk.FreeBytes)} free on {disk.Drive}"));
         SetBar(DiskUsedColumn, DiskFreeColumn, used);
     }
 
@@ -450,7 +452,7 @@ public sealed partial class HomePage : UserControl, IDisposable
         if (!net.HasLink)
         {
             Set(NetValue, "");
-            Set(NetNote, "Nothing is connected.");
+            Set(NetNote, Tr("Nothing is connected."));
             Set(NetSub, "");
             NetLine.Data = null;
             return;
@@ -828,8 +830,8 @@ public sealed partial class HomePage : UserControl, IDisposable
         }
 
         // Nothing to press here means it is done on the module's own page.
-        if (item.Actions.Count == 0 && item.Page is { } page)
-            row.Buttons.Children.Add(Small("Open", $"Open {page}", () => Open(page)));
+        if (item.Actions.Count == 0 && item.Module is { } module)
+            row.Buttons.Children.Add(Small(Tr("Open", "button"), Tr($"Open {module.Name}"), () => Open(module.Id)));
     }
 
     private void Do(RunningAction action)
@@ -880,7 +882,7 @@ public sealed partial class HomePage : UserControl, IDisposable
                 Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
             };
             glyph.SetResourceReference(ForegroundProperty, "Accent");
-            var button = Small("", $"{module.Name}, open its page", () => Open(module.Name));
+            var button = Small("", Tr($"{module.Name}, open its page"), () => Open(module.Id));
             button.Content = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -899,8 +901,10 @@ public sealed partial class HomePage : UserControl, IDisposable
     {
         if (_disposed) return;
 
-        AllFeatures.Content = $"{_host.Modules.Count(m => _host.IsRunning(m.Id))} of {_host.Modules.Count} features on";
-        AutomationProperties.SetName(AllFeatures, AllFeatures.Content + ". See them all.");
+        var on = _host.Modules.Count(m => _host.IsRunning(m.Id));
+        var all = _host.Modules.Count;
+        AllFeatures.Content = Plural(all, $"{on} of {all} feature on", $"{on} of {all} features on");
+        AutomationProperties.SetName(AllFeatures, Plural(all, $"{on} of {all} feature on. See it.", $"{on} of {all} features on. See them all."));
     }
 
     private static Button Small(string label, string spoken, Action click)

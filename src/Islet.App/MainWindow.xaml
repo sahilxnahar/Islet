@@ -7,6 +7,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:app="clr-namespace:Islet.App"
+        xmlns:l="clr-namespace:Islet.Core.Languages"
         Title="Islet"
         Width="1080" Height="720"
         MinWidth="820" MinHeight="560"
@@ -334,7 +335,7 @@
                                            ViewportSize="{TemplateBinding ViewportHeight}"
                                            Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
                                            Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
-                                           AutomationProperties.Name="Scroll the list of features" />
+                                           AutomationProperties.Name="{l:Tr 'Scroll the list of features'}" />
                             </Grid>
                         </ControlTemplate>
                     </ScrollViewer.Template>

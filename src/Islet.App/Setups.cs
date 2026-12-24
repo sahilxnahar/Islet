@@ -6,6 +6,7 @@ using Islet.Core;
 namespace Islet.App;
 
 /// <summary>A set of modules worth having together.</summary>
+/// <param name="Name">As it is shown, in the language Islet speaks. It is never looked up or written down.</param>
 /// <param name="For">Who it suits, in a sentence.</param>
 /// <param name="ModuleIds">What it switches on. It never switches anything off.</param>
 internal sealed record Setup(string Name, string For, IReadOnlyList<string> ModuleIds);
@@ -20,25 +21,29 @@ internal sealed record Setup(string Name, string For, IReadOnlyList<string> Modu
 /// </summary>
 internal static class Setups
 {
-    internal static IReadOnlyList<Setup> All { get; } =
+    /// <summary>Made the first time somebody looks, which is after Islet knows its language.</summary>
+    internal static IReadOnlyList<Setup> All => _all ??=
     [
-        new("Essentials", "The parts most people use every day.",
+        new(Tr("Essentials"), Tr("The parts most people use every day."),
             ["dynamic-island", "quick-panel", "mixer", "palette", "clipboard", "timers"]),
 
-        new("Windows and layouts", "For somebody who works with many windows at once.",
+        new(Tr("Windows and layouts"), Tr("For somebody who works with many windows at once."),
             ["snap", "layouts", "desk"]),
 
-        new("Focus", "Blocks of work with breaks, and somewhere to put things down meanwhile.",
+        new(Tr("Focus"), Tr("Blocks of work with breaks, and somewhere to put things down meanwhile."),
             ["dynamic-island", "pomodoro", "timers", "shelf"]),
 
-        new("Battery and quiet", "Saves power away from the plug, and says so when something is wrong.",
+        new(Tr("Battery and quiet"), Tr("Saves power away from the plug, and says so when something is wrong."),
             ["power", "alerts", "bluetooth", "display"]),
 
-        new("Everything on screen", "The bar, the island and every panel that opens from them.",
+        new(Tr("Everything on screen"), Tr("The bar, the island and every panel that opens from them."),
             ["dynamic-island", "menu-bar", "quick-panel", "mixer", "palette", "tray-tidy", "watch"]),
     ];
 
+    private static IReadOnlyList<Setup>? _all;
+
     /// <summary>Modules that stay a choice of their own, and why.</summary>
+    // Not translated: it is read by whoever changes this file, and by a check.
     internal static IReadOnlyDictionary<string, string> Deliberate { get; } = new Dictionary<string, string>
     {
         ["dictation"] = "it opens the microphone, and downloads a speech engine",

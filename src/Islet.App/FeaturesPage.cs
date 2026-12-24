@@ -20,8 +20,9 @@ internal sealed class FeaturesPage : UserControl
 {
     private sealed record Card(IModule Module, ModuleGroup Group, Grid Face, CheckBox Switch, TextBlock State);
 
-    private const string Everything = "All";
-    private const string OnOnly = "Switched on";
+    // What the filter is set to: one of these, or the id of a group.
+    private const string Everything = "all";
+    private const string OnOnly = "on";
 
     /// <summary>How many cards are made before the page is shown: more than fit in the window as it opens.</summary>
     private const int AtOnce = 12;
@@ -33,7 +34,7 @@ internal sealed class FeaturesPage : UserControl
     private readonly List<Card> _cards = [];
     private readonly Queue<IModule> _waiting;
     private readonly TextBlock _count = Look.Hint("");
-    private readonly TextBlock _nothing = Look.Hint("No feature matches that.");
+    private readonly TextBlock _nothing = Look.Hint(Tr("No feature matches that."));
     private readonly SetupPicker _setups;
     private readonly Button _use;
     private readonly Button _undo;
@@ -56,14 +57,14 @@ internal sealed class FeaturesPage : UserControl
 
         // ------------------------------------------------- setups
         _setups = new SetupPicker(settings, host.Modules);
-        _use = Look.Button("Switch these on", null, UseSetup, primary: true);
-        _undo = Look.Button("Undo", null, UndoSetup);
+        _use = Look.Button(Tr("Switch these on"), null, UseSetup, primary: true);
+        _undo = Look.Button(Tr("Undo"), null, UndoSetup);
         _done.Visibility = Visibility.Collapsed;
         _done.VerticalAlignment = VerticalAlignment.Center;
         AutomationProperties.SetLiveSetting(_done, AutomationLiveSetting.Polite);
 
-        var setups = Look.Card(page, "ONE-CLICK SETUPS");
-        var about = Look.Hint("Pick one to see what it would switch on. Nothing is ever switched off, and it can be undone.");
+        var setups = Look.Card(page, Tr("ONE-CLICK SETUPS"));
+        var about = Look.Hint(Tr("Pick one to see what it would switch on. Nothing is ever switched off, and it can be undone."));
         about.Margin = new Thickness(0, 0, 0, 8);
         setups.Children.Insert(1, about);
         setups.Children.Add(_setups);
@@ -74,12 +75,12 @@ internal sealed class FeaturesPage : UserControl
 
         // ------------------------------------------------- filter
         var groups = new WrapPanel { Margin = new Thickness(-3, 0, 0, 0) };
-        AutomationProperties.SetName(groups, "Show");
+        AutomationProperties.SetName(groups, Tr("Show"));
         var name = "features-" + Guid.NewGuid().ToString("N");
-        foreach (var group in (IEnumerable<string>)[Everything, OnOnly, .. GroupsHere()])
+        foreach (var (id, words) in (IEnumerable<(string, string)>)[(Everything, Tr("All")), (OnOnly, Tr("Switched on")), .. GroupsHere().Select(g => (g.Id, g.Name))])
         {
-            var choice = new RadioButton { Content = group, GroupName = name, IsChecked = group == Everything, Style = Look.Find("Choice") };
-            choice.Checked += (_, _) => { _group = group; Show(); };
+            var choice = new RadioButton { Content = words, GroupName = name, IsChecked = id == Everything, Style = Look.Find("Choice") };
+            choice.Checked += (_, _) => { _group = id; Show(); };
             groups.Children.Add(choice);
         }
 
@@ -120,8 +121,8 @@ internal sealed class FeaturesPage : UserControl
         Unloaded += (_, _) => host.StateChanged -= OnStateChanged;
     }
 
-    private IEnumerable<string> GroupsHere() =>
-        ModuleCatalogue.Groups.Where(g => _host.Modules.Any(m => ModuleCatalogue.GroupOf(m.Id) == g)).Select(g => g.Name);
+    private IEnumerable<ModuleGroup> GroupsHere() =>
+        ModuleCatalogue.Groups.Where(g => _host.Modules.Any(m => ModuleCatalogue.GroupOf(m.Id) == g));
 
     // ---------------------------------------------------------------- cards
 
@@ -173,7 +174,7 @@ internal sealed class FeaturesPage : UserControl
         top.Children.Add(glyph);
         top.Children.Add(name);
 
-        var words = Look.Hint(module.IsAvailable ? sentence : module.UnavailableReason ?? "This machine cannot run it.");
+        var words = Look.Hint(module.IsAvailable ? sentence : module.UnavailableReason ?? Tr("This machine cannot run it."));
         words.Margin = new Thickness(0);
 
         var where = Look.Text(group.Name, "Dimmer", TypeScale.Caption);
@@ -189,9 +190,9 @@ internal sealed class FeaturesPage : UserControl
         inside.Children.Add(words);
 
         var open = new Button { Style = Look.Find("FeatureCard"), Content = inside };
-        AutomationProperties.SetName(open, $"{module.Name}, open its page");
+        AutomationProperties.SetName(open, Tr($"{module.Name}, open its page"));
         AutomationProperties.SetHelpText(open, sentence);
-        open.Click += (_, _) => _open(module.Name);
+        open.Click += (_, _) => _open(module.Id);
 
         var toggle = new CheckBox
         {
@@ -201,7 +202,7 @@ internal sealed class FeaturesPage : UserControl
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 17, 17, 0),
         };
-        AutomationProperties.SetName(toggle, $"Turn {module.Name} on or off");
+        AutomationProperties.SetName(toggle, Tr($"Turn {module.Name} on or off"));
         AutomationProperties.SetHelpText(toggle, sentence);
 
         var card = new Card(module, group, new Grid { Children = { open, toggle } }, toggle, state);
@@ -250,8 +251,8 @@ internal sealed class FeaturesPage : UserControl
         // The switch says on and off. Words only for what it cannot say.
         card.State.Text = state switch
         {
-            ModuleState.Failed => "Did not start",
-            ModuleState.Unavailable => "Not on this computer",
+            ModuleState.Failed => Tr("Did not start"),
+            ModuleState.Unavailable => Tr("Not on this computer"),
             _ => "",
         };
         card.State.SetResourceReference(TextBlock.ForegroundProperty, state == ModuleState.Failed ? "Bad" : "Dimmer");
@@ -275,7 +276,7 @@ internal sealed class FeaturesPage : UserControl
         foreach (var card in _cards)
         {
             var keep = (_group == Everything
-                        || (_group == OnOnly ? card.Switch.IsChecked == true : card.Group.Name == _group))
+                        || (_group == OnOnly ? card.Switch.IsChecked == true : card.Group.Id == _group))
                        && PageSearch.Matches(_query, card.Module.Name, card.Module.Description, ModuleCatalogue.KeywordsFor(card.Module.Id));
             card.Face.Visibility = keep ? Visibility.Visible : Visibility.Collapsed;
             if (keep) shown++;
@@ -283,9 +284,10 @@ internal sealed class FeaturesPage : UserControl
 
         shown += _waiting.Count;
         var on = _host.Modules.Count(m => _host.IsRunning(m.Id));
-        var words = shown == _host.Modules.Count
-            ? $"{shown} features, {on} on. Select one to open its page."
-            : $"{shown} of {_host.Modules.Count} features.";
+        var all = _host.Modules.Count;
+        var words = shown == all
+            ? Plural(all, $"{all} feature, {on} on. Select it to open its page.", $"{all} features, {on} on. Select one to open its page.")
+            : Plural(all, $"{shown} of {all} feature.", $"{shown} of {all} features.");
         if (_count.Text != words) _count.Text = words;
         _nothing.Visibility = shown == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -296,15 +298,15 @@ internal sealed class FeaturesPage : UserControl
     {
         var count = _setups.Plan?.WillSwitchOn.Count ?? 0;
         _use.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _use.Content = count == 1 ? "Switch it on" : $"Switch on all {count}";
-        AutomationProperties.SetName(_use, _setups.Plan is { } plan ? $"Switch on {SetupPlan.Names(plan.WillSwitchOn)}" : "Switch on");
+        _use.Content = Plural(count, "Switch it on", $"Switch on all {count}");
+        AutomationProperties.SetName(_use, _setups.Plan is { } plan ? Tr($"Switch on {SetupPlan.Names(plan.WillSwitchOn)}") : Tr("Switch these on"));
 
         var last = Setups.Last;
         _undo.Visibility = last is not null && last.Modules.Any() ? Visibility.Visible : Visibility.Collapsed;
         if (last is null) return;
 
-        _undo.Content = $"Undo {last.Setup.Name}";
-        AutomationProperties.SetName(_undo, $"Undo {last.Setup.Name}: switch off {SetupPlan.Names(last.Modules)}");
+        _undo.Content = Tr($"Undo {last.Setup.Name}");
+        AutomationProperties.SetName(_undo, Tr($"Undo {last.Setup.Name}: switch off {SetupPlan.Names(last.Modules)}"));
     }
 
     private async void UseSetup()
@@ -316,7 +318,7 @@ internal sealed class FeaturesPage : UserControl
         foreach (var module in run.Start(_host))
         {
             _done.Visibility = Visibility.Visible;
-            _done.Text = $"{module.Name} is on.";
+            _done.Text = Tr($"{module.Name} is on.");
             await Dispatcher.Yield(DispatcherPriority.Background);
         }
 
@@ -324,8 +326,8 @@ internal sealed class FeaturesPage : UserControl
         _use.IsEnabled = _undo.IsEnabled = true;
         FollowAll();
         Look.Say(_done, failed.Count == 0
-            ? $"Switched on {SetupPlan.Names(run.Modules)}."
-            : $"{SetupPlan.Names(failed)} did not start. The log says why.");
+            ? Tr($"Switched on {SetupPlan.Names(run.Modules)}.")
+            : Tr($"{SetupPlan.Names(failed)} did not start. The log says why."));
     }
 
     private void UndoSetup()
@@ -335,6 +337,6 @@ internal sealed class FeaturesPage : UserControl
         var names = SetupPlan.Names(run.Modules);
         run.Undo(_host);
         FollowAll();
-        Look.Say(_done, $"Switched off {names} again.");
+        Look.Say(_done, Tr($"Switched off {names} again."));
     }
 }

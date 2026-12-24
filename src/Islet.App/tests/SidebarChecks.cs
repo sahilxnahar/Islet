@@ -57,7 +57,7 @@ internal static class SidebarChecks
         Heading("Focus and time").IsChecked = true;
         Stage.Settle();
         Check(Shown("Pomodoro"), "a heading opens");
-        Check(ThemeOptions.Load().OpenGroups.SequenceEqual(["Focus and time"]), "and is remembered");
+        Check(ThemeOptions.Load().OpenGroups.SequenceEqual(["focus"]), "and is remembered, by an id and not by what it is called");
 
         var peer = UIElementAutomationPeer.CreatePeerForElement(Heading("This PC"));
         var fold = (IExpandCollapseProvider)peer.GetPattern(PatternInterface.ExpandCollapse)!;
@@ -71,7 +71,18 @@ internal static class SidebarChecks
         window.Reveal("Battery mode and dark theme");
         Stage.Settle();
         Check(Title() == "Battery mode and dark theme" && Shown("Battery mode and dark theme"), "Reveal opens a page and the heading it is under");
-        Check(!ThemeOptions.Load().OpenGroups.Contains("This PC"), "without remembering that as something the person did");
+        Check(!ThemeOptions.Load().OpenGroups.Contains("pc"), "without remembering that as something the person did");
+        window.Reveal("timers");
+        Stage.Settle();
+        Check(Title() == "Timers and reminders", "it takes the id of a module");
+        window.Reveal("settings");
+        Check(Title() == "Settings", "and the id of a page that belongs to none");
+        window.Reveal("battery MODE and dark theme");
+        Check(Title() == "Battery mode and dark theme", "and still a title, which is what the modules and the palette send");
+        var titles = Sidebar.Rows(window).Select(r => (string)r.Content).ToList();
+        var ids = Sidebar.Rows(window).Select(r => AutomationProperties.GetAutomationId(r)["page.".Length..]).ToList();
+        Check(ids.Distinct().Count() == ids.Count && titles.Distinct(StringComparer.OrdinalIgnoreCase).Count() == titles.Count, "no two pages share an id, or a title");
+        Check(ids.Select((id, i) => (id, i)).All(p => titles.FindIndex(t => t == p.id) is var at && (at < 0 || at == p.i)), "and no id is the title of another page");
         window.Reveal("nothing by this name");
         Check(Title() == "Battery mode and dark theme", "a name that is not there changes nothing");
 
@@ -168,7 +179,7 @@ internal static class SidebarChecks
         // ---- the next time
         window.Hide();
         Theme.Options.Favourites = ["power", "gone-module"];
-        Theme.Options.OpenGroups = ["Sound and picture"];
+        Theme.Options.OpenGroups = ["sound"];
         var again = Make(out _);
         window = again;
         Check(Heading("Sound and picture").IsChecked == true && Heading("On screen").IsChecked == false && Under("Favourites").SequenceEqual(["Battery mode and dark theme"]), "a new window is arranged the same way, and a pin for a module that has gone does no harm");

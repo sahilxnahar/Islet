@@ -23,6 +23,11 @@ internal static class Program
         // As Islet does. The other way costs about 90 MB for no speed.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+
+        // A language is settled the first time anything is said, so this one needs a run of
+        // its own. The made-up one puts brackets round everything that can be translated.
+        var pretend = args.Contains("--pretend");
+        if (pretend) LanguageChecks.Choose();
         Stage.Open();
 
         var draw = Array.IndexOf(args, "--draw");
@@ -33,7 +38,8 @@ internal static class Program
         }
 
         // Any of the names below runs only that part, so that the parts can be run side by side.
-        foreach (var (name, run) in ((string Name, Action)[])
+        foreach (var (name, run) in (IEnumerable<(string Name, Action Run)>)
+        (pretend ? [("In another language", LanguageChecks.Run)] :
         [
             ("Contrast", ContrastChecks.Run),
             ("Switches and folds", LookChecks.Run),
@@ -43,9 +49,9 @@ internal static class Program
             ("Sidebar", SidebarChecks.Run),
             ("Home", HomeChecks.Run),
             ("Every page", SidebarChecks.EveryPage),
-        ])
+        ]))
         {
-            if (args.Length > 0 && !args.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+            if (!pretend && args.Length > 0 && !args.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
             Console.WriteLine();
             Console.WriteLine(name);
             try
@@ -61,8 +67,11 @@ internal static class Program
         Console.WriteLine();
         Console.WriteLine($"{_passed} passed, {_failed} failed");
 
+        if (_passed == 0) Console.WriteLine("Nothing was checked. Is that the name of a part? " + string.Join(" ", args));
+
         // The windows are cloaked and close by hiding, so the process is ended here.
-        Environment.Exit(_failed == 0 ? 0 : 1);
+        // Having checked nothing is not the same as having found nothing wrong.
+        Environment.Exit(_failed == 0 && _passed > 0 ? 0 : 1);
         return 0;
     }
 

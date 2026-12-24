@@ -7,8 +7,23 @@ namespace Islet.App;
 
 /// <summary>A heading modules are listed under, in the sidebar and on the Features page.</summary>
 /// <param name="Name">Also what the sidebar remembers it by, so changing one closes it once.</param>
+/// <param name="Id">What is written down when somebody opens it, so it stays the same when the name changes.</param>
 /// <param name="Glyph">What stands for it when the sidebar shows icons only.</param>
-internal sealed record ModuleGroup(string Name, string Glyph);
+internal sealed record ModuleGroup(string Id, string Glyph)
+{
+    /// <summary>Asked for each time and not kept: these are made before Islet knows its language.</summary>
+    internal string Name => Id switch
+    {
+        "favourites" => Tr("Favourites"),
+        "screen" => Tr("On screen"),
+        "windows" => Tr("Windows and input"),
+        "sound" => Tr("Sound and picture"),
+        "focus" => Tr("Focus and time"),
+        "files" => Tr("Files and text"),
+        "pc" => Tr("This PC"),
+        _ => Tr("More"),
+    };
+}
 
 /// <summary>
 /// What the app window says about a module that the module does not say itself: which
@@ -19,13 +34,16 @@ internal sealed record ModuleGroup(string Name, string Glyph);
 /// </summary>
 internal static class ModuleCatalogue
 {
-    private static readonly ModuleGroup OnScreen = new("On screen", "\uE7F4");
-    private static readonly ModuleGroup Windows = new("Windows and input", "\uE8A9");
-    private static readonly ModuleGroup Sound = new("Sound and picture", "\uE8D6");
-    private static readonly ModuleGroup Focus = new("Focus and time", "\uE823");
-    private static readonly ModuleGroup Files = new("Files and text", "\uE8B7");
-    private static readonly ModuleGroup ThisPc = new("This PC", "\uE977");
-    private static readonly ModuleGroup Other = new("More", "\uE712");
+    private static readonly ModuleGroup OnScreen = new("screen", "\uE7F4");
+    private static readonly ModuleGroup Windows = new("windows", "\uE8A9");
+    private static readonly ModuleGroup Sound = new("sound", "\uE8D6");
+    private static readonly ModuleGroup Focus = new("focus", "\uE823");
+    private static readonly ModuleGroup Files = new("files", "\uE8B7");
+    private static readonly ModuleGroup ThisPc = new("pc", "\uE977");
+    private static readonly ModuleGroup Other = new("more", "\uE712");
+
+    /// <summary>What somebody pinned. It holds no module of its own, so it is not one of the groups below.</summary>
+    internal static ModuleGroup Favourites { get; } = new("favourites", "\uE734");
 
     /// <summary>
     /// In the order they are shown. The ones with a page to work in used to sit apart
@@ -68,42 +86,42 @@ internal static class ModuleCatalogue
     /// <summary>What somebody types when they do not know what Islet calls it.</summary>
     internal static string KeywordsFor(string moduleId) => moduleId switch
     {
-        "dynamic-island" => "music media now playing clock notch pill",
-        "menu-bar" => "top bar cpu gpu memory ram network battery readouts mac",
-        "mixer" => "sound audio speaker loud app volume",
-        "audio" => "microphone mic mute speaker headphones output input",
-        "display" => "screen monitor dim brighter backlight",
-        "text-replace" => "snippets expander autocorrect abbreviations typing",
-        "clipboard" => "copy paste history",
-        "convert" => "heic jpg png pdf image video format files",
-        "quick-panel" => "toggles wifi settings",
-        "palette" => "launcher search commands run spotlight",
-        "radial" => "pie wheel ring",
-        "layouts" => "windows arrange arrangement position restore save workspace monitor dock open start launch apps together set",
-        "network" => "wifi wi-fi internet connection speed test ip address dns router signal band channel ssid",
-        "capture" => "screenshot snip snipping print screen ocr text qr color colour picker eyedropper hex rgb record recording video film gif",
-        "files" => "rename batch bulk duplicates copies same space locked in use open photos date number",
-        "dictation" => "speech to text voice typing speak talk microphone transcribe whisper wispr hindi",
-        "automations" => "rules when if then trigger schedule automatic macro routine shortcut plugged battery idle wifi",
-        "timers" => "countdown stopwatch lap alarm clock reminder remind snooze",
-        "usage" => "screen time usage how long spent apps programs hours limit week",
-        "power" => "battery saver unplugged laptop brightness plan light dark night schedule",
-        "desk" => "corner minimise minimize hide windows tray show desktop mac always on top pin topmost front",
-        "startup" => "boot slow login autostart start programs launch speed",
-        "snap" => "windows layout tile tabs switcher alt resize maximise",
-        "tray-tidy" => "icons notification area hide",
-        "game-mode" => "gaming performance fps power",
-        "pomodoro" => "timer focus break concentrate",
-        "alerts" => "notifications warnings battery low hot",
-        "camera" => "webcam video mirror",
-        "wallpaper" => "background desktop picture",
-        "input" => "mouse keyboard scroll scrolling acceleration trackpad debounce super key",
-        "upkeep" => "clean cleaner cache junk storage space disk uninstall apps",
-        "shelf" => "drop files notes scratchpad",
-        "watch" => "follow window changes region",
-        "bluetooth" => "headphones sleep wireless",
-        "machine" => "fan fans hardware specs laptop pc temperature heat",
-        "agents" => "claude ai code",
+        "dynamic-island" => TrKeywords("music media now playing clock notch pill"),
+        "menu-bar" => TrKeywords("top bar cpu gpu memory ram network battery readouts mac"),
+        "mixer" => TrKeywords("sound audio speaker loud app volume"),
+        "audio" => TrKeywords("microphone mic mute speaker headphones output input"),
+        "display" => TrKeywords("screen monitor dim brighter backlight"),
+        "text-replace" => TrKeywords("snippets expander autocorrect abbreviations typing"),
+        "clipboard" => TrKeywords("copy paste history"),
+        "convert" => TrKeywords("heic jpg png pdf image video format files"),
+        "quick-panel" => TrKeywords("toggles wifi settings"),
+        "palette" => TrKeywords("launcher search commands run spotlight"),
+        "radial" => TrKeywords("pie wheel ring"),
+        "layouts" => TrKeywords("windows arrange arrangement position restore save workspace monitor dock open start launch apps together set"),
+        "network" => TrKeywords("wifi wi-fi internet connection speed test ip address dns router signal band channel ssid"),
+        "capture" => TrKeywords("screenshot snip snipping print screen ocr text qr color colour picker eyedropper hex rgb record recording video film gif"),
+        "files" => TrKeywords("rename batch bulk duplicates copies same space locked in use open photos date number"),
+        "dictation" => TrKeywords("speech to text voice typing speak talk microphone transcribe whisper wispr hindi"),
+        "automations" => TrKeywords("rules when if then trigger schedule automatic macro routine shortcut plugged battery idle wifi"),
+        "timers" => TrKeywords("countdown stopwatch lap alarm clock reminder remind snooze"),
+        "usage" => TrKeywords("screen time usage how long spent apps programs hours limit week"),
+        "power" => TrKeywords("battery saver unplugged laptop brightness plan light dark night schedule"),
+        "desk" => TrKeywords("corner minimise minimize hide windows tray show desktop mac always on top pin topmost front"),
+        "startup" => TrKeywords("boot slow login autostart start programs launch speed"),
+        "snap" => TrKeywords("windows layout tile tabs switcher alt resize maximise"),
+        "tray-tidy" => TrKeywords("icons notification area hide"),
+        "game-mode" => TrKeywords("gaming performance fps power"),
+        "pomodoro" => TrKeywords("timer focus break concentrate"),
+        "alerts" => TrKeywords("notifications warnings battery low hot"),
+        "camera" => TrKeywords("webcam video mirror"),
+        "wallpaper" => TrKeywords("background desktop picture"),
+        "input" => TrKeywords("mouse keyboard scroll scrolling acceleration trackpad debounce super key"),
+        "upkeep" => TrKeywords("clean cleaner cache junk storage space disk uninstall apps"),
+        "shelf" => TrKeywords("drop files notes scratchpad"),
+        "watch" => TrKeywords("follow window changes region"),
+        "bluetooth" => TrKeywords("headphones sleep wireless"),
+        "machine" => TrKeywords("fan fans hardware specs laptop pc temperature heat"),
+        "agents" => TrKeywords("claude ai code"),
         _ => string.Empty,
     };
 

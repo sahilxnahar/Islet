@@ -51,7 +51,7 @@ internal static class FeatureChecks
         Check(Of("Dynamic Island").IsChecked == false, "one that is switched off somewhere else is followed");
 
         Cards(page).First(c => AutomationProperties.GetName(c).StartsWith("Dynamic Island", StringComparison.Ordinal)).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-        Check(opened.SequenceEqual(["Dynamic Island"]), "pressing the card opens its page");
+        Check(opened.SequenceEqual(["dynamic-island"]), "pressing the card opens its page");
 
         // ---- finding one
         page.Search("notch");
