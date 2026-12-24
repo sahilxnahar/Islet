@@ -15,3 +15,6 @@ using System.Runtime.CompilerServices;
 // controls, so that what it checks is what ships rather than a copy of it. It is
 // not in Islet.slnx and is not part of any release.
 [assembly: InternalsVisibleTo("Islet.Modules.Palette.Harness")]
+
+// The headless checks, for the ranking and the confirmation.
+[assembly: InternalsVisibleTo("Islet.Modules.Palette.Tests")]

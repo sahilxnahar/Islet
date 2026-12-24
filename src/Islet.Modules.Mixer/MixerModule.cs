@@ -12,7 +12,7 @@ namespace Islet.Modules.Mixer;
 /// On by default: it changes nothing about the machine until you move a slider,
 /// and a mixer you have to switch on first is a mixer nobody finds.
 /// </summary>
-public sealed class MixerModule : IModule
+public sealed partial class MixerModule : IModule
 {
     private MixerWindow? _window;
     private bool _running;

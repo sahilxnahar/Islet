@@ -19,7 +19,7 @@ namespace Islet.Modules.Upkeep;
 /// than most: even running, this module does nothing at all until somebody presses
 /// a button, twice.
 /// </summary>
-public sealed class UpkeepModule : IModule, IWorkspaceModule, IConfigurableModule
+public sealed partial class UpkeepModule : IModule, IWorkspaceModule, IConfigurableModule
 {
     private bool _running;
 

@@ -32,7 +32,7 @@ namespace Islet.Modules.TrayTidy;
 /// every value it writes is recorded so that it can be undone — on demand, and
 /// automatically when the module is switched off.
 /// </summary>
-public sealed class TrayTidyModule : IModule, IConfigurableModule, IDisposable
+public sealed partial class TrayTidyModule : IModule, IConfigurableModule, IDisposable
 {
     /// <summary>
     /// What the settings page tells the user about pinning. Kept here because it is

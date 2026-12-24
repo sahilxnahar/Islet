@@ -24,7 +24,7 @@ namespace Islet.Modules.Watch;
 /// buffer to the island and are overwritten by the next frame; <c>watch.json</c>
 /// holds a title pattern, a process name and four numbers.
 /// </summary>
-public sealed class WatchModule : IModule, IWorkspaceModule, IDisposable
+public sealed partial class WatchModule : IModule, IWorkspaceModule, IDisposable
 {
     private WatchOptions _options = new();
     private WatchRunner? _runner;

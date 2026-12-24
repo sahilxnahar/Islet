@@ -17,7 +17,7 @@ namespace Islet.Modules.TextReplace;
 /// is installed until <see cref="Start"/>, and after <see cref="Stop"/> the only
 /// thing left is the CSV file, which is the user's to delete.
 /// </summary>
-public sealed class TextReplaceModule : IModule, IConfigurableModule, IWorkspaceModule, IDisposable
+public sealed partial class TextReplaceModule : IModule, IConfigurableModule, IWorkspaceModule, IDisposable
 {
     private TextReplaceOptions _options = new();
     private ReplacementStore? _store;

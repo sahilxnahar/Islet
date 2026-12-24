@@ -1,7 +1,6 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using Islet.Core;
@@ -21,7 +20,9 @@ namespace Islet.Modules.Palette.Harness;
 /// really says so.
 ///
 /// Safe to run by reflex. It claims a combination for a few seconds and gives it
-/// back, synthesises no key presses, and writes nothing into %APPDATA%\Islet.
+/// back, synthesises no key presses, and writes nothing into %APPDATA%\Islet. With
+/// <c>--run</c> or <c>--time</c> it also puts the real palette on the desktop; see
+/// <see cref="Desk"/> for what stops that running something by accident.
 /// </summary>
 internal static class Program
 {
@@ -29,22 +30,13 @@ internal static class Program
     private static int _passed;
 
     [STAThread]
-    public static int Main()
+    public static int Main(string[] args)
     {
-        // Before anything touches Log, which resolves its folder once and keeps it.
-        // A harness that logs into the real folder puts lines indistinguishable
-        // from a running Islet's into the file people are sent to read, and would
-        // write over the user's own palette-settings.json on the way past.
-        var sandbox = Path.Combine(
-            Path.GetTempPath(),
-            "islet-palette-harness-" + DateTime.Now.ToString("HHmmss", CultureInfo.InvariantCulture));
-
-        Directory.CreateDirectory(sandbox);
-        Environment.SetEnvironmentVariable("ISLET_UPDATE_FEED", "harness");
-        Environment.SetEnvironmentVariable("ISLET_TEST_DATA", sandbox);
-
+        // ThrowawayDataFolder.cs, compiled into every harness, points the log and the
+        // settings at a folder of their own before this line runs. Checked rather than
+        // trusted: the alternative is writing over the user's palette-settings.json.
         Console.WriteLine("data folder: " + Log.Directory);
-        if (!string.Equals(Log.Directory, sandbox, StringComparison.OrdinalIgnoreCase))
+        if (!Log.Directory.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase))
         {
             Console.WriteLine("ABORT: the log is still pointed at the real folder.");
             return 2;
@@ -53,13 +45,29 @@ internal static class Program
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var code = 0;
 
-        app.Startup += (_, _) =>
+        Theme(app);
+        Desk.IgnoreRealInput();
+
+        app.Startup += async (_, _) =>
         {
             try
             {
+                if (args.Contains("--time"))
+                {
+                    await Time();
+                    app.Shutdown();
+                    return;
+                }
+
                 Shortcut();
                 Catalogue();
                 CoreTrap();
+
+                if (args.Contains("--run"))
+                {
+                    var at = Array.IndexOf(args, "--pictures");
+                    await Live.Run(Check, at >= 0 ? args[at + 1] : null);
+                }
             }
             catch (Exception ex)
             {
@@ -75,6 +83,29 @@ internal static class Program
 
         app.Run();
         return code;
+    }
+
+    /// <summary>Islet's own palette and styles, so that what is drawn is what ships.</summary>
+    private static void Theme(Application app)
+    {
+        // Software rendering is what the app uses unless told otherwise, and it is
+        // the slower of the two, so it is the one worth timing.
+        System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+
+        foreach (var part in (string[])["Theme.Dark.xaml", "Theme.xaml"])
+        {
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri("/Islet.Modules.Palette.Harness;component/" + part, UriKind.Relative),
+            });
+        }
+    }
+
+    private static async Task Time()
+    {
+        var (palette, host) = Live.Assemble();
+        await Timing.Run(palette, opens: 21);
+        host.StopAll();
     }
 
     /// <summary>

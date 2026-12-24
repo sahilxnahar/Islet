@@ -15,7 +15,7 @@ namespace Islet.Modules.Convert;
 /// is measured rather than assumed, so the window never offers a conversion that
 /// cannot work.
 /// </summary>
-public sealed class ConvertModule : IModule, IWorkspaceModule
+public sealed partial class ConvertModule : IModule, IWorkspaceModule
 {
     private ConvertWindow? _window;
     private bool _running;

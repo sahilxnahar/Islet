@@ -1,19 +1,18 @@
 # Command palette
 
-A search box over the machine. Press the shortcut — `Ctrl+Space` by default —
-type a few letters, press Enter.
+A search box over the machine and over Islet. Press the shortcut — `Ctrl+Alt+P`
+by default — type a few letters, press Enter.
 
-Nothing here is a feature of its own. Every command drives something
-`Islet.Core` already does, and that is the point: a palette earns its place by
-collecting what exists, not by adding to it. Three complete helpers in the core
-had no caller before this module — `QuickActions`, `Ports` and `KeepAwake` —
-and the palette is now the way in to all three.
+Nothing here is a feature of its own. Every command drives something Islet
+already does, and that is the point: a palette earns its place by collecting
+what exists, not by adding to it. Its own commands drive `QuickActions`, `Ports`
+and `KeepAwake` in the core; the rest come from the modules that are switched on.
 
 Off by default (`EnabledByDefault => false`). It takes a global shortcut, and a
 shortcut taken on a first run is a shortcut stolen from whatever the user
 already had on it.
 
-## What it can do
+## What it can do by itself
 
 | Command | Drives |
 | --- | --- |
@@ -47,12 +46,104 @@ before resorting to a kill. If nothing holds the port, the palette says so
 rather than showing an empty list — "port 3000 is free" is the answer somebody
 asking that question wants.
 
+## What the modules add
+
+Only while the module is on. Titles say what will happen now, so "Pause the focus
+block" replaces "Start a focus block" while one runs.
+
+| Module | Commands | Asks first |
+| --- | --- | --- |
+| Pomodoro | start, pause or carry on; skip; stop | skipping a focus block, stopping |
+| Mixer | show or hide the volume mixer | |
+| Audio | mute or unmute every microphone; switch to the best speakers on your list, when there is a list | |
+| Convert | convert a file | |
+| Clipboard | show the history; forget it | forgetting |
+| Shelf | show the shelf; show the scratchpad; empty the shelf | emptying |
+| Quick panel | show or hide it | |
+| Radial menu | show it | |
+| Watch | watch part of a window; stop, or watch the same one again | |
+| Snap | the sixteen positions, the window switcher, and tab groups when those are on | |
+| Display | brightness at 100, 75, 50 and 25%; dim every screen | |
+| Camera | show or hide the preview | |
+| Bluetooth | keep or drop devices on sleep; opens its page when none is chosen | |
+| Upkeep | see what is using the disk (opens its page, deletes nothing) | |
+| Text replacements | edit the list | |
+| Input | lock the keyboard to clean the screen | yes |
+| Tray tidy | show the hidden icons | |
+| Wallpaper | next wallpaper, when a folder is chosen | |
+
+And for every module, once the app has connected the palette (below): **Open
+_name_**, and **Turn _name_ on** or **off**. Turning the palette itself off asks.
+
+## Adding commands to a module
+
+Implement `IOffersCommands` from `src/Islet.Core/ModuleCommands.cs`. The module
+does not reference the palette, and nothing has to be registered.
+
+```csharp
+public sealed partial class MixerModule : IOffersCommands
+{
+    public IEnumerable<ModuleCommand> Commands()
+    {
+        yield return new ModuleCommand
+        {
+            Id = "mixer.toggle",               // stable, starts with the module's id
+            Title = "Show the volume mixer",   // what will happen, true right now
+            Keywords = "sound per app",
+            OpensWindow = true,                // the palette gets out of the way first
+            Run = _ => { Toggle(); return null; },   // or a sentence for the footer
+        };
+    }
+}
+```
+
+- **It is asked each time the palette opens, on the UI thread**, and the answer is
+  dropped when the palette closes. Read fields; leave anything slow to `Run`. A
+  module that takes over 25 ms is named in the log.
+- **Set `Confirm` for whatever cannot simply be done again to undo it.**
+- **Never put what somebody copied, typed or saved in a title or subtitle.** Say
+  how many clipboard entries there are, not what they are.
+- `ModuleCommandContext.WindowInFront` is the window they were working in. By the
+  time a command runs, the window in front is the palette.
+- A module that throws loses its own commands and gets a line in the log. The
+  palette opens regardless.
+
+## Connecting it to the app
+
+Module commands, pages and on/off switches need the list of modules, which only
+`Islet.App` has. Until this is added the palette offers its own commands only. In
+`src/Islet.App/App.xaml.cs`, after the last `_host.Register(...)`:
+
+```csharp
+// The palette offers what every other module can do, and opens their pages.
+_host.Modules.OfType<PaletteModule>().First().Connect(new PaletteHost(
+    _host,
+    page => ShowSettings(page),
+    (module, on) =>
+    {
+        _settings.SetModuleEnabled(module.Id, on);
+        _settings.Save();
+    })
+{
+    Pages = ["Home", "Shortcuts", "Settings"],
+});
+```
+
+`PaletteHost` starts and stops modules through `ModuleHost` itself, then reports
+what really happened, so a module that failed to start is saved as off. Pages are
+opened by title, and a module's page has the module's `Name` for its title.
+
 ## How it behaves
 
 - **Subsequence matching.** `shf` finds "Show hidden files". Every letter must
   appear in order; letters at the start of a word, letters typed in a row, and
   shorter names all score higher. Keywords match too, a little lower than the
   name, so the dark theme is also under "night" and ports are under "listening".
+  Several words may come in any order.
+- **What does something comes first.** A module's page ranks below its actions and
+  its on/off switch below both, so "pomodoro" starts a focus block, and "open
+  pomodoro" or "turn pomodoro" gets the others. All of it is in `Ranking.cs`,
+  which touches no window.
 - **Recently used float up.** With an empty box the list is ordered by what you
   last ran. Kept in the module's own settings file, twenty deep.
 - **Up, Down, PageUp, PageDown, Enter, Escape.** Selection clamps at the ends
@@ -74,7 +165,7 @@ asking that question wants.
 
 ```json
 {
-  "shortcut": "Ctrl+Space",
+  "shortcut": "Ctrl+Alt+P",
   "maxResults": 9,
   "confirmRiskyCommands": true,
   "recent": ["keep-awake", "hidden-files"]
@@ -84,8 +175,7 @@ asking that question wants.
 `PaletteModule` implements `IConfigurableModule`. Its page has a shortcut field
 that records rather than reads — click it and press the combination — plus the
 confirmation switch, how many results to show, and a way to forget the recent
-list. As of writing nothing in `Islet.App` calls `CreateSettingsView()`, so the
-page renders but is unreachable until `SettingsWindow` asks modules for one.
+list.
 
 ### Saying whether the shortcut is actually in force
 
@@ -184,9 +274,9 @@ What it is worth knowing:
 
 ## Verified
 
-Built Release and Debug with zero warnings, then run for real, driven by
-synthesised key presses that Windows routes through the hot key exactly as it
-routes a person's:
+When the palette was first written, with synthesised key presses that Windows
+routes through the hot key exactly as it routes a person's, and `Ctrl+Space` as the
+shortcut it had then:
 
 - `Ctrl+Space` opened the palette over a full-screen app, centred, focused.
 - Typing `keep aw` narrowed twenty-one commands to the three keep-awake ones.
@@ -201,35 +291,52 @@ routes a person's:
 - Registering `Ctrl+Space` twice reported `TakenByIslet` naming `palette.open`;
   registering it from a second service instance reported `TakenByAnotherApp`.
 
----
+## Checks
 
-Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.
+`run-checks.ps1` builds and runs `tests\`, which needs no desktop: ranking, a module
+that throws, one that is off, confirmations, private text kept out of titles, and
+the switches. 143 checks.
 
-## The harness
-
-`harness\` — a runnable program, not in `Islet.slnx`, following the same
-arrangement as the clipboard module's.
+`harness\` is a runnable program, not in `Islet.slnx`.
 
 ```
 dotnet build src\Islet.Modules.Palette\harness\Islet.Modules.Palette.Harness.csproj -c Release
 src\Islet.Modules.Palette\harness\bin\Release\net10.0-windows10.0.19041.0\Islet.Modules.Palette.Harness.exe
 ```
 
-Safe to run by reflex: it synthesises no key presses, and it points
-`Log.Directory` at a fresh folder under `TEMP` before anything touches it — so
-it writes no lines into the log people are sent to read, and cannot overwrite
-the user's own `palette-settings.json`. It aborts if that redirection did not
-take rather than carrying on into the real folder.
+- **With nothing**, it proves the shortcut states against a real Windows: a second
+  `HotKeys` really claims the combination, the module really fails to get it, and
+  off, blocked and live must never read the same on the page. 17 checks.
+- **`--run`** opens the real palette with eighteen real modules behind it and runs
+  commands through it: a focus block started and stopped, the mixer, quick panel
+  and converter opened, Convert switched off and on, a window of the harness's own
+  snapped. 46 checks with the 17. `--pictures <folder>` saves what it drew.
+- **`--time`** prints the numbers below.
 
-It proves the shortcut states against a real Windows rather than a stub: a
-second `HotKeys` instance really claims the combination, the module really
-fails to get it, and the assertion is the shape of the bug itself — off,
-blocked and live must never read the same on the page.
+It synthesises no input, and drops real keys and clicks sent to its own windows, so
+somebody typing when the palette appears cannot run a command. Its data folder is a
+throwaway one, and it stops if that did not take. It tests on
+`Ctrl+Alt+Shift+F24`, because a running Islet already holds the real shortcut and
+the harness could not tell "somebody else has it" from "we have it".
 
-It tests on `Ctrl+Alt+Shift+F24`, not on the shipped `Ctrl+Space`. The first
-version used the real one and three checks failed, correctly: a running Islet
-already holds `Ctrl+Space`, so the rival could not take it and the live case
-was never exercised at all. A harness that borrows a shortcut the machine is
-using cannot tell "somebody else has it" from "we have it".
+## How fast
 
-17 checks, all passing. Clean builds in Debug and Release.
+`--time`, two runs each, taken in turn on a laptop in use, software rendering.
+"Before" is the palette with only its own commands; "after" has eighteen modules.
+
+| | Before | After |
+| --- | --- | --- |
+| Shortcut to visible window, median | 140, 131 ms | 19, 44 ms |
+| ... 95th percentile | 201, 177 ms | 25, 80 ms |
+| ... first time in a session | 973, 493 ms | 295, 702 ms |
+| Keystroke to laid-out list, median | 6.1, 5.1 ms | 5.0, 6.3 ms |
+| ... 95th percentile | 100, 88 ms | 69, 76 ms |
+
+Opening is faster although there is more to list, because the TCP table, about
+100 ms by itself, is now read when somebody asks about a port and not before. The
+first open is mostly WPF starting, and varies too much from run to run to compare.
+The slow keystrokes are the ones that bring many new rows on screen at once.
+
+---
+
+Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.

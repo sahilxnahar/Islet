@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the other modules' suites: no test
+    framework, no packages, one `dotnet run`.
+
+    It references every module that offers commands, because the promises worth
+    checking about those are ones no single module can check: that no two of them use
+    the same id, and that none of them puts somebody's private text in a title.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Palette.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Palette.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Palette.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Pomodoro\Islet.Modules.Pomodoro.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Mixer\Islet.Modules.Mixer.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Audio\Islet.Modules.Audio.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Convert\Islet.Modules.Convert.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Clipboard\Islet.Modules.Clipboard.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Shelf\Islet.Modules.Shelf.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Quick\Islet.Modules.Quick.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Radial\Islet.Modules.Radial.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Watch\Islet.Modules.Watch.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Snap\Islet.Modules.Snap.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Display\Islet.Modules.Display.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Camera\Islet.Modules.Camera.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Bluetooth\Islet.Modules.Bluetooth.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Upkeep\Islet.Modules.Upkeep.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.TextReplace\Islet.Modules.TextReplace.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Input\Islet.Modules.Input.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.TrayTidy\Islet.Modules.TrayTidy.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Wallpaper\Islet.Modules.Wallpaper.csproj" />
+  </ItemGroup>
+
+</Project>

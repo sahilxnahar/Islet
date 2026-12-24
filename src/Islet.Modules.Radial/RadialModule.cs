@@ -25,7 +25,7 @@ namespace Islet.Modules.Radial;
 /// shortcut, and a shortcut claimed on a first run is one taken from whatever the
 /// person already had on it.
 /// </summary>
-public sealed class RadialModule : IModule, IConfigurableModule
+public sealed partial class RadialModule : IModule, IConfigurableModule
 {
     /// <summary>The name this module's shortcut is registered under.</summary>
     internal const string ShortcutId = "radial.open";

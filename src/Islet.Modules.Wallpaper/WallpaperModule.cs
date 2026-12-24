@@ -17,7 +17,7 @@ namespace Islet.Modules.Wallpaper;
 /// picture per screen, and a rotation whose interval you choose rather than
 /// picking from a fixed list.
 /// </summary>
-public sealed class WallpaperModule : IConfigurableModule, IDisposable
+public sealed partial class WallpaperModule : IConfigurableModule, IDisposable
 {
     internal const string ShortcutId = "wallpaper.next";
 

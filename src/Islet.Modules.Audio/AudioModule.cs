@@ -37,7 +37,7 @@ namespace Islet.Modules.Audio;
 /// the machine plays through. Neither is something to do to somebody who has
 /// just installed the suite.</para>
 /// </summary>
-public sealed class AudioModule : IModule, IConfigurableModule, IDisposable
+public sealed partial class AudioModule : IModule, IConfigurableModule, IDisposable
 {
     internal const string MuteShortcutId = "audio.muteMics";
 

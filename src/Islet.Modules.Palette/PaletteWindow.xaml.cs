@@ -24,6 +24,8 @@ public partial class PaletteWindow : Window
 {
     private readonly PaletteSettings _settings;
     private readonly DispatcherTimer _closeAfterMessage;
+    private readonly Func<PaletteHost?> _host;
+    private readonly PortReadings _ports = new();
 
     private List<PaletteCommand> _catalogue = [];
 
@@ -38,9 +40,19 @@ public partial class PaletteWindow : Window
 
     private bool _showingMessage;
 
-    public PaletteWindow(PaletteSettings settings)
+    /// <summary>Set while a command that opens a window is on its way to doing so.</summary>
+    private bool _handingOver;
+
+    /// <summary>
+    /// A closed WPF window can never be shown again, and one of the commands here
+    /// switches the palette itself off.
+    /// </summary>
+    private bool _closed;
+
+    public PaletteWindow(PaletteSettings settings, Func<PaletteHost?>? host = null)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _host = host ?? (() => null);
 
         InitializeComponent();
 
@@ -53,6 +65,7 @@ public partial class PaletteWindow : Window
         {
             if (!_opening) HidePalette();
         };
+        Closed += (_, _) => _closed = true;
     }
 
     public bool IsOpen => IsVisible;
@@ -66,17 +79,9 @@ public partial class PaletteWindow : Window
     public void ShowPalette()
     {
         _opening = true;
-        _showingMessage = false;
-        _awaitingConfirmation = null;
-        _closeAfterMessage.Stop();
 
-        // Rebuilt every time: half of these commands are toggles whose wording
-        // depends on how the machine is set right now.
-        _catalogue = Commands.Build();
-
-        Query.Text = string.Empty;
-        ResetFooter();
-        Filter();
+        // Asked before anything here is shown, because afterwards it is this window.
+        Load(GetForegroundWindow());
 
         // Shown invisibly first so that the layout pass has run and the height is
         // known before it is placed — otherwise it appears in one spot and jumps.
@@ -96,12 +101,35 @@ public partial class PaletteWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => _opening = false);
     }
 
+    /// <summary>Everything about opening that does not need a screen.</summary>
+    internal void Load(IntPtr windowInFront)
+    {
+        _showingMessage = false;
+        _handingOver = false;
+        _awaitingConfirmation = null;
+        _closeAfterMessage.Stop();
+
+        // Rebuilt every time: half of these commands are toggles whose wording
+        // depends on how the machine is set right now, and what the modules offer
+        // depends on what they are in the middle of.
+        _catalogue = Commands.Build();
+        if (_host() is { } host) _catalogue.AddRange(host.Commands(windowInFront));
+
+        Query.Text = string.Empty;
+        ResetFooter();
+        Filter();
+    }
+
     public void HidePalette()
     {
         _closeAfterMessage.Stop();
         _awaitingConfirmation = null;
         _showingMessage = false;
         if (IsVisible) Hide();
+
+        // Nothing kept for a window nobody can see. The next opening asks again.
+        _catalogue = [];
+        _ports.Forget();
     }
 
     // ---- searching ----
@@ -123,45 +151,13 @@ public partial class PaletteWindow : Window
     private void Filter()
     {
         var query = Query.Text.Trim();
-        var scored = new List<(PaletteCommand Command, int Score)>();
 
-        // Anything the query itself produced — the live port readings — is already
-        // specific to what was typed, so it goes above the fixed list.
-        foreach (var command in Commands.ForQuery(query, _settings.ConfirmRiskyCommands))
-            scored.Add((command, 1000));
-
-        foreach (var command in _catalogue)
-        {
-            int score;
-
-            if (Matcher.TryScore(command.Title, query, out var titleScore))
-            {
-                score = titleScore;
-            }
-            else if (Matcher.TryScore(command.Keywords, query, out var keywordScore))
-            {
-                // A keyword hit is a real hit, but a name hit is a better one.
-                score = keywordScore - 25;
-            }
-            else
-            {
-                continue;
-            }
-
-            // What you used last is what you are most likely to want next, and with
-            // an empty box that ordering is the whole of the ranking.
-            var recency = _settings.RecencyOf(command.Id);
-            if (recency >= 0) score += Math.Max(0, 14 - recency);
-
-            scored.Add((command, score));
-        }
-
-        var results = scored
-            .OrderByDescending(entry => entry.Score)
-            .ThenBy(entry => entry.Command.Title, StringComparer.CurrentCulture)
-            .Take(Math.Max(1, _settings.MaxResults))
-            .Select(entry => entry.Command)
-            .ToList();
+        var results = Ranking.Rank(
+            Commands.ForQuery(query, _settings.ConfirmRiskyCommands, _ports.Read),
+            _catalogue,
+            query,
+            _settings.RecencyOf,
+            _settings.MaxResults);
 
         Results.ItemsSource = results;
         Results.SelectedIndex = results.Count > 0 ? 0 : -1;
@@ -246,9 +242,10 @@ public partial class PaletteWindow : Window
         e.Handled = true;
     }
 
-    private void Accept()
+    /// <summary>What Enter does.</summary>
+    internal void Accept()
     {
-        if (_showingMessage) return;
+        if (_showingMessage || _handingOver) return;
 
         if (_awaitingConfirmation is { } pending)
         {
@@ -275,18 +272,56 @@ public partial class PaletteWindow : Window
         _settings.Remember(command.Id);
         _settings.Save();
 
-        CommandOutcome outcome;
+        if (!command.OpensWindow)
+        {
+            Finish(RunSafely(command));
+            return;
+        }
+
+        // Invisible rather than hidden until the other window is up. Windows lets a
+        // program bring a window to the front only while it is itself in front, so
+        // hiding first would leave the mixer opening behind the browser.
+        //
+        // And after this key press has been dealt with, not during it: two of these
+        // commands do not come back until somebody has finished with a dialog.
+        _handingOver = true;
+        Opacity = 0;
+        Dispatcher.BeginInvoke(DispatcherPriority.Normal, () =>
+        {
+            var outcome = RunSafely(command);
+            _handingOver = false;
+            HidePalette();
+
+            // Only when it went wrong, or there was nothing to open after all.
+            if (outcome.Message is not null && !_closed)
+            {
+                ShowPalette();
+                Finish(outcome);
+            }
+        });
+    }
+
+    private static CommandOutcome RunSafely(PaletteCommand command)
+    {
         try
         {
-            outcome = command.Run();
+            return command.Run();
         }
         catch (Exception ex)
         {
             // A command that throws should say so in the palette rather than take
             // the whole tray process down with it.
             Log.Write($"Palette: '{command.Id}' threw — {ex}");
-            outcome = CommandOutcome.Say("That did not work: " + ex.Message);
+            return CommandOutcome.Say("That did not work: " + ex.Message);
         }
+    }
+
+    private void Finish(CommandOutcome outcome)
+    {
+        if (_closed) return;
+
+        // Whatever it did may have changed what is listening.
+        _ports.Forget();
 
         if (outcome.FillQuery is { } fill)
         {
@@ -417,4 +452,7 @@ public partial class PaletteWindow : Window
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetForegroundWindow(IntPtr hWnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr GetForegroundWindow();
 }

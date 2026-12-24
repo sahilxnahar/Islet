@@ -9,12 +9,16 @@
     harness\ holds a runnable program that references this project. Without this the
     SDK default glob would pull its sources — and, once it has been built once, its
     generated obj\ files — into the module assembly, which then fails to compile on
-    duplicate assembly attributes. Same arrangement as Islet.Modules.Clipboard.
+    duplicate assembly attributes. Same arrangement as Islet.Modules.Clipboard, and
+    the same again for tests\.
   -->
   <ItemGroup>
     <Compile Remove="harness\**" />
     <None Remove="harness\**" />
     <Page Remove="harness\**" />
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Page Remove="tests\**" />
   </ItemGroup>
 
   <ItemGroup>

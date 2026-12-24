@@ -16,7 +16,7 @@ namespace Islet.Modules.Camera;
 /// yourself, and nothing else in the module can turn the camera on.
 /// </para>
 /// </summary>
-public sealed class CameraModule : IConfigurableModule, IDisposable
+public sealed partial class CameraModule : IConfigurableModule, IDisposable
 {
     internal const string ShortcutId = "camera.toggle";
 

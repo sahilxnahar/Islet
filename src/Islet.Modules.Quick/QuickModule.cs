@@ -11,7 +11,7 @@ namespace Islet.Modules.Quick;
 /// On by default: opening it changes nothing, and a panel you have to switch on
 /// before you can find it is a panel nobody finds.
 /// </summary>
-public sealed class QuickModule : IModule
+public sealed partial class QuickModule : IModule
 {
     private QuickWindow? _window;
     private bool _running;

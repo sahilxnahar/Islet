@@ -29,7 +29,7 @@ namespace Islet.Modules.Shelf;
 /// 25–30 MB each by building their window at sign-in, and a module nobody opens
 /// today should cost the few bytes of this object and nothing else.
 /// </summary>
-public sealed class ShelfModule : IModule, IConfigurableModule, IDisposable
+public sealed partial class ShelfModule : IModule, IConfigurableModule, IDisposable
 {
     internal const string ShelfShortcutId = "shelf.show";
     internal const string ScratchpadShortcutId = "scratchpad.show";

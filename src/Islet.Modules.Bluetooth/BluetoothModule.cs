@@ -32,7 +32,7 @@ namespace Islet.Modules.Bluetooth;
 /// from the plan at the moment of sleep rather than going through on a tick from
 /// when it was out of range and unclassifiable.</para>
 /// </summary>
-public sealed class BluetoothModule : IModule, IConfigurableModule, IDisposable
+public sealed partial class BluetoothModule : IModule, IConfigurableModule, IDisposable
 {
     private BluetoothSleepOptions _options = new();
     private BluetoothSleepService? _service;

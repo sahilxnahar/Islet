@@ -14,7 +14,7 @@ namespace Islet.Modules.Snap;
 /// Nothing is installed until <see cref="Start"/>, and after <see cref="Stop"/>
 /// the only thing left is the settings file.
 /// </summary>
-public sealed class SnapModule : IModule, IConfigurableModule, IDisposable
+public sealed partial class SnapModule : IModule, IConfigurableModule, IDisposable
 {
     private readonly WindowSnapper _snapper = new();
 

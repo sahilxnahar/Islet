@@ -69,6 +69,19 @@ public sealed record PaletteCommand
     /// </summary>
     public bool RefillsSearchOnly { get; init; }
 
+    /// <summary>
+    /// True when running this puts another window on screen, so the palette takes
+    /// itself off it first instead of waiting about to say something.
+    /// </summary>
+    public bool OpensWindow { get; init; }
+
+    /// <summary>
+    /// Points added to every match. Zero for anything that does something; below
+    /// zero for the entries that exist once per module, which would otherwise crowd
+    /// out the thing being looked for by sharing its name.
+    /// </summary>
+    public int Weight { get; init; }
+
     public required Func<CommandOutcome> Run { get; init; }
 }
 
@@ -111,7 +124,7 @@ internal static class Commands
                 Title = dark ? "Switch to the light theme" : "Switch to the dark theme",
                 Subtitle = dark ? "Apps and the shell go light" : "Apps and the shell go dark",
                 Glyph = dark ? GlyphSun : GlyphMoon,
-                Keywords = "appearance colour color night day mode personalise",
+                Keywords = "appearance colour color light dark night day mode personalise",
                 Run = () => QuickActions.SetDarkMode(!dark)
                     ? CommandOutcome.Say(dark ? "Light theme." : "Dark theme.")
                     : CommandOutcome.Say("Windows would not change the theme."),
@@ -229,7 +242,7 @@ internal static class Commands
             {
                 Id = "ports-all",
                 Title = "List everything listening",
-                Subtitle = PortSummary(),
+                Subtitle = "Every TCP port with a program waiting on it",
                 Glyph = GlyphSearch,
                 Keywords = "ports netstat tcp open sockets listening",
                 RefillsSearchOnly = true,
@@ -364,7 +377,13 @@ internal static class Commands
     /// already using port 3000" is a live reading of the machine, not an entry in a
     /// fixed list, and the thing you want to do next is almost always to stop it.
     /// </summary>
-    public static List<PaletteCommand> ForQuery(string query, bool confirmRisky)
+    /// <param name="listening">
+    /// Where the readings come from. A parameter because reading them takes the best
+    /// part of a tenth of a second, which is too long to do again for every letter of
+    /// "port 3000"; see <see cref="PortReadings"/>.
+    /// </param>
+    public static List<PaletteCommand> ForQuery(
+        string query, bool confirmRisky, Func<IReadOnlyList<ListeningPort>> listening)
     {
         var found = new List<PaletteCommand>();
         var text = query.Trim();
@@ -379,10 +398,10 @@ internal static class Commands
 
         var wanted = DigitsIn(text);
 
-        IReadOnlyList<ListeningPort> listening;
+        IReadOnlyList<ListeningPort> ports;
         try
         {
-            listening = Ports.Listening();
+            ports = listening();
         }
         catch (Exception ex)
         {
@@ -390,7 +409,7 @@ internal static class Commands
             return found;
         }
 
-        foreach (var port in listening)
+        foreach (var port in ports)
         {
             var number = port.Port.ToString(CultureInfo.InvariantCulture);
             if (wanted.Length > 0 && !number.StartsWith(wanted, StringComparison.Ordinal)) continue;
@@ -471,20 +490,6 @@ internal static class Commands
     {
         var bytes = QuickActions.RecycleBinSize();
         return bytes == 0 ? "It is already empty" : Size(bytes) + " to reclaim";
-    }
-
-    private static string PortSummary()
-    {
-        try
-        {
-            var count = Ports.Listening().Count;
-            return count.ToString(CultureInfo.CurrentCulture) + " TCP ports are being listened on";
-        }
-        catch (Exception ex)
-        {
-            Log.Write("Palette: could not count ports — " + ex.Message);
-            return "Everything with a TCP port open";
-        }
     }
 
     private static string Size(ulong bytes)

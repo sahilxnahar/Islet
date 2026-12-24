@@ -15,7 +15,7 @@ namespace Islet.Modules.Clipboard;
 /// <see cref="Stop"/> the only thing left of it is the JSON file, which is the
 /// user's to delete.
 /// </summary>
-public sealed class ClipboardModule : IModule, IConfigurableModule, IDisposable
+public sealed partial class ClipboardModule : IModule, IConfigurableModule, IDisposable
 {
     /// <summary>
     /// Writes are batched behind this. Copying is bursty — a dozen copies while

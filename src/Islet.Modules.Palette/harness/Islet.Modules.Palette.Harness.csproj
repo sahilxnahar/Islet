@@ -4,9 +4,8 @@
     The live harness: a real PaletteModule, a real hot key claimed off a real
     Windows, and the module's own settings page built against both.
 
-    Not in Islet.slnx on purpose. It takes Ctrl+Space off whatever currently holds
-    it for a few seconds, so it is a thing to run deliberately rather than by
-    reflex.
+    Not in Islet.slnx on purpose. With run or time it puts windows on the desktop
+    for a few seconds, so it is a thing to run deliberately rather than by reflex.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -15,8 +14,38 @@
     <AssemblyName>Islet.Modules.Palette.Harness</AssemblyName>
   </PropertyGroup>
 
+  <!-- The app's own colours and styles, compiled in rather than reached through
+       Islet.App, which would build the whole suite to draw one window. -->
+  <ItemGroup>
+    <Page Include="..\..\Islet.App\Theme.xaml" Link="Theme.xaml" />
+    <Page Include="..\..\Islet.App\Theme.Dark.xaml" Link="Theme.Dark.xaml" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Islet.Modules.Palette.csproj" />
+  </ItemGroup>
+
+  <!-- Every module that offers commands, so that what is opened, timed and run is
+       the list people get. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Islet.Modules.Pomodoro\Islet.Modules.Pomodoro.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Mixer\Islet.Modules.Mixer.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Audio\Islet.Modules.Audio.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Convert\Islet.Modules.Convert.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Clipboard\Islet.Modules.Clipboard.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Shelf\Islet.Modules.Shelf.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Quick\Islet.Modules.Quick.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Radial\Islet.Modules.Radial.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Watch\Islet.Modules.Watch.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Snap\Islet.Modules.Snap.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Display\Islet.Modules.Display.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Camera\Islet.Modules.Camera.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Bluetooth\Islet.Modules.Bluetooth.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Upkeep\Islet.Modules.Upkeep.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.TextReplace\Islet.Modules.TextReplace.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Input\Islet.Modules.Input.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.TrayTidy\Islet.Modules.TrayTidy.csproj" />
+    <ProjectReference Include="..\..\Islet.Modules.Wallpaper\Islet.Modules.Wallpaper.csproj" />
   </ItemGroup>
 
 </Project>

@@ -43,7 +43,7 @@ namespace Islet.Modules.Input;
 /// nothing behind but a settings file — including every machine-wide setting it
 /// changed.
 /// </summary>
-public sealed class InputModule : IModule, IConfigurableModule, IDisposable
+public sealed partial class InputModule : IModule, IConfigurableModule, IDisposable
 {
     private InputOptions _options = new();
     private WheelClassifier? _classifier;

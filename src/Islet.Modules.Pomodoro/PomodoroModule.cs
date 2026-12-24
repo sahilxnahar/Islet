@@ -30,7 +30,7 @@ namespace Islet.Modules.Pomodoro;
 /// first visit to the settings page, and the shortcut it registers is bound to
 /// nothing out of the box.
 /// </summary>
-public sealed class PomodoroModule : IModule, IConfigurableModule
+public sealed partial class PomodoroModule : IModule, IConfigurableModule
 {
     /// <summary>
     /// Start a block, hold it, or carry on — whichever the timer is in a position

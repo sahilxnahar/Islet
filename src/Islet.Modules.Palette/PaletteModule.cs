@@ -31,9 +31,10 @@ public enum PaletteShortcutState
 ///
 /// The commands are the ones that are otherwise buried — the Explorer toggles
 /// four dialogs deep, "what has port 3000", keeping the laptop awake for a
-/// download. Nothing here is a feature of its own: every command drives something
-/// Islet.Core already does, which is the point. A palette is worth having because
-/// it collects what exists, not because it adds anything.
+/// download — and whatever the other modules offer through
+/// <see cref="IOffersCommands"/>. Nothing here is a feature of its own: every command
+/// drives something Islet already does, which is the point. A palette is worth having
+/// because it collects what exists, not because it adds anything.
 /// </summary>
 public sealed class PaletteModule : IModule, IConfigurableModule
 {
@@ -42,6 +43,7 @@ public sealed class PaletteModule : IModule, IConfigurableModule
 
     private readonly PaletteSettings _settings;
     private PaletteWindow? _window;
+    private PaletteHost? _host;
     private bool _running;
 
     /// <summary>
@@ -58,8 +60,8 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     public string Name => "Command palette";
 
     public string Description =>
-        "A search box over everything, on a shortcut. Type a few letters to toggle hidden " +
-        "files, find what is using a port, keep the PC awake, or jump into a settings page.";
+        "A search box over everything, on a shortcut. Type a few letters to start a focus " +
+        "block, open the mixer, find what is using a port, or jump to any page of Islet.";
 
     /// <summary>
     /// Off until asked for. It takes a global shortcut, and a shortcut taken on a
@@ -111,6 +113,12 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     };
 
     public PaletteSettings Settings => _settings;
+
+    /// <summary>
+    /// Hands over the running modules, which is what puts their commands, their pages
+    /// and their switches in the list. Without it the palette has only its own.
+    /// </summary>
+    public void Connect(PaletteHost host) => _host = host ?? throw new ArgumentNullException(nameof(host));
 
     public void Start()
     {
@@ -177,7 +185,7 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     {
         if (!_running) return;
 
-        _window ??= new PaletteWindow(_settings);
+        _window ??= new PaletteWindow(_settings, () => _host);
         _window.Toggle();
     }
 
