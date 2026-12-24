@@ -85,6 +85,9 @@ internal sealed class DeskOptions
 
     public CornerSetting BottomRight { get; set; } = new();
 
+    /// <summary>Whether a shortcut may hide a window and leave an icon in the tray for it.</summary>
+    public bool HideToTray { get; set; }
+
     internal CornerSetting For(ScreenCorner corner) => corner switch
     {
         ScreenCorner.TopLeft => TopLeft,

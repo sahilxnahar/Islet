@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using Islet.Core;
 
 namespace Islet.Modules.Desk;
 
@@ -28,7 +29,13 @@ internal sealed class DeskSettingsView : UserControl
 
         var root = new StackPanel();
         root.Children.Add(CornerCard());
+        root.Children.Add(TrayCard());
         Content = root;
+
+        // Listening only while somebody can see it, or every visit to the page would leave
+        // another listener behind.
+        Loaded += (_, _) => Follow(_module.Tray);
+        Unloaded += (_, _) => Follow(null);
     }
 
     private Border CornerCard()
@@ -96,6 +103,99 @@ internal sealed class DeskSettingsView : UserControl
             Grid.SetColumn(box, column);
             grid.Children.Add(box);
         }
+    }
+
+    // ---- hiding windows ----
+
+    private readonly StackPanel _hidden = new();
+    private readonly TextBlock _shortcut = Hint("");
+    private TrayWindows? _followed;
+
+    private Border TrayCard()
+    {
+        var panel = Card("HIDE A WINDOW IN THE TRAY");
+
+        panel.Children.Add(Switch("Hide the active window with a shortcut", _options.HideToTray, on =>
+        {
+            _options.HideToTray = on;
+            _module.Save();
+            Follow(_module.Tray);
+        }));
+
+        panel.Children.Add(_shortcut);
+        panel.Children.Add(Hint(
+            "The window keeps running and gets an icon in the tray; select the icon to bring it " +
+            "back. Windows often puts new icons behind the small arrow next to the clock. Every " +
+            "hidden window comes back when you switch this off or close Islet, and the next time " +
+            "Islet starts if it was stopped suddenly."));
+        panel.Children.Add(Hint(
+            "Not every window can be hidden. Programs running as administrator, dialogs, and " +
+            "parts of Windows itself are left alone, and Islet says why."));
+        panel.Children.Add(_hidden);
+
+        ShowHidden();
+        return new Border { Style = Find("Card"), Child = panel };
+    }
+
+    private void Follow(TrayWindows? tray)
+    {
+        if (_followed is not null) _followed.Changed -= OnHiddenChanged;
+        _followed = tray;
+        if (_followed is not null) _followed.Changed += OnHiddenChanged;
+        ShowHidden();
+    }
+
+    private void OnHiddenChanged(object? sender, EventArgs e) => ShowHidden();
+
+    private void ShowHidden()
+    {
+        _shortcut.Text = DescribeShortcut();
+        _hidden.Children.Clear();
+
+        if (_module.Tray is not { } tray) return;
+
+        foreach (var (id, title) in tray.Hidden)
+        {
+            var button = new Button
+            {
+                Content = "Bring back",
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(12, 0, 0, 0),
+            };
+
+            AutomationProperties.SetName(button, $"Bring back {title}");
+            button.Click += (_, _) => tray.Show(id);
+            DockPanel.SetDock(button, Dock.Right);
+
+            var row = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+            row.Children.Add(button);
+            row.Children.Add(new TextBlock
+            {
+                Text = title,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            _hidden.Children.Add(row);
+        }
+    }
+
+    /// <summary>
+    /// The key as it stands, not as it shipped: somebody may have changed it, and another
+    /// program may hold it, and a page that named a dead key would be worse than none.
+    /// </summary>
+    private static string DescribeShortcut()
+    {
+        foreach (var binding in ShortcutRegistry.Shared.Bindings)
+        {
+            if (binding.Action.Id != DeskModule.HideShortcutId) continue;
+
+            if (binding.Current.IsEmpty) return "It has no shortcut. Give it one on the Shortcuts page.";
+            return binding.IsLive
+                ? $"The shortcut is {binding.Current}. You can change it on the Shortcuts page."
+                : $"{binding.Current} did not take: {binding.Message} Choose another on the Shortcuts page.";
+        }
+
+        return $"The shortcut will be {DeskModule.DefaultHideShortcut} unless you have changed it.";
     }
 
     private static string Wait(int milliseconds) => milliseconds == 0

@@ -91,6 +91,63 @@ injected movements, not a hand on a mouse or trackpad.
 Asking for the notification centre while it is open leaves it open. Task view and show
 desktop go back.
 
+## Hiding a window in the tray
+
+A shortcut, `Ctrl+Alt+Shift+M` until somebody changes it, hides the window in front and
+puts an icon in the tray for it. Choosing the icon, with the mouse or with Enter, brings
+the window back where it was and gives it the keyboard. The icon has a menu, the settings
+page lists what is hidden, and a second shortcut (bound to nothing at first) brings back
+the last one. Neither shortcut is claimed until the feature is switched on.
+
+### Not losing somebody's window
+
+A hidden window is running, may hold unsaved work, and appears in no list Windows shows.
+
+- **It is written down before it is hidden**, in `%APPDATA%\Islet\hidden-windows.json`. If
+  the note cannot be written, or the tray will not take an icon, the window is left alone.
+- **Switching off and closing Islet bring everything back**, and check that it came.
+- **The next start does the same for a copy that was killed.** `DeskModule.RecoverIfInterrupted()`
+  has to be called whatever is switched on, because the windows are hidden either way.
+- **A program that has stopped answering** cannot show its window when asked. Closing Islet
+  waits a second and a half at most, then leaves that window in the note. The request is
+  also still waiting for the program, so the window appears by itself once it recovers.
+- **A handle is not proof.** Windows reuses handles and process numbers, so the note also
+  holds when the program started and the window's class, and a window that does not match
+  is left alone. It holds no titles.
+- **If Explorer restarts** every tray icon is lost, and these are put back.
+- **If the program shows, closes or loses the window itself**, the icon goes.
+
+Floating palettes that belong to a window go and come back with it.
+
+### What it refuses, and says so
+
+Programs running as administrator (Windows would refuse to bring them back), the desktop,
+the taskbar, Start and everything else the shell draws, Islet's own windows, dialogs, a
+window waiting for its dialog, small tool windows, and programs that are not responding.
+File Explorer's folders are allowed although the shell owns them. The reason arrives as a
+notification, from an icon that lasts eight seconds.
+
+### What was tried
+
+All with windows the harness opened in processes of its own.
+
+- `harness tray`, 29 checks: ordinary and maximised windows, the icon confirmed with
+  Explorer, the real shortcut, palettes, every refusal that can be arranged, a program that
+  shows, closes or loses its window, and an unwritable note.
+- `harness tray-killed`, 6 checks: a process hides two windows and is killed. Both are
+  still hidden, and the next start brings both back as they were.
+- `harness tray-busy`, 6 checks: a program that stops answering while its window is hidden.
+- `harness tray-store`, 3 checks: Calculator, hidden for eight seconds.
+- `harness tray-verdicts` hides nothing, and prints what would be said about each open window.
+
+Not tried: a real window of a program running as administrator, because opening one needs
+the prompt this project never shows. The rule was checked against system processes, which
+refuse to say how trusted they are and are therefore refused. Explorer was not restarted;
+the message it sends was.
+
+While a window is hidden, one event hook listens to the thread that owns it. Nothing else
+runs, and with nothing hidden nothing does.
+
 ## Checks
 
 ```powershell

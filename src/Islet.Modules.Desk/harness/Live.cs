@@ -52,7 +52,9 @@ internal static partial class Live
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    internal static partial bool SetForegroundWindow(IntPtr hwnd);
+    internal static partial bool EnableWindow(IntPtr hwnd, [MarshalAs(UnmanagedType.Bool)] bool enable);
+
+    internal static void SetForegroundWindow(IntPtr hwnd) => NativeMethods.SetForegroundWindow(hwnd);
 
     [LibraryImport("user32.dll")]
     internal static partial IntPtr SetCapture(IntPtr hwnd);
@@ -61,10 +63,6 @@ internal static partial class Live
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool ReleaseCapture();
 
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static partial bool IsWindowVisible(IntPtr hwnd);
-
     [LibraryImport("user32.dll", EntryPoint = "GetWindowTextW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int GetWindowText(IntPtr hwnd, [Out] char[] text, int max);
 
@@ -72,6 +70,88 @@ internal static partial class Live
     {
         var buffer = new char[256];
         return new string(buffer, 0, Math.Max(0, GetWindowText(hwnd, buffer, buffer.Length)));
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowTextW", StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SetWindowText(IntPtr hwnd, string text);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static partial IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
+
+    internal static void SetOwner(IntPtr hwnd, IntPtr owner) => SetWindowLongPtr(hwnd, -8, owner);
+
+    internal static IntPtr OwnedBy(IntPtr main)
+    {
+        var found = IntPtr.Zero;
+        NativeMethods.EnumWindows((hwnd, _) =>
+        {
+            if (NativeMethods.IsWindowVisible(hwnd) && NativeMethods.GetWindow(hwnd, 4) == main) found = hwnd;
+            return found == IntPtr.Zero;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
+
+    internal static bool IsCloaked(IntPtr hwnd) => DwmGetWindowAttribute(hwnd, 14, out var cloaked, 4) == 0 && cloaked != 0;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct IconId { public int Size; public IntPtr Window; public uint Id; public Guid Item; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Box { public int L; public int T; public int R; public int B; }
+
+    [LibraryImport("shell32.dll")]
+    private static partial int Shell_NotifyIconGetRect(ref IconId icon, out Box where);
+
+    /// <summary>Asks Explorer where an icon is. It only knows for icons it has.</summary>
+    internal static bool HasIcon(IntPtr owner, uint id)
+    {
+        var icon = new IconId { Size = Marshal.SizeOf<IconId>(), Window = owner, Id = id };
+        return Shell_NotifyIconGetRect(ref icon, out _) == 0;
+    }
+
+    internal static void RemoveIcon(IntPtr owner, uint id)
+    {
+        var data = new NativeMethods.NotifyIconData
+        {
+            Size = Marshal.SizeOf<NativeMethods.NotifyIconData>(), Window = owner, Id = id, Tip = "", Info = "", InfoTitle = "",
+        };
+        NativeMethods.ShellNotifyIcon(NativeMethods.NimDelete, ref data);
+    }
+
+    /// <summary>
+    /// Puts a window in front the way a person does. Asking for it is refused, because this
+    /// process is not the one being used. Presses nothing unless the window is what is there.
+    /// </summary>
+    internal static void ClickInto(IntPtr window)
+    {
+        NativeMethods.GetCursorPos(out var home);
+        NativeMethods.SetWindowPos(window, NativeMethods.HwndTopmost, 0, 0, 0, 0,
+            NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpNoActivate);
+        NativeMethods.GetWindowRect(window, out var at);
+        var (x, y) = ((at.Left + at.Right) / 2, (at.Top + at.Bottom) / 2);
+        SetCursorPos(x, y);
+        Wait(50);
+
+        if (WindowAt(x, y) == window)
+        {
+            Button(true);
+            Button(false);
+        }
+
+        Wait(150);
+        SetCursorPos(home.X, home.Y);
+    }
+
+    internal static void Chord(ushort[] modifiers, ushort key)
+    {
+        foreach (var modifier in modifiers) Key(modifier, true);
+        Key(key, true);
+        Key(key, false);
+        for (var i = modifiers.Length - 1; i >= 0; i--) Key(modifiers[i], false);
     }
 
     private static readonly List<string> Failures = [];

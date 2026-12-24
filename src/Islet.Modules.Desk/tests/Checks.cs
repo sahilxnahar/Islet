@@ -2,8 +2,12 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using System;
+using System.IO;
 using System.Linq;
 using System.Text;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
 using Islet.Core;
 
 namespace Islet.Modules.Desk.Tests;
@@ -25,7 +29,11 @@ internal static partial class Checks
         CornerMapChecks();
         CornerTrackerChecks();
         FullScreenChecks();
+        RuleChecks();
+        NoteChecks();
+        ShortcutChecks();
         OptionsChecks();
+        PageChecks();
 
         Console.WriteLine();
         Console.WriteLine(_failed == 0 ? $"All {_passed} checks passed." : $"{_passed} passed, {_failed} FAILED.");
@@ -202,13 +210,85 @@ internal static partial class Checks
             !FullScreen.Is(new ScreenRect(0, 0, 1920, 1080), new ScreenRect(0, 0, 2560, 1440), visible, "Game"));
     }
 
+    // ---- which windows may be hidden ----
+
+    private static void RuleChecks()
+    {
+        Console.WriteLine("Which windows may be hidden");
+
+        var ordinary = new WindowFacts { Exists = true, Visible = true, ClassName = "Notepad", Responding = true };
+
+        Check("an ordinary one may", WindowRules.Refuse(ordinary) is null);
+        Check("nothing in front", WindowRules.Refuse(default) is not null);
+        Check("not one that is already hidden", WindowRules.Refuse(ordinary with { Visible = false }) is not null);
+        Check("not one of Islet's", Says(ordinary with { Ours = true }, "Islet"));
+        Check("not one with more rights than Islet", Says(ordinary with { OutOfReach = true }, "administrator"));
+        Check("not one that has stopped answering", Says(ordinary with { Responding = false }, "not responding"));
+        Check("not a dialog", Says(ordinary with { HasOwner = true }, "belongs to another"));
+        Check("not one waiting for its dialog", Says(ordinary with { Disabled = true }, "dialog"));
+        Check("not a tool window", WindowRules.Refuse(ordinary with { ToolWindow = true }) is not null);
+        Check("not the taskbar", Says(ordinary with { ClassName = "Shell_TrayWnd", OfTheShell = true }, "Windows itself"));
+        Check("not the desktop", Says(ordinary with { ClassName = "Progman", OfTheShell = true }, "Windows itself"));
+        Check("not Start, which is not in the shell's process",
+            Says(ordinary with { ClassName = "Windows.UI.Core.CoreWindow" }, "Windows itself"));
+        Check("nor anything else the shell draws", Says(ordinary with { ClassName = "Something new", OfTheShell = true }, "Windows itself"));
+        Check("but a folder may, although the shell owns it",
+            WindowRules.Refuse(ordinary with { ClassName = "CabinetWClass", OfTheShell = true }) is null);
+
+        static bool Says(WindowFacts window, string word) =>
+            WindowRules.Refuse(window)?.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private static void NoteChecks()
+    {
+        Console.WriteLine("Finding the same window again");
+
+        var hidden = new HiddenWindow(0x5063A, 4242, 133_700_000_000, "Notepad");
+        Check("the same one", hidden.IsStill(hidden with { }));
+        Check("not one that is gone", !hidden.IsStill(null));
+        Check("not a new window that was given its handle", !hidden.IsStill(hidden with { ClassName = "Chrome_WidgetWin_1" }));
+        Check("not a new program that was given its number", !hidden.IsStill(hidden with { ProcessStarted = 133_800_000_000 }));
+        Check("not another program", !hidden.IsStill(hidden with { ProcessId = 17 }));
+
+        var console = hidden with { ClassName = "ConsoleWindowClass" };
+        Check("a console is the same one whatever is running in it", console.IsStill(console with { ProcessId = 17, ProcessStarted = 1 }));
+
+        var path = Path.Combine(Log.Directory, "checks", "hidden.json");
+        var note = new HiddenNote(path);
+        Check("no note, nothing hidden", note.Read().Count == 0);
+        Check("clearing a note that was never written is not a failure", note.Write([]));
+        Check("what is written is what is read", note.Write([hidden, console]) && note.Read().SequenceEqual([hidden, console]));
+        Check("no window's title is in it", !File.ReadAllText(path).Contains("Title", StringComparison.OrdinalIgnoreCase));
+        Check("nothing hidden, no note", note.Write([]) && !File.Exists(path));
+
+        File.WriteAllText(path, "[{\"Handle\":1");
+        Check("half a note is no note, and not a crash", note.Read().Count == 0);
+        Check("nor is one with holes in it", HiddenNote.Parse("[null, {\"Handle\":5}]").Count == 0);
+        note.Write([]);
+
+        Check("a short title is left alone", TrayWindows.TipFor("Notes") == "Notes (hidden)");
+        Check("a long one is cut to what Windows allows and still says it is hidden",
+            TrayWindows.TipFor(new string('a', 300)) is { Length: 127 } tip && tip.EndsWith("… (hidden)", StringComparison.Ordinal));
+        Check("one that just fits is not cut", TrayWindows.TipFor(new string('a', 118)).Length == 127);
+    }
+
+    private static void ShortcutChecks()
+    {
+        Console.WriteLine("The shortcut");
+
+        var key = DeskModule.DefaultHideShortcut;
+        Check("reads the way the page says it", key.ToString() == "Ctrl+Alt+Shift+M");
+        Check("takes nothing well known", ShadowedShortcuts.Describe(key) is null);
+        Check("switched off, hiding says so and does nothing", new DeskModule().HideWindow() is { Length: > 0 });
+    }
+
     private static void OptionsChecks()
     {
         Console.WriteLine("Settings");
 
         var fresh = new DeskOptions();
         Check("everything starts switched off",
-            !fresh.HotCorners && Enum.GetValues<ScreenCorner>().All(c => fresh.For(c).Action == CornerAction.Nothing));
+            !fresh.HotCorners && !fresh.HideToTray && Enum.GetValues<ScreenCorner>().All(c => fresh.For(c).Action == CornerAction.Nothing));
 
         fresh.HotCorners = true;
         fresh.BottomLeft = Set(CornerAction.Lock, 500, CornerKey.Alt);
@@ -225,5 +305,31 @@ internal static partial class Checks
         Check("an empty object is the defaults", !DeskOptions.Parse("{}").HotCorners);
         Check("the file is in the folder every other setting is in",
             DeskOptions.FilePath.StartsWith(Log.Directory, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Built and walked, never shown.</summary>
+    private static void PageChecks()
+    {
+        Console.WriteLine("The settings page");
+
+        var page = (DependencyObject)new DeskModule().CreateSettingsView();
+        var controls = Controls(page).ToList();
+        var names = controls.Select(c => UIElementAutomationPeer.CreatePeerForElement(c)?.GetName() ?? "").ToList();
+
+        Check("has two switches and three lists for each corner",
+            controls.OfType<CheckBox>().Count() == 2 && controls.OfType<ComboBox>().Count() == 12);
+        Check("every control has a name a screen reader can say", names.TrueForAll(n => n.Trim().Length > 0));
+        Check("and no two have the same one", names.Distinct(StringComparer.Ordinal).Count() == names.Count);
+        Check("every control can be reached with Tab", controls.TrueForAll(c => c is { Focusable: true, IsTabStop: true }));
+        Check("both switches start off", controls.OfType<CheckBox>().All(c => c.IsChecked == false));
+
+        static System.Collections.Generic.IEnumerable<Control> Controls(DependencyObject from)
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(from).OfType<DependencyObject>())
+            {
+                if (child is ComboBox or CheckBox or Button) yield return (Control)child;
+                else foreach (var deeper in Controls(child)) yield return deeper;
+            }
+        }
     }
 }
