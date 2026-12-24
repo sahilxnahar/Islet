@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as Islet.Core\tests. Apart from that one
+    so that it can be run in a few seconds: it needs Islet.Core and nothing else.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Islet.Core.Backup.Tests</RootNamespace>
+    <AssemblyName>Islet.Core.Backup.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>
