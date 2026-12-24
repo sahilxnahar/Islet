@@ -51,7 +51,7 @@ public sealed partial class CaptureModule : IModule, IConfigurableModule, IDispo
 
     public string Id => "capture";
 
-    public string Name => "Screenshots and screen text";
+    public string Name => "Screenshots and screen recording";
 
     public string Description =>
         "Take a screenshot and draw on it, record the screen, copy text or a colour from it, and read a QR code.";

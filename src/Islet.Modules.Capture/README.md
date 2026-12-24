@@ -296,7 +296,7 @@ _host.Register(new CaptureModule());
 `src/Islet.Core/DataFiles.cs`, in `InBackup`. The backup checks fail without it.
 
 ```csharp
-Keep("capture.json", "Screenshots and screen text") with
+Keep("capture.json", "Screenshots and screen recording") with
 {
     // Colours picked from this computer's screen: a record, not a choice.
     StaysHere = ["RecentColours"],

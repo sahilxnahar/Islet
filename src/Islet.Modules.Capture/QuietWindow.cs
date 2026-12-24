@@ -40,6 +40,10 @@ internal abstract class QuietWindow : Window
             _ = NativeMethods.SetWindowLong(
                 handle, NativeMethods.GwlExStyle, style | NativeMethods.WsExNoActivate | NativeMethods.WsExToolWindow);
             if (_screen is not null) Screens.MoveWindowTo(handle, _screen);
+
+            // It may have been measured already, and then nothing else would bring it to its
+            // corner after the move.
+            Place();
         };
 
         SizeChanged += (_, _) => Place();
