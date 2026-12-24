@@ -56,6 +56,12 @@ internal sealed class PluginSet(string folder, string file)
     /// <summary>Shorter in the checks, which would otherwise spend their time waiting for it.</summary>
     internal TimeSpan? Limit { get; init; }
 
+    /// <summary>
+    /// Whether Islet has an administrator's rights. Whatever it starts would have them too, and
+    /// Windows, which refuses a program that asks for them, would have nothing left to refuse.
+    /// </summary>
+    internal bool IsAdministrator { get; init; } = Environment.IsPrivilegedProcess;
+
     public bool IsOn => State.On;
 
     /// <summary>Set while the palette is switched off, when whatever still runs has to end.</summary>
@@ -259,6 +265,7 @@ internal sealed class PluginSet(string folder, string file)
         // Switched off while it was waiting for its turn, or while it runs.
         bool Unwanted() => stale() || _stopped || !Active.Contains(plugin);
         if (Unwanted()) return new PluginReply([], Stopped: true);
+        if (IsAdministrator) return Failed(plugin, "was not started, because Islet is running as administrator, and plug-ins never get that");
 
         try
         {

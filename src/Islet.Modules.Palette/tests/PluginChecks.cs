@@ -509,8 +509,25 @@ internal static class PluginChecks
         Compile(source, Path.Combine(folder, "go.exe"), $"/win32manifest:\"{manifest}\"");
         File.WriteAllText(Path.Combine(folder, "plugin.json"), Manifest("admin", "admin", "go.exe"));
         On(set, "admin");
+        // Where these checks have such rights themselves, as on GitHub, Windows has nothing to refuse.
         var reply = set.Ask(set.IsAskedFor("admin: x")!, Never);
-        Check("it is refused, with no question from Windows", reply.Problem?.Contains("administrator", StringComparison.Ordinal) == true, reply.Problem ?? "started");
+        if (Environment.IsPrivilegedProcess) Console.WriteLine("  --    not checked here: Windows refusing it, since these checks run as administrator");
+        else Check("it is refused, with no question from Windows", reply.Problem?.Contains("administrator", StringComparison.Ordinal) == true, reply.Problem ?? "started");
+
+        // An ordinary one, that would leave a file behind if it were started.
+        var ran = Path.Combine(Root, "ran-as-administrator");
+        folder = Path.Combine(set.Folder, "plain");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "go.ps1"), $"[IO.File]::WriteAllText('{ran}', 'x')\n'{{\"results\":[]}}'");
+        File.WriteAllText(Path.Combine(folder, "plugin.json"), Manifest("plain", "plain", "go.ps1"));
+        On(set, "plain");
+        var raised = new PluginSet(set.Folder, Path.Combine(Path.GetDirectoryName(set.Folder)!, "plugins.dat")) { IsAdministrator = true };
+        reply = raised.Ask(raised.IsAskedFor("plain: x")!, Never);
+        Check("none is asked while Islet is an administrator", reply.Problem?.Contains("administrator", StringComparison.Ordinal) == true && !File.Exists(ran), reply.Problem ?? "started");
+        reply = raised.Tell(raised.Active.First(plugin => plugin.Folder == "plain"), "plain", "x");
+        Check("nor told anything", reply.Problem?.Contains("administrator", StringComparison.Ordinal) == true && !File.Exists(ran), reply.Problem ?? "started");
+        reply = set.Ask(set.IsAskedFor("plain: x")!, Never);
+        Check("and the same one runs when it is not", reply.Problem is null && File.Exists(ran), reply.Problem ?? "did not run");
 
         folder = Path.Combine(set.Folder, "text");
         Directory.CreateDirectory(folder);
@@ -893,7 +910,7 @@ internal static class PluginChecks
     {
         var folder = Path.Combine(Root, $"set{++_made}");
         Directory.CreateDirectory(Path.Combine(folder, "plugins"));
-        var set = new PluginSet(Path.Combine(folder, "plugins"), Path.Combine(folder, "plugins.dat")) { Limit = TimeSpan.FromSeconds(seconds) };
+        var set = new PluginSet(Path.Combine(folder, "plugins"), Path.Combine(folder, "plugins.dat")) { Limit = TimeSpan.FromSeconds(seconds), IsAdministrator = false };
         if (on) set.Switch(true);
         return set;
     }

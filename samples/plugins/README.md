@@ -116,7 +116,7 @@ nothing is fine too.
   everything it started is ended as well.
 - **Say no more than 64 KB.**
 - **Up to 16 programs at once and 512 MB of memory**, for you and what you start, together.
-- **No administrator.** A program that asks for one is not started.
+- **No administrator.** A program that asks for one is not started, and while Islet itself runs as administrator, no plug-in is.
 - **Keep your files somewhere else.** A file that appears or changes in the plug-in's own folder
   switches the plug-in off until its owner has looked at it again. Use
   `%LOCALAPPDATA%\YourPlugin`, or `%TEMP%`.
