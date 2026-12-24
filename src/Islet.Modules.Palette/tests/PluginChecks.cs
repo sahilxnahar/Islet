@@ -466,8 +466,9 @@ internal static class PluginChecks
         Check("one that starts as many as it can gets a few", many is > 0 and < PluginProcess.MostPrograms, $"{many}");
         Check("and they are ended", AllGone(many));
 
-        reply = Ask("$all = New-Object System.Collections.ArrayList\nwhile ($true) { $a = New-Object byte[] 50MB; for ($i = 0; $i -lt $a.Length; $i += 4096) { $a[$i] = 1 }; [void]$all.Add($a) }", 6);
-        Check("one that eats memory does not get far", reply.Problem is not null, reply.Problem ?? "");
+        // It says how far it got. Twenty times 50 MB is where it gives up by itself, for the sake of whoever runs this.
+        reply = Ask("$all = New-Object System.Collections.ArrayList\n$n = 0\ntry { while ($n -lt 20) { [void]$all.Add((New-Object byte[] 50MB)); $n++ } } catch { }\n$all = $null; [GC]::Collect()\n\"{`\"results`\":[{`\"title`\":`\"$n`\"}]}\"", 10);
+        Check("one that eats memory gets no more than its share", reply.Results is [{ Title: var got }] && int.Parse(got, System.Globalization.CultureInfo.InvariantCulture) is > 0 and <= 10, reply.Problem + reply.Message + string.Join("|", reply.Results));
 
         Check("one that says nothing", Ask("exit 0").Problem is not null);
         Check("one that fails", Ask("exit 3") is { Problem: { } three } && three.Contains('3', StringComparison.Ordinal));
