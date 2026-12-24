@@ -1,0 +1,95 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+-->
+<UserControl x:Class="Islet.Modules.Files.DuplicatesView" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AllowDrop="True" UseLayoutRounding="True">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Islet.Modules.Files;component/FilesStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+      <ProgressBar x:Name="Bar" Height="4" Minimum="0" Maximum="1" BorderThickness="0" Margin="0,0,0,8" Visibility="Collapsed"
+                   Background="{DynamicResource Filled}" Foreground="{DynamicResource Accent}" AutomationProperties.Name="Progress" />
+      <TextBlock x:Name="Status" Style="{DynamicResource Hint}" AutomationProperties.LiveSetting="Polite" />
+      <WrapPanel x:Name="Actions" Margin="0,8,0,0">
+        <Button x:Name="CancelButton" Content="Cancel" Style="{DynamicResource GhostButton}" Visibility="Collapsed" Margin="0,0,8,8" />
+        <Button x:Name="RemoveButton" Content="Move to the Recycle Bin" Style="{DynamicResource PrimaryButton}" IsEnabled="False" Visibility="Collapsed" Margin="0,0,8,8" />
+        <Button x:Name="ShowButton" Content="Show the selected one in File Explorer" Style="{DynamicResource GhostButton}" Visibility="Collapsed" Margin="0,0,8,8" />
+      </WrapPanel>
+      <StackPanel x:Name="Question" Visibility="Collapsed" Margin="0,8,0,0">
+        <TextBlock x:Name="QuestionText" Style="{DynamicResource Hint}" Foreground="{DynamicResource Warn}" />
+        <WrapPanel Margin="0,8,0,0">
+          <Button x:Name="KeepButton" Content="Keep them" Style="{DynamicResource GhostButton}" Margin="0,0,8,8" />
+          <Button x:Name="GoButton" Content="Move them" Style="{DynamicResource GhostButton}" Margin="0,0,8,8" />
+        </WrapPanel>
+      </StackPanel>
+    </StackPanel>
+
+    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+      <StackPanel>
+        <Border Style="{DynamicResource Card}">
+          <StackPanel>
+            <TextBlock Text="WHERE TO LOOK" Style="{DynamicResource Heading}" />
+            <TextBlock Style="{DynamicResource Hint}" Margin="0,0,0,12"
+                       Text="Drop folders anywhere on this page, or choose them. Folders inside are searched as well. Links are not followed, files that are only in the cloud are not downloaded, and folders belonging to Windows and to programs are passed over." />
+            <StackPanel x:Name="FolderList" />
+            <WrapPanel>
+              <Button x:Name="AddFolder" Content="Add a folder&#8230;" Style="{DynamicResource GhostButton}" Margin="0,0,16,8" />
+              <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                <TextBlock Text="Look at" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox x:Name="SizeBox" MinWidth="170" AutomationProperties.Name="Look at files of what size" />
+              </StackPanel>
+              <Button x:Name="ScanButton" Content="Find duplicates" Style="{DynamicResource PrimaryButton}" IsEnabled="False" Margin="0,0,0,8" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="ResultCard" Style="{DynamicResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Text="FILES WITH THE SAME CONTENTS" Style="{DynamicResource Heading}" />
+            <TextBlock Style="{DynamicResource Hint}" Margin="0,0,0,8"
+                       Text="Tick the copies you do not need. One in each set always stays. They go to the Recycle Bin, and the space comes back when you empty it." />
+            <WrapPanel>
+              <Button x:Name="KeepOldest" Content="Tick all but the oldest" Style="{DynamicResource GhostButton}" Margin="0,0,8,8" />
+              <Button x:Name="KeepNewest" Content="Tick all but the newest" Style="{DynamicResource GhostButton}" Margin="0,0,8,8" />
+              <Button x:Name="ClearTicks" Content="Clear the ticks" Style="{DynamicResource GhostButton}" Margin="0,0,8,8" />
+            </WrapPanel>
+            <ListBox x:Name="Results" Style="{StaticResource LongList}" AutomationProperties.Name="Sets of identical files">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid>
+                    <TextBlock x:Name="Heading" Text="{Binding Title}" FontWeight="SemiBold" FontSize="{DynamicResource TypeBody}"
+                               TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
+                    <DockPanel x:Name="Copy">
+                      <!-- The row takes the focus and Space; the box is for the mouse and for a screen reader. -->
+                      <CheckBox IsChecked="{Binding Ticked, Mode=TwoWay}" IsEnabled="{Binding CanTick}" IsTabStop="False"
+                                VerticalAlignment="Top" Margin="0,2,8,0" AutomationProperties.Name="{Binding BoxName}" />
+                      <StackPanel>
+                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontSize="{DynamicResource TypeBody}" />
+                        <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="{DynamicResource TypeCaption}" Foreground="{DynamicResource Faint}" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Grid>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsHeading}" Value="True">
+                      <Setter TargetName="Heading" Property="Visibility" Value="Visible" />
+                      <Setter TargetName="Copy" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

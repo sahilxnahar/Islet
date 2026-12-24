@@ -1,0 +1,194 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+-->
+<UserControl x:Class="Islet.Modules.Files.RenameView" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AllowDrop="True" UseLayoutRounding="True">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Islet.Modules.Files;component/FilesStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+      <TextBlock x:Name="Status" Style="{DynamicResource Hint}" AutomationProperties.LiveSetting="Polite" />
+      <WrapPanel Margin="0,8,0,0">
+        <Button x:Name="RenameButton" Content="Rename" Style="{DynamicResource PrimaryButton}" IsEnabled="False" Margin="0,0,8,8" />
+        <Button x:Name="UndoButton" Content="Undo the last rename" Style="{DynamicResource GhostButton}" Visibility="Collapsed" Margin="0,0,8,8" />
+        <Button x:Name="WhoButton" Content="What is using it?" Style="{DynamicResource GhostButton}" Visibility="Collapsed" Margin="0,0,8,8" />
+      </WrapPanel>
+    </StackPanel>
+
+    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+      <StackPanel>
+        <Border x:Name="Interrupted" Style="{DynamicResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Text="The last rename was interrupted" Style="{DynamicResource SubHeading}" />
+            <TextBlock x:Name="InterruptedText" Style="{DynamicResource Hint}" />
+            <Button x:Name="PutBackButton" Content="Put the old names back" Style="{DynamicResource GhostButton}"
+                    HorizontalAlignment="Left" Margin="0,12,0,0" />
+          </StackPanel>
+        </Border>
+
+        <Border Style="{DynamicResource Card}">
+          <StackPanel>
+            <TextBlock Text="FILES" Style="{DynamicResource Heading}" />
+            <TextBlock Text="Drop files or a folder anywhere on this page, or choose them here. Folders keep their own names; the files in them are listed."
+                       Style="{DynamicResource Hint}" Margin="0,0,0,12" />
+            <WrapPanel>
+              <Button x:Name="ChooseFiles" Content="Choose files&#8230;" Style="{DynamicResource GhostButton}" Margin="0,0,8,8" />
+              <Button x:Name="ChooseFolder" Content="Choose a folder&#8230;" Style="{DynamicResource GhostButton}" Margin="0,0,16,8" />
+              <CheckBox x:Name="Subfolders" Content="And the folders inside it" VerticalAlignment="Center" Margin="0,0,16,8" />
+              <Button x:Name="ClearButton" Content="Empty the list" Style="{DynamicResource GhostButton}" Visibility="Collapsed" Margin="0,0,0,8" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{DynamicResource Card}">
+          <StackPanel>
+            <TextBlock Text="NEW NAMES" Style="{DynamicResource Heading}" />
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Find" Style="{StaticResource FieldLabel}" />
+                <TextBox x:Name="Find" Width="200" AutomationProperties.Name="Find in the name" />
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Replace with" Style="{StaticResource FieldLabel}" />
+                <TextBox x:Name="ReplaceWith" Width="200" AutomationProperties.Name="Replace it with" />
+              </StackPanel>
+              <CheckBox x:Name="MatchCase" Content="Match capitals" VerticalAlignment="Center" Margin="0,8,16,0" />
+              <CheckBox x:Name="UsePattern" Content="Find is a pattern" VerticalAlignment="Center" Margin="0,8,0,0"
+                        AutomationProperties.HelpText="A regular expression. In the replacement, $1 is the first group." />
+            </WrapPanel>
+            <TextBlock x:Name="PatternHelp" Style="{DynamicResource Hint}" Margin="0,0,0,12" Visibility="Collapsed"
+                       Text="A regular expression. \d+ is any number, .* is anything, and $1 in the replacement is what the first pair of brackets found." />
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Use this name instead (optional)" Style="{StaticResource FieldLabel}" />
+                <TextBox x:Name="NewName" Width="200" AutomationProperties.Name="Use this name instead of the old one, optional" />
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Capitals" Style="{StaticResource FieldLabel}" />
+                <ComboBox x:Name="CaseBox" MinWidth="150" AutomationProperties.Name="Capitals" />
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Extension" Style="{StaticResource FieldLabel}" />
+                <StackPanel Orientation="Horizontal">
+                  <ComboBox x:Name="ExtensionBox" MinWidth="150" AutomationProperties.Name="Extension" />
+                  <TextBox x:Name="NewExtension" Width="80" Margin="8,0,0,0" Visibility="Collapsed" AutomationProperties.Name="The new extension" />
+                </StackPanel>
+              </StackPanel>
+            </WrapPanel>
+            <TextBlock x:Name="ExtensionHelp" Style="{DynamicResource Hint}" Margin="0,0,0,12" Visibility="Collapsed"
+                       Text="This changes only the name. The contents stay in the old format; the Convert page changes those." />
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Number" Style="{StaticResource FieldLabel}" />
+                <ComboBox x:Name="NumberBox" MinWidth="150" AutomationProperties.Name="Number" />
+              </StackPanel>
+              <WrapPanel x:Name="NumberFields" Visibility="Collapsed">
+                <StackPanel Style="{StaticResource Field}">
+                  <TextBlock Text="From" Style="{StaticResource FieldLabel}" />
+                  <TextBox x:Name="NumberFrom" Text="1" Width="70" AutomationProperties.Name="First number" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Field}">
+                  <TextBlock Text="Step" Style="{StaticResource FieldLabel}" />
+                  <TextBox x:Name="NumberStep" Text="1" Width="60" AutomationProperties.Name="Step between numbers" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Field}">
+                  <TextBlock Text="Digits" Style="{StaticResource FieldLabel}" />
+                  <ComboBox x:Name="DigitsBox" MinWidth="70" AutomationProperties.Name="Digits in the number" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Field}">
+                  <TextBlock Text="In order of" Style="{StaticResource FieldLabel}" />
+                  <ComboBox x:Name="OrderBox" MinWidth="150" AutomationProperties.Name="Number in order of" />
+                </StackPanel>
+              </WrapPanel>
+            </WrapPanel>
+            <WrapPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Date" Style="{StaticResource FieldLabel}" />
+                <ComboBox x:Name="DateBox" MinWidth="150" AutomationProperties.Name="Date" />
+              </StackPanel>
+              <WrapPanel x:Name="DateFields" Visibility="Collapsed">
+                <StackPanel Style="{StaticResource Field}">
+                  <TextBlock Text="Which date" Style="{StaticResource FieldLabel}" />
+                  <ComboBox x:Name="DateFromBox" MinWidth="220" AutomationProperties.Name="Which date" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Field}">
+                  <TextBlock Text="Written as" Style="{StaticResource FieldLabel}" />
+                  <ComboBox x:Name="DateFormatBox" MinWidth="170" AutomationProperties.Name="Date written as" />
+                </StackPanel>
+              </WrapPanel>
+              <StackPanel x:Name="SeparatorField" Style="{StaticResource Field}" Visibility="Collapsed">
+                <TextBlock Text="Between them" Style="{StaticResource FieldLabel}" />
+                <ComboBox x:Name="SeparatorBox" MinWidth="150" AutomationProperties.Name="Between the name and the number or date" />
+              </StackPanel>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="PreviewCard" Style="{DynamicResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Text="WHAT WILL HAPPEN" Style="{DynamicResource Heading}" />
+            <TextBlock x:Name="PreviewText" Style="{DynamicResource Hint}" Margin="0,0,0,8" />
+            <WrapPanel>
+              <Button x:Name="RemoveBad" Content="Take out the ones that cannot be renamed" Style="{DynamicResource GhostButton}" Visibility="Collapsed" Margin="0,0,8,8" />
+              <Button x:Name="RemoveSelected" Content="Take out the selected ones" Style="{DynamicResource GhostButton}" Visibility="Collapsed" Margin="0,0,8,8" />
+            </WrapPanel>
+            <ListBox x:Name="Preview" Style="{StaticResource LongList}" SelectionMode="Extended" AutomationProperties.Name="Old and new names">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="32" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding Old}" TextWrapping="Wrap" Foreground="{DynamicResource InkSoft}" FontSize="{DynamicResource TypeBody}" ToolTip="{Binding Folder}" />
+                    <TextBlock Grid.Column="1" Text="&#8594;" HorizontalAlignment="Center" Foreground="{DynamicResource Faint}" FontSize="{DynamicResource TypeBody}" />
+                    <TextBlock Grid.Column="2" Text="{Binding New}" TextWrapping="Wrap" FontSize="{DynamicResource TypeBody}">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                          <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                          <Setter Property="FontWeight" Value="SemiBold" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding State}" Value="Same">
+                              <Setter Property="Foreground" Value="{DynamicResource Faint}" />
+                              <Setter Property="FontWeight" Value="Normal" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding Why}" TextWrapping="Wrap" FontSize="{DynamicResource TypeCaption}">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                          <Setter Property="Foreground" Value="{DynamicResource Bad}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Why}" Value="{x:Null}">
+                              <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Draws the page outside the Islet host and works it on files of its own. Not part
+    of the solution and never run by CI.
+    See Program.cs for the modes.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Files.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Files.Harness</AssemblyName>
+    <FilesObject>Islet.Modules.Files.Harness.Program</FilesObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Files.csproj" />
+  </ItemGroup>
+
+</Project>
