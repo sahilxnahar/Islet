@@ -100,7 +100,7 @@ public sealed class FolderRulesModule : IModule, IWorkspaceModule, IConfigurable
 
     private void OnChanged() => Changed?.Invoke();
 
-    /// <param name="openPage">Opens the Islet window at the page with this title. For the button in a notice.</param>
+    /// <param name="openPage">Opens the Islet window at the page with this id. For the button in a notice.</param>
     public void Connect(Action<string> openPage) => _openPage = openPage;
 
     public void Start()
@@ -203,7 +203,7 @@ public sealed class FolderRulesModule : IModule, IWorkspaceModule, IConfigurable
 
         if (_notice is null)
         {
-            _notice = new FolderNotice(UndoFromNotice, _openPage is null ? null : () => _openPage(Name));
+            _notice = new FolderNotice(UndoFromNotice, _openPage is null ? null : () => _openPage(Id));
             _notice.Closed += (_, _) => _notice = null;
             _notice.Say(text, run);
             _notice.Show();
