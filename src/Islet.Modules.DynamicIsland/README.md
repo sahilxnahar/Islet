@@ -350,7 +350,7 @@ a settings change is missed, because the new watcher re-seeds its baseline.
 
 ## Checks
 
-`run-checks.ps1` — **348 checks**, about two seconds, no framework, no packages.
+`run-checks.ps1` — **399 checks**, about two seconds, no framework, no packages.
 
 Nothing in them opens a window, downloads anything, walks the device list, writes to
 `%APPDATA%` or goes near the network. The only writes are into a throwaway folder
