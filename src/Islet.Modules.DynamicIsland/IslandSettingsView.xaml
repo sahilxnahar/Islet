@@ -106,6 +106,65 @@
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
+                <TextBlock Text="APP NOTIFICATIONS" Style="{StaticResource Heading}" />
+
+                <CheckBox x:Name="WatchNotifications" Content="Show notifications from other apps" />
+                <TextBlock Style="{StaticResource Hint}" Margin="26,2,0,8"
+                           Text="The island shows the app's name and the title for a few seconds. Windows may ask whether Islet can read your notifications. Islet never saves what they say. Nothing is shown while Do Not Disturb is on or a program is full screen. A notice can be a few seconds late." />
+                <TextBlock x:Name="NotificationReport" Style="{StaticResource Hint}" Margin="26,0,0,8"
+                           AutomationProperties.LiveSetting="Polite"
+                           TextWrapping="Wrap" Visibility="Collapsed" />
+
+                <CheckBox x:Name="NotificationNameOnly" Content="Show only the app's name" Margin="26,4,0,0" />
+
+                <TextBlock Text="Apps to leave out" Margin="26,14,0,0" />
+                <StackPanel x:Name="LeaveOutList" Margin="26,6,0,0" />
+                <TextBlock x:Name="LeaveOutReport" Style="{StaticResource Hint}" Margin="26,4,0,0"
+                           AutomationProperties.LiveSetting="Polite"
+                           TextWrapping="Wrap" />
+                <Button x:Name="FindApps" Content="List apps with notifications"
+                        Style="{StaticResource GhostButton}"
+                        Margin="26,8,0,0" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="NEXT MEETING" Style="{StaticResource Heading}" />
+
+                <CheckBox x:Name="WatchMeetings" Content="Tell me before my next meeting" />
+                <TextBlock Style="{StaticResource Hint}" Margin="26,2,0,8"
+                           Text="Once ahead of time, then a countdown for the last minute. All-day events are left out. Nothing is shown while Do Not Disturb is on or a program is full screen." />
+
+                <StackPanel Orientation="Horizontal" Margin="26,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="MeetingLeadLabel" Text="Tell me"
+                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox x:Name="MeetingLead" Width="180"
+                              AutomationProperties.LabeledBy="{Binding ElementName=MeetingLeadLabel}" />
+                </StackPanel>
+
+                <TextBox x:Name="CalendarSource" IsReadOnly="True" Margin="26,12,0,0"
+                         AutomationProperties.Name="Calendar the island reads"
+                         VerticalContentAlignment="Center" Padding="8,5" />
+                <WrapPanel Margin="26,0,0,0">
+                    <Button x:Name="PickCalendar" Content="Choose .ics file…"
+                            Style="{StaticResource GhostButton}" Margin="0,8,8,0" />
+                    <Button x:Name="UseWindowsCalendar" Content="Use Windows calendar"
+                            Style="{StaticResource GhostButton}" Margin="0,8,8,0" />
+                    <Button x:Name="CheckCalendar" Content="Check calendar"
+                            Style="{StaticResource GhostButton}" Margin="0,8,0,0" />
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="26,8,0,0"
+                           Text="Outlook and Google Calendar usually do not put their events in the Windows calendar. For those, export an .ics file and choose it here. The file is a copy: Islet reads it again when it changes, but never downloads a new one."
+                           TextWrapping="Wrap" />
+                <TextBlock x:Name="CalendarReport" Style="{StaticResource Hint}" Margin="26,8,0,0"
+                           AutomationProperties.LiveSetting="Polite"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
                 <TextBlock Text="BEHAVIOUR" Style="{StaticResource Heading}" />
 
                 <CheckBox x:Name="AutoHide" Content="Hide until I point at the edge" />

@@ -68,6 +68,9 @@ internal static class Harness
             "midmove" => MidMove(args),
             "staleopen" => StaleOpen(),
             "applylive" => ApplyLive(),
+            "listen" => Listen(args),
+            "quiet" => Quiet(args),
+            "price" => Price(args),
             _ => Help(),
         };
     }
@@ -107,7 +110,7 @@ internal static class Harness
             {
                 Content = view,
                 Margin = new Thickness(18),
-                VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Hidden,
             },
         };
 
@@ -117,6 +120,23 @@ internal static class Harness
         var path = Path.Combine(into, "island-settings.png");
         Save(host, path);
         Say($"wrote {path}");
+
+        // Windows will not make a window taller than the screen, and this page is.
+        var whole = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            (int)host.Width, (int)Math.Ceiling(view.ActualHeight) + 40, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        var behind = new System.Windows.Media.DrawingVisual();
+        using (var context = behind.RenderOpen())
+        {
+            context.DrawRectangle(host.Background, null, new Rect(0, 0, whole.Width, whole.Height));
+        }
+
+        whole.Render(behind);
+        whole.Render(view);
+
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(whole));
+        using (var stream = System.IO.File.Create(Path.Combine(into, "island-settings-whole.png"))) encoder.Save(stream);
+
         Say("every StaticResource on the page resolved, or this would have thrown.");
 
         // And the names, from the same tree UI Automation serves Narrator.
@@ -243,10 +263,16 @@ internal static class Harness
 
         var settings = Settings.Load();
 
-        var notice = string.IsNullOrEmpty(file)
-            ? new IslandNotice("\uE8BE", "Arc Mouse", "Battery 12% — nearly out")
-            : new IslandNotice("\uE896", Path.GetFileName(file),
-                DownloadWatcher.Describe(new FileInfo(file).Length)) { FilePath = file };
+        var notice = file switch
+        {
+            "notification" => NotificationSieve.Say(
+                [new AppNotification("a", "Slack", "Priya: are we still on for four?", DateTimeOffset.Now)], false, [])!,
+            "meeting" => new IslandNotice("\uE787", "Quarterly planning", "")
+            {
+                CountsDownTo = DateTimeOffset.Now.AddSeconds(45),
+            },
+            _ => FileNotice(file),
+        };
 
         foreach (var expanded in new[] { false, true })
         {
@@ -260,7 +286,7 @@ internal static class Harness
             window.ShowNotice(notice);
             Pump(TimeSpan.FromMilliseconds(600));
 
-            var path = Path.Combine(into, $"island-notice-{(expanded ? "expanded" : "pill")}.png");
+            var path = Path.Combine(into, $"island-notice-{(file is "notification" or "meeting" ? file + "-" : "")}{(expanded ? "expanded" : "pill")}.png");
             Save(window, path);
             Say($"wrote {path}");
 
@@ -271,6 +297,12 @@ internal static class Harness
         app.Shutdown();
         return 0;
     }
+
+    private static IslandNotice FileNotice(string file) =>
+        string.IsNullOrEmpty(file)
+            ? new IslandNotice("\uE8BE", "Arc Mouse", "Battery 12% — nearly out")
+            : new IslandNotice("\uE896", Path.GetFileName(file),
+                DownloadWatcher.Describe(new FileInfo(file).Length)) { FilePath = file };
 
     /// <summary>
     /// Merges the app's real dark palette, read off disk.
@@ -375,7 +407,7 @@ internal static class Harness
         Console.WriteLine("  harness downloads [seconds] [folder]   watch a folder and print what finishes");
         Console.WriteLine("  harness batteries                      what the attached devices report");
         Console.WriteLine("  harness island [seconds]               a real island, with both watchers live");
-        Console.WriteLine("  harness shot [file] [folder]           render the island with a notice on it");
+        Console.WriteLine("  harness shot [file] [folder]           render the island with a notice on it: a file, notification or meeting");
         Console.WriteLine("  harness batterywarn [pct] [seconds]    the real battery chain, threshold forced");
         Console.WriteLine("  harness settings [folder]              render the settings page offscreen");
         Console.WriteLine("  harness keyboard                       walk the island's tab ring and name every stop");
@@ -390,10 +422,215 @@ internal static class Harness
         Console.WriteLine("  harness midmove [delay]                a row arriving mid-open: what the shape does");
         Console.WriteLine("  harness staleopen                      open on something that started since the last tick");
         Console.WriteLine("  harness applylive                      flip the switches on disk and watch the island take them");
+        Console.WriteLine("  harness listen <what> [seconds]        a real island, and what it costs: off | notifications | file | windows | both");
+        Console.WriteLine("  harness quiet [toggle]                 whether Windows says to be quiet now, and what asking costs");
+        Console.WriteLine("  harness price [looks] [always]         what waiting for a notification costs, or reading every time");
         return 1;
     }
 
     // ------------------------------------------------------------------
+
+    private const string TestApp =
+        @"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe";
+
+    /// <summary>
+    /// A real island listening to the real machine, and what that costs.
+    ///
+    /// The switches go in the throwaway settings file every harness is given, so the
+    /// Islet somebody uses is not touched. The window is see-through and takes no
+    /// clicks, because it is on top of whatever they are doing.
+    ///
+    /// For notifications it sends one of its own, straight to the notification centre
+    /// with no banner, and takes it away again. For a file it writes a calendar with
+    /// something in it that starts in seventy seconds. It prints a notice only if it
+    /// is one of those two: anything else that arrives is somebody's own.
+    ///
+    /// Never asks Windows for access. If access has not been given it says so.
+    /// </summary>
+    private static int Listen(string[] args)
+    {
+        var what = args.Length > 1 ? args[1] : "off";
+        var seconds = args.Length > 2 && int.TryParse(args[2], CultureInfo.InvariantCulture, out var s) ? s : 60;
+        var notifications = what is "notifications" or "both";
+        var file = what is "file" or "both";
+
+        const string mine = "Islet harness";
+        var calendar = Path.Combine(Log.Directory, "harness.ics");
+
+        if (file)
+        {
+            var at = DateTime.UtcNow.AddSeconds(70).ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+            Directory.CreateDirectory(Log.Directory);
+            System.IO.File.WriteAllLines(calendar,
+                ["BEGIN:VCALENDAR", "BEGIN:VEVENT", $"DTSTART:{at}", $"SUMMARY:{mine}", "END:VEVENT", "END:VCALENDAR"]);
+        }
+
+        new IslandExtrasOptions
+        {
+            WatchNotifications = notifications,
+            WatchMeetings = file || what == "windows",
+            CalendarFile = file ? calendar : "",
+        }.Save();
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        LoadPalette(app);
+
+        var window = new IslandWindow(Settings.Load()) { Opacity = 0, IsHitTestVisible = false };
+        window.Show();
+        Say($"listening for: {what}. Quiet now: {QuietMoment.IsNow()}");
+
+        var shown = "";
+        var showing = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(200) };
+        showing.Tick += (_, _) =>
+        {
+            var title = window.NoticeTitle.Text;
+            var ours = title == mine || window.NoticeDetail.Text.StartsWith(mine, StringComparison.Ordinal);
+            var now = ours && window.NoticeRow.Visibility == Visibility.Visible
+                ? $"{title} — {window.NoticeDetail.Text}"
+                : "";
+
+            // The countdown changes every second; its first and last few say enough.
+            if (now != shown && !now.Contains("in 0:3", StringComparison.Ordinal) &&
+                !now.Contains("in 0:4", StringComparison.Ordinal) && !now.Contains("in 0:2", StringComparison.Ordinal) &&
+                !now.Contains("in 0:1", StringComparison.Ordinal) && !now.Contains("in 0:5", StringComparison.Ordinal))
+            {
+                Say(now.Length > 0 ? "  shows: " + now : "  the notice went away");
+            }
+
+            shown = now;
+        };
+        showing.Start();
+
+        Pump(TimeSpan.FromSeconds(12));
+        var started = Cost();
+
+        if (notifications) SendTest(mine);
+
+        Pump(TimeSpan.FromSeconds(Math.Max(5, seconds - 12)));
+        var ended = Cost();
+
+        var span = (ended.At - started.At).TotalSeconds;
+        Say($"private {ended.Private / 1048576.0:0.0} MB, managed heap {GC.GetTotalMemory(false) / 1048576.0:0.0} MB, " +
+            $"{(ended.Cpu - started.Cpu).TotalMilliseconds / span / 10:0.00}% of one core over {span:0}s");
+
+        var winRt = AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "Microsoft.Windows.SDK.NET");
+        Say($"WinRT projection loaded: {winRt}");
+
+        if (notifications) RemoveTest();
+
+        window.Close();
+        Pump(TimeSpan.FromMilliseconds(100));
+        app.Shutdown();
+
+        // Everything it logged, which must not include what the notification said.
+        var log = Path.Combine(Log.Directory, "log.txt");
+        var text = System.IO.File.Exists(log) ? System.IO.File.ReadAllText(log) : "";
+        foreach (var line in text.Split('\n').Where(l => l.Contains("island:", StringComparison.Ordinal))) Say("  log: " + line.Trim());
+
+        var leaked = text.Contains(mine, StringComparison.Ordinal);
+        Say(leaked ? "FAIL: what the notice said is in the log" : "nothing that was shown is in the log");
+        return leaked ? 1 : 0;
+    }
+
+    private static (DateTime At, long Private, TimeSpan Cpu) Cost()
+    {
+        using var me = Process.GetCurrentProcess();
+        return (DateTime.UtcNow, me.PrivateMemorySize64, me.TotalProcessorTime);
+    }
+
+    // In methods of their own, and never inlined: a method that so much as mentions a
+    // WinRT type loads the projection when it is compiled, and whether the island
+    // loads it is one of the things being measured.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void RemoveTest() =>
+        Windows.UI.Notifications.ToastNotificationManager.History.Remove("harness", "islet-harness", TestApp);
+
+    /// <summary>
+    /// What waiting for a notification costs with nothing arriving and no window to
+    /// draw, against what it would cost to read the notification centre every time.
+    /// </summary>
+    private static int Price(string[] args)
+    {
+        var looks = args.Length > 1 && int.TryParse(args[1], CultureInfo.InvariantCulture, out var n) ? n : 10;
+        var always = args.Length > 2 && args[2] == "always";
+        var watcher = new NotificationWatcher(
+            new IslandExtrasOptions { WatchNotifications = true }, Dispatcher.CurrentDispatcher, _ => { },
+            stamp: always ? static () => null : null);
+
+        var bare = Cost();
+        for (var i = 0; i < 2; i++)
+        {
+            _ = watcher.LookAsync();
+            Pump(TimeSpan.FromSeconds(2));
+        }
+
+        var warm = Cost();
+        Say($"private {bare.Private / 1048576.0:0.0} MB before the first look, {warm.Private / 1048576.0:0.0} MB after two");
+
+        for (var i = 0; i < looks; i++)
+        {
+            _ = watcher.LookAsync();
+            Pump(NotificationWatcher.Often);
+        }
+
+        var ended = Cost();
+        var cpu = (ended.Cpu - warm.Cpu).TotalMilliseconds;
+        Say($"{looks} looks, {cpu / looks:0.0} ms of processor time each, " +
+            $"{cpu / (ended.At - warm.At).TotalMilliseconds * 100:0.00}% of one core. Private {ended.Private / 1048576.0:0.0} MB");
+
+        watcher.Dispose();
+        return 0;
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void SendTest(string text)
+    {
+        var xml = Windows.UI.Notifications.ToastNotificationManager.GetTemplateContent(
+            Windows.UI.Notifications.ToastTemplateType.ToastText02);
+        xml.GetElementsByTagName("text")[0].AppendChild(xml.CreateTextNode(text));
+
+        Windows.UI.Notifications.ToastNotificationManager.CreateToastNotifier(TestApp).Show(
+            new Windows.UI.Notifications.ToastNotification(xml)
+            {
+                Tag = "harness",
+                Group = "islet-harness",
+                SuppressPopup = true,
+                ExpirationTime = DateTimeOffset.Now.AddMinutes(3),
+            });
+
+        Say("sent a notification of its own, with no banner");
+    }
+
+    /// <summary>
+    /// With "toggle", switches Do Not Disturb on for a second through Islet.Core's own
+    /// switch, which does nothing if it was already on and puts it back if it was not.
+    /// </summary>
+    private static int Quiet(string[] args)
+    {
+        Say($"Do Not Disturb: documented {QuietMoment.ModeInForce()?.ToString() ?? "no answer"}, " +
+            $"as chosen {QuietMoment.ModeChosen()?.ToString() ?? "no answer"}. Quiet: {QuietMoment.IsNow()}");
+
+        var clock = Stopwatch.StartNew();
+        for (var i = 0; i < 500; i++) _ = QuietMoment.IsNow();
+        Say($"{clock.Elapsed.TotalMilliseconds / 500:0.000} ms to ask");
+
+        if (args.Length < 2 || args[1] != "toggle") return 0;
+
+        try
+        {
+            DoNotDisturb.Shared.Begin("island harness");
+            Pump(TimeSpan.FromMilliseconds(700));
+            Say($"switched on:  documented {QuietMoment.ModeInForce()}, as chosen {QuietMoment.ModeChosen()}. Quiet: {QuietMoment.IsNow()}");
+        }
+        finally
+        {
+            DoNotDisturb.Shared.End("island harness");
+        }
+
+        Pump(TimeSpan.FromMilliseconds(700));
+        Say($"put back:     documented {QuietMoment.ModeInForce()}, as chosen {QuietMoment.ModeChosen()}. Quiet: {QuietMoment.IsNow()}");
+        return 0;
+    }
 
     /// <summary>
     /// Opens and closes the island over and over, and prices it.
@@ -922,7 +1159,13 @@ internal static class Harness
             // Everything the settings page does when a content switch moves, and
             // nothing else: no Stop, no Start, no new window.
             window.ApplyLive();
-            Pump(TimeSpan.FromMilliseconds(700));
+            // Up to three seconds, because a calendar is read for the first time on the
+            // way to one of these.
+            var clock = Stopwatch.StartNew();
+            do Pump(TimeSpan.FromMilliseconds(100));
+            while (!expected() && clock.Elapsed < TimeSpan.FromSeconds(3));
+
+            what += $" ({clock.ElapsedMilliseconds} ms, quiet: {QuietMoment.IsNow()})";
 
             var ok = expected();
             if (!ok) bad++;
@@ -938,6 +1181,22 @@ internal static class Harness
 
             Flip("and on puts it back",
                 o => o.ShowPomodoro = true,
+                () => window.PomodoroRow.Visibility == Visibility.Visible);
+
+            // Past the three seconds the watchers wait after the island appears.
+            Pump(TimeSpan.FromSeconds(1.5));
+
+            var calendar = Path.Combine(Log.Directory, "applylive.ics");
+            var soon = DateTime.UtcNow.AddMinutes(5).ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+            System.IO.File.WriteAllLines(calendar,
+                ["BEGIN:VCALENDAR", "BEGIN:VEVENT", $"DTSTART:{soon}", "SUMMARY:Harness", "END:VEVENT", "END:VCALENDAR"]);
+
+            Flip("meetings on, with one in five minutes, says so",
+                o => (o.WatchMeetings, o.CalendarFile) = (true, calendar),
+                () => window.NoticeRow.Visibility == Visibility.Visible && window.NoticeTitle.Text == "Harness");
+
+            Flip("and off again leaves the rest alone",
+                o => o.WatchMeetings = false,
                 () => window.PomodoroRow.Visibility == Visibility.Visible);
 
             // The island was never closed through any of that.

@@ -9,7 +9,7 @@ using Islet.Core;
 namespace Islet.Modules.DynamicIsland;
 
 /// <summary>
-/// The two things the island notices on its own, in
+/// The things the island notices on its own, in
 /// <c>%APPDATA%\Islet\island-extras.json</c>.
 ///
 /// Its own file rather than a corner of Islet.Core's shared settings, for the reason
@@ -17,7 +17,7 @@ namespace Islet.Modules.DynamicIsland;
 /// per-device warning ledger is a shape nobody else in the suite carries, and this
 /// file growing a third watcher should not change every other module's settings.
 ///
-/// Both watchers are off until someone turns them on. The island is a readout that
+/// Every watcher is off until someone turns it on. The island is a readout that
 /// sits on top of everything the user does; a readout that starts interrupting on
 /// its own the first time it runs is not one people keep.
 /// </summary>
@@ -90,6 +90,30 @@ internal sealed class IslandExtrasOptions
     /// not to this window; it simply has nowhere to appear.
     /// </summary>
     public bool ShowPomodoro { get; set; } = true;
+
+    /// <summary>
+    /// Whether to show other programs' notifications. Turning it on is what asks
+    /// Windows for access to them; nothing else does.
+    /// </summary>
+    public bool WatchNotifications { get; set; }
+
+    /// <summary>Whether to show only which program it was, and not what it said.</summary>
+    public bool NotificationNameOnly { get; set; }
+
+    /// <summary>
+    /// Programs whose notifications are never shown. Their names are here because the
+    /// person picked them from a list. What a notification says is never in this file.
+    /// </summary>
+    public List<QuietApp> NotificationLeaveOut { get; set; } = [];
+
+    /// <summary>Whether to say when the next meeting is about to start.</summary>
+    public bool WatchMeetings { get; set; }
+
+    /// <summary>The calendar file to read. Empty means the calendar in Windows.</summary>
+    public string CalendarFile { get; set; } = "";
+
+    /// <summary>How long before a meeting to say so, in minutes.</summary>
+    public int MeetingLeadMinutes { get; set; } = 10;
 
     /// <summary>The level at or below which a device is worth mentioning, per cent.</summary>
     public int DeviceBatteryThreshold { get; set; } = 20;
@@ -166,6 +190,9 @@ internal sealed class IslandExtrasOptions
             loaded.LevelBarsHertz = Math.Clamp(loaded.LevelBarsHertz, 4, 30);
             loaded.WarnedDevices ??= [];
             loaded.DownloadFolder ??= "";
+            loaded.CalendarFile ??= "";
+            loaded.MeetingLeadMinutes = Math.Clamp(loaded.MeetingLeadMinutes, 1, 60);
+            loaded.NotificationLeaveOut = [.. (loaded.NotificationLeaveOut ?? []).Where(a => a is { Id.Length: > 0 })];
             return loaded;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)

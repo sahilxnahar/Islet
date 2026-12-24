@@ -96,6 +96,183 @@ public partial class IslandSettingsView : UserControl
         BatteryThreshold.SelectionChanged += (_, _) => OnExtrasChanged(rebuild: true);
         PickFolder.Click += (_, _) => ChooseFolder();
         CheckBatteries.Click += (_, _) => ReportBatteries();
+
+        // These two start and stop without the window being rebuilt.
+        WatchNotifications.Checked += (_, _) => _ = AllowNotificationsAsync();
+        WatchNotifications.Unchecked += (_, _) => OnExtrasChanged();
+        NotificationNameOnly.Checked += (_, _) => OnExtrasChanged();
+        NotificationNameOnly.Unchecked += (_, _) => OnExtrasChanged();
+        FindApps.Click += (_, _) => _ = ListAppsAsync();
+
+        WatchMeetings.Checked += (_, _) => OnExtrasChanged();
+        WatchMeetings.Unchecked += (_, _) => OnExtrasChanged();
+        MeetingLead.SelectionChanged += (_, _) => OnExtrasChanged();
+        PickCalendar.Click += (_, _) => ChooseCalendar();
+        UseWindowsCalendar.Click += (_, _) => UseCalendar("");
+        CheckCalendar.Click += (_, _) => _ = ReportCalendarAsync();
+    }
+
+    /// <summary>
+    /// The one place Islet asks to read notifications: here, because somebody has just
+    /// asked for it. Windows may put up a prompt, and the answer is theirs. If it is
+    /// no, the switch goes back, so that it never says something is on that is not.
+    /// </summary>
+    private async Task AllowNotificationsAsync()
+    {
+        if (_loading) return;
+
+        NotificationReport.Visibility = Visibility.Collapsed;
+
+        bool allowed;
+        try
+        {
+            allowed = await WindowsNotifications.RequestAccessAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"island: asking for notifications failed ({ex.GetType().Name} 0x{ex.HResult:X8})");
+            allowed = false;
+        }
+
+        if (allowed)
+        {
+            // Reads the switch again, which may have been turned off during the prompt.
+            OnExtrasChanged();
+            return;
+        }
+
+        _loading = true;
+        WatchNotifications.IsChecked = false;
+        _loading = false;
+
+        NotificationReport.Visibility = Visibility.Visible;
+        Report(NotificationReport,
+            "Windows did not allow it. You can change that in Settings, under Privacy & security, Notifications.");
+    }
+
+    /// <summary>
+    /// Offers the programs that have something in the notification centre now. On
+    /// demand, because asking loads 24 MB that this page otherwise has no use for.
+    /// </summary>
+    private async Task ListAppsAsync()
+    {
+        LeaveOutReport.Text = "Looking…";
+
+        try
+        {
+            var found = await Task.Run(WindowsNotifications.AppsAsync).ConfigureAwait(true);
+
+            ShowLeaveOut(found);
+            Report(LeaveOutReport, found.Count == 0
+                ? "No app has a notification waiting, or Windows has not allowed Islet to look."
+                : "Tick an app to leave its notifications out.");
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"island: listing apps failed ({ex.GetType().Name} 0x{ex.HResult:X8})");
+            Report(LeaveOutReport, "Windows did not answer. Try again in a moment.");
+        }
+    }
+
+    /// <summary>The programs already left out, ticked, and then any others there are to offer.</summary>
+    private void ShowLeaveOut(IReadOnlyList<QuietApp> others)
+    {
+        LeaveOutList.Children.Clear();
+
+        var all = _extras.NotificationLeaveOut
+            .Concat(others)
+            .DistinctBy(a => a.Id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var app in all)
+        {
+            var name = app.Name.Length > 0 ? app.Name : app.Id;
+            var box = new CheckBox
+            {
+                // A TextBlock, or an underscore in the name would be taken for an
+                // access key and disappear.
+                Content = new TextBlock { Text = name },
+                Margin = new Thickness(0, 4, 0, 4),
+                IsChecked = _extras.NotificationLeaveOut.Exists(a => IsSame(a, app)),
+            };
+
+            System.Windows.Automation.AutomationProperties.SetName(box, "Leave out " + name);
+
+            box.Checked += (_, _) => LeaveOut(app, true);
+            box.Unchecked += (_, _) => LeaveOut(app, false);
+            LeaveOutList.Children.Add(box);
+        }
+
+        if (all.Count == 0) LeaveOutReport.Text = "None.";
+    }
+
+    private void LeaveOut(QuietApp app, bool leaveOut)
+    {
+        _extras.NotificationLeaveOut.RemoveAll(a => IsSame(a, app));
+        if (leaveOut) _extras.NotificationLeaveOut.Add(app);
+
+        OnExtrasChanged();
+    }
+
+    private static bool IsSame(QuietApp a, QuietApp b) =>
+        string.Equals(a.Id, b.Id, StringComparison.OrdinalIgnoreCase);
+
+    private void ChooseCalendar()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Which calendar should the island read?",
+            Filter = "Calendar files (*.ics)|*.ics|All files (*.*)|*.*",
+        };
+
+        if (dialog.ShowDialog() == true) UseCalendar(dialog.FileName);
+    }
+
+    /// <param name="file">Empty for the calendar in Windows.</param>
+    private void UseCalendar(string file)
+    {
+        _extras.CalendarFile = file;
+        ShowCalendar();
+        OnExtrasChanged();
+
+        // Straight away, because choosing the wrong file looks exactly like having no
+        // meetings.
+        _ = ReportCalendarAsync();
+    }
+
+    private void ShowCalendar() =>
+        CalendarSource.Text = _extras.CalendarFile.Length > 0 ? _extras.CalendarFile : "Windows calendar";
+
+    private async Task ReportCalendarAsync()
+    {
+        CalendarReport.Text = "Reading…";
+        var file = _extras.CalendarFile;
+
+        try
+        {
+            var use24Hour = _settings.IslandUse24Hour;
+            var text = await Task.Run(() => MeetingWatcher.DescribeAsync(file, use24Hour)).ConfigureAwait(true);
+
+            // Another may have been chosen while this one was being read.
+            if (file == _extras.CalendarFile) Report(CalendarReport, text);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"island: checking the calendar failed ({ex.GetType().Name} 0x{ex.HResult:X8})");
+            Report(CalendarReport, "The calendar could not be read.");
+        }
+    }
+
+    /// <summary>
+    /// Answers under a button, and has a screen reader say so. Somebody who pressed the
+    /// button is not looking at the line it writes to.
+    /// </summary>
+    private static void Report(TextBlock line, string text)
+    {
+        line.Text = text;
+
+        System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(line)?
+            .RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
     }
 
     /// <summary>
@@ -177,6 +354,11 @@ public partial class IslandSettingsView : UserControl
         _extras.ShowPomodoro = ShowPomodoro.IsChecked == true;
         _extras.WatchDownloads = WatchDownloads.IsChecked == true;
         _extras.WatchDeviceBatteries = WatchBatteries.IsChecked == true;
+        _extras.WatchNotifications = WatchNotifications.IsChecked == true;
+        _extras.NotificationNameOnly = NotificationNameOnly.IsChecked == true;
+        _extras.WatchMeetings = WatchMeetings.IsChecked == true;
+
+        if (MeetingLead.SelectedItem is ComboBoxItem { Tag: int lead }) _extras.MeetingLeadMinutes = lead;
 
         if (BatteryThreshold.SelectedItem is ComboBoxItem { Tag: string tag } &&
             int.TryParse(tag, CultureInfo.InvariantCulture, out var threshold))
@@ -292,6 +474,14 @@ public partial class IslandSettingsView : UserControl
         ShowFolder();
         LoadThresholds();
 
+        WatchNotifications.IsChecked = _extras.WatchNotifications;
+        NotificationNameOnly.IsChecked = _extras.NotificationNameOnly;
+        ShowLeaveOut([]);
+
+        WatchMeetings.IsChecked = _extras.WatchMeetings;
+        ShowCalendar();
+        LoadLeads();
+
         _loading = false;
     }
 
@@ -321,6 +511,27 @@ public partial class IslandSettingsView : UserControl
         // A hand-edited file can hold a number that is not on the list; selecting
         // nothing beats selecting something that would overwrite it on the next tick.
         BatteryThreshold.SelectedItem ??= BatteryThreshold.Items[3];
+    }
+
+    private void LoadLeads()
+    {
+        MeetingLead.Items.Clear();
+
+        // A number from an edited file goes on the list beside the usual ones, rather
+        // than being changed by somebody opening this page.
+        foreach (var minutes in new SortedSet<int> { 5, 10, 15, 30, _extras.MeetingLeadMinutes })
+        {
+            var item = new ComboBoxItem
+            {
+                Content = minutes == 1
+                    ? "1 minute before"
+                    : minutes.ToString(CultureInfo.CurrentCulture) + " minutes before",
+                Tag = minutes,
+            };
+
+            MeetingLead.Items.Add(item);
+            if (minutes == _extras.MeetingLeadMinutes) MeetingLead.SelectedItem = item;
+        }
     }
 
     private void OnChanged(bool rebuild = false)

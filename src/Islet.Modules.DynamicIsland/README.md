@@ -4,10 +4,10 @@ A borderless, always-on-top pill at the top of the screen. It shows the time and
 battery; point at it and it opens into a panel with the date, the CPU and memory
 meters, the fans if the elevated helper is running, and whatever is playing.
 
-Everything below the first two sections is about the two things the island learned to
-notice on its own: **a finished download** and **a device whose battery is nearly
-out**. Both are off until somebody turns them on, and both live in the island's own
-settings page rather than a new one.
+Most of what follows is about the things the island learned to notice on its own: **a
+finished download**, **a device whose battery is nearly out**, **a notification from
+another app** and **the next meeting**. All are off until somebody turns them on, and
+all live in the island's own settings page rather than a new one.
 
 ## What it costs to start
 
@@ -320,6 +320,12 @@ watchers default to off.
   "LevelBarsHertz": 10,
   "DeviceBatteryThreshold": 20,
   "WarnedDevices": [],
+  "WatchNotifications": false,
+  "NotificationNameOnly": false,
+  "NotificationLeaveOut": [],
+  "WatchMeetings": false,
+  "CalendarFile": "",
+  "MeetingLeadMinutes": 10,
   "SettleSeconds": 2,
   "BatteryPollMinutes": 5,
   "NoticeSeconds": 8
@@ -337,13 +343,14 @@ against the risk of announcing a file still being written, and that is not a tra
 hand to someone through a slider. Everything read from the file is clamped, so a
 hand-edited copy cannot turn a five-minute poll into a busy loop.
 
-Switching either one on or off restarts the island, which is what starts and stops
-the watchers: they belong to the window. The cost is that a download in flight across
+Switching downloads or device batteries on or off restarts the island, which is what
+starts and stops those two: they belong to the window. Notifications and meetings
+start and stop in place. The cost is that a download in flight across
 a settings change is missed, because the new watcher re-seeds its baseline.
 
 ## Checks
 
-`run-checks.ps1` — **163 checks**, about two seconds, no framework, no packages.
+`run-checks.ps1` — **348 checks**, about two seconds, no framework, no packages.
 
 Nothing in them opens a window, downloads anything, walks the device list, writes to
 `%APPDATA%` or goes near the network. The only writes are into a throwaway folder
@@ -379,6 +386,9 @@ harness keyboard                       walk the tab ring and print what each sto
 harness level [seconds] [tone]         what the endpoint meter reads, and what polling it costs
 harness music [seconds] [folder] ...   a real media session, with the progress row and the bars
 harness offthread                      fill the media row from off the UI thread
+harness listen <what> [seconds]        notifications and meetings on a real island, and the cost
+harness price [looks] [always]         what waiting for a notification costs
+harness quiet [toggle]                 whether Windows says to be quiet now
 ```
 
 `batterywarn` exists because the shipped settings file clamps the threshold to 50%
@@ -1031,3 +1041,123 @@ on this desktop, so the hover itself is unexercised.
 **The two-move open was only ever proven for the media row.** The fan line and the
 progress row take the same path and are fixed by the same line, but only the media row
 has a harness that can make it appear on demand.
+
+---
+
+# 6. Notifications from other apps, and the next meeting
+
+Two more things that go through the same notice as a finished download. Each has its
+own switch and both are off. Everything here was measured on Windows 11 build 26300,
+from an unpackaged program without administrator.
+
+## What Windows allows
+
+| Asked | Answer |
+|---|---|
+| `UserNotificationListener.GetAccessStatus` | `Allowed` |
+| `RequestAccessAsync` | `Allowed`, with no prompt, because it already was |
+| `GetNotificationsAsync` | works |
+| `NotificationChanged` | refused: `COMException 0x80070490` on subscribing |
+| `AppointmentManager.RequestStoreAsync(AllCalendarsReadOnly)` | works, no prompt |
+| What was in that calendar | one calendar, no events in five years |
+
+So notifications can be read but not listened for, and the Windows calendar can be
+opened but on this machine has nothing in it. The Mail and Calendar app that used to
+fill it has been retired, and Outlook and Google Calendar usually keep their own. That
+is why the island also reads an `.ics` file, and why the settings page says so.
+
+What a prompt looks like is not known, since none appeared. Islet asks in one place, when
+the switch is turned on, and puts the switch back if the answer is no.
+
+## Waiting without listening
+
+Reading the notification centre costs up to 90 ms of processor time with nineteen
+notifications in it. Doing that every five seconds came to 1.8% of a core, all day.
+
+So the island asks a cheaper question first: when did Windows last write to its
+notification database? `NotificationStamp` opens the file for its attributes only, with
+a handle that cannot read what is inside. That takes 0.1 ms, so it can be asked every
+two seconds.
+
+| | Processor time |
+|---|---|
+| Reading every five seconds | 1.81% of one core |
+| Asking the file every two, nothing arriving | **0.16% of one core** |
+
+Three things about that file are worth knowing:
+
+- **A `FileSystemWatcher` on it hears nothing.** Three notifications raised no event at
+  all. The time has to be asked for through a handle.
+- **It moves before the notification can be read**, by about 50 ms. Every change is
+  looked at twice, on two ticks, or one that arrived in between would be missed.
+- **It is not a documented interface.** If the file is not there, the island reads the
+  notification centre every ten seconds instead.
+
+In a live run a notification was on the island about 1.5 seconds after it was sent.
+
+## When it says nothing
+
+`QuietMoment` covers Do Not Disturb, a full-screen program, a presentation and the lock
+screen. No single call answers all of them: `SHQueryUserNotificationState` went on saying
+"accepts notifications" with Do Not Disturb on. That is read from `NotificationMode`,
+through the raw interface, because the build targets a version of Windows from before it
+existed. Older versions fall back to the shell's own setting.
+
+A notification that arrives during the quiet is not shown afterwards. It is in the
+notification centre. A meeting is different: if the quiet ends before it starts, the
+island still says so.
+
+## Privacy
+
+What a notification says is held for as long as it is on the island. It is not written to
+the log or to disk, and neither are meeting titles. Failures are logged by type and code,
+never by message. Two checks and `harness listen` look for leaks in the log.
+
+`island-extras.json` does hold the names of apps somebody chose to leave out, and the
+path of the calendar file.
+
+## Meetings
+
+Said once ahead of time, ten minutes unless changed, then counted down through the last
+minute. If something else speaks over the countdown, it comes back afterwards.
+
+`CalendarFile` reads what decides when an event starts: daily, weekly, monthly and yearly
+rules with everything that modifies them, dates taken out or added, and single dates that
+were moved or cancelled. Time zones are matched to the ones in Windows by any of the names
+calendar programs use, and otherwise read from the file's own description. All-day events
+are left out.
+
+It does not read hourly rules or rules by week number. **Check calendar** on the settings
+page counts what could not be read. The first date of such an event still works.
+
+The file is a copy. It is read again when it changes, and nothing is ever downloaded.
+
+The repeat rules were compared with a separate brute-force version, written in Python,
+that tests each day against the rule: 3,000 random rules, 395,583 dates, no differences.
+
+## Memory
+
+Private memory of `harness listen` after 45 seconds:
+
+| | Private | WinRT projection loaded |
+|---|---|---|
+| Both off | 70.9 MB | no |
+| Notifications | 74.7 MB | yes |
+| A calendar file, counting down | 79.1 MB | no |
+| Both | 79.6 MB | yes |
+
+The Windows calendar was measured separately: 74.0 MB, against 71.8 MB with both off in
+the same run. One run each, so read these to the nearest few megabytes. The runs with a
+notice also include drawing it.
+
+## What is not verified here
+
+- **The permission prompt, and being refused.** Windows had already allowed it.
+- **A real event from the Windows calendar.** There was none to read, and adding one
+  would have meant writing to somebody's calendar.
+- **A real full-screen program.** The rule is checked on paper only.
+- **A calendar exported by a real program.** The checks use files written by hand to
+  match what Outlook, Google and Thunderbird produce.
+- **Windows 10, and Windows 11 before 22H2.** The older way of reading Do Not Disturb
+  works on this build, which is all that is known about it.
+- **A screen reader.** The names are there and the events are raised. Nobody has listened.

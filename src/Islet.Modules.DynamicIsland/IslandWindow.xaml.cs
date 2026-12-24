@@ -92,6 +92,12 @@ public partial class IslandWindow : Window
     private IslandNotice? _notice;
 
     /// <summary>
+    /// A countdown that something else spoke over. It comes back when the other notice
+    /// goes, if there is any of it left.
+    /// </summary>
+    private IslandNotice? _interrupted;
+
+    /// <summary>
     /// The island's own drop shadow, kept so it can be taken off entirely in high
     /// contrast rather than drawn at an opacity of nought. The palette does set that
     /// opacity to nought, but an effect at zero opacity is still a render pass over
@@ -359,7 +365,7 @@ public partial class IslandWindow : Window
         // The two watchers. Constructing this costs nothing and starting it is
         // queued for three seconds from now, so neither the settings file nor the
         // device list is touched anywhere near the number in the startup log.
-        _extras = new IslandExtras(Dispatcher, ShowNotice);
+        _extras = new IslandExtras(Dispatcher, ShowNotice, () => _settings.IslandUse24Hour);
         _extras.StartLater();
 
         if (StartExpanded)
@@ -988,8 +994,10 @@ public partial class IslandWindow : Window
         // behaviour anyone who has ever lunged at a disappearing banner expects.
         if (_notice is not null)
         {
-            if (expand) _noticeTimer?.Stop();
-            else RestartNoticeClock();
+            // A countdown is not waiting to disappear. It is a clock, and one that
+            // stopped while it was looked at would be wrong.
+            if (!expand) RestartNoticeClock();
+            else if (_notice.CountsDownTo is null) _noticeTimer?.Stop();
         }
 
         AnimateShell(expand ? Move.Opening : Move.Closing);
@@ -1209,6 +1217,9 @@ public partial class IslandWindow : Window
     /// </summary>
     internal void ShowNotice(IslandNotice notice)
     {
+        if (_notice is { CountsDownTo: { } moment } && notice.CountsDownTo is null && moment > DateTimeOffset.Now)
+            _interrupted = _notice;
+
         _notice = notice;
         FillNotice(notice);
 
@@ -1232,8 +1243,17 @@ public partial class IslandWindow : Window
     {
         if (_notice is null) return;
 
+        var interrupted = _interrupted;
+        _interrupted = null;
+
         _notice = null;
         _noticeTimer?.Stop();
+
+        if (interrupted?.CountsDownTo > DateTimeOffset.Now)
+        {
+            ShowNotice(interrupted);
+            return;
+        }
 
         NoticeRow.Visibility = Visibility.Collapsed;
         AnimateShell(Move.Settling);
@@ -1268,15 +1288,27 @@ public partial class IslandWindow : Window
 
         NoticeGlyph.Text = RowGlyph.Text = notice.Glyph;
         NoticeTitle.Text = RowTitle.Text = notice.Title;
-        NoticeDetail.Text = RowDetail.Text = notice.Detail;
+
+        var detail = notice.Detail;
+        var words = notice.Detail;
+
+        if (notice.CountsDownTo is { } moment)
+        {
+            detail = MeetingClock.CountdownText(moment - DateTimeOffset.Now);
+            words = MeetingClock.CountdownWords(moment - DateTimeOffset.Now);
+        }
+
+        NoticeDetail.Text = RowDetail.Text = detail;
 
         // Both lines go on the title, because the title is the live region and one
         // announcement saying the whole thing beats two saying half of it each. The
         // detail keeps its own text, so somebody reading the island line by line
         // hears the second line twice — which is the lesser of the two.
-        var spoken = string.IsNullOrWhiteSpace(notice.Detail)
+        // For a countdown it is what was true when it went up: a name that moved every
+        // second would be read out every second.
+        var spoken = string.IsNullOrWhiteSpace(words)
             ? notice.Title
-            : $"{notice.Title}. {notice.Detail}";
+            : $"{notice.Title}. {words}";
 
         AutomationProperties.SetName(NoticeTitle, spoken);
         AutomationProperties.SetName(RowTitle, spoken);
@@ -1293,14 +1325,46 @@ public partial class IslandWindow : Window
         _noticeTimer ??= BuildNoticeTimer();
 
         _noticeTimer.Stop();
-        _noticeTimer.Interval = _extras?.NoticeDuration ?? TimeSpan.FromSeconds(8);
+        _noticeTimer.Interval = _notice?.CountsDownTo > DateTimeOffset.Now ? TimeSpan.FromSeconds(1) : NoticeDuration;
         _noticeTimer.Start();
+    }
+
+    private TimeSpan NoticeDuration => _extras?.NoticeDuration ?? TimeSpan.FromSeconds(8);
+
+    private void OnNoticeTick()
+    {
+        if (_noticeTimer is null || _notice?.CountsDownTo is not { } moment || _noticeTimer.Interval == NoticeDuration)
+        {
+            DismissNotice();
+            return;
+        }
+
+        // Checked every second because this one stays up. A presentation started in the
+        // last minute before a meeting should not have a pill on top of it.
+        if (QuietMoment.IsNow())
+        {
+            _interrupted = null;
+            DismissNotice();
+            return;
+        }
+
+        var left = moment - DateTimeOffset.Now;
+        if (left > TimeSpan.Zero)
+        {
+            NoticeDetail.Text = RowDetail.Text = MeetingClock.CountdownText(left);
+            return;
+        }
+
+        NoticeDetail.Text = RowDetail.Text = "Starting now";
+
+        // From here it goes away like any other notice.
+        _noticeTimer.Interval = NoticeDuration;
     }
 
     private DispatcherTimer BuildNoticeTimer()
     {
         var timer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher);
-        timer.Tick += (_, _) => DismissNotice();
+        timer.Tick += (_, _) => OnNoticeTick();
         return timer;
     }
 
@@ -2041,6 +2105,7 @@ public partial class IslandWindow : Window
         _optionsLoad = null;
         _mediaOptions = null;
         EnsureOptions();
+        _ = _extras?.ReloadAsync();
 
         _timer = IslandTimer.State;
         ApplyTimer();

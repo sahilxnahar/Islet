@@ -10,7 +10,7 @@ using Islet.Core;
 namespace Islet.Modules.DynamicIsland.Tests;
 
 /// <summary>
-/// Headless checks for the two things the island notices on its own.
+/// Headless checks for the things the island notices on its own.
 ///
 /// Same shape as tests\Checks.cs in Islet.Core, Islet.Modules.Display and
 /// Islet.Modules.Watch: a console program, no framework, no packages. Nothing here
@@ -32,7 +32,7 @@ namespace Islet.Modules.DynamicIsland.Tests;
 /// answered by running against the real device list; the answer, and the two APIs
 /// that returned nothing, are in this module's README.
 /// </summary>
-internal static class Checks
+internal static partial class Checks
 {
     private static int _passed;
     private static int _failed;
@@ -58,6 +58,7 @@ internal static class Checks
         ProgressTextChecks();
         LoudnessChecks();
         BarChecks();
+        ListeningChecks();
 
         Console.WriteLine();
         if (_failed == 0)

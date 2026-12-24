@@ -25,4 +25,10 @@ internal sealed record IslandNotice(string Glyph, string Title, string Detail)
     /// without one, it is a readout that goes away on its own.
     /// </summary>
     public string? FilePath { get; init; }
+
+    /// <summary>
+    /// A moment to count down to. The notice stays up until then rather than for the
+    /// usual few seconds, and the line under the title is the time left.
+    /// </summary>
+    public DateTimeOffset? CountsDownTo { get; init; }
 }
