@@ -18,6 +18,8 @@ using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
 using Islet.Modules.Files;
 using Islet.Modules.Power;
+using Islet.Modules.Timers;
+using Islet.Modules.Usage;
 using Islet.Modules.Input;
 using Islet.Modules.Layouts;
 using Islet.Modules.Machine;
@@ -277,6 +279,14 @@ public partial class App : System.Windows.Application
         // What starts when you sign in, and what each one costs. It reads when its page
         // is opened and at no other time.
         _host.Register(new StartupModule());
+
+        // Countdown timers, a stopwatch and reminders. On by default: with nothing set it
+        // reads no file and waits for nothing.
+        _host.Register(new TimersModule());
+
+        // How long each app is in front. Off by default, because it is a record of what
+        // somebody does. Encrypted, and in no log, backup or problem report.
+        _host.Register(new UsageModule());
 
         // Rename many files, find duplicates, and see what has a file open. On by default:
         // it does nothing at all until a button on its page is pressed.

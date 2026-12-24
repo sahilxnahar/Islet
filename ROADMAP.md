@@ -26,12 +26,12 @@ already in Windows, and a handful are the real opportunities.
 > looked like Bluetooth was the clipboard clearing itself. Both are corrected
 > below. Open the module before changing a row here.
 >
-> **On 24 December it is 54 of 66.** Screenshots, copying text and the colour
-> picker were left to ShareX and PowerToys until then, and are now built in. The
+> **On 24 December it is 56 of 66.** Screenshots, recording, copying text and the
+> colour picker were left to ShareX and PowerToys until then, and are now built in. The
 > command bar went back to partly built: it had been marked as searching apps and
 > files when it did not. It does now, and only the clipboard is missing from it. What
-> is left is that, screen recording, four things Windows already does, four that do
-> not apply to Windows, and the fan control, which is written but switched off: no
+> is left is that, four things Windows already does, four that do not apply to
+> Windows, and the fan control, which is written but switched off: no
 > write has ever been sent, because nothing on this board could confirm that one
 > had worked.
 
@@ -120,9 +120,9 @@ already in Windows, and a handful are the real opportunities.
 
 | Feature | What it does | Islet |
 |---|---|---|
-| Screen capture | Screenshot, record, OCR, QR, colour picker in one | 🔨 **Partly built.** `src/Islet.Modules.Capture` has everything but recording |
+| Screen capture | Screenshot, record, OCR, QR, colour picker in one | ✅ **Built** in `src/Islet.Modules.Capture` |
 | Screenshot | Area, scrolling, annotate, redact, share link | ✅ **Built** in `src/Islet.Modules.Capture`. No scrolling capture, which cannot be made dependable without controlling other programs, and no sharing link |
-| Screen recording | System audio, mic, trim, GIF | 🔨 Being built |
+| Screen recording | System audio, mic, trim, GIF | ✅ **Built** in `src/Islet.Modules.Capture`. A GIF is 30 seconds at most |
 | Camera preview | Floating mirror | ✅ **Built.** `src/Islet.Modules.Camera` |
 | Copy text from screen | Offline OCR | ✅ **Built** in `src/Islet.Modules.Capture`, in the languages Windows can read. Hindi is not one of them |
 | Colour picker | HEX, RGB, HSL | ✅ **Built** in `src/Islet.Modules.Capture` |

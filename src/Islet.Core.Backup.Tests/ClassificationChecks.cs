@@ -77,6 +77,7 @@ internal static partial class ClassificationChecks
             Checks.Check($"{file.Name} is still used by something", used.Contains(file.Name));
 
         PropertiesExist(root, uses);
+        ModulesExist(root);
         TheListItself();
     }
 
@@ -123,8 +124,22 @@ internal static partial class ClassificationChecks
             foreach (var property in file.StaysHere.Concat(file.Paths))
             {
                 Checks.Check($"{file.Name} has a property called {property}",
-                    sources.Exists(s => Regex.IsMatch(s, @"\bpublic [^\n;(]*\b" + property + @" \{ get;", RegexOptions.IgnoreCase)));
+                    sources.Exists(s => Regex.IsMatch(s, @"\bpublic [^\n;(]*\b" + property.Split('.')[0] + @" \{ get;", RegexOptions.IgnoreCase)));
             }
+        }
+    }
+
+    /// <summary>The part after the dot is a module's id, which is only in the module.</summary>
+    private static void ModulesExist(string root)
+    {
+        var modules = Directory.GetDirectories(root, "Islet.Modules.*")
+            .SelectMany(static d => Directory.GetFiles(d, "*Module.cs")).Select(File.ReadAllText).ToList();
+
+        foreach (var name in DataFiles.Find("settings.json")!.StaysHere.Where(static n => n.Contains('.', StringComparison.Ordinal)))
+        {
+            var id = name.Split('.')[1];
+            Checks.Check($"there is a module called {id}",
+                modules.Exists(m => m.Contains($"public string Id => \"{id}\";", StringComparison.Ordinal)));
         }
     }
 

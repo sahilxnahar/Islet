@@ -430,7 +430,7 @@ public static partial class SettingsBackup
         foreach (var name in file.StaysHere)
         {
             Take(settings, name);
-            if (here is not null && Take(here, name) is { } kept) settings[kept.Name] = kept.Value;
+            if (here is not null && Take(here, name) is { } kept) Put(settings, name, kept);
         }
 
         ChangePaths(settings, file.Paths, path => Lengthen(path, profile));
@@ -443,6 +443,9 @@ public static partial class SettingsBackup
     /// </summary>
     private static (string Name, JsonNode? Value)? Take(JsonObject from, string name)
     {
+        var dot = name.IndexOf('.', StringComparison.Ordinal);
+        if (dot >= 0) return Inside(from, name[..dot]) is { } inner ? Take(inner, name[(dot + 1)..]) : null;
+
         (string, JsonNode?)? taken = null;
 
         foreach (var key in from.Select(static p => p.Key).ToArray())
@@ -456,6 +459,20 @@ public static partial class SettingsBackup
 
         return taken;
     }
+
+    /// <summary>
+    /// Puts back what <see cref="Take"/> returned. A list the backup does not have is not
+    /// made for it: everything in it is then at its default, and so is this.
+    /// </summary>
+    private static void Put(JsonObject into, string name, (string Name, JsonNode? Value) kept)
+    {
+        var dot = name.IndexOf('.', StringComparison.Ordinal);
+        if (dot < 0) into[kept.Name] = kept.Value;
+        else if (Inside(into, name[..dot]) is { } inner) Put(inner, name[(dot + 1)..], kept);
+    }
+
+    private static JsonObject? Inside(JsonObject from, string name) =>
+        from.FirstOrDefault(p => string.Equals(p.Key, name, StringComparison.OrdinalIgnoreCase)).Value as JsonObject;
 
     private static void ChangePaths(JsonObject settings, IReadOnlyList<string> names, Func<string, string> change)
     {

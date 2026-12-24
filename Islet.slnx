@@ -26,6 +26,8 @@
     <Project Path="src/Islet.Modules.Shelf/Islet.Modules.Shelf.csproj" />
     <Project Path="src/Islet.Modules.Radial/Islet.Modules.Radial.csproj" />
     <Project Path="src/Islet.Modules.Power/Islet.Modules.Power.csproj" />
+    <Project Path="src/Islet.Modules.Timers/Islet.Modules.Timers.csproj" />
+    <Project Path="src/Islet.Modules.Usage/Islet.Modules.Usage.csproj" />
     <Project Path="src/Islet.Modules.Quick/Islet.Modules.Quick.csproj" />
     <Project Path="src/Islet.Modules.Snap/Islet.Modules.Snap.csproj" />
     <Project Path="src/Islet.Modules.TextReplace/Islet.Modules.TextReplace.csproj" />

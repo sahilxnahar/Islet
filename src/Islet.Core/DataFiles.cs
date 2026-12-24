@@ -21,9 +21,10 @@ public sealed record DataFile(string Name, bool InBackup, string What)
     public DataFormat Format { get; init; } = DataFormat.Json;
 
     /// <summary>
-    /// Top-level properties that describe the computer rather than the preference.
+    /// Properties that describe the computer rather than the preference.
     /// They are taken out when a backup is saved, and on the way back in whatever
-    /// this computer already had is kept.
+    /// this computer already had is kept. "modules.usage" is one entry of a list, and
+    /// the rest of the list travels.
     /// </summary>
     public IReadOnlyList<string> StaysHere { get; init; } = [];
 
@@ -69,6 +70,10 @@ public static class DataFiles
             [
                 "startAtLogin", "lastUpdateCheckUtc", "skippedUpdateVersion", "pendingUpdateVersion",
                 "useHardwareRendering", "showFans", "hasSeenWelcome",
+
+                // Keeps a record of what somebody does, and the list of what it must leave
+                // out is not in a backup. So it is switched on by hand on each computer.
+                "modules.usage",
             ],
         },
         Keep("shortcuts.json", "Keyboard shortcuts"),
@@ -87,11 +92,11 @@ public static class DataFiles
         },
         Keep("bluetooth.json", "Bluetooth on sleep"),
         Keep("camera-settings.json", "Camera"),
-        Keep("capture.json", "Screenshots and screen text") with
+        Keep("capture.json", "Screenshots, recordings and screen text") with
         {
             // Colours picked from this computer's screen: a record, not a choice.
             StaysHere = ["RecentColours"],
-            Paths = ["Folder"],
+            Paths = ["Folder", "RecordingFolder"],
         },
         Keep("clipboard-settings.json", "Clipboard settings, not the history"),
         Keep("desk.json", "Hot corners, and hiding or keeping windows on top"),
@@ -122,6 +127,8 @@ public static class DataFiles
             StaysHere = ["recent"],
         },
         Keep("pomodoro.json", "Focus timer"),
+        Keep("timers.json", "Timer and reminder choices"),
+        Keep("usage.json", "Choices for time in apps, not what is recorded or which apps are left out"),
         Keep("power.json", "Battery mode and dark theme by time") with
         {
             // A plan somebody made exists on one computer. The other is a record of what was
@@ -153,6 +160,8 @@ public static class DataFiles
         Leave("log.txt", "The log."),
         Leave("taskbar-hint-shown", "Remembers that a hint was shown once on this computer."),
         Leave("battery-mode-restore.json", "Undoes battery mode on this computer after a crash."),
+        Leave("reminders.json", "Timers and reminders. Something the user wrote, not a setting."),
+        Leave("usage", "How long each app was used, and which are left out. Private, and encrypted so that only one Windows account can read it."),
         Leave("rename-undo.jsonl", "Undoes the last rename on this computer."),
         Leave("game-mode-restore.json", "Undoes game mode on this computer after a crash."),
         Leave("do-not-disturb-restore.txt", "Undoes Do Not Disturb on this computer after a crash."),

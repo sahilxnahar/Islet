@@ -28,7 +28,7 @@ internal static class BackupChecks
     internal static void Furnish(string folder)
     {
         Write(folder, "settings.json", """
-            { "modules": { "snap": true, "clipboard": false }, "islandMargin": 11, "checkForUpdates": true,
+            { "modules": { "snap": true, "clipboard": false, "usage": true }, "islandMargin": 11, "checkForUpdates": true,
               "startAtLogin": true, "useHardwareRendering": true, "showFans": true,
               "skippedUpdateVersion": "v9.9.9", "hasSeenWelcome": true }
             """);
@@ -79,6 +79,10 @@ internal static class BackupChecks
                 && !draft.Text.Contains("showFans", StringComparison.OrdinalIgnoreCase)
                 && !draft.Text.Contains("skippedUpdateVersion", StringComparison.OrdinalIgnoreCase)
                 && !draft.Text.Contains("PointerRestore", StringComparison.OrdinalIgnoreCase));
+
+            Checks.Check("nor did the switch for recording time in apps, although the other switches did",
+                !draft.Text.Contains("usage", StringComparison.OrdinalIgnoreCase)
+                && draft.Text.Contains("clipboard", StringComparison.OrdinalIgnoreCase));
 
             var plan = Good("a fresh backup", draft.Text);
             Checks.Eq("the replacements are exactly what was there", Replacements, ContentOf(plan, "replacements.csv"));

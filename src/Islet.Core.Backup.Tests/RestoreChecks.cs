@@ -12,6 +12,7 @@ internal static class RestoreChecks
     internal static void Run()
     {
         RoundTrip();
+        OneOfAList();
         OrdinaryStart();
         FailureHalfWay();
         LockedFile();
@@ -51,6 +52,25 @@ internal static class RestoreChecks
         return plan!;
     }
 
+    /// <summary>One entry of a list stays while the rest of the list travels.</summary>
+    private static void OneOfAList()
+    {
+        Checks.Section("A switch that stays on its own computer");
+
+        var file = DataFiles.Find("settings.json")!;
+        string? Usage(string backup, string? here) =>
+            (JsonNode.Parse(SettingsBackup.Localise(file, backup, here, BackupChecks.NewProfile))?["modules"] as JsonObject)?["usage"]?.ToJsonString();
+
+        Checks.Eq("on here stays on", "true", Usage("""{ "modules": { "snap": true } }""", """{ "modules": { "usage": true } }"""));
+        Checks.Eq("off here stays off, whatever an edited backup says", "false",
+            Usage("""{ "modules": { "usage": true } }""", """{ "modules": { "usage": false } }"""));
+        Checks.Eq("never chosen here is not chosen by a backup", null, Usage("""{ "modules": { "usage": true } }""", "{}"));
+        Checks.Eq("nor on a computer with no settings", null, Usage("""{ "Modules": { "Usage": true } }""", null));
+        Checks.Eq("a backup with no list is not given one", null, Usage("{}", """{ "modules": { "usage": true } }"""));
+        Checks.Eq("a list that is not a list is left for the check that refuses it", null,
+            Usage("""{ "modules": 5 }""", """{ "modules": { "usage": true } }"""));
+    }
+
     private static Dictionary<string, string> Snapshot(string folder) =>
         Directory.GetFiles(folder).Where(static f => !f.EndsWith(".bak", StringComparison.Ordinal))
             .ToDictionary(static f => Path.GetFileName(f), static f => Convert.ToHexString(File.ReadAllBytes(f)));
@@ -88,6 +108,7 @@ internal static class RestoreChecks
                 (bool?)settings["startAtLogin"] == false && (bool?)settings["showFans"] == false
                 && (string?)settings["skippedUpdateVersion"] == "v0.3.0" && (bool?)settings["hasSeenWelcome"] == true);
             Checks.Check("and what the old one had for it did not appear", settings["useHardwareRendering"] is null);
+            Checks.Check("recording time in apps was not switched on by it", settings["modules"]?["usage"] is null);
 
             var input = Json(folder, "input-settings.json");
             Checks.Check("this computer's own pointer speed is still the one to go back to",
