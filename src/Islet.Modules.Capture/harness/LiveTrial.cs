@@ -108,7 +108,7 @@ internal static partial class LiveTrial
 
     private static byte Dim(byte v) => (byte)Math.Round(v * (255 - 0x73) / 255.0);
 
-    internal static Window Show(Pixels picture, ScreenRect place, string title)
+    internal static Window Show(Pixels picture, ScreenRect place, string title, bool through = false)
     {
         var image = new Image { Source = picture.ToBitmap(), Stretch = Stretch.Fill };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
@@ -116,8 +116,13 @@ internal static partial class LiveTrial
         {
             Title = title, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, Topmost = true,
             ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Content = image,
+            AllowsTransparency = through,
         };
-        window.SourceInitialized += (_, _) => Put(window, place);
+        window.SourceInitialized += (_, _) =>
+        {
+            Put(window, place);
+            if (through) _ = NativeMethods.SetWindowLong(Handle(window), -20, NativeMethods.WsExTransparent | NativeMethods.WsExNoActivate | 0x80000);
+        };
         window.Show();
         Put(window, place);
         return window;

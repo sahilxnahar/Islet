@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Islet.Core;
+using Islet.Modules.Capture.Recording;
 
 namespace Islet.Modules.Capture;
 
@@ -14,6 +15,8 @@ internal sealed class CaptureOptions
     internal const int MostColours = 8;
 
     internal static readonly int[] Delays = [0, 3, 5, 10];
+
+    internal static readonly int[] Rates = [30, 60];
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -40,6 +43,26 @@ internal sealed class CaptureOptions
 
     /// <summary>The last few, newest first, as #RRGGBB.</summary>
     public List<string> RecentColours { get; set; } = [];
+
+    // ---- screen recording ----
+
+    /// <summary>Where recordings are saved. Empty until the first, which asks.</summary>
+    public string RecordingFolder { get; set; } = string.Empty;
+
+    /// <summary>Pictures a second.</summary>
+    public int RecordingRate { get; set; } = 30;
+
+    public RecordingQuality RecordingQuality { get; set; } = RecordingQuality.Balanced;
+
+    public bool RecordingPointer { get; set; } = true;
+
+    /// <summary>Three seconds before it begins.</summary>
+    public bool RecordingCountdown { get; set; } = true;
+
+    /// <summary>What the computer is playing.</summary>
+    public bool RecordingSound { get; set; }
+
+    public bool RecordingMicrophone { get; set; }
 
     internal void Remember(Rgb colour)
     {
@@ -68,6 +91,7 @@ internal sealed class CaptureOptions
 
         // "Folder": null is legal JSON, and would be a crash later.
         options.Folder ??= string.Empty;
+        options.RecordingFolder ??= string.Empty;
         options.Language ??= string.Empty;
         options.RecentColours ??= [];
         options.Clamp();
@@ -81,6 +105,8 @@ internal sealed class CaptureOptions
         if (!Enum.IsDefined(Format)) Format = PictureFormat.Png;
         if (!Enum.IsDefined(ColourFormat)) ColourFormat = ColourFormat.Hex;
         if (!Delays.Contains(Delay)) Delay = 0;
+        if (!Rates.Contains(RecordingRate)) RecordingRate = 30;
+        if (!Enum.IsDefined(RecordingQuality)) RecordingQuality = RecordingQuality.Balanced;
 
         RecentColours.RemoveAll(c => !ColourText.TryReadHex(c, out _));
         if (RecentColours.Count > MostColours) RecentColours.RemoveRange(MostColours, RecentColours.Count - MostColours);

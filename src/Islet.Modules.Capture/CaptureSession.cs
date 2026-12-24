@@ -14,6 +14,9 @@ internal enum CaptureTool
     Text,
     Colour,
     QrCode,
+
+    /// <summary>The area is only chosen here. The recording begins when this has gone.</summary>
+    Recording,
 }
 
 /// <summary>How the area is chosen.</summary>

@@ -15,7 +15,7 @@ internal sealed class Notice : QuietWindow
 
     private readonly DispatcherTimer _life;
 
-    private Notice(ScreenInfo? screen, string text, string? detail, (string Label, Action Run)? action)
+    private Notice(ScreenInfo? screen, string text, string? detail, bool stay, (string Label, Action Run)[] actions)
         : base(screen)
     {
         Title = "Islet: " + text;
@@ -32,37 +32,47 @@ internal sealed class Notice : QuietWindow
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(words);
 
-        if (action is { } offered)
+        if (stay) actions = [.. actions, ("Close", static () => { })];
+        foreach (var (label, run) in actions)
         {
-            var button = Look.Button(offered.Label, () =>
+            var button = Look.Button(label, () =>
             {
                 Close();
-                offered.Run();
+                run();
             });
-            button.Margin = new Thickness(Space.Lg, 0, 0, 0);
+            button.Margin = new Thickness(row.Children.Count == 1 ? Space.Lg : Space.Sm, 0, 0, 0);
             row.Children.Add(button);
         }
 
         Content = Look.Panel(row);
 
         // Longer when there is more to read or something to press.
-        _life = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(detail is null && action is null ? 3 : 7) };
+        _life = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(detail is null && actions.Length == 0 ? 3 : 7) };
         _life.Tick += (_, _) => Close();
         MouseEnter += (_, _) => _life.Stop();
-        MouseLeave += (_, _) => _life.Start();
+        MouseLeave += (_, _) => Count();
 
-        Loaded += (_, _) => _life.Start();
+        Loaded += (_, _) => Count();
         Closed += (_, _) =>
         {
             _life.Stop();
             if (_current == this) _current = null;
         };
+
+        void Count()
+        {
+            if (!stay) _life.Start();
+        }
     }
 
-    internal static void Show(string text, string? detail = null, (string Label, Action Run)? action = null)
+    internal static void Show(string text, string? detail = null, params (string Label, Action Run)[] actions) =>
+        Show(text, detail, stay: false, actions);
+
+    /// <param name="stay">Until it is closed, for something that happened while nobody may have been there.</param>
+    internal static void Show(string text, string? detail, bool stay, params (string Label, Action Run)[] actions)
     {
         CloseAny();
-        _current = new Notice(Screens.FromCursor(), text, detail, action);
+        _current = new Notice(Screens.FromCursor(), text, detail, stay, actions);
         _current.Show();
     }
 

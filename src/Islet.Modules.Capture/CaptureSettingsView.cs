@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Islet.Core;
+using Islet.Modules.Capture.Recording;
 
 namespace Islet.Modules.Capture;
 
@@ -16,7 +17,6 @@ namespace Islet.Modules.Capture;
 internal sealed class CaptureSettingsView : UserControl
 {
     private readonly CaptureOptions _options;
-    private readonly TextBlock _folder = Look.Spoken(string.Empty);
     private readonly WrapPanel _recent = new() { Margin = new Thickness(0, Space.Sm, 0, 0) };
     private readonly TextBlock _said = Look.Spoken(string.Empty, "Muted", TypeScale.Caption);
     private readonly StackPanel _shortcuts = new();
@@ -27,6 +27,7 @@ internal sealed class CaptureSettingsView : UserControl
 
         var root = new StackPanel();
         root.Children.Add(ScreenshotCard());
+        root.Children.Add(RecordingCard());
         root.Children.Add(TextCard());
         root.Children.Add(ColourCard());
         root.Children.Add(QrCard());
@@ -45,22 +46,7 @@ internal sealed class CaptureSettingsView : UserControl
     {
         var panel = Card("SCREENSHOTS");
 
-        var choose = Look.Button("Choose a folder", () =>
-        {
-            if (Capturer.AskForFolder(Window.GetWindow(this)) is not { } folder) return;
-            _options.Folder = folder;
-            _options.Save();
-            ShowFolder();
-        }, "Choose the folder screenshots are saved in");
-        choose.Margin = new Thickness(Space.Md, 0, 0, 0);
-        DockPanel.SetDock(choose, Dock.Right);
-
-        _folder.VerticalAlignment = VerticalAlignment.Center;
-        var where = new DockPanel();
-        where.Children.Add(choose);
-        where.Children.Add(_folder);
-        panel.Children.Add(where);
-        ShowFolder();
+        panel.Children.Add(FolderRow("screenshots", () => _options.Folder, f => _options.Folder = f));
 
         panel.Children.Add(Row("Save as", Choice(
             "Save screenshots as", [PictureFormat.Png, PictureFormat.Jpeg], _options.Format,
@@ -80,16 +66,54 @@ internal sealed class CaptureSettingsView : UserControl
         return Bordered(panel);
     }
 
+    private Border RecordingCard()
+    {
+        var panel = Card("SCREEN RECORDING");
+
+        panel.Children.Add(FolderRow("screen recordings", () => _options.RecordingFolder, f => _options.RecordingFolder = f));
+
+        panel.Children.Add(Switch("Record what the computer is playing", _options.RecordingSound, on => _options.RecordingSound = on));
+        panel.Children.Add(Switch("Record the microphone", _options.RecordingMicrophone, on => _options.RecordingMicrophone = on));
+        panel.Children.Add(Hint(
+            "The microphone is opened when a recording begins and closed when it ends. The bar says so for as long as it is on."));
+
+        panel.Children.Add(Switch("Show the pointer", _options.RecordingPointer, on => _options.RecordingPointer = on));
+        panel.Children.Add(Switch("Count down three seconds first", _options.RecordingCountdown, on => _options.RecordingCountdown = on));
+
+        panel.Children.Add(Row("Pictures a second", Choice(
+            "Pictures a second in a recording", CaptureOptions.Rates, _options.RecordingRate,
+            r => r == 30 ? "30, for most things" : "60, for fast movement", r => _options.RecordingRate = r)));
+        panel.Children.Add(Row("Quality", Choice(
+            "Quality of a recording", [RecordingQuality.Small, RecordingQuality.Balanced, RecordingQuality.High], _options.RecordingQuality,
+            q => q switch
+            {
+                RecordingQuality.Small => "Small file",
+                RecordingQuality.High => "High, twice the size",
+                _ => "Balanced",
+            },
+            q => _options.RecordingQuality = q)));
+
+        panel.Children.Add(Hint(
+            "A small bar shows the time while something is recorded, and is not in the recording itself. Windows draws a " +
+            "border of its own round what is being recorded. The same shortcut that began a recording ends it."));
+        panel.Children.Add(Hint(
+            "A recording also ends, and is kept, when the screen is locked, the computer sleeps, the window is closed or " +
+            "the disk is nearly full. If Islet itself is cut off, the recording is put right when it next starts."));
+
+        var trim = Look.Button("Trim a recording or make a GIF", () => EditWindow.Choose(_options.RecordingFolder));
+        trim.HorizontalAlignment = HorizontalAlignment.Left;
+        trim.Margin = new Thickness(0, Space.Md, 0, 0);
+        panel.Children.Add(trim);
+        return Bordered(panel);
+    }
+
     private Border TextCard()
     {
         var panel = Card("TEXT FROM THE SCREEN");
 
         panel.Children.Add(Row("Language", LanguageBox()));
 
-        var breaks = new CheckBox { Content = "Keep the line breaks", IsChecked = _options.KeepLineBreaks, Margin = new Thickness(0, Space.Md, 0, 0) };
-        breaks.Checked += (_, _) => Set(() => _options.KeepLineBreaks = true);
-        breaks.Unchecked += (_, _) => Set(() => _options.KeepLineBreaks = false);
-        panel.Children.Add(breaks);
+        panel.Children.Add(Switch("Keep the line breaks", _options.KeepLineBreaks, on => _options.KeepLineBreaks = on));
 
         panel.Children.Add(Hint(
             "Without this, a line that only ended because the column did is joined to the next one. The " +
@@ -152,11 +176,32 @@ internal sealed class CaptureSettingsView : UserControl
         return Bordered(panel);
     }
 
-    private void ShowFolder() => Look.Say(_folder, _options.Folder.Length == 0
-        ? "Islet asks where to save the first time."
-        : Directory.Exists(_options.Folder)
-            ? $"Saved in {_options.Folder}"
-            : $"{_options.Folder} is not there now. Islet will ask again.");
+    private DockPanel FolderRow(string what, Func<string> read, Action<string> write)
+    {
+        var where = Look.Spoken(string.Empty);
+        where.VerticalAlignment = VerticalAlignment.Center;
+
+        var choose = Look.Button("Choose a folder", () =>
+        {
+            if (Capturer.AskForFolder(Window.GetWindow(this), $"Where {what} are saved") is not { } folder) return;
+            Set(() => write(folder));
+            Show();
+        }, $"Choose the folder {what} are saved in");
+        choose.Margin = new Thickness(Space.Md, 0, 0, 0);
+        DockPanel.SetDock(choose, Dock.Right);
+
+        var row = new DockPanel();
+        row.Children.Add(choose);
+        row.Children.Add(where);
+        Show();
+        return row;
+
+        void Show() => Look.Say(where, read().Length == 0
+            ? "Islet asks where to save the first time."
+            : Directory.Exists(read())
+                ? $"Saved in {read()}"
+                : $"{read()} is not there now. Islet will ask again.");
+    }
 
     private void ShowRecent()
     {
@@ -200,13 +245,13 @@ internal sealed class CaptureSettingsView : UserControl
         _shortcuts.Children.Clear();
         var bindings = ShortcutRegistry.Shared.Bindings;
 
-        foreach (var action in CaptureModule.Actions)
+        foreach (var (id, name) in CaptureModule.Actions.Select(a => (a.Id, a.Name)).Concat(CaptureModule.RecordingActions.Select(a => (a.Id, a.Name))))
         {
-            var binding = bindings.FirstOrDefault(b => b.Action.Id == action.Id);
+            var binding = bindings.FirstOrDefault(b => b.Action.Id == id);
             var key = binding is null || binding.Current.IsEmpty ? "no shortcut"
                 : binding.IsLive ? binding.Current.ToString()
                 : $"{binding.Current}, which did not take: {binding.Message}";
-            var line = Look.Text($"{action.Name}: {key}");
+            var line = Look.Text($"{name}: {key}");
             line.Margin = new Thickness(0, 0, 0, Space.Xs);
             _shortcuts.Children.Add(line);
         }
@@ -218,6 +263,14 @@ internal sealed class CaptureSettingsView : UserControl
     {
         change();
         _options.Save();
+    }
+
+    private CheckBox Switch(string label, bool on, Action<bool> apply)
+    {
+        var box = new CheckBox { Content = label, IsChecked = on, Margin = new Thickness(0, Space.Md, 0, 0) };
+        box.Checked += (_, _) => Set(() => apply(true));
+        box.Unchecked += (_, _) => Set(() => apply(false));
+        return box;
     }
 
     private ComboBox Choice<T>(string spoken, IReadOnlyList<T> choices, T selected, Func<T, string> describe, Action<T> apply)

@@ -130,6 +130,7 @@ internal sealed class OverlayWindow : Window
         CaptureTool.Text => "copy text from the screen",
         CaptureTool.Colour => "pick a colour",
         CaptureTool.QrCode => "read a QR code",
+        CaptureTool.Recording => "choose what to record",
         _ => "take a screenshot",
     };
 
@@ -144,6 +145,7 @@ internal sealed class OverlayWindow : Window
         {
             CaptureTool.Text => "Drag over the text.",
             CaptureTool.QrCode => "Drag over the QR code.",
+            CaptureTool.Recording => "Drag over what is to be recorded.",
             _ => "Drag an area.",
         };
         return what + " Arrow keys move it, with Shift they resize it, Enter takes it. Esc leaves.";

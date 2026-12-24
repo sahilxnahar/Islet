@@ -36,6 +36,7 @@ internal static partial class Checks
         QrChecks();
         ReadingChecks();
         WindowChecks();
+        RecordingChecks();
         OptionsChecks();
         ModuleChecks();
         PageChecks();

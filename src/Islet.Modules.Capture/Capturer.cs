@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Modules.Capture.Recording;
 using Microsoft.Win32;
 
 namespace Islet.Modules.Capture;
@@ -35,6 +36,9 @@ internal sealed class Capturer : ICaptureActions
 
     /// <summary>Asks where to save. Replaced by the checks, which open no dialogs.</summary>
     internal Func<Window?, string?> PickFolder { get; set; } = AskForFolder;
+
+    /// <summary>What is to be recorded has been chosen, and everything here has closed.</summary>
+    internal Action<RecordingTarget, string?>? Record { get; set; }
 
     // ---- starting ----
 
@@ -188,6 +192,13 @@ internal sealed class Capturer : ICaptureActions
                 new QrWindow(session.Screens.Crop(session.Area)).Show();
                 Leave();
                 break;
+
+            case CaptureTool.Recording:
+                var window = session.Aim == CaptureAim.Window ? session.Hovered?.Handle ?? IntPtr.Zero : IntPtr.Zero;
+                var warning = WindowBoxes.Warning(session.Windows, session.Area);
+                Leave();
+                Record?.Invoke(new RecordingTarget(window, session.Area), warning);
+                break;
         }
     }
 
@@ -280,13 +291,15 @@ internal sealed class Capturer : ICaptureActions
         foreach (var window in _windows) window.Say(message);
     }
 
-    internal static string? AskForFolder(Window? owner)
+    internal static string? AskForFolder(Window? owner) => AskForFolder(owner, "Where screenshots are saved");
+
+    internal static string? AskForFolder(Window? owner, string title)
     {
-        var dialog = new OpenFolderDialog { Title = "Where screenshots are saved" };
+        var dialog = new OpenFolderDialog { Title = title };
         return (owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner)) == true ? dialog.FolderName : null;
     }
 
-    private static void ShowInFolder(string path)
+    internal static void ShowInFolder(string path)
     {
         try
         {

@@ -8,6 +8,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Islet.Core;
+using Islet.Modules.Capture.Recording;
 
 namespace Islet.Modules.Capture.Harness;
 
@@ -16,7 +17,7 @@ internal static class Looks
 {
     private static readonly ScreenRect Away = new(-9000, -6000, -9000 + 1000, -6000 + 640);
 
-    internal static int Run(string folder, string themes)
+    internal static int Run(string folder, string themes, string? film = null)
     {
         Directory.CreateDirectory(folder);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -65,7 +66,7 @@ internal static class Looks
             Keep("colour", capturer.Windows[0]);
             capturer.Leave();
 
-            var settings = Off(new Window { Width = 760, Height = 1500, Content = new CaptureSettingsView(options) });
+            var settings = Off(new Window { Width = 760, Height = 2000, Content = new CaptureSettingsView(options) });
             settings.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "Bg");
             settings.Show();
             Keep("settings", settings);
@@ -82,6 +83,28 @@ internal static class Looks
                 Keep(name, window);
                 window.Close();
             }
+
+            var bar = new RecordingBar(null, default, () => { }, () => { });
+            Off(bar).Show();
+            Keep("recording-ready", bar);
+            bar.SaySound("With the computer's sound and the microphone");
+            bar.Show(RecorderState.Recording, false, TimeSpan.FromSeconds(83));
+            Keep("recording", bar);
+            bar.Show(RecorderState.Recording, true, TimeSpan.FromSeconds(83));
+            Keep("recording-paused", bar);
+            bar.Close();
+
+            if (film is not null)
+            {
+                var edit = new EditWindow(film);
+                Off(edit).Show();
+                Drawn.Wait(2500);
+                Keep("edit", edit);
+                edit.Close();
+            }
+
+            Notice.Show("Recording stopped when the screen was locked", "It is saved up to there. Recording 2026-12-24 09.05.07.mp4, 1:23.", true, ("Trim or GIF", () => { }), ("Show in folder", () => { }));
+            foreach (var notice in app.Windows.OfType<Notice>().ToList()) Keep("notice-recording", notice);
 
             Notice.Show("Screenshot saved", "Screenshot 2026-12-24 09.05.07.png", ("Show in folder", () => { }));
             foreach (var notice in app.Windows.OfType<Notice>().ToList()) Keep("notice", notice);

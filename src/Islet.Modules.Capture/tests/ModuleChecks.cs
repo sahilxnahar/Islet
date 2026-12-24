@@ -51,12 +51,17 @@ internal static partial class Checks
         module.Start();
         module.Start();
         var mine = ShortcutRegistry.Shared.Bindings.Where(b => b.Action.Id.StartsWith("capture.", StringComparison.Ordinal)).ToList();
-        Check("six entries on the shortcuts page, once", mine.Count == 6 && ShortcutRegistry.Shared.Bindings.Count == before + 6);
+        Check("eleven entries on the shortcuts page, once", mine.Count == 11 && ShortcutRegistry.Shared.Bindings.Count == before + 11);
         Check("none of which takes a key by itself", mine.TrueForAll(b => b.Current.IsEmpty));
 
         var commands = module.Commands().ToList();
         Check("every tool is offered by name, and the three delays",
-            CaptureModule.Actions.All(a => commands.Any(c => c.Id == a.Id)) && commands.Count == 9);
+            CaptureModule.Actions.All(a => commands.Any(c => c.Id == a.Id)) && commands.Count == 13);
+        Check("and recording, but not stopping it while there is nothing to stop",
+            commands.Any(c => c.Id == "capture.record") && commands.Any(c => c.Id == "capture.trim") && !commands.Any(c => c.Id is CaptureModule.StopId or CaptureModule.PauseId));
+        module.DoRecording(CaptureModule.StopId);
+        module.DoRecording(CaptureModule.PauseId);
+        Check("whose shortcuts then do nothing", module.Recording is { IsBusy: false });
         Check("each under an id of its own", commands.Select(c => c.Id).Distinct().Count() == commands.Count && commands.TrueForAll(c => c.Id.StartsWith("capture.", StringComparison.Ordinal)));
         Check("and each gets the palette out of the way first", commands.TrueForAll(c => c.OpensWindow && c.Title.Length > 0));
 
@@ -75,7 +80,7 @@ internal static partial class Checks
         Lay(page);
         Check("every control on the page has a name", Unnamed(page).Count == 0);
 
-        var breaks = Find<CheckBox>(page).Single();
+        var breaks = Find<CheckBox>(page).Single(c => (string)c.Content == "Keep the line breaks");
         var peer = new CheckBoxAutomationPeer(breaks);
         ((IToggleProvider)peer).Toggle();
         Check("a screen reader's press on the switch counts", options.KeepLineBreaks);
@@ -107,6 +112,8 @@ internal static partial class Checks
             Check($"\"{other.Title}\" has names for all of it", Unnamed((FrameworkElement)other.Content).Count == 0);
             other.Close();
         }
+
+        RecordingPageChecks();
     }
 
     private static void Lay(FrameworkElement element)
@@ -130,6 +137,6 @@ internal static partial class Checks
     }
 
     private static List<Control> Unnamed(DependencyObject root) =>
-        Find<Control>(root).Where(c => c is Button or CheckBox or RadioButton or ComboBox or TextBox &&
+        Find<Control>(root).Where(c => c is Button or CheckBox or RadioButton or ComboBox or TextBox or Slider or ProgressBar &&
             string.IsNullOrWhiteSpace(UIElementAutomationPeer.CreatePeerForElement(c)?.GetName())).ToList();
 }
