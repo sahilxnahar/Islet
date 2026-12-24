@@ -137,8 +137,8 @@ foreach ($dir in @($outDir, $distDir)) {
 #
 # PublishSingleFile is deliberately absent. It looks like the obvious choice for a
 # tray app and it is the wrong one here, for a reason specific to this repository:
-# Islet ships two executables, Islet.exe and the elevated sensor helper
-# Islet.Sensors.exe. Published side by side into one folder they share a single copy
+# Islet ships three executables: Islet.exe, the elevated sensor helper Islet.Sensors.exe,
+# and dictation's Islet.Dictation.exe. Side by side in one folder they share a single copy
 # of the .NET runtime. Published as single files they get one each, and the release
 # grows by about 90 MB to buy nothing -- the user sees one setup.exe either way,
 # because that is what an installer is for.
@@ -189,6 +189,12 @@ $exePath = Join-Path $outDir 'Islet.exe'
 if (-not (Test-Path $exePath)) { throw "Publish finished but produced no Islet.exe in $outDir." }
 if (-not (Test-Path (Join-Path $outDir 'Islet.Sensors.exe'))) {
     throw "Publish finished but produced no Islet.Sensors.exe in $outDir."
+}
+
+# Dictation's speech process. It comes along with the app's own publish, by reference, so
+# nothing above asks for it by name, and nothing would say so if that ever stopped.
+if (-not (Test-Path (Join-Path $outDir 'Islet.Dictation.exe'))) {
+    throw "Publish finished but produced no Islet.Dictation.exe in $outDir."
 }
 
 $payload = Get-ChildItem -Recurse -File $outDir

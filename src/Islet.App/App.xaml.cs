@@ -14,6 +14,7 @@ using Islet.Modules.Clipboard;
 using Islet.Modules.Convert;
 using Islet.Modules.Capture;
 using Islet.Modules.Desk;
+using Islet.Modules.Dictation;
 using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
 using Islet.Modules.Files;
@@ -292,6 +293,10 @@ public partial class App : System.Windows.Application
         // How long each app is in front. Off by default, because it is a record of what
         // somebody does. Encrypted, and in no log, backup or problem report.
         _host.Register(new UsageModule());
+
+        // Speech into text, on this computer. Off by default, because it opens the microphone,
+        // and only ever between its shortcut and the end of the sentence.
+        _host.Register(new DictationModule());
 
         // Rename many files, find duplicates, and see what has a file open. On by default:
         // it does nothing at all until a button on its page is pressed.

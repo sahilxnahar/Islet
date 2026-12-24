@@ -28,6 +28,8 @@
     <Project Path="src/Islet.Modules.Power/Islet.Modules.Power.csproj" />
     <Project Path="src/Islet.Modules.Network/Islet.Modules.Network.csproj" />
     <Project Path="src/Islet.Modules.Timers/Islet.Modules.Timers.csproj" />
+    <Project Path="src/Islet.Modules.Dictation/Islet.Modules.Dictation.csproj" />
+    <Project Path="src/Islet.Modules.Dictation/worker/Islet.Dictation.csproj" />
     <Project Path="src/Islet.Modules.Usage/Islet.Modules.Usage.csproj" />
     <Project Path="src/Islet.Modules.Quick/Islet.Modules.Quick.csproj" />
     <Project Path="src/Islet.Modules.Snap/Islet.Modules.Snap.csproj" />

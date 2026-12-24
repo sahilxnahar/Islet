@@ -76,6 +76,7 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Sound devices** | Mute every microphone with one shortcut, switch to your preferred speakers when they appear, and send one app's sound to a device of its own. Never yet heard playing out of two devices at once. |
 | **Bluetooth on sleep** | Disconnects the Bluetooth devices you choose when the laptop sleeps, so your headphones go back to your phone. Not yet tried with real headphones. |
 | **Screenshots and screen recording** | A picture of an area, a window or a screen, with arrows, boxes, text and numbered steps, and a way to cover part of it that really removes what was there. Copy text out of anything on screen, offline; pick a colour; read a QR code. Record an area, a window or a screen to a video, with the computer's sound or a microphone if you want them, then trim it or make a GIF. Off until you ask. The microphone has not yet been tried with a real one. From the next release. |
+| **Dictation** | Hold or press a shortcut you choose and speak, and it is typed where your cursor is. Your voice is turned into text on this computer and is never sent anywhere. English and Hindi were tried with recordings, not yet both in one sentence; its maker lists about thirty more languages. Needs a 514 MB download that starts only when you press its button. Off until you ask. Not yet tried with a real microphone. From the next release. |
 | **Timers and reminders** | Several countdowns at once, a stopwatch with laps, and reminders at a time or on chosen days. One that came due while the laptop slept says that it is late. A running timer counts down in the Dynamic Island. From the next release. |
 | **Time in apps** | How long each app was in front, by day and by week, with a gentle daily limit if you want one. The app's name only, never a title or a website, encrypted, and only on this computer. Off until you ask. From the next release. |
 | **Files** | Rename many files at once and see every new name first, with an undo. Find files you have twice, and send the spare copies to the Recycle Bin. See which program has a file open. From the next release. |
@@ -140,10 +141,12 @@ writes nothing.
 
 ## What it does not do
 
-No account. No sign-up. No telemetry of any kind. Islet contacts two hosts,
-both only when you ask it to. One is GitHub, to see whether a newer release exists and to
-fetch it if you say so; the automatic half of that is off until you switch it on. The other
-is `speed.cloudflare.com`, only while a speed test that you pressed Run on is running.
+No account. No sign-up. No telemetry of any kind. Islet uses the
+network for three things, and only when you ask it to. It asks GitHub whether a newer
+release exists, and fetches it if you say so; the automatic half of that is off until you
+switch it on. It contacts `speed.cloudflare.com` while a speed test that you pressed Run on
+is running. And it downloads the speech engine for dictation from GitHub and its model from
+Hugging Face, once, when you press Download on that page. What you say is never sent.
 
 Islet does not require administrator. The one exception is `Islet.Sensors.exe`,
 a separate executable that asks your laptop's firmware about its fans. As Islet

@@ -52,6 +52,7 @@
     <ProjectReference Include="..\Islet.Modules.Power\Islet.Modules.Power.csproj" />
     <ProjectReference Include="..\Islet.Modules.Network\Islet.Modules.Network.csproj" />
     <ProjectReference Include="..\Islet.Modules.Timers\Islet.Modules.Timers.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Dictation\Islet.Modules.Dictation.csproj" />
     <ProjectReference Include="..\Islet.Modules.Usage\Islet.Modules.Usage.csproj" />
     <ProjectReference Include="..\Islet.Modules.Desk\Islet.Modules.Desk.csproj" />
     <ProjectReference Include="..\Islet.Modules.Layouts\Islet.Modules.Layouts.csproj" />

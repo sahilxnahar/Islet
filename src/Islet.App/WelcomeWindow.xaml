@@ -133,7 +133,7 @@
                 <TextBlock Text="What it does not do" Foreground="{DynamicResource Ink}" FontSize="{DynamicResource TypeBody}"
                            FontWeight="SemiBold" Margin="0,0,0,8" />
                 <TextBlock Style="{StaticResource Body}"
-                           Text="No account, no sign-up, no telemetry, no analytics, no ads. It does not read your files, your keystrokes or your browsing. Two things can use the network, and both wait for you: a check on GitHub for a newer version, off until you switch it on, and the speed test, which runs only when you press its button." />
+                           Text="No account, no sign-up, no telemetry, no analytics, no ads. It does not read your files, your keystrokes or your browsing. Three things can use the network, and all of them wait for you: a check on GitHub for a newer version, off until you switch it on; the speed test, which runs only when you press its button; and the download of the speech engine for dictation, which starts only when you press that one." />
             </StackPanel>
         </Border>
 

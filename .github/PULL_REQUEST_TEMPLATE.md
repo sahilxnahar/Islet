@@ -42,7 +42,8 @@
 - [ ] Runs per-user. Nothing needs administrator, nothing is written outside the
       user's own profile, nothing goes in HKLM or Program Files
 - [ ] Adds no telemetry, analytics, crash reporting or phoning home of any kind.
-      Islet uses the network in two places, the opt-in update check and the speed
-      test somebody presses Run on, and that is a promise in the README, not a default
+      Islet uses the network in three places, the opt-in update check, the speed test
+      somebody presses Run on and the speech engine somebody presses Download for, and
+      that is a promise in the README, not a default
 - [ ] Adds no NuGet package without saying in "Why" what it does that the
       framework cannot

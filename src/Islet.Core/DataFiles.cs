@@ -135,6 +135,7 @@ public static class DataFiles
         },
         Keep("pomodoro.json", "Focus timer"),
         Keep("timers.json", "Timer and reminder choices"),
+        Keep("dictation.json", "Dictation choices, never what was said"),
         Keep("usage.json", "Choices for time in apps, not what is recorded or which apps are left out"),
         Keep("power.json", "Battery mode and dark theme by time") with
         {
@@ -181,6 +182,7 @@ public static class DataFiles
         Leave("fan-restore.json", "Gives this computer's fans back after a crash."),
         Leave("fan-floor.json", "The slowest speed this computer's own fans run at."),
         Leave("fan-control.log", "The fan helper's log."),
+        Leave("dictation", "The speech engine and the model. Half a gigabyte, and the button on the page brings them again."),
         Leave("update", "Downloaded updates."),
         Leave("uninstall-backups", "What was removed from this computer, so that it can be put back."),
         Leave(SettingsBackup.PendingName, "A restore waiting for the next start."),

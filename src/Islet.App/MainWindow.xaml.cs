@@ -356,7 +356,7 @@ public sealed partial class MainWindow : Window
     private static string GroupOf(string moduleId) => moduleId switch
     {
         "dynamic-island" or "menu-bar" or "quick-panel" or "palette" or "radial" or "tray-tidy" => OnScreen,
-        "snap" or "layouts" or "desk" or "input" or "wallpaper" => WindowsAndInput,
+        "snap" or "layouts" or "desk" or "input" or "dictation" or "wallpaper" => WindowsAndInput,
         "mixer" or "audio" or "display" or "camera" or "capture" => SoundAndPicture,
         "game-mode" or "pomodoro" or "alerts" or "watch" or "agents" => FocusAndAlerts,
         "clipboard" or "shelf" => FilesAndClipboard,
@@ -382,6 +382,7 @@ public sealed partial class MainWindow : Window
         "network" => "wifi wi-fi internet connection speed test ip address dns router signal band channel ssid",
         "capture" => "screenshot snip snipping print screen ocr text qr color colour picker eyedropper hex rgb record recording video film gif",
         "files" => "rename batch bulk duplicates copies same space locked in use open photos date number",
+        "dictation" => "speech to text voice typing speak talk microphone transcribe whisper wispr hindi",
         "timers" => "countdown stopwatch lap alarm clock reminder remind snooze",
         "usage" => "screen time usage how long spent apps programs hours limit week",
         "power" => "battery saver unplugged laptop brightness plan light dark night schedule",
@@ -419,6 +420,7 @@ public sealed partial class MainWindow : Window
         "layouts" => "\uE737",
         "network" => "\uE701",
         "desk" => "\uE75B",
+        "dictation" => "\uEC71",      // a microphone that is on; sound devices has the plain one
         "capture" => "\uE7A8",        // a crop frame
         "power" => "\uEBC0",
         "game-mode" => "\uE7FC",
