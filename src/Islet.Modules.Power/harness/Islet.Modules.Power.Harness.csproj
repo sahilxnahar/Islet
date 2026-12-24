@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: the real power plans, the real game mode, a real killed
+    process and Windows' real events. It changes this computer's brightness, power plan and
+    theme for a few seconds each and puts them back, and says whether it did.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Power.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Power.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Power.csproj" />
+  </ItemGroup>
+
+</Project>

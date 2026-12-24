@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the checks beside every other module: no test
+    framework, no packages. Every plan, screen, cable, clock and theme in it is a pretend
+    one, so it is safe to run on a laptop somebody is using, and runs on one with no battery.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Power.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Power.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Power.csproj" />
+  </ItemGroup>
+
+</Project>

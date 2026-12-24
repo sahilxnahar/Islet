@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Power</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks and the harness are programs of their own. -->
+    <Compile Remove="tests\**;harness\**" />
+    <None Remove="tests\**;harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The slider that tells a screen reader its real value. One copy, linked. -->
+    <Compile Include="..\Shared\SpokenValueSlider.cs" Link="SpokenValueSlider.cs" />
+  </ItemGroup>
+
+</Project>
