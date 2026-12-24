@@ -32,9 +32,10 @@ public enum PaletteShortcutState
 /// The commands are the ones that are otherwise buried — the Explorer toggles
 /// four dialogs deep, "what has port 3000", keeping the laptop awake for a
 /// download — and whatever the other modules offer through
-/// <see cref="IOffersCommands"/>. Nothing here is a feature of its own: every command
-/// drives something Islet already does, which is the point. A palette is worth having
-/// because it collects what exists, not because it adds anything.
+/// <see cref="IOffersCommands"/>. No command here is a feature of its own: each drives
+/// something Islet already does, which is the point. A palette is worth having because
+/// it collects what exists. The one thing it adds is answers, to sums and the like,
+/// because a box people already type into is where they expect them.
 /// </summary>
 public sealed class PaletteModule : IModule, IConfigurableModule
 {

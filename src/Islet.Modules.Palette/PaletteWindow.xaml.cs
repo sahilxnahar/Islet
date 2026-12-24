@@ -9,6 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Modules.Palette.Answers;
 
 namespace Islet.Modules.Palette;
 
@@ -112,6 +113,7 @@ public partial class PaletteWindow : Window
         // Rebuilt every time: half of these commands are toggles whose wording
         // depends on how the machine is set right now, and what the modules offer
         // depends on what they are in the middle of.
+        Answering.Refresh();
         _catalogue = Commands.Build();
         if (_host() is { } host) _catalogue.AddRange(host.Commands(windowInFront));
 
@@ -269,8 +271,11 @@ public partial class PaletteWindow : Window
 
     private void Execute(PaletteCommand command)
     {
-        _settings.Remember(command.Id);
-        _settings.Save();
+        if (!command.KeptOutOfRecent)
+        {
+            _settings.Remember(command.Id);
+            _settings.Save();
+        }
 
         if (!command.OpensWindow)
         {

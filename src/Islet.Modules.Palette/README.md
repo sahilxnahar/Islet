@@ -3,9 +3,10 @@
 A search box over the machine and over Islet. Press the shortcut — `Ctrl+Alt+P`
 by default — type a few letters, press Enter.
 
-Nothing here is a feature of its own. Every command drives something Islet
-already does, and that is the point: a palette earns its place by collecting
-what exists, not by adding to it. Its own commands drive `QuickActions`, `Ports`
+No command here is a feature of its own. Each drives something Islet already
+does, and that is the point: a palette earns its place by collecting what exists.
+The one thing it adds is [answers](#answers) to sums, conversions, dates and time
+zones. Its own commands drive `QuickActions`, `Ports`
 and `KeepAwake` in the core; the rest come from the modules that are switched on.
 
 Off by default (`EnabledByDefault => false`). It takes a global shortcut, and a
@@ -45,6 +46,62 @@ Enter asks first, then calls `Ports.Free`, which closes the process politely
 before resorting to a kill. If nothing holds the port, the palette says so
 rather than showing an empty list — "port 3000 is free" is the answer somebody
 asking that question wants.
+
+## Answers
+
+Type a sum and the answer is the first result. Enter copies it.
+
+| Typed | Answer |
+| --- | --- |
+| `12*(3+4)`, `2^10`, `sqrt 2`, `17 mod 5`, `5 squared` | 84, 1,024, 1.4142135624, 2, 25 |
+| `15% of 2400`, `2400 + 18%`, `20% off 1500`, `30 as % of 120` | 360, 2,832, 1,200, 25% |
+| `5 ft 7 in in cm`, `72 f to c`, `1200 sq ft in sq m`, `how many days in 3 weeks` | 170.18 cm, 22.2222 °C, 111.4836 m², 21 days |
+| `days until 15 march`, `weeks since 1 jan`, `3 weeks from today`, `15 march + 45 days`, `in 90 minutes`, `what day is 15 march 2027` | |
+| `5pm london in india`, `9am new york to tokyo on 15 july`, `time in tokyo` | 10:30 PM (9:30 PM in summer), ... |
+| `password`, `password 32`, `uuid` | |
+
+The line under the answer says how the question was read, that the number is
+rounded when it is, and anything decided on the way.
+
+**An ordinary search is never taken for one.** Every character has to make sense and
+something has to be worked out, so `7zip`, `port 3000`, `brightness 50`, `50%`,
+`1920x1080`, a version, an IP address, a date and a bare number all do what they did
+before. A bare number is still about ports. A half-typed sum is nothing yet, except
+that a bracket not closed is closed for you.
+
+### What was decided
+
+- **Exact.** Numbers are fractions, not doubles, so `0.1+0.2` is 0.3 and `1/3*3` is 1.
+  Roots that do not come out even, and anything over about 300 digits, are doubles.
+  About ten decimal places are shown, and it says so when that rounded something off.
+- **Per cent the way a shop means it.** `2400 + 18%` adds 18% of 2400. `10 % 3` is
+  nothing, because it could be a remainder; type `mod`.
+- **Commas.** `1,20,000` and `120,000` are both read in any region. The decimal mark,
+  and the grouping of the answer, are the Windows region's. In a comma region `1,5` is
+  one and a half, and so is `1.5`, but `1.500` is fifteen hundred wherever the full
+  stop groups. In a full-stop region `1,5` is nothing rather than a guess.
+- **A gigabyte is 1000 megabytes**, as on the box a disk comes in. Windows counts in
+  1024s and calls it the same, so the line underneath gives that figure too. `gib` and
+  `mib` are always 1024s.
+- **Gallons, pints, cups and spoons are American** unless it says `uk`. A plain `ton`
+  is a metric tonne. A year is 365 days and a month a twelfth of it. Each says so.
+- **`15 march` with no year** is the next one, or the last one after `since`. `3/4`
+  goes by the region's order. Month and day names are English.
+- **Time zone rules are Windows' own**, applied to the day asked about. A time the
+  clocks skip is refused, one that comes twice says so, and a country with several
+  zones asks for a city. `5pm in london` starts from the time here, and says what it
+  would be the other way round.
+- **The password is never shown.** It is made when Enter is pressed, from the
+  cryptographic source, and is not logged or kept. The copy carries the marks that
+  Islet's clipboard history, Windows' own and its cloud copy, and Ditto go by. A
+  program that ignores them can still read the clipboard.
+- **What is copied** is the number alone, without grouping or unit: `43560` for
+  43,560 ft². An answer is not added to the recently used commands.
+- **No currencies.** That needs live rates, and Islet makes no network calls for this.
+
+All of it is in `Answers\`; `Answering.For` is the way in, and takes the region, the
+time and the time zone as arguments, so the checks can be anywhere at any time.
+Anything over 200 characters is not looked at.
 
 ## What the modules add
 
@@ -295,7 +352,8 @@ shortcut it had then:
 
 `run-checks.ps1` builds and runs `tests\`, which needs no desktop: ranking, a module
 that throws, one that is off, confirmations, private text kept out of titles, and
-the switches. 143 checks.
+the switches, and what is and is not an answer, with some two hundred checks on things
+that must not get one. 704 checks. Nothing they do goes near the real clipboard.
 
 `harness\` is a runnable program, not in `Islet.slnx`.
 
@@ -336,6 +394,12 @@ Opening is faster although there is more to list, because the TCP table, about
 100 ms by itself, is now read when somebody asks about a port and not before. The
 first open is mostly WPF starting, and varies too much from run to run to compare.
 The slow keystrokes are the ones that bring many new rows on screen at once.
+
+Looking for an answer adds 0.006 ms to a keystroke at the median and 0.1 ms at the
+99th percentile, measured by `run-checks.ps1` over 2,820 of them. The first one after
+Islet starts costs more, 59 ms in a fresh process, because everything it needs is
+loaded then. Opening the palette reads the time zone again, 0.3 ms, so that a laptop
+that has travelled is right about where it is.
 
 ---
 

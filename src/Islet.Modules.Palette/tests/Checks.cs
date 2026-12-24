@@ -60,6 +60,7 @@ internal static class Checks
         ConfirmationChecks();
         WindowCommandChecks();
         RealModuleChecks();
+        AnswerChecks.Run(Everything());
 
         Console.WriteLine();
         Console.WriteLine(_failed == 0
@@ -541,14 +542,14 @@ internal static class Checks
     }
 
     /// <summary>A real palette window with everything but the showing of it.</summary>
-    private static PaletteWindow Open(PaletteHost? host, PaletteSettings? settings = null, nint inFront = 0)
+    internal static PaletteWindow Open(PaletteHost? host, PaletteSettings? settings = null, nint inFront = 0)
     {
         var window = new PaletteWindow(settings ?? new PaletteSettings(), () => host);
         window.Load(inFront);
         return window;
     }
 
-    private static List<PaletteCommand> Shown(PaletteWindow window) =>
+    internal static List<PaletteCommand> Shown(PaletteWindow window) =>
         window.Results.Items.Cast<PaletteCommand>().ToList();
 
     private static List<PaletteCommand> Rank(
@@ -569,13 +570,13 @@ internal static class Checks
     private static void Invoke(object owner, string name) =>
         owner.GetType().GetMethod(name, Hidden)!.Invoke(owner, null);
 
-    private static void Section(string title)
+    internal static void Section(string title)
     {
         Console.WriteLine();
         Console.WriteLine(title);
     }
 
-    private static void Check(string what, bool ok, string? got = null)
+    internal static void Check(string what, bool ok, string? got = null)
     {
         if (ok) _passed++;
         else _failed++;

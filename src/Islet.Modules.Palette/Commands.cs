@@ -3,6 +3,7 @@
 
 using System.Globalization;
 using Islet.Core;
+using Islet.Modules.Palette.Answers;
 
 namespace Islet.Modules.Palette;
 
@@ -81,6 +82,18 @@ public sealed record PaletteCommand
     /// out the thing being looked for by sharing its name.
     /// </summary>
     public int Weight { get; init; }
+
+    /// <summary>
+    /// True for something that exists only because of what was typed and will not be
+    /// there next time, so there is no sense in remembering that it was used.
+    /// </summary>
+    public bool KeptOutOfRecent { get; init; }
+
+    /// <summary>
+    /// What a screen reader says for the row. Without it, it reads out the whole record,
+    /// property names, braces and all.
+    /// </summary>
+    public string Spoken => Subtitle.Length == 0 ? Title : $"{Title}. {Subtitle}";
 
     public required Func<CommandOutcome> Run { get; init; }
 }
@@ -376,6 +389,7 @@ internal static class Commands
     /// "port 3000" is the one that earns its keep: the answer to "something is
     /// already using port 3000" is a live reading of the machine, not an entry in a
     /// fixed list, and the thing you want to do next is almost always to stop it.
+    /// The other is a sum, a conversion or a date, which <see cref="Answering"/> works out.
     /// </summary>
     /// <param name="listening">
     /// Where the readings come from. A parameter because reading them takes the best
@@ -388,6 +402,8 @@ internal static class Commands
         var found = new List<PaletteCommand>();
         var text = query.Trim();
         if (text.Length == 0) return found;
+
+        if (Answering.CommandFor(text, Surroundings.Present()) is { } answer) return [answer];
 
         var looksLikePorts =
             text.StartsWith("port", StringComparison.OrdinalIgnoreCase) ||

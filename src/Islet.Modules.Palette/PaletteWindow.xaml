@@ -34,6 +34,7 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="8,2" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
@@ -84,7 +85,7 @@
                                FontSize="{DynamicResource TypeSubtitle}" Foreground="{DynamicResource Accent}" Margin="0,0,16,0" />
 
                     <Grid Grid.Column="1">
-                        <TextBlock x:Name="Placeholder" Text="Search Islet…"
+                        <TextBlock x:Name="Placeholder" Text="Search Islet, or type a sum…"
                                    Foreground="{DynamicResource Dimmer}" FontSize="{DynamicResource TypeSubtitle}"
                                    VerticalAlignment="Center" IsHitTestVisible="False" />
                         <TextBox x:Name="Query" Background="Transparent" BorderThickness="0"
@@ -92,7 +93,7 @@
                                  SelectionBrush="{DynamicResource Accent}" FontSize="{DynamicResource TypeSubtitle}" Padding="0"
                                  VerticalContentAlignment="Center"
                                  TextOptions.TextFormattingMode="Ideal"
-                                 AutomationProperties.Name="Type a command" />
+                                 AutomationProperties.Name="Type a command, a sum or a conversion" />
                     </Grid>
                 </Grid>
 
