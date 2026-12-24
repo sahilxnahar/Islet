@@ -46,6 +46,13 @@ internal static partial class NativeMethods
     internal const ushort FOF_NOERRORUI = 0x0400;
 
     /// <summary>
+    /// Only what was listed. Without it the shell treats <c>page.htm</c> and a folder called
+    /// <c>page_files</c> as one thing and takes both, when only the page was ticked.
+    /// Measured on build 26300: the folder goes without this and stays with it.
+    /// </summary>
+    internal const ushort FOF_NO_CONNECTED_ELEMENTS = 0x2000;
+
+    /// <summary>
     /// Ask before destroying something that will not fit in the Recycle Bin.
     ///
     /// This one is not optional. Without it, a file too large for the bin is deleted

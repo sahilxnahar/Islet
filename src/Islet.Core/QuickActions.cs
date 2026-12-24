@@ -37,6 +37,11 @@ public static partial class QuickActions
     /// Explorer picks the change up on its own through its registry watch, so
     /// there is no need to restart it — which some tools do, and which closes
     /// every open File Explorer window.
+    ///
+    /// Then tells every window, which writing the setting does not do. Most programs
+    /// change when they are told and never look for themselves, so without it the ones
+    /// already open would stay as they were. Off this thread, because each window gets
+    /// to answer.
     /// </summary>
     public static bool SetDarkMode(bool dark)
     {
@@ -48,6 +53,9 @@ public static partial class QuickActions
             key.SetValue("AppsUseLightTheme", dark ? 0 : 1, RegistryValueKind.DWord);
             key.SetValue("SystemUsesLightTheme", dark ? 0 : 1, RegistryValueKind.DWord);
             Log.Write($"Appearance set to {(dark ? "dark" : "light")}");
+
+            Task.Run(static () => SendMessageTimeout(
+                Everybody, WmSettingChange, IntPtr.Zero, "ImmersiveColorSet", SmtoAbortIfHung, 200, out _));
             return true;
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException)
@@ -232,6 +240,14 @@ public static partial class QuickActions
     }
 
     // ---- interop ----
+
+    private static readonly IntPtr Everybody = 0xFFFF;
+    private const uint WmSettingChange = 0x001A;
+    private const uint SmtoAbortIfHung = 0x0002;
+
+    [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial IntPtr SendMessageTimeout(
+        IntPtr window, uint message, IntPtr wParam, string lParam, uint flags, uint timeoutMs, out IntPtr result);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct ShQueryRbInfo

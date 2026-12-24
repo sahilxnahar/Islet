@@ -266,26 +266,7 @@ internal sealed partial class WindowsTheme : IWindowsTheme
     /// <summary>The program Light Switch runs as while it is switched on in PowerToys.</summary>
     private const string LightSwitch = "PowerToys.LightSwitchService";
 
-    /// <summary>
-    /// Then tells every window, which writing the setting does not do. Most programs change
-    /// when they are told and never look for themselves, so without it the ones already open
-    /// would stay as they were. Off this thread, because each window gets to answer.
-    /// </summary>
-    public void Set(bool dark)
-    {
-        if (!QuickActions.SetDarkMode(dark)) return;
-
-        Task.Run(static () => SendMessageTimeout(
-            Everybody, WmSettingChange, IntPtr.Zero, "ImmersiveColorSet", SmtoAbortIfHung, 200, out _));
-    }
-
-    private static readonly IntPtr Everybody = 0xFFFF;
-    private const uint WmSettingChange = 0x001A;
-    private const uint SmtoAbortIfHung = 0x0002;
-
-    [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial IntPtr SendMessageTimeout(
-        IntPtr window, uint message, IntPtr wParam, string lParam, uint flags, uint timeoutMs, out IntPtr result);
+    public void Set(bool dark) => QuickActions.SetDarkMode(dark);
 
     public bool LightSwitchIsRunning
     {

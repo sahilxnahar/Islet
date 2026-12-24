@@ -56,6 +56,7 @@ internal static class Recycler
                        | NativeMethods.FOF_NOCONFIRMMKDIR
                        | NativeMethods.FOF_NOERRORUI
                        | NativeMethods.FOF_SILENT
+                       | NativeMethods.FOF_NO_CONNECTED_ELEMENTS
                        | NativeMethods.FOF_WANTNUKEWARNING,
             };
 

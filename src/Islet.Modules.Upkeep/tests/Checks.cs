@@ -972,17 +972,22 @@ internal static partial class Checks
         }
 
         var sandbox = Path.Combine(Path.GetTempPath(), "islet-upkeep-recycle-" + Guid.NewGuid().ToString("N")[..8]);
-        var file = Path.Combine(sandbox, "islet-upkeep-leftover-probe.txt");
+        var file = Path.Combine(sandbox, "islet-upkeep-leftover-probe.htm");
+
+        // The name a browser gives the pictures of a saved page. The shell takes it along
+        // with the page unless it is told not to, and nobody ticked it.
+        var beside = Path.Combine(sandbox, "islet-upkeep-leftover-probe_files");
 
         try
         {
-            Directory.CreateDirectory(sandbox);
+            Directory.CreateDirectory(beside);
             File.WriteAllText(file, "A probe written by Islet's Upkeep checks. Safe to delete.");
 
             var accepted = Recycler.SendToRecycleBin([file]);
 
             Check("the shell accepted the batch", accepted);
             Check("the probe is no longer where it was", !File.Exists(file));
+            Check("a saved page's folder stays when only the page was ticked", Directory.Exists(beside));
 
             var after = Recycler.Query();
             Check("a leftover goes to the Recycle Bin", after.Known && after.Items == before.Items + 1);

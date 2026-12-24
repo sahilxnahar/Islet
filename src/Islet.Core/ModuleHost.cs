@@ -17,6 +17,12 @@ public sealed class ModuleHost
 
     public IReadOnlyList<IModule> Modules => _modules;
 
+    /// <summary>
+    /// A module was started, was stopped, or failed to start. Raised by whatever asked for
+    /// it, on that thread, after <see cref="StateOf"/> has the new answer.
+    /// </summary>
+    public event Action<IModule>? StateChanged;
+
     public void Register(IModule module)
     {
         ArgumentNullException.ThrowIfNull(module);
@@ -58,6 +64,8 @@ public sealed class ModuleHost
             _state[module.Id] = ModuleState.Failed;
             Log.Write($"{module.Id} failed to start: {ex}");
         }
+
+        StateChanged?.Invoke(module);
     }
 
     public void Stop(IModule module)
@@ -77,6 +85,8 @@ public sealed class ModuleHost
         {
             _state[module.Id] = ModuleState.Stopped;
         }
+
+        StateChanged?.Invoke(module);
     }
 
     public void Toggle(IModule module)

@@ -22,6 +22,9 @@ public sealed class ModulePage : UserControl
     private readonly ModuleHost _host;
     private readonly IModule _module;
     private readonly TextBlock _state;
+    private readonly CheckBox _switch;
+    private readonly ContentControl _body = new() { Focusable = false };
+    private bool _following;
 
     public ModulePage(Settings settings, ModuleHost host, IModule module)
     {
@@ -69,6 +72,7 @@ public sealed class ModulePage : UserControl
         AutomationProperties.SetHelpText(toggle, module.Description);
         toggle.Checked += (_, _) => Set(on: true);
         toggle.Unchecked += (_, _) => Set(on: false);
+        _switch = toggle;
 
         Grid.SetColumn(toggle, 1);
         grid.Children.Add(left);
@@ -76,22 +80,8 @@ public sealed class ModulePage : UserControl
         header.Child = grid;
         stack.Children.Add(header);
 
-        // Whatever the module itself wants to show. A module with nothing to
-        // configure says so, rather than leaving the page looking half-loaded.
-        if (module is IConfigurableModule configurable)
-        {
-            if (configurable.CreateSettingsView() is UIElement view)
-                stack.Children.Add(view);
-        }
-        else
-        {
-            stack.Children.Add(new TextBlock
-            {
-                Text = "This one has nothing to set up — it either runs or it doesn't.",
-                Style = (Style)Application.Current.FindResource("Hint"),
-                Margin = new Thickness(2, 4, 0, 0),
-            });
-        }
+        stack.Children.Add(_body);
+        ShowModule();
 
         Content = new ScrollViewer
         {
@@ -103,10 +93,68 @@ public sealed class ModulePage : UserControl
         };
 
         UpdateState();
+
+        Loaded += (_, _) =>
+        {
+            host.StateChanged -= OnStateChanged;
+            host.StateChanged += OnStateChanged;
+
+            // It may have been switched from the tray while this page was put away.
+            if (_shownAs != host.StateOf(module.Id)) Follow();
+        };
+        Unloaded += (_, _) => host.StateChanged -= OnStateChanged;
+    }
+
+    /// <summary>What the module was doing when its settings were last put on the page.</summary>
+    private ModuleState _shownAs;
+
+    /// <summary>
+    /// Whatever the module itself wants to show. A module with nothing to configure says
+    /// so, rather than leaving the page looking half-loaded.
+    /// </summary>
+    private void ShowModule()
+    {
+        _shownAs = _host.StateOf(_module.Id);
+        _body.Content = _module is IConfigurableModule configurable
+            ? configurable.CreateSettingsView() as UIElement
+            : new TextBlock
+            {
+                Text = "This one has nothing to set up — it either runs or it doesn't.",
+                Style = (Style)Application.Current.FindResource("Hint"),
+                Margin = new Thickness(2, 4, 0, 0),
+            };
+    }
+
+    /// <summary>
+    /// The module was switched, here or from the tray, the palette or battery mode.
+    ///
+    /// Not at once: when Islet closes, every module stops in turn, and there is no use in
+    /// building a page for each. Work left for the dispatcher is not reached then.
+    /// </summary>
+    private void OnStateChanged(IModule module)
+    {
+        if (ReferenceEquals(module, _module)) Dispatcher.BeginInvoke(Follow);
+    }
+
+    /// <summary>
+    /// Builds the settings again. Starting a module reads its settings from disk into a new
+    /// object, and the page was still holding the one from before: anything changed after
+    /// switching a module on from its own page went to an object nobody was using.
+    /// </summary>
+    private void Follow()
+    {
+        _following = true;
+        _switch.IsChecked = _host.StateOf(_module.Id) is ModuleState.Running or ModuleState.Failed;
+        _following = false;
+
+        ShowModule();
+        UpdateState();
     }
 
     private void Set(bool on)
     {
+        if (_following) return;
+
         if (on) _host.Start(_module); else _host.Stop(_module);
         _settings.SetModuleEnabled(_module.Id, on);
         _settings.Save();

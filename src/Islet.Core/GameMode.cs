@@ -86,7 +86,17 @@ public static partial class GameMode
         IsActive = done.Count > 0;
         LastActions = done;
 
-        if (IsActive) SaveRestorePoint();
+        if (IsActive)
+        {
+            SaveRestorePoint();
+        }
+        else
+        {
+            // Windows refused the plan and there was nothing else to do. The note written
+            // on the way would undo, at some later start, a plan chosen since.
+            _previousPowerScheme = null;
+            ClearRestorePoint();
+        }
 
         Log.Write(IsActive
             ? $"Game mode on: {string.Join("; ", done)}"
@@ -187,6 +197,10 @@ public static partial class GameMode
             {
                 _previousPowerScheme = Marshal.PtrToStructure<Guid>(active);
                 _ = LocalFree(active);
+
+                // Before the change, not after it: Islet killed in between would leave the
+                // computer on a plan nobody chose and no record of the one it had.
+                SaveRestorePoint();
             }
 
             var result = PowerSetActiveScheme(IntPtr.Zero, ref scheme);
