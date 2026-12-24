@@ -1,0 +1,452 @@
+# Islet in Hindi: the text of Islet.Modules.Presenter.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. Written with everyday words in mind: स्क्रीन, माउस,
+# शॉर्टकट and टूलबार, because that is what people say. If something reads oddly, it probably
+# is odd: please change it.
+#
+# The names on the keys (Ctrl, Escape) stay as they are printed on them. So does the name of
+# the Shortcuts page, which is in English for now.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: DimSheet.cs
+msgid "Islet: dimmed windows"
+msgstr "Islet: मंद की हुई विंडो"
+
+#: DrawWindow.cs
+msgid "Islet: drawing on the screen"
+msgstr "Islet: स्क्रीन पर ड्रॉइंग"
+
+#: DrawWindow.cs
+msgid "Text to write on the screen"
+msgstr "स्क्रीन पर लिखने के लिए टेक्स्ट"
+
+#: DrawWindow.cs
+msgid "Enter puts it on the screen. Shift and Enter starts a new line."
+msgstr "Enter दबाने से यह स्क्रीन पर आ जाता है। Shift और Enter से नई लाइन शुरू होती है।"
+
+#: KeyWatch.cs
+msgid "Islet: shortcut keys"
+msgstr "Islet: शॉर्टकट कीज़"
+
+#: PointerRings.cs
+msgid "Islet: ring round the pointer"
+msgstr "Islet: पॉइंटर के चारों ओर घेरा"
+
+#: PointerRings.cs
+msgid "Islet: ring on a click"
+msgstr "Islet: क्लिक पर घेरा"
+
+#: PresenterCommands.cs
+#: PresenterSettingsView.cs
+msgid "Show the presenter toolbar"
+msgstr "प्रेज़ेंटर टूलबार दिखाएँ"
+
+#: PresenterCommands.cs
+#: PresenterSettingsView.cs
+msgid "Hide the presenter toolbar"
+msgstr "प्रेज़ेंटर टूलबार छिपाएँ"
+
+#: PresenterCommands.cs
+msgid "Draw, zoom, dim, and show clicks and keys"
+msgstr "ड्रॉ करें, ज़ूम करें, मंद करें, और क्लिक व कीज़ दिखाएँ"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter presentation present lesson teach demo toolbar tools"
+msgstr "प्रेज़ेंटर प्रेज़ेंटेशन पढ़ाना क्लास डेमो टूलबार टूल"
+
+#: PresenterCommands.cs
+msgid "Draw on the screen"
+msgstr "स्क्रीन पर ड्रॉ करें"
+
+#: PresenterCommands.cs
+msgid "Stop drawing and keep what is drawn"
+msgstr "ड्रॉ करना बंद करें, बनी हुई ड्रॉइंग रहने दें"
+
+#: PresenterCommands.cs
+msgid "The mouse works what is underneath again"
+msgstr "माउस फिर से नीचे के ऐप में काम करेगा"
+
+#: PresenterCommands.cs
+msgid "Escape ends it"
+msgstr "Escape से यह बंद हो जाता है"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter pen annotate marker highlighter arrow box write sketch"
+msgstr "प्रेज़ेंटर पेन मार्कर हाइलाइटर तीर बॉक्स लिखना ड्रॉइंग"
+
+#: PresenterCommands.cs
+msgid "Zoom in on the screen"
+msgstr "स्क्रीन को ज़ूम करें"
+
+#: PresenterCommands.cs
+msgid "Zoom back out"
+msgstr "ज़ूम हटाएँ"
+
+#: PresenterCommands.cs
+msgid "To its real size"
+msgstr "असली साइज़ पर"
+
+#: PresenterCommands.cs
+msgid "Round the pointer. Escape ends it"
+msgstr "पॉइंटर के आसपास। Escape से यह बंद हो जाता है"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter magnify magnifier larger enlarge zoomit"
+msgstr "प्रेज़ेंटर ज़ूम बड़ा मैग्निफ़ायर"
+
+#: PresenterCommands.cs
+#: ToolbarView.xaml.cs
+msgid "Dim everything but the window in use"
+msgstr "इस्तेमाल हो रही विंडो को छोड़कर सब मंद करें"
+
+#: PresenterCommands.cs
+msgid "Stop dimming the other windows"
+msgstr "बाकी विंडो मंद करना बंद करें"
+
+#: PresenterCommands.cs
+msgid "Follows you from window to window"
+msgstr "आप जिस विंडो में जाते हैं, वही साफ़ रहती है"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter focus spotlight darken concentrate"
+msgstr "प्रेज़ेंटर फ़ोकस मंद अँधेरा ध्यान"
+
+#: PresenterCommands.cs
+msgid "Show a ring round the pointer"
+msgstr "पॉइंटर के चारों ओर घेरा दिखाएँ"
+
+#: PresenterCommands.cs
+msgid "Stop showing a ring round the pointer"
+msgstr "पॉइंटर के चारों ओर घेरा दिखाना बंद करें"
+
+#: PresenterCommands.cs
+msgid "And one on each click"
+msgstr "और हर क्लिक पर भी एक"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter mouse cursor highlight clicks find"
+msgstr "प्रेज़ेंटर माउस पॉइंटर कर्सर क्लिक घेरा"
+
+#: PresenterCommands.cs
+#: ToolbarView.xaml.cs
+msgid "Show the shortcut keys I press"
+msgstr "दबाई गई शॉर्टकट कीज़ दिखाएँ"
+
+#: PresenterCommands.cs
+msgid "Stop showing the shortcut keys"
+msgstr "शॉर्टकट कीज़ दिखाना बंद करें"
+
+#: PresenterCommands.cs
+msgid "Only with Ctrl, Alt or Windows. Never what is typed"
+msgstr "सिर्फ़ Ctrl, Alt या Windows के साथ। टाइप किया हुआ कभी नहीं"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter keyboard keystrokes hotkeys"
+msgstr "प्रेज़ेंटर कीबोर्ड कीज़ शॉर्टकट"
+
+#: PresenterCommands.cs
+msgid "Clear the drawing on the screen"
+msgstr "स्क्रीन की ड्रॉइंग मिटाएँ"
+
+#: PresenterCommands.cs
+msgid "Undo brings it back"
+msgstr "पूर्ववत करने से वापस आ जाती है"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter erase wipe remove marks"
+msgstr "प्रेज़ेंटर मिटाना साफ़ हटाना ड्रॉइंग"
+
+#: PresenterCommands.cs
+#: PresenterSettingsView.cs
+msgid "End the presenter tools"
+msgstr "प्रेज़ेंटर टूल बंद करें"
+
+#: PresenterCommands.cs
+msgid "The same as Escape"
+msgstr "Escape दबाने जैसा ही"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter stop everything off close"
+msgstr "प्रेज़ेंटर बंद सब रोकें"
+
+#: PresenterCommands.cs
+msgid "Presenter toolbar: show it, then use it with the keyboard"
+msgstr "प्रेज़ेंटर टूलबार: दिखाएँ, फिर कीबोर्ड से चलाएँ"
+
+#: PresenterCommands.cs
+msgid "Draw on the screen, or use the mouse again"
+msgstr "स्क्रीन पर ड्रॉ करें, या फिर से माउस इस्तेमाल करें"
+
+#: PresenterCommands.cs
+msgid "Zoom in on the screen, or back out"
+msgstr "स्क्रीन को ज़ूम करें, या ज़ूम हटाएँ"
+
+#: PresenterCommands.cs
+msgid "Dim everything but the window in use, or stop"
+msgstr "इस्तेमाल हो रही विंडो को छोड़कर सब मंद करें, या बंद करें"
+
+#: PresenterCommands.cs
+msgid "Ring round the pointer, on or off"
+msgstr "पॉइंटर के चारों ओर घेरा, चालू या बंद"
+
+#: PresenterCommands.cs
+msgid "Show the shortcut keys I press, on or off"
+msgstr "दबाई गई शॉर्टकट कीज़ दिखाना, चालू या बंद"
+
+#: PresenterCommands.cs
+msgid "Undo the last thing drawn on the screen"
+msgstr "स्क्रीन पर आख़िरी ड्रॉइंग पूर्ववत करें"
+
+#: PresenterModule.cs
+msgid "Presenter tools"
+msgstr "प्रेज़ेंटर टूल"
+
+#: PresenterModule.cs
+msgid "Draw on the screen, zoom in, dim everything but the window in use, and show clicks and shortcut keys."
+msgstr "स्क्रीन पर ड्रॉ करें, ज़ूम करें, इस्तेमाल हो रही विंडो को छोड़कर सब मंद करें, और क्लिक व शॉर्टकट कीज़ दिखाएँ।"
+
+#: PresenterSettingsView.cs
+msgid "START"
+msgstr "शुरू करें"
+
+#: PresenterSettingsView.cs
+msgid "For lessons, calls and demos. Everything is on one small toolbar: draw, zoom, dim, and show clicks and shortcut keys."
+msgstr "पढ़ाने, कॉल और डेमो के लिए। सब कुछ एक छोटे टूलबार पर है: ड्रॉ करना, ज़ूम, मंद करना, और क्लिक व शॉर्टकट कीज़ दिखाना।"
+
+#: PresenterSettingsView.cs
+msgid "Escape ends everything, whatever is on, and the program you are working in does not get that one press. If Islet closes or stops working, the screen is as it was at once."
+msgstr "जो भी चालू हो, Escape से सब बंद हो जाता है, और आप जिस प्रोग्राम में काम कर रहे हैं उस तक वह एक दबाव नहीं पहुँचता। अगर Islet बंद हो जाए या काम करना छोड़ दे, तो स्क्रीन तुरंत पहले जैसी हो जाती है।"
+
+#: PresenterSettingsView.cs
+msgid "DRAWING"
+msgstr "ड्रॉइंग"
+
+#: PresenterSettingsView.cs
+msgid "Draw with a mouse, a pen or a finger. Choose the mouse on the toolbar to work with what is underneath while the drawing stays. The colour and the width are on the toolbar, and it remembers them. Nothing you draw is saved."
+msgstr "माउस, पेन या उँगली से ड्रॉ करें। ड्रॉइंग को रहने देकर नीचे के ऐप में काम करने के लिए टूलबार पर माउस चुनें। रंग और मोटाई टूलबार पर हैं, और वे याद रहते हैं। आपकी बनाई कोई ड्रॉइंग सेव नहीं होती।"
+
+#: PresenterSettingsView.cs
+msgid "ZOOM"
+msgstr "ज़ूम"
+
+#: PresenterSettingsView.cs
+msgid "Zooms in where the pointer is, and moving the pointer looks around. Turn the wheel for more or less, and press the right button to go back."
+msgstr "जहाँ पॉइंटर है वहाँ ज़ूम होता है, और पॉइंटर हिलाने से आसपास दिखता है। कम या ज़्यादा करने के लिए व्हील घुमाएँ, और वापस जाने के लिए दायाँ बटन दबाएँ।"
+
+#: PresenterSettingsView.cs
+msgid "How much larger at first"
+msgstr "शुरू में कितना बड़ा"
+
+#: PresenterSettingsView.cs
+msgid "{level} times"
+msgstr "{level} गुना"
+
+#: PresenterSettingsView.cs
+msgid "What you see zoomed in is a picture of the screen at that moment: a film stands still in it, and typing still goes to the window underneath. This way the people you share your screen with see the zoom too, which they do not with the magnifier in Windows."
+msgstr "ज़ूम में जो दिखता है वह उस पल की स्क्रीन की तस्वीर है: उसमें फ़िल्म रुकी रहती है, और टाइप किया हुआ नीचे की विंडो में ही जाता है। इस तरह जिनसे आप स्क्रीन शेयर करते हैं उन्हें भी ज़ूम दिखता है, जो Windows के मैग्निफ़ायर से नहीं दिखता।"
+
+#: PresenterSettingsView.cs
+msgid "DIM THE REST"
+msgstr "बाकी सब मंद करें"
+
+#: PresenterSettingsView.cs
+msgid "Everything behind the window in use gets darker, and it follows you from window to window. You can still click what is dimmed. The taskbar and windows that are always on top stay as they are."
+msgstr "इस्तेमाल हो रही विंडो के पीछे का सब कुछ गहरा हो जाता है, और दूसरी विंडो में जाने पर यह भी साथ बदलता है। मंद की हुई चीज़ों पर भी क्लिक कर सकते हैं। टास्कबार और हमेशा ऊपर रहने वाली विंडो वैसी ही रहती हैं।"
+
+#: PresenterSettingsView.cs
+msgid "How dark"
+msgstr "कितना गहरा"
+
+#: PresenterSettingsView.cs
+msgid "How dark the other windows get"
+msgstr "बाकी विंडो कितनी गहरी हों"
+
+#: PresenterSettingsView.cs
+msgid "{amount} %"
+msgstr "{amount} %"
+
+#: PresenterSettingsView.cs
+msgid "POINTER AND KEYS"
+msgstr "पॉइंटर और कीज़"
+
+#: PresenterSettingsView.cs
+msgid "What the pointer button on the toolbar switches on:"
+msgstr "टूलबार का पॉइंटर बटन क्या चालू करता है:"
+
+#: PresenterSettingsView.cs
+msgid "A ring round the pointer"
+msgstr "पॉइंटर के चारों ओर घेरा"
+
+#: PresenterSettingsView.cs
+msgid "A ring on each click, yellow for the left button and blue for the right"
+msgstr "हर क्लिक पर घेरा, बाएँ बटन के लिए पीला और दाएँ के लिए नीला"
+
+#: PresenterSettingsView.cs
+msgid "The keys button shows shortcuts as you press them. Only combinations with Ctrl, Alt or the Windows key are shown, never what you type, and nothing at all while you are in a password box. If a program does not say whether it is a password box, nothing is shown either. Islet keeps none of it."
+msgstr "कीज़ वाला बटन शॉर्टकट दबाते ही उन्हें दिखाता है। सिर्फ़ Ctrl, Alt या Windows की के साथ दबाई गई कीज़ दिखती हैं, आपका टाइप किया हुआ कभी नहीं, और पासवर्ड बॉक्स में कुछ भी नहीं। अगर कोई प्रोग्राम यह न बताए कि वह पासवर्ड बॉक्स है या नहीं, तब भी कुछ नहीं दिखता। Islet इसमें से कुछ नहीं रखता।"
+
+#: PresenterSettingsView.cs
+msgid "WHEN YOU SHARE YOUR SCREEN"
+msgstr "जब आप स्क्रीन शेयर करें"
+
+#: PresenterSettingsView.cs
+msgid "Share the whole screen, and the others see the drawing, the zoom, the dimming, the rings and the keys. Share a single window, and they see only that window, without any of it."
+msgstr "पूरी स्क्रीन शेयर करने पर दूसरों को ड्रॉइंग, ज़ूम, मंद किया हुआ हिस्सा, घेरे और कीज़ सब दिखते हैं। सिर्फ़ एक विंडो शेयर करने पर उन्हें बस वही विंडो दिखती है, इनमें से कुछ नहीं।"
+
+#: PresenterSettingsView.cs
+msgid "Keep the toolbar out of what others see"
+msgstr "दूसरों को टूलबार न दिखाएँ"
+
+#: PresenterSettingsView.cs
+msgid "It is then also missing from screenshots and recordings. This needs Windows 10 version 2004 or later."
+msgstr "तब यह स्क्रीनशॉट और रिकॉर्डिंग में भी नहीं आता। इसके लिए Windows 10 का वर्शन 2004 या उसके बाद का वर्शन चाहिए।"
+
+#: PresenterSettingsView.cs
+msgid "Hide the toolbar"
+msgstr "टूलबार छिपाएँ"
+
+#: PresenterSettingsView.cs
+msgid "Show the toolbar"
+msgstr "टूलबार दिखाएँ"
+
+#: PresenterSettingsView.cs
+msgid "End everything"
+msgstr "सब बंद करें"
+
+#: PresenterSettingsView.cs
+msgid "Switch the module on to use it."
+msgstr "इस्तेमाल करने के लिए मॉड्यूल चालू करें।"
+
+#: PresenterSettingsView.cs
+msgid "The toolbar has no shortcut at the moment. You can choose one on the Shortcuts page."
+msgstr "अभी टूलबार का कोई शॉर्टकट नहीं है। आप Shortcuts पेज पर एक चुन सकते हैं।"
+
+#: PresenterSettingsView.cs
+msgid "{current} shows the toolbar. Press it again to use the toolbar with the keyboard, and once more to go back. You can change it on the Shortcuts page, and give the other tools shortcuts of their own."
+msgstr "{current} से टूलबार दिखता है। टूलबार को कीबोर्ड से चलाने के लिए इसे दोबारा दबाएँ, और वापस जाने के लिए एक बार और। इसे Shortcuts पेज पर बदल सकते हैं, और बाकी टूल को भी उनके शॉर्टकट दे सकते हैं।"
+
+#: Scenery.cs
+msgid "Islet: presenter tools"
+msgstr "Islet: प्रेज़ेंटर टूल"
+
+#: ToolbarView.xaml.cs
+msgid "Mouse: work with what is underneath, the drawing stays"
+msgstr "माउस: नीचे के ऐप में काम करें, ड्रॉइंग बनी रहेगी"
+
+#: ToolbarView.xaml.cs
+msgid "Pen"
+msgstr "पेन"
+
+#: ToolbarView.xaml.cs
+msgid "Highlighter"
+msgstr "हाइलाइटर"
+
+#: ToolbarView.xaml.cs
+msgid "Arrow"
+msgstr "तीर"
+
+#: ToolbarView.xaml.cs
+msgid "Box"
+msgstr "बॉक्स"
+
+#: ToolbarView.xaml.cs
+msgid "Text"
+msgstr "टेक्स्ट"
+
+#: ToolbarView.xaml.cs
+msgid "Undo"
+msgstr "पूर्ववत करें"
+
+#: ToolbarView.xaml.cs
+msgid "Clear the drawing"
+msgstr "ड्रॉइंग मिटाएँ"
+
+#: ToolbarView.xaml.cs
+msgid "Zoom in. Turn the wheel for more or less."
+msgstr "ज़ूम करें। कम या ज़्यादा करने के लिए व्हील घुमाएँ।"
+
+#: ToolbarView.xaml.cs
+msgid "Ring round the pointer and on clicks"
+msgstr "पॉइंटर के चारों ओर और क्लिक पर घेरा"
+
+#: ToolbarView.xaml.cs
+msgid "Hide this toolbar. What is on stays on."
+msgstr "यह टूलबार छिपाएँ। जो चालू है वह चालू रहेगा।"
+
+#: ToolbarView.xaml.cs
+msgid "End everything (Escape)"
+msgstr "सब बंद करें (Escape)"
+
+#: ToolbarView.xaml.cs
+msgid "Red"
+msgstr "लाल"
+
+#: ToolbarView.xaml.cs
+msgid "Yellow"
+msgstr "पीला"
+
+#: ToolbarView.xaml.cs
+msgid "Green"
+msgstr "हरा"
+
+#: ToolbarView.xaml.cs
+msgid "Blue"
+msgstr "नीला"
+
+#: ToolbarView.xaml.cs
+msgid "White"
+msgstr "सफ़ेद"
+
+#: ToolbarView.xaml.cs
+msgid "Black"
+msgstr "काला"
+
+#: ToolbarView.xaml.cs
+msgid "Thin"
+msgstr "पतली"
+
+#: ToolbarView.xaml.cs
+msgid "Medium"
+msgstr "मध्यम"
+
+#: ToolbarView.xaml.cs
+msgid "Thick"
+msgstr "मोटी"
+
+#: ToolbarView.xaml.cs
+msgid "Islet presenter tools"
+msgstr "Islet प्रेज़ेंटर टूल"
+
+#: ZoomView.cs
+msgid "Islet: the screen as it was"
+msgstr "Islet: स्क्रीन जैसी थी"
+
+#: ZoomView.cs
+msgid "Islet: zoom"
+msgstr "Islet: ज़ूम"

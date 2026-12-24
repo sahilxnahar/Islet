@@ -1,0 +1,443 @@
+# Islet: the text of Islet.Modules.Presenter, in English.
+# Copyright (c) 2026 Sahil Nahar. MIT licence, like the rest of Islet.
+#
+# Made by src/Islet.Languages. To begin a language, see src/Islet.Core/Languages/README.md.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: DimSheet.cs
+msgid "Islet: dimmed windows"
+msgstr ""
+
+#: DrawWindow.cs
+msgid "Islet: drawing on the screen"
+msgstr ""
+
+#: DrawWindow.cs
+msgid "Text to write on the screen"
+msgstr ""
+
+#: DrawWindow.cs
+msgid "Enter puts it on the screen. Shift and Enter starts a new line."
+msgstr ""
+
+#: KeyWatch.cs
+msgid "Islet: shortcut keys"
+msgstr ""
+
+#: PointerRings.cs
+msgid "Islet: ring round the pointer"
+msgstr ""
+
+#: PointerRings.cs
+msgid "Islet: ring on a click"
+msgstr ""
+
+#: PresenterCommands.cs
+#: PresenterSettingsView.cs
+msgid "Show the presenter toolbar"
+msgstr ""
+
+#: PresenterCommands.cs
+#: PresenterSettingsView.cs
+msgid "Hide the presenter toolbar"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Draw, zoom, dim, and show clicks and keys"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter presentation present lesson teach demo toolbar tools"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Draw on the screen"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Stop drawing and keep what is drawn"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "The mouse works what is underneath again"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Escape ends it"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter pen annotate marker highlighter arrow box write sketch"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Zoom in on the screen"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Zoom back out"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "To its real size"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Round the pointer. Escape ends it"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter magnify magnifier larger enlarge zoomit"
+msgstr ""
+
+#: PresenterCommands.cs
+#: ToolbarView.xaml.cs
+msgid "Dim everything but the window in use"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Stop dimming the other windows"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Follows you from window to window"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter focus spotlight darken concentrate"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Show a ring round the pointer"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Stop showing a ring round the pointer"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "And one on each click"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter mouse cursor highlight clicks find"
+msgstr ""
+
+#: PresenterCommands.cs
+#: ToolbarView.xaml.cs
+msgid "Show the shortcut keys I press"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Stop showing the shortcut keys"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Only with Ctrl, Alt or Windows. Never what is typed"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter keyboard keystrokes hotkeys"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Clear the drawing on the screen"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Undo brings it back"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter erase wipe remove marks"
+msgstr ""
+
+#: PresenterCommands.cs
+#: PresenterSettingsView.cs
+msgid "End the presenter tools"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "The same as Escape"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PresenterCommands.cs
+msgctxt "search words"
+msgid "presenter stop everything off close"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Presenter toolbar: show it, then use it with the keyboard"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Draw on the screen, or use the mouse again"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Zoom in on the screen, or back out"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Dim everything but the window in use, or stop"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Ring round the pointer, on or off"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Show the shortcut keys I press, on or off"
+msgstr ""
+
+#: PresenterCommands.cs
+msgid "Undo the last thing drawn on the screen"
+msgstr ""
+
+#: PresenterModule.cs
+msgid "Presenter tools"
+msgstr ""
+
+#: PresenterModule.cs
+msgid "Draw on the screen, zoom in, dim everything but the window in use, and show clicks and shortcut keys."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "START"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "For lessons, calls and demos. Everything is on one small toolbar: draw, zoom, dim, and show clicks and shortcut keys."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "Escape ends everything, whatever is on, and the program you are working in does not get that one press. If Islet closes or stops working, the screen is as it was at once."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "DRAWING"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "Draw with a mouse, a pen or a finger. Choose the mouse on the toolbar to work with what is underneath while the drawing stays. The colour and the width are on the toolbar, and it remembers them. Nothing you draw is saved."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "ZOOM"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "Zooms in where the pointer is, and moving the pointer looks around. Turn the wheel for more or less, and press the right button to go back."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "How much larger at first"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "{level} times"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "What you see zoomed in is a picture of the screen at that moment: a film stands still in it, and typing still goes to the window underneath. This way the people you share your screen with see the zoom too, which they do not with the magnifier in Windows."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "DIM THE REST"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "Everything behind the window in use gets darker, and it follows you from window to window. You can still click what is dimmed. The taskbar and windows that are always on top stay as they are."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "How dark"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "How dark the other windows get"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "{amount} %"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "POINTER AND KEYS"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "What the pointer button on the toolbar switches on:"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "A ring round the pointer"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "A ring on each click, yellow for the left button and blue for the right"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "The keys button shows shortcuts as you press them. Only combinations with Ctrl, Alt or the Windows key are shown, never what you type, and nothing at all while you are in a password box. If a program does not say whether it is a password box, nothing is shown either. Islet keeps none of it."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "WHEN YOU SHARE YOUR SCREEN"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "Share the whole screen, and the others see the drawing, the zoom, the dimming, the rings and the keys. Share a single window, and they see only that window, without any of it."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "Keep the toolbar out of what others see"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "It is then also missing from screenshots and recordings. This needs Windows 10 version 2004 or later."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "Hide the toolbar"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "Show the toolbar"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "End everything"
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "Switch the module on to use it."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "The toolbar has no shortcut at the moment. You can choose one on the Shortcuts page."
+msgstr ""
+
+#: PresenterSettingsView.cs
+msgid "{current} shows the toolbar. Press it again to use the toolbar with the keyboard, and once more to go back. You can change it on the Shortcuts page, and give the other tools shortcuts of their own."
+msgstr ""
+
+#: Scenery.cs
+msgid "Islet: presenter tools"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Mouse: work with what is underneath, the drawing stays"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Pen"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Highlighter"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Arrow"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Box"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Text"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Undo"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Clear the drawing"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Zoom in. Turn the wheel for more or less."
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Ring round the pointer and on clicks"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Hide this toolbar. What is on stays on."
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "End everything (Escape)"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Red"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Yellow"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Green"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Blue"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "White"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Black"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Thin"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Medium"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Thick"
+msgstr ""
+
+#: ToolbarView.xaml.cs
+msgid "Islet presenter tools"
+msgstr ""
+
+#: ZoomView.cs
+msgid "Islet: the screen as it was"
+msgstr ""
+
+#: ZoomView.cs
+msgid "Islet: zoom"
+msgstr ""

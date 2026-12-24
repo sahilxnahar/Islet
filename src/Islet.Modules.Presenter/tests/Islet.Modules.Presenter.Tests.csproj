@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the checks beside every other module: no test
+    framework, no packages. Windows is a pretend one in it, so nothing is ever drawn on a real
+    screen and it is safe to run while Islet is live.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Presenter.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Presenter.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Presenter.csproj" />
+  </ItemGroup>
+
+</Project>
