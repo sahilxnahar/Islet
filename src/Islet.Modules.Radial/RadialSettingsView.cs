@@ -27,6 +27,7 @@ internal sealed class RadialSettingsView : UserControl
 
     private IReadOnlyList<RadialAction> _actions = [];
     private bool _loading;
+    private bool _actionsLoaded;
 
     internal RadialSettingsView(RadialModule module)
     {
@@ -47,8 +48,32 @@ internal sealed class RadialSettingsView : UserControl
         // Built here rather than in a field initialiser so the page pays for it
         // when it is opened, which is the only time it is right: the palette reads
         // the Recycle Bin's size and the TCP table to build this list.
-        _actions = RadialActions.All();
-        BuildSlots();
+        LoadActions();
+    }
+
+    /// <summary>
+    /// Reads the list of actions away from the UI thread and fills the rows in when it
+    /// arrives. Reading it takes from a tenth to half a second, and the page used to
+    /// wait for it before drawing anything.
+    ///
+    /// The rows are not drawn first with an empty list: every slot would claim that
+    /// its action is no longer in the palette.
+    /// </summary>
+    private async void LoadActions()
+    {
+        try
+        {
+            _slotRows.Children.Add(Hint("Loading the actions\u2026"));
+            _actions = await Task.Run(RadialActions.All);
+            _actionsLoaded = true;
+            BuildSlots();
+        }
+        catch (Exception ex)
+        {
+            Core.Log.Write($"radial: could not list the actions: {ex}");
+            _slotRows.Children.Clear();
+            _slotRows.Children.Add(Hint("Islet could not list the actions. The log says why."));
+        }
     }
 
     private static StackPanel Intro()
@@ -166,6 +191,10 @@ internal sealed class RadialSettingsView : UserControl
     /// <summary>Rebuilt whenever the slot count changes, which is the only thing that moves rows.</summary>
     private void BuildSlots()
     {
+        // The slot count can be changed while the actions are still being read. The
+        // rows are drawn from the current count when they arrive.
+        if (!_actionsLoaded) return;
+
         _loading = true;
         try
         {

@@ -17,7 +17,7 @@ namespace Islet.Modules.Display;
 /// screen is at and waits. Restoring brightness at sign-in is the part that acts
 /// without being asked, and that is off until somebody switches it on.
 /// </summary>
-public sealed class DisplayModule : IModule, IConfigurableModule, IDisposable
+public sealed partial class DisplayModule : IModule, IConfigurableModule, IDisposable
 {
     private readonly Dictionary<string, DimOverlay> _overlays = [];
     private DisplayOptions _options = new();
@@ -40,8 +40,22 @@ public sealed class DisplayModule : IModule, IConfigurableModule, IDisposable
         _options = DisplayOptions.Load();
 
         var screens = Screens.All();
-        var adjustable = screens.Count(s => Brightness.Describe(s).IsAdjustable);
-        Log.Write($"display: {screens.Count} screen(s), {adjustable} adjustable");
+
+        // Asking a monitor whether it can be dimmed takes from 50 ms to a second, and
+        // the answer here is only for the log. It used to hold up everything that
+        // starts after this module.
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var adjustable = screens.Count(s => Brightness.Describe(s).IsAdjustable);
+                Log.Write($"display: {screens.Count} screen(s), {adjustable} adjustable");
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"display: could not ask the screens about brightness: {ex.Message}");
+            }
+        });
 
         if (_options.RestoreOnStart) Restore(screens);
     }

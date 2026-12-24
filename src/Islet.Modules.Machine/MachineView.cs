@@ -48,7 +48,39 @@ internal sealed class MachineView : UserControl
             Content = _root,
         };
 
-        Build(Capabilities.Current);
+        Load(again: false);
+    }
+
+    /// <summary>
+    /// Reads the machine away from the UI thread, then draws.
+    ///
+    /// The first read of a session takes about half a second and used to happen
+    /// before the page could be drawn, so clicking it looked like nothing had
+    /// happened. A read that is already cached comes back within the short wait and
+    /// is drawn at once, without a flash of "Checking".
+    /// </summary>
+    private async void Load(bool again)
+    {
+        try
+        {
+            var read = Task.Run(() => again ? Capabilities.Refresh() : Capabilities.Current);
+            if (!read.Wait(TimeSpan.FromMilliseconds(15)) && !again) ShowChecking();
+            Build(await read);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"machine: could not read this machine: {ex}");
+            _root.Children.Clear();
+            _root.Children.Add(Hint("Islet could not read this machine's hardware. The log says why."));
+        }
+    }
+
+    private void ShowChecking()
+    {
+        var note = Hint("Checking what this machine has\u2026");
+        AutomationProperties.SetLiveSetting(note, AutomationLiveSetting.Polite);
+        _root.Children.Clear();
+        _root.Children.Add(note);
     }
 
     private void Build(MachineCapabilities facts)
@@ -85,7 +117,12 @@ internal sealed class MachineView : UserControl
             Margin = new Thickness(12, 0, 0, 0),
         };
         AutomationProperties.SetName(again, "Read this machine's hardware again");
-        again.Click += (_, _) => Build(Capabilities.Refresh());
+        again.Click += (_, _) =>
+        {
+            again.IsEnabled = false;
+            again.Content = "Checking\u2026";
+            Load(again: true);
+        };
 
         var head = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 2) };
         DockPanel.SetDock(again, Dock.Right);

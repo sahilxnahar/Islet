@@ -63,6 +63,7 @@ internal static class Checks
         ModuleChecks.Run();
         ShadowChecks.Run();
         DoNotDisturbChecks.Run();
+        PageSearchChecks.Run();
 
         Console.WriteLine();
 

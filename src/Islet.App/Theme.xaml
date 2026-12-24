@@ -481,8 +481,33 @@
 
     <!-- ===================== Scrolling ===================== -->
     <!-- The default WPF scroll bar is 18px of grey chrome from 2006. -->
+    <Style x:Key="ThinScrollThumb" TargetType="Thumb">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <!-- The outer border takes the clicks, the inner one is what shows. -->
+                    <Border Background="Transparent">
+                        <Border x:Name="Bar" Background="{DynamicResource ScrollThumb}"
+                                CornerRadius="4" Margin="3" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bar" Property="Margin" Value="2" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Bar" Property="Margin" Value="2" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="ThinScrollBar" TargetType="ScrollBar">
-        <Setter Property="Width" Value="8" />
+        <!-- Twelve wide to grab, six wide to look at until the pointer is on it. -->
+        <Setter Property="Width" Value="12" />
+        <!-- Windows' own style sets a minimum of 17, which quietly wins over Width. -->
+        <Setter Property="MinWidth" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Template">
             <Setter.Value>
@@ -490,13 +515,7 @@
                     <Grid Background="Transparent">
                         <Track x:Name="PART_Track" IsDirectionReversed="True">
                             <Track.Thumb>
-                                <Thumb>
-                                    <Thumb.Template>
-                                        <ControlTemplate TargetType="Thumb">
-                                            <Border Background="{DynamicResource ScrollThumb}" CornerRadius="4" Margin="2,0" />
-                                        </ControlTemplate>
-                                    </Thumb.Template>
-                                </Thumb>
+                                <Thumb Style="{StaticResource ThinScrollThumb}" />
                             </Track.Thumb>
                             <!--
                                 Focusable="False" is what the stock WPF scroll bar
@@ -521,6 +540,38 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="Height" Value="12" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid Background="Transparent">
+                                <Track x:Name="PART_Track">
+                                    <Track.Thumb>
+                                        <Thumb Style="{StaticResource ThinScrollThumb}" />
+                                    </Track.Thumb>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="ScrollBar.PageRightCommand" Opacity="0"
+                                                      Focusable="False" IsTabStop="False" />
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="ScrollBar.PageLeftCommand" Opacity="0"
+                                                      Focusable="False" IsTabStop="False" />
+                                    </Track.DecreaseRepeatButton>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
     </Style>
+
+    <!-- Every scroll bar in Islet, not only on the two pages that asked for it by name.
+         The rest were drawing the system's thick light bar down a dark window. -->
+    <Style TargetType="ScrollBar" BasedOn="{StaticResource ThinScrollBar}" />
 
 </ResourceDictionary>

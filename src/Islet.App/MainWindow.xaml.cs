@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using Islet.Core;
 
@@ -31,6 +32,12 @@ public sealed partial class MainWindow : Window
         public required Func<object> Build { get; init; }
         public object? View { get; set; }
         public RadioButton? Button { get; set; }
+
+        /// <summary>The heading this page sits under, so an empty one can be hidden.</summary>
+        public TextBlock? Heading { get; set; }
+
+        /// <summary>Words people look for that the title and subtitle do not contain.</summary>
+        public string Keywords { get; init; } = string.Empty;
     }
 
     private readonly Settings _settings;
@@ -56,6 +63,73 @@ public sealed partial class MainWindow : Window
         VersionLabel.Text = $"Islet {Updater.Current.ToString(3)}";
 
         BuildNavigation();
+
+        SearchBox.TextChanged += (_, _) => Filter();
+        SearchBox.PreviewKeyDown += OnSearchKey;
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.F || Keyboard.Modifiers != ModifierKeys.Control) return;
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+        };
+    }
+
+    /// <summary>Leaves only the pages that match what is typed, and the headings that still have one.</summary>
+    private void Filter()
+    {
+        var query = SearchBox.Text;
+        SearchPlaceholder.Visibility = query.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var headings = new HashSet<TextBlock>();
+        var any = false;
+        foreach (var page in _pages)
+        {
+            var keep = PageSearch.Matches(query, page.Title, page.Subtitle, page.Keywords);
+            page.Button!.Visibility = keep ? Visibility.Visible : Visibility.Collapsed;
+            if (!keep) continue;
+
+            any = true;
+            if (page.Heading is not null) headings.Add(page.Heading);
+        }
+
+        foreach (var heading in _pages.Select(p => p.Heading).OfType<TextBlock>())
+            heading.Visibility = headings.Contains(heading) ? Visibility.Visible : Visibility.Collapsed;
+
+        NothingFound.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnSearchKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Escape when SearchBox.Text.Length > 0:
+                SearchBox.Clear();
+                break;
+
+            case Key.Enter when SearchBox.Text.Trim().Length > 0 && FirstMatch() is { } match:
+                match.IsChecked = true;
+                break;
+
+            case Key.Down when FirstMatch() is { } next:
+                next.Focus();
+                break;
+
+            default:
+                return;
+        }
+
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// The first page on the list, preferring one whose name matches. "Sound" is in
+    /// several descriptions and in one title, and the title is what was meant.
+    /// </summary>
+    private RadioButton? FirstMatch()
+    {
+        var shown = _pages.Where(p => p.Button!.Visibility == Visibility.Visible).ToList();
+        return (shown.FirstOrDefault(p => PageSearch.Matches(SearchBox.Text, p.Title)) ?? shown.FirstOrDefault())?.Button;
     }
 
     /// <summary>
@@ -85,6 +159,7 @@ public sealed partial class MainWindow : Window
         ArgumentNullException.ThrowIfNull(e);
         e.Cancel = true;
         Hide();
+        SearchBox.Clear();
         ReleaseHiddenPages();
         base.OnClosing(e);
     }
@@ -131,7 +206,12 @@ public sealed partial class MainWindow : Window
 
         var page = _pages.FirstOrDefault(p =>
             string.Equals(p.Title, pageTitle, StringComparison.OrdinalIgnoreCase));
-        if (page?.Button is not null) page.Button.IsChecked = true;
+        if (page?.Button is null) return;
+
+        // The page asked for may be one the search box is hiding.
+        SearchBox.Clear();
+        page.Button.IsChecked = true;
+        page.Button.BringIntoView();
     }
 
     private void BuildNavigation()
@@ -159,6 +239,7 @@ public sealed partial class MainWindow : Window
                 Title = t.Name,
                 Subtitle = t.Description,
                 Glyph = t.Glyph,
+                Keywords = KeywordsFor(t.Id),
                 Build = () => new ToolPage(
                     t.Name,
                     t.CreateWorkspaceView,
@@ -170,22 +251,29 @@ public sealed partial class MainWindow : Window
         // Every module gets a page, including the ones with nothing to configure:
         // a feature that is missing from this list looks like a feature that is
         // missing from the app.
-        first = true;
-        foreach (var module in _host.Modules)
+        //
+        // Under headings by what they are for. They were one list called MODULES in
+        // the order they happen to be registered, which was fine at eight of them and
+        // was twenty by the time anybody had to scroll to find the volume.
+        //
+        // The tools above already have a row; listing them again here is what once
+        // put the same name twice in one sidebar.
+        var modules = _host.Modules.Where(m => m is not IWorkspaceModule).ToList();
+        foreach (var group in Groups)
         {
-            // The five tools above already have a row. Listing them again here is
-            // what put the same name twice in one sidebar.
-            if (module is IWorkspaceModule) continue;
-
-            var m = module;
-            Add(first ? "MODULES" : null, new Page
+            first = true;
+            foreach (var m in modules.Where(m => GroupOf(m.Id) == group))
             {
-                Title = m.Name,
-                Subtitle = m.Description,
-                Glyph = GlyphFor(m.Id),
-                Build = () => new ModulePage(_settings, _host, m),
-            });
-            first = false;
+                Add(first ? group : null, new Page
+                {
+                    Title = m.Name,
+                    Subtitle = m.Description,
+                    Glyph = GlyphFor(m.Id),
+                    Keywords = KeywordsFor(m.Id),
+                    Build = () => new ModulePage(_settings, _host, m),
+                });
+                first = false;
+            }
         }
 
         Add("ISLET", new Page
@@ -193,6 +281,7 @@ public sealed partial class MainWindow : Window
             Title = "Shortcuts",
             Subtitle = "Every key Islet holds, and what it does.",
             Glyph = "\uE765",
+            Keywords = "keyboard hotkeys keys",
             Build = () => new ShortcutsView(ShortcutRegistry.Shared),
         });
 
@@ -201,6 +290,7 @@ public sealed partial class MainWindow : Window
             Title = "Settings",
             Subtitle = "How Islet itself behaves.",
             Glyph = "\uE713",
+            Keywords = "options preferences theme dark light update updates version startup sign login",
             Build = () => new GeneralSettingsView(_settings),
         });
 
@@ -212,11 +302,17 @@ public sealed partial class MainWindow : Window
     {
         if (group is not null)
         {
-            NavList.Children.Add(new TextBlock
+            page.Heading = new TextBlock
             {
                 Text = group,
                 Style = (Style)FindResource("NavGroup"),
-            });
+            };
+            NavList.Children.Add(page.Heading);
+        }
+        else if (_pages.Count > 1)
+        {
+            // Home has no heading, so the page after it must not borrow one.
+            page.Heading = _pages[^1].Heading;
         }
 
         var button = new RadioButton
@@ -244,6 +340,60 @@ public sealed partial class MainWindow : Window
         PageSubtitle.Text = page.Subtitle;
         PageHost.Content = page.View;
     }
+
+    private const string OnScreen = "ON SCREEN";
+    private const string WindowsAndInput = "WINDOWS AND INPUT";
+    private const string SoundAndPicture = "SOUND AND PICTURE";
+    private const string FocusAndAlerts = "FOCUS AND ALERTS";
+    private const string FilesAndClipboard = "FILES AND CLIPBOARD";
+    private const string ThisPc = "THIS PC";
+    private const string More = "MORE";
+
+    private static readonly string[] Groups =
+        [OnScreen, WindowsAndInput, SoundAndPicture, FocusAndAlerts, FilesAndClipboard, ThisPc, More];
+
+    /// <summary>A module nobody has placed lands under MORE rather than nowhere.</summary>
+    private static string GroupOf(string moduleId) => moduleId switch
+    {
+        "dynamic-island" or "menu-bar" or "quick-panel" or "palette" or "radial" or "tray-tidy" => OnScreen,
+        "snap" or "layouts" or "desk" or "input" or "wallpaper" => WindowsAndInput,
+        "mixer" or "audio" or "display" or "camera" => SoundAndPicture,
+        "game-mode" or "pomodoro" or "alerts" or "watch" or "agents" => FocusAndAlerts,
+        "clipboard" or "shelf" => FilesAndClipboard,
+        "bluetooth" or "startup" or "machine" => ThisPc,
+        _ => More,
+    };
+
+    /// <summary>What somebody types when they do not know what Islet calls it.</summary>
+    private static string KeywordsFor(string moduleId) => moduleId switch
+    {
+        "dynamic-island" => "music media now playing clock notch pill",
+        "menu-bar" => "top bar cpu gpu memory ram network battery readouts mac",
+        "mixer" => "sound audio speaker loud app volume",
+        "audio" => "microphone mic mute speaker headphones output input",
+        "display" => "screen monitor dim brighter backlight",
+        "text-replace" => "snippets expander autocorrect abbreviations typing",
+        "clipboard" => "copy paste history",
+        "convert" => "heic jpg png pdf image video format files",
+        "quick-panel" => "toggles wifi settings",
+        "palette" => "launcher search commands run spotlight",
+        "radial" => "pie wheel ring",
+        "snap" => "windows layout tile tabs switcher alt resize maximise",
+        "tray-tidy" => "icons notification area hide",
+        "game-mode" => "gaming performance fps power",
+        "pomodoro" => "timer focus break concentrate",
+        "alerts" => "notifications warnings battery low hot",
+        "camera" => "webcam video mirror",
+        "wallpaper" => "background desktop picture",
+        "input" => "mouse keyboard scroll scrolling acceleration trackpad debounce super key",
+        "upkeep" => "clean cleaner cache junk storage space disk uninstall apps",
+        "shelf" => "drop files notes scratchpad",
+        "watch" => "follow window changes region",
+        "bluetooth" => "headphones sleep wireless",
+        "machine" => "fan fans hardware specs laptop pc temperature heat",
+        "agents" => "claude ai code",
+        _ => string.Empty,
+    };
 
     private static string GlyphFor(string moduleId) => moduleId switch
     {
