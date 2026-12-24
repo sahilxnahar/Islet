@@ -154,6 +154,41 @@ out. Ones that a compiler or a package manager put there come last.
 
 All of it is in `Search\`. `IFileIndex` is what the checks put a pretend index behind.
 
+## What was copied
+
+Type `clip:` and part of something you copied. `clip:` alone shows the whole history,
+pinned ones first and then the newest, as the history's own window does. Enter pastes the
+chosen one into the window you came from. Ctrl+Enter only puts it on the clipboard. A
+picture is shown small at the end of its row.
+
+"Search the clipboard history" is the way to find this without knowing it. It comes up for
+`clip`, `copied` or `paste`, and it types `clip:` for you.
+
+### What was decided
+
+- **Only when it is asked for.** What somebody copied may be a password or an address, and
+  others may be looking at the screen. With `clip:` in the box there is nothing but clips,
+  and without it there are none: the history is not even asked.
+- **`clip:` with a colon**, and not `clip` and a space as with `port`. `clip` begins Clip
+  Studio and "clipboard", so somebody opening an app would have had their copies on show.
+  One way in and not two: the row only types it.
+- **Nothing is kept a second time.** The clipboard module looks through what it holds
+  already and hands over one short line for each row on show. The rows, the small pictures
+  and what was typed are let go of when the palette closes, and Ctrl+Z at the next opening
+  does not bring it back.
+- **Nothing is written down.** A clip is not in the recent list. If one goes wrong, the log
+  has the kind of error and the word `clip`.
+- **What the history leaves out is not here either**, such as copies a password manager has
+  marked. There is only the one list.
+- **With the history off** a row says so, and Enter opens its page.
+- **Copied files are not in it**, because the history does not record them. It keeps text
+  and pictures.
+- **A cleaned link is put back clean.** The original is on Ctrl+Enter in the history's own
+  window. It can be found here by the part that was taken off.
+
+It goes through `IPrivateHistory` in `Islet.Core`, apart from `IOffersCommands`, whose rule
+is that a title never has private text in it. All of it is in `Search\Clips.cs`.
+
 ## What the modules add
 
 Only while the module is on. Titles say what will happen now, so "Pause the focus
@@ -407,8 +442,12 @@ shortcut it had then:
 that throws, one that is off, confirmations, private text kept out of titles, and
 the switches, and what is and is not an answer, with some two hundred checks on things
 that must not get one. The search is checked against a pretend Start menu, a pretend
-index and files made for it, and nothing it finds is started. 948 checks. Nothing they do
-goes near the real clipboard.
+index and files made for it, and nothing it finds is started. What was copied is checked
+with a pretend history. 1,020 checks. Nothing they do goes near the real clipboard.
+
+**Not tried: pasting a clip for real.** That a clip reaches the clipboard and then the window
+behind the palette has been checked with both ends replaced, never on a real screen. The code
+that does it is the history window's own, but the palette is a different window to leave from.
 
 `harness\` is a runnable program, not in `Islet.slnx`.
 

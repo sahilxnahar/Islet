@@ -28,6 +28,12 @@ internal static class Paster
     /// </summary>
     private static readonly TimeSpan ActivationDelay = TimeSpan.FromMilliseconds(90);
 
+    /// <summary>What writes to the clipboard. Replaced by the checks, which must not.</summary>
+    internal static Func<ClipboardEntry, bool, bool> Place { get; set; } = PlaceOnClipboard;
+
+    /// <summary>What goes back to a window and pastes. Also replaced by the checks.</summary>
+    internal static Func<IntPtr, bool> Into { get; set; } = PasteInto;
+
     /// <summary>Copies the entry to the clipboard. Returns false if that failed.</summary>
     /// <param name="entry">The history entry to put back.</param>
     /// <param name="useOriginal">
@@ -77,11 +83,12 @@ internal static class Paster
     /// <summary>
     /// Brings <paramref name="target"/> forward and sends Ctrl+V to it a moment
     /// later. Does nothing if there is no target — the entry is on the clipboard
-    /// either way, so the user can still paste it themselves.
+    /// either way, so the user can still paste it themselves. Returns whether the
+    /// target came forward.
     /// </summary>
-    public static void PasteInto(IntPtr target)
+    public static bool PasteInto(IntPtr target)
     {
-        if (target == IntPtr.Zero) return;
+        if (target == IntPtr.Zero) return false;
 
         if (!NativeMethods.SetForegroundWindow(target))
         {
@@ -89,7 +96,7 @@ internal static class Paster
             // one. The entry is already on the clipboard, so the user loses the
             // automatic paste and nothing else.
             Log.Write("clipboard: Windows would not bring the previous window forward");
-            return;
+            return false;
         }
 
         // A one-shot timer rather than a sleep: this runs on the UI thread, and
@@ -102,6 +109,7 @@ internal static class Paster
             SendCtrlV();
         };
         timer.Start();
+        return true;
     }
 
     private static void SendCtrlV()

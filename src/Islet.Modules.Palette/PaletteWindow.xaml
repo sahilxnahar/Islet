@@ -115,6 +115,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
                                 <TextBlock Grid.Column="0" Text="{Binding Glyph}"
@@ -153,6 +154,23 @@
                                                FontSize="{DynamicResource TypeCaption}" Margin="0,2,0,0"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
+
+                                <!-- No taller than the two lines beside it, so that the row
+                                     does not grow when it turns up. -->
+                                <Image Grid.Column="2" Source="{Binding Picture.Image}" MaxWidth="96" MaxHeight="34"
+                                       Margin="16,0,0,0" VerticalAlignment="Center" StretchDirection="DownOnly"
+                                       RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Image.Style>
+                                        <Style TargetType="Image">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Picture.HasImage}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Image.Style>
+                                </Image>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

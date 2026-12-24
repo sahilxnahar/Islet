@@ -59,6 +59,9 @@
             <TextBlock Style="{StaticResource Hint}"
                        Text="Asks the index Windows keeps, so it finds what Windows Search covers and nothing else. Ctrl+Enter shows one in its folder. What you type and what is found are not kept." />
 
+            <TextBlock Style="{StaticResource Hint}" Margin="0,16,0,0"
+                       Text="Type clip: and part of something you copied to search the clipboard history. What you copied is shown only then, never among other results." />
+
             <CheckBox x:Name="ConfirmBox" Margin="0,16,0,0" Foreground="{DynamicResource InkSoft}"
                       Content="Ask before anything hard to undo" />
             <TextBlock Style="{StaticResource Hint}"

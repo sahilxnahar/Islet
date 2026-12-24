@@ -16,6 +16,7 @@ using Islet.Modules.Convert;
 using Islet.Modules.Display;
 using Islet.Modules.Input;
 using Islet.Modules.Mixer;
+using Islet.Modules.Palette.Search;
 using Islet.Modules.Pomodoro;
 using Islet.Modules.Quick;
 using Islet.Modules.Radial;
@@ -62,6 +63,7 @@ internal static class Checks
         RealModuleChecks();
         AnswerChecks.Run(Everything());
         SearchChecks.Run(Everything());
+        ClipChecks.Run(Everything());
 
         Console.WriteLine();
         Console.WriteLine(_failed == 0
@@ -490,7 +492,9 @@ internal static class Checks
         }
 
         var host = new PaletteHost(modules, _ => { }, (_, _) => { }) { Pages = ["Home", "Shortcuts", "Settings"] };
-        return [.. Commands.Build(), .. host.Commands(IntPtr.Zero)];
+
+        // The stand-ins are not histories, so the way in to one is added by hand.
+        return [.. Commands.Build(), .. host.Commands(IntPtr.Zero), Clips.WayIn];
     }
 
     // ---- helpers ----

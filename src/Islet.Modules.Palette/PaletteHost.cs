@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using Islet.Core;
+using Islet.Modules.Palette.Search;
 
 namespace Islet.Modules.Palette;
 
@@ -42,6 +43,13 @@ public sealed class PaletteHost
     /// <summary>Titles of the pages that belong to the app rather than to a module.</summary>
     public IReadOnlyList<string> Pages { get; init; } = [];
 
+    /// <summary>The module that keeps what was copied, on or off, if there is one.</summary>
+    internal IPrivateHistory? History => _modules.Modules.OfType<IPrivateHistory>().FirstOrDefault();
+
+    internal bool IsOn(IModule module) => _modules.IsRunning(module.Id);
+
+    internal void OpenPage(string title) => _openPage(title);
+
     /// <summary>Everything there is to offer at this moment.</summary>
     /// <param name="windowInFront">What the person was working in when they asked.</param>
     internal List<PaletteCommand> Commands(IntPtr windowInFront)
@@ -63,6 +71,9 @@ public sealed class PaletteHost
                 Run = () => Said(command.Run(context)),
             });
         }
+
+        // There when it is off as well, which is when somebody most needs telling.
+        if (History is not null) found.Add(Clips.WayIn);
 
         foreach (var title in Pages) found.Add(Page(title, "A page of the Islet window", GlyphPage, weight: 0));
 

@@ -44,6 +44,7 @@ public partial class PaletteWindow : Window
     private readonly AppList? _apps;
     private readonly AppIcons _icons = new();
     private readonly FileFinder? _files;
+    private readonly ClipPictures _pictures = new();
 
     private List<PaletteCommand> _catalogue = [];
 
@@ -53,6 +54,9 @@ public partial class PaletteWindow : Window
     /// </summary>
     private ObservableCollection<PaletteCommand> _rows = [];
 
+    /// <summary>What the person was working in, which is where a clip goes back to.</summary>
+    private IntPtr _windowInFront;
+
     /// <summary>Counts openings, for something slow that ends after the one it began in.</summary>
     private int _openings;
 
@@ -61,6 +65,12 @@ public partial class PaletteWindow : Window
 
     /// <summary>When the question went up, so that a double click does not answer it.</summary>
     private long _askedAt;
+
+    /// <summary>Set while what is on show is what somebody copied, and nothing else.</summary>
+    private bool _showingClips;
+
+    /// <summary>What to say when there are no rows.</summary>
+    private string _nothing = NothingFound;
 
     /// <summary>Set while files are being looked for.</summary>
     private bool _looking;
@@ -120,6 +130,7 @@ public partial class PaletteWindow : Window
             _closed = true;
             _files?.Dispose();
             _icons.Dispose();
+            _pictures.Dispose();
         };
     }
 
@@ -165,6 +176,7 @@ public partial class PaletteWindow : Window
         _awaitingConfirmation = null;
         _closeAfterMessage.Stop();
         _openings++;
+        _windowInFront = windowInFront;
 
         // Rebuilt every time: half of these commands are toggles whose wording
         // depends on how the machine is set right now, and what the modules offer
@@ -187,13 +199,32 @@ public partial class PaletteWindow : Window
         _showingMessage = false;
         if (IsVisible) Hide();
 
+        ForgetWhatWasTyped();
+
         // Nothing kept for a window nobody can see. The next opening asks again.
         _catalogue = [];
         Results.ItemsSource = _rows = [];
         _ports.Forget();
         _files?.Dispose();
         _icons.Rest();
+        _pictures.Dispose();
     }
+
+    /// <summary>
+    /// Out of the box, and out of what Ctrl+Z would bring back at the next opening. Part
+    /// of something that was copied is as private as the whole of it.
+    /// </summary>
+    private void ForgetWhatWasTyped()
+    {
+        _forgetting = true;
+        Query.Text = string.Empty;
+        Query.IsUndoEnabled = false;
+        Query.IsUndoEnabled = true;
+        _forgetting = false;
+    }
+
+    /// <summary>Set while the box is being emptied for nobody to see, which needs no new list.</summary>
+    private bool _forgetting;
 
     // ---- searching ----
 
@@ -208,7 +239,7 @@ public partial class PaletteWindow : Window
             ResetFooter();
         }
 
-        Filter();
+        if (!_forgetting) Filter();
     }
 
     private void Filter()
@@ -217,6 +248,14 @@ public partial class PaletteWindow : Window
 
         // Whatever was being looked for is for something nobody is typing any more.
         _files?.Drop();
+
+        _nothing = NothingFound;
+        _showingClips = false;
+        if (Clips.IsAskedFor(query, out var clip) && _host() is { History: { } history } host)
+        {
+            ShowClips(host, history, clip);
+            return;
+        }
 
         var live = Commands.ForQuery(query, _settings.ConfirmRiskyCommands, _ports.Read);
         var results = Ranking.Rank(live, _catalogue, query, _settings.RecencyOf, _settings.MaxResults, AppsFor(query));
@@ -243,6 +282,24 @@ public partial class PaletteWindow : Window
 
         var rest = results.Skip(atOnce).ToList();
         _files!.Ask(wanted, _settings.MaxResults, answer => OnFilesFound(answer, rest, query));
+    }
+
+    /// <summary>What was copied, and only that: no command, app, file or sum among it.</summary>
+    private void ShowClips(PaletteHost host, IPrivateHistory history, string wanted)
+    {
+        _showingClips = true;
+        _looking = false;
+
+        var on = host.IsOn(history);
+        if (on) _nothing = history.Kept == 0 ? "Nothing copied yet." : "Nothing you copied matches that.";
+
+        _rows = [.. on ? Clips.Rows(history, wanted, _settings.MaxResults, _windowInFront, _pictures.For) : [Clips.Off(host, history)]];
+        Results.ItemsSource = _rows;
+        Results.SelectedIndex = _rows.Count > 0 ? 0 : -1;
+        Divider.Visibility = Visibility.Visible;
+        _pictures.Fetch(_rows.Select(row => row.Picture).OfType<RowIcon>().ToList());
+
+        ShowWhetherAnything();
     }
 
     private IEnumerable<(PaletteCommand Command, int Score)> AppsFor(string query) =>
@@ -298,7 +355,7 @@ public partial class PaletteWindow : Window
     /// </summary>
     private void OnAppsRead()
     {
-        if (_closed || _handingOver || _showingMessage || Query.Text.Trim() is not { Length: > 0 } query) return;
+        if (_closed || _handingOver || _showingMessage || _showingClips || Query.Text.Trim() is not { Length: > 0 } query) return;
 
         foreach (var (row, _) in AppsFor(query).OrderByDescending(entry => entry.Score)) AddRow(row);
 
@@ -317,7 +374,7 @@ public partial class PaletteWindow : Window
         var any = _rows.Count > 0;
         Results.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         Empty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
-        Empty.Text = _looking ? "Looking among your files…" : NothingFound;
+        Empty.Text = _looking ? "Looking among your files…" : _nothing;
     }
 
     // ---- keys ----
@@ -558,7 +615,7 @@ public partial class PaletteWindow : Window
 
         var chosen = Results.SelectedItem as PaletteCommand;
         var second = chosen?.Second is { } other ? $"    Ctrl+Enter to {other.Name}" : string.Empty;
-        Footer.Text = $"↑ ↓ to move    Enter to {(chosen?.TakesItsTime == true ? "open" : "run")}{second}    Esc to close";
+        Footer.Text = $"↑ ↓ to move    Enter to {chosen?.Verb ?? (chosen?.TakesItsTime == true ? "open" : "run")}{second}    Esc to close";
     }
 
     // ---- where it appears ----

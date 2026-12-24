@@ -119,6 +119,12 @@ public sealed record PaletteCommand
     /// </summary>
     public bool TakesItsTime { get; init; }
 
+    /// <summary>A picture of the thing itself, beside its name.</summary>
+    public RowIcon? Picture { get; init; }
+
+    /// <summary>What Enter does, to fit after "Enter to". Null for the usual word.</summary>
+    public string? Verb { get; init; }
+
     /// <summary>The file this row is, for one that is.</summary>
     internal FoundFile? File { get; init; }
 

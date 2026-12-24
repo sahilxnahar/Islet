@@ -177,6 +177,25 @@ internal sealed class ClipboardWatcher : IDisposable
     internal void NoteSelfWrite() =>
         _selfWriteSequence = NativeMethods.GetClipboardSequenceNumber();
 
+    /// <summary>
+    /// Puts an entry back on the clipboard as Islet's own write. The two belong together:
+    /// pasting is not copying, and without the note it would come back as a fresh copy.
+    ///
+    /// <para>After the write, not before — the guard is the sequence number the write
+    /// produced. The time-based guard that used to stand here cleared itself on the first
+    /// notification and one write raises two, so the second landed as a fresh copy. For an
+    /// ordinary paste that only re-dated the entry; for "paste the original" (Ctrl+Enter)
+    /// the dirty link was recorded as a new entry and, with cleaning on, immediately
+    /// cleaned again — the feature undoing itself.</para>
+    /// </summary>
+    internal bool PutBack(ClipboardEntry entry, bool useOriginal = false)
+    {
+        if (!Paster.Place(entry, useOriginal)) return false;
+
+        NoteSelfWrite();
+        return true;
+    }
+
     private void RegisterHotkey()
     {
         if (_source is null) return;

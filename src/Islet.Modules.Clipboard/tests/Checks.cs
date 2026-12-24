@@ -74,6 +74,9 @@ internal static class Checks
         Section("What is on disk cannot be read there");
         StoredHistory();
 
+        Section("Searching it from the command palette");
+        SearchChecks.Run(Check);
+
         Section("The session and power hooks are let go of");
         HooksAreReleased();
 

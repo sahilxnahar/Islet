@@ -26,6 +26,10 @@ it on, and `Stop()` leaves nothing behind but the encrypted history.
   Ctrl+P to pin, Delete to remove, Esc to close, click-away to close. It opens
   centred on the monitor the pointer is on, and it is built once and then shown
   and hidden rather than recreated.
+- **Searched from the command palette.** `clip:` there looks through the same entries, in
+  the same order, and pastes the same way. The module hands over a line for each row on
+  show and never the list, and only while it is on. See `ClipboardSearch.cs` and
+  `IPrivateHistory` in `Islet.Core`.
 - **Persistence.** `%APPDATA%\Islet\clipboard.dat`, encrypted by Windows for your
   account (DPAPI), so a backup, another account or a removed disk does not give it
   away. A program running as you still could read it. Up to 0.2.0 it was the
@@ -492,6 +496,7 @@ unhooked after `Dispose`, and `Dispose` twice doing no harm.
 | `ClipboardOptions.cs` | `clipboard-settings.json` and hotkey parsing |
 | `ClipboardHistoryWindow.xaml` | the window |
 | `ClipboardSettingsView.xaml` | the settings page |
+| `ClipboardSearch.cs` | searching it from the command palette |
 | `Paster.cs` | puts an entry back and synthesises Ctrl+V |
 | `UrlCleaner.cs` | the removal, host-scope, exception and redirect tables |
 | `ClipboardAutoClear.cs` | the timer, the lock and sleep hooks, and the guards |
@@ -502,7 +507,7 @@ unhooked after `Dispose`, and `Dispose` twice doing no harm.
 
 ## Checking it
 
-`.\run-checks.ps1` — 592 checks, about two seconds. Every name on the
+`.\run-checks.ps1` — 641 checks, about five seconds. Every name on the
 removal list, every host-scoped name both on its own host and off it, every
 exception, every redirector, URLs with no query, with a fragment, with a `?`
 inside the fragment, malformed ones, things that are not URLs, and the case where
@@ -515,6 +520,11 @@ because promoting one of those is the single most likely bad edit this file will
 ever receive. The last section is not about URLs at all: it attaches and detaches
 `ClipboardAutoClear` from `SystemEvents` and asserts it ends attached to nothing,
 because a leaked subscription there is invisible from the outside.
+
+Searching from the palette is checked on invented entries, with the clipboard and the
+pasting replaced: the same finds as the history window, nothing found while the module is
+off, nothing put back that was forgotten meanwhile. The fullest history there can be, 200
+entries of 256 KB, took 8 ms a search and 53 at worst.
 
 Nothing it does touches the clipboard, opens a window or claims a hot key, and
 nothing in it is ever armed, so no clear can fire; safe to run while Islet is
