@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: selections in windows of its own, the real keys, the real
+    voices, pictures of everything, and what it all costs.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <!-- For text boxes of the older kind, and for one that says nothing about its text. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Islet.Modules.TextTools.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.TextTools.Harness</AssemblyName>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <!-- Places on the screen are in real pixels, as they are in Islet. -->
+    <ApplicationManifest>..\..\Islet.App\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF is what the module is written in. Without this every Button is one of two. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.TextTools.csproj" />
+  </ItemGroup>
+
+</Project>

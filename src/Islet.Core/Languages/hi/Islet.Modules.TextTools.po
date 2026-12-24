@@ -1,0 +1,508 @@
+# Islet in Hindi: the text of Islet.Modules.TextTools.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. Written with everyday words in mind: टेक्स्ट, कॉपी,
+# क्लिपबोर्ड and शॉर्टकट, because that is what people say. If something reads oddly, it
+# probably is odd: please change it.
+#
+# The bar is पट्टी. The four kinds of case show what they do in Latin letters, because
+# Devanagari has no capitals. Page names (Shortcuts) are in English for as long as those pages are.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+
+#: Actions.cs
+msgid "Open the link"
+msgstr "लिंक खोलें"
+
+#: Actions.cs
+msgid "Open the selected link"
+msgstr "चुना हुआ लिंक खोलें"
+
+#: Actions.cs
+msgid "Write an email"
+msgstr "ईमेल लिखें"
+
+#: Actions.cs
+msgid "Write an email to the selected address"
+msgstr "चुने हुए पते पर ईमेल लिखें"
+
+#: Actions.cs
+msgid "Search the web"
+msgstr "वेब पर खोजें"
+
+#: Actions.cs
+msgid "Search the web for the selected text"
+msgstr "चुना हुआ टेक्स्ट वेब पर खोजें"
+
+#: Actions.cs
+msgid "Copy as plain text"
+msgstr "सादे टेक्स्ट में कॉपी करें"
+
+#: Actions.cs
+msgid "Copy the selected text as plain text"
+msgstr "चुने हुए टेक्स्ट को सादे टेक्स्ट में कॉपी करें"
+
+#: Actions.cs
+msgid "Read aloud"
+msgstr "बोलकर पढ़ें"
+
+#: Actions.cs
+msgid "Read the selected text aloud"
+msgstr "चुना हुआ टेक्स्ट बोलकर पढ़ें"
+
+#: Actions.cs
+msgid "UPPER CASE"
+msgstr "बड़े अक्षर (ABC)"
+
+#: Actions.cs
+msgid "Make the selected text UPPER CASE"
+msgstr "चुने हुए टेक्स्ट को बड़े अक्षरों में करें (ABC)"
+
+#: Actions.cs
+msgid "lower case"
+msgstr "छोटे अक्षर (abc)"
+
+#: Actions.cs
+msgid "Make the selected text lower case"
+msgstr "चुने हुए टेक्स्ट को छोटे अक्षरों में करें (abc)"
+
+#: Actions.cs
+msgid "Title Case"
+msgstr "हर शब्द बड़े अक्षर से (Abc Abc)"
+
+#: Actions.cs
+msgid "Make the selected text Title Case"
+msgstr "चुने हुए टेक्स्ट का हर शब्द बड़े अक्षर से शुरू करें (Abc Abc)"
+
+#: Actions.cs
+msgid "Sentence case"
+msgstr "हर वाक्य बड़े अक्षर से (Abc abc)"
+
+#: Actions.cs
+msgid "Make the selected text Sentence case"
+msgstr "चुने हुए टेक्स्ट का हर वाक्य बड़े अक्षर से शुरू करें (Abc abc)"
+
+#: Actions.cs
+msgid "Tidy the spaces"
+msgstr "फ़ालतू स्पेस हटाएँ"
+
+#: Actions.cs
+msgid "Tidy the spaces in the selected text"
+msgstr "चुने हुए टेक्स्ट से फ़ालतू स्पेस हटाएँ"
+
+#: Actions.cs
+msgid "Join broken lines"
+msgstr "टूटी हुई लाइनें जोड़ें"
+
+#: Actions.cs
+msgid "Join the broken lines in the selected text"
+msgstr "चुने हुए टेक्स्ट की टूटी हुई लाइनें जोड़ें"
+
+#: Actions.cs
+msgid "Count words and characters"
+msgstr "शब्द और अक्षर गिनें"
+
+#: Actions.cs
+msgid "Count the words and characters in the selected text"
+msgstr "चुने हुए टेक्स्ट के शब्द और अक्षर गिनें"
+
+#: Actions.cs
+msgid "Put in quotes"
+msgstr "उद्धरण चिह्नों में रखें"
+
+#: Actions.cs
+msgid "Put the selected text in quotes"
+msgstr "चुने हुए टेक्स्ट को उद्धरण चिह्नों में रखें"
+
+#: Actions.cs
+msgid "Put in brackets"
+msgstr "ब्रैकेट में रखें"
+
+#: Actions.cs
+msgid "Put the selected text in brackets"
+msgstr "चुने हुए टेक्स्ट को ब्रैकेट में रखें"
+
+#: BarControl.cs
+msgid "None of the actions you chose fits this text."
+msgstr "आपके चुने हुए कामों में से कोई भी इस टेक्स्ट पर लागू नहीं होता।"
+
+#: BarControl.cs
+msgid "It is like that already."
+msgstr "यह पहले से ऐसा ही है।"
+
+#: BarControl.cs
+msgid "The selected text does not fit this action."
+msgstr "यह काम चुने हुए टेक्स्ट पर लागू नहीं होता।"
+
+#: BarControl.cs
+msgid "{words} word"
+msgid_plural "{words} words"
+msgstr[0] "{words} शब्द"
+msgstr[1] "{words} शब्द"
+
+#: BarControl.cs
+msgid "{characters} character"
+msgid_plural "{characters} characters"
+msgstr[0] "{characters} अक्षर"
+msgstr[1] "{characters} अक्षर"
+
+#: BarControl.cs
+msgid "{without} without spaces"
+msgstr "स्पेस छोड़कर {without}"
+
+#: BarControl.cs
+msgid "{lines} line"
+msgid_plural "{lines} lines"
+msgstr[0] "{lines} लाइन"
+msgstr[1] "{lines} लाइनें"
+
+#: BarControl.cs
+msgid "Copied"
+msgstr "कॉपी हो गया"
+
+#: BarControl.cs
+#: ReadingNotice.cs
+msgid "Close"
+msgstr "बंद करें"
+
+#: BarControl.cs
+msgid "Copy"
+msgstr "कॉपी करें"
+
+#: BarControl.cs
+msgid "There is no window in front."
+msgstr "सामने कोई विंडो नहीं है।"
+
+#: BarControl.cs
+msgid "The window in front changed. Select the text and try again."
+msgstr "सामने की विंडो बदल गई। टेक्स्ट चुनकर फिर कोशिश करें।"
+
+#: BarControl.cs
+msgid "This program runs as administrator, and Windows keeps Islet out of it."
+msgstr "यह प्रोग्राम एडमिनिस्ट्रेटर के रूप में चल रहा है, और Windows इसमें Islet को आने नहीं देता।"
+
+#: BarControl.cs
+msgid "This is a password box. Islet does not read those."
+msgstr "यह पासवर्ड का बॉक्स है। Islet इन्हें नहीं पढ़ता।"
+
+#: BarControl.cs
+msgid "This program did not answer, so Islet left it alone."
+msgstr "इस प्रोग्राम ने जवाब नहीं दिया, इसलिए Islet ने इसे छेड़ा नहीं।"
+
+#: BarControl.cs
+msgid "This terminal does not say what is selected. Copy it there first."
+msgstr "यह टर्मिनल नहीं बताता कि क्या चुना गया है। पहले वहीं कॉपी कर लें।"
+
+#: BarControl.cs
+msgid "Another program is using the clipboard. Try again."
+msgstr "कोई और प्रोग्राम क्लिपबोर्ड इस्तेमाल कर रहा है। फिर कोशिश करें।"
+
+#: BarControl.cs
+msgid "Islet could not have put back what is on the clipboard now, so it left it alone."
+msgstr "क्लिपबोर्ड पर अभी जो है, उसे Islet वापस नहीं रख पाता, इसलिए उसने उसे छेड़ा नहीं।"
+
+#: BarControl.cs
+msgid "Let go of the keys and try again."
+msgstr "कुंजियाँ छोड़कर फिर कोशिश करें।"
+
+#: BarControl.cs
+msgid "That is too much text."
+msgstr "यह टेक्स्ट बहुत ज़्यादा है।"
+
+#: BarControl.cs
+msgid "The selection changed in the meantime, so nothing was replaced."
+msgstr "इस बीच चुना हुआ टेक्स्ट बदल गया, इसलिए कुछ नहीं बदला गया।"
+
+#: BarControl.cs
+msgid "This text cannot be changed where it is. Here is the new text."
+msgstr "यह टेक्स्ट अपनी जगह पर बदला नहीं जा सकता। नया टेक्स्ट यह रहा।"
+
+#: BarControl.cs
+msgid "Several pieces are selected, so nothing was replaced. Here is the new text."
+msgstr "कई हिस्से चुने हुए हैं, इसलिए कुछ नहीं बदला गया। नया टेक्स्ट यह रहा।"
+
+#: BarControl.cs
+msgid "The program did not take the new text. Here it is."
+msgstr "प्रोग्राम ने नया टेक्स्ट नहीं लिया। वह यह रहा।"
+
+#: BarControl.cs
+msgid "No text is selected, or this program does not say."
+msgstr "कोई टेक्स्ट चुना हुआ नहीं है, या यह प्रोग्राम बताता नहीं है।"
+
+#: BarWindow.cs
+msgid "Islet: actions for the selected text"
+msgstr "Islet: चुने हुए टेक्स्ट के लिए काम"
+
+#: ReadingNotice.cs
+msgid "Islet: reading aloud"
+msgstr "Islet: बोलकर पढ़ रहा है"
+
+#: ReadingNotice.cs
+msgid "{number} of {all}"
+msgstr "{all} में से {number}"
+
+#: ReadingNotice.cs
+msgid "Sentence {number} of {all}"
+msgstr "{all} में से वाक्य {number}"
+
+#: ReadingNotice.cs
+msgid "Paused"
+msgstr "रुका हुआ है"
+
+#: ReadingNotice.cs
+msgid "Reading aloud"
+msgstr "बोलकर पढ़ रहा है"
+
+#: ReadingNotice.cs
+msgid "Resume"
+msgstr "जारी रखें"
+
+#: ReadingNotice.cs
+msgid "Pause"
+msgstr "रोकें"
+
+#: ReadingNotice.cs
+msgid "Go on reading"
+msgstr "आगे पढ़ना जारी रखें"
+
+#: ReadingNotice.cs
+#: TextToolsCommands.cs
+msgid "Pause the reading"
+msgstr "पढ़ना थोड़ी देर रोकें"
+
+#: ReadingNotice.cs
+msgid "Stop"
+msgstr "बंद करें"
+
+#: ReadingNotice.cs
+msgid "Stop reading"
+msgstr "पढ़ना बंद करें"
+
+#: ReadingNotice.cs
+msgid "Sentence before"
+msgstr "पिछला वाक्य"
+
+#: ReadingNotice.cs
+msgid "Next sentence"
+msgstr "अगला वाक्य"
+
+#: ReadingNotice.cs
+msgid "Speed: {speedName}. Press for the next one."
+msgstr "रफ़्तार: {speedName}। अगली के लिए दबाएँ।"
+
+#: ReadingNotice.cs
+msgid "Voices are added in Windows, under Settings > Time & language > Speech > Manage voices. They are free. Islet does not download them for you."
+msgstr "आवाज़ें Windows में जोड़ी जाती हैं: सेटिंग्स > समय और भाषा > स्पीच > आवाज़ें प्रबंधित करें (Settings > Time & language > Speech > Manage voices)। ये मुफ़्त हैं। Islet इन्हें आपके लिए डाउनलोड नहीं करता।"
+
+#: ReadingNotice.cs
+#: TextToolsSettingsView.cs
+msgid "Open Windows' settings"
+msgstr "Windows की सेटिंग्स खोलें"
+
+#: ReadingNotice.cs
+#: TextToolsSettingsView.cs
+msgid "Open the Speech page of Windows' settings"
+msgstr "Windows की सेटिंग्स का स्पीच पेज खोलें"
+
+#: ReadingNotice.cs
+msgid "Close this notice"
+msgstr "यह सूचना बंद करें"
+
+#: Reader.cs
+msgid "There is no voice in this Windows."
+msgstr "इस Windows में कोई आवाज़ नहीं है।"
+
+#: Reader.cs
+msgid "Windows has no voice for {languages} yet."
+msgstr "Windows में अभी {languages} के लिए कोई आवाज़ नहीं है।"
+
+#: Reader.cs
+msgid "{left} sentence is left out, because Windows has no voice for {languages}."
+msgid_plural "{left} sentences are left out, because Windows has no voice for {languages}."
+msgstr[0] "{left} वाक्य छोड़ दिया गया, क्योंकि Windows में {languages} के लिए कोई आवाज़ नहीं है।"
+msgstr[1] "{left} वाक्य छोड़ दिए गए, क्योंकि Windows में {languages} के लिए कोई आवाज़ नहीं है।"
+
+#: Reader.cs
+msgid "There are no words to read."
+msgstr "पढ़ने के लिए कोई शब्द नहीं है।"
+
+#: Reader.cs
+msgid "Windows could not play the voice. Is there something to hear it with?"
+msgstr "Windows आवाज़ नहीं चला पाया। क्या स्पीकर या हेडफ़ोन लगा है?"
+
+#: Voices.cs
+msgid "English"
+msgstr "अंग्रेज़ी"
+
+#: Voices.cs
+msgid "Hindi"
+msgstr "हिन्दी"
+
+#: TextToolsCommands.cs
+msgid "Go on reading aloud"
+msgstr "बोलकर पढ़ना जारी रखें"
+
+#: TextToolsCommands.cs
+msgid "Stop reading aloud"
+msgstr "बोलकर पढ़ना बंद करें"
+
+#: TextToolsCommands.cs
+msgid "Show the actions for the selected text"
+msgstr "चुने हुए टेक्स्ट के लिए काम दिखाएँ"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: TextToolsCommands.cs
+msgctxt "search words"
+msgid "selection selected text case capitals words count search quotes brackets speak voice listen"
+msgstr "चुना हुआ टेक्स्ट अक्षर बड़े छोटे शब्द गिनती खोज उद्धरण ब्रैकेट बोलना आवाज़ सुनना पढ़ना"
+
+#: TextToolsCommands.cs
+msgid "Read the selected text aloud, or stop reading"
+msgstr "चुना हुआ टेक्स्ट बोलकर पढ़ें, या पढ़ना बंद करें"
+
+#: TextToolsCommands.cs
+msgid "Pause the reading, or go on"
+msgstr "पढ़ना रोकें, या जारी रखें"
+
+#: TextToolsModule.cs
+msgid "Text Tools"
+msgstr "टेक्स्ट टूल्स"
+
+#: TextToolsModule.cs
+msgid "Select text anywhere and press a shortcut: search for it, change its case, tidy it, count it, or have it read aloud."
+msgstr "कहीं भी टेक्स्ट चुनें और शॉर्टकट दबाएँ: उसे खोजें, उसके अक्षर बड़े या छोटे करें, साफ़-सुथरा करें, गिनें, या बोलकर पढ़वाएँ।"
+
+#: TextToolsSettingsView.cs
+msgid "THE BAR"
+msgstr "पट्टी"
+
+#: TextToolsSettingsView.cs
+msgid "Select some text first. The arrow keys and Tab choose an action, Enter does it and Escape closes the bar. Any other key goes to your program as always, and closes the bar too."
+msgstr "पहले कोई टेक्स्ट चुनें। तीर वाली कुंजियों और Tab से काम चुनें, Enter से वह हो जाता है और Escape से पट्टी बंद होती है। बाकी हर कुंजी हमेशा की तरह आपके प्रोग्राम को जाती है, और पट्टी भी बंद कर देती है।"
+
+#: TextToolsSettingsView.cs
+msgid "An action that changes the text puts the new text in the same place. Undo in that program, Ctrl+Z as a rule, brings the old text back."
+msgstr "टेक्स्ट बदलने वाला काम नया टेक्स्ट उसी जगह रखता है। उस प्रोग्राम का Undo, आम तौर पर Ctrl+Z, पुराना टेक्स्ट वापस ले आता है।"
+
+#: TextToolsSettingsView.cs
+msgid "Show the bar by itself when I select text with the mouse"
+msgstr "जब मैं माउस से टेक्स्ट चुनूँ तो पट्टी अपने-आप दिखाएँ"
+
+#: TextToolsSettingsView.cs
+msgid "It then goes away after six seconds unless you use it, and takes no key but Escape. It cannot come by itself for text selected with the keyboard, or in a program that does not say what is selected."
+msgstr "तब इस्तेमाल न करने पर वह छह सेकंड बाद चली जाती है, और Escape के अलावा कोई कुंजी नहीं लेती। कीबोर्ड से चुने हुए टेक्स्ट पर, या ऐसे प्रोग्राम में जो नहीं बताता कि क्या चुना गया है, वह अपने-आप नहीं आ सकती।"
+
+#: TextToolsSettingsView.cs
+msgid "ACTIONS"
+msgstr "काम"
+
+#: TextToolsSettingsView.cs
+msgid "The bar has the ones you tick, in this order. It leaves out those that make no sense for the text, such as opening a link when there is none."
+msgstr "पट्टी में वही काम होते हैं जिन पर आप निशान लगाते हैं, इसी क्रम में। जो टेक्स्ट पर लागू नहीं होते वे छूट जाते हैं, जैसे लिंक न होने पर लिंक खोलना।"
+
+#: TextToolsSettingsView.cs
+msgid "Start again"
+msgstr "फिर से शुरू करें"
+
+#: TextToolsSettingsView.cs
+msgid "Bring back all the actions in their first order"
+msgstr "सारे काम पहले वाले क्रम में वापस लाएँ"
+
+#: TextToolsSettingsView.cs
+msgid "Search the web with"
+msgstr "वेब पर इससे खोजें"
+
+#: TextToolsSettingsView.cs
+msgid "Searching and opening a link hand the text to your own browser, which sends it to that site. Nothing else here leaves your computer."
+msgstr "खोजने और लिंक खोलने पर टेक्स्ट आपके अपने ब्राउज़र को दिया जाता है, जो उसे उस साइट को भेजता है। इसके अलावा यहाँ से कुछ भी आपके कंप्यूटर से बाहर नहीं जाता।"
+
+#: TextToolsSettingsView.cs
+msgid "READ ALOUD"
+msgstr "बोलकर पढ़ना"
+
+#: TextToolsSettingsView.cs
+msgid "Uses the voices that are installed in Windows, without the internet. Islet looks at the language of each sentence and takes the voice you chose for it."
+msgstr "यह Windows में मौजूद आवाज़ें इस्तेमाल करता है, बिना इंटरनेट के। Islet हर वाक्य की भाषा देखता है और उसके लिए आपकी चुनी हुई आवाज़ लेता है।"
+
+#: TextToolsSettingsView.cs
+msgid "Speed"
+msgstr "रफ़्तार"
+
+#: TextToolsSettingsView.cs
+msgid "Speed of reading"
+msgstr "पढ़ने की रफ़्तार"
+
+#: TextToolsSettingsView.cs
+msgid "More voices and languages are added in Windows, under Settings > Time & language > Speech > Manage voices. The natural voices of Narrator are only for Narrator, so they are not in these lists."
+msgstr "और आवाज़ें और भाषाएँ Windows में जोड़ी जाती हैं: सेटिंग्स > समय और भाषा > स्पीच > आवाज़ें प्रबंधित करें (Settings > Time & language > Speech > Manage voices)। नैरेटर की नैचुरल आवाज़ें सिर्फ़ नैरेटर के लिए हैं, इसलिए वे इन सूचियों में नहीं हैं।"
+
+#: TextToolsSettingsView.cs
+msgid "WHERE IT WORKS"
+msgstr "यह कहाँ काम करता है"
+
+#: TextToolsSettingsView.cs
+msgid "Most programs say what is selected when they are asked, the way a screen reader asks. Where one does not, Islet copies the text with Ctrl+Insert, reads it, and puts everything that was on the clipboard back."
+msgstr "ज़्यादातर प्रोग्राम पूछने पर बता देते हैं कि क्या चुना गया है, जैसे स्क्रीन रीडर पूछता है। जो नहीं बताता, वहाँ Islet Ctrl+Insert से टेक्स्ट कॉपी करता है, उसे पढ़ता है, और क्लिपबोर्ड पर पहले जो भी था उसे वापस रख देता है।"
+
+#: TextToolsSettingsView.cs
+msgid "These do not work: password boxes, programs that run as administrator, terminals that do not say what is selected, most games, remote desktops and virtual machines, and text in pictures or scanned pages."
+msgstr "इनमें यह काम नहीं करता: पासवर्ड के बॉक्स, एडमिनिस्ट्रेटर के रूप में चलने वाले प्रोग्राम, ऐसे टर्मिनल जो नहीं बताते कि क्या चुना गया है, ज़्यादातर गेम, रिमोट डेस्कटॉप और वर्चुअल मशीन, और तस्वीरों या स्कैन किए हुए पन्नों का टेक्स्ट।"
+
+#: TextToolsSettingsView.cs
+msgid "Text on a web page or in a PDF can be read, and not changed: the bar then shows the new text for you to copy. In a word processor the changed text may lose its bold and its links."
+msgstr "वेब पेज या PDF का टेक्स्ट पढ़ा जा सकता है, बदला नहीं जा सकता: तब पट्टी नया टेक्स्ट दिखाती है ताकि आप उसे कॉपी कर लें। वर्ड प्रोसेसर में बदले हुए टेक्स्ट के बोल्ड अक्षर और लिंक हट सकते हैं।"
+
+#: TextToolsSettingsView.cs
+msgid "WHAT HAPPENS TO YOUR TEXT"
+msgstr "आपके टेक्स्ट का क्या होता है"
+
+#: TextToolsSettingsView.cs
+msgid "It is in memory while the bar is open or while it is read aloud, and is then forgotten. It is never saved, and never in Islet's log or backups."
+msgstr "वह मेमोरी में तभी तक रहता है जब तक पट्टी खुली है या उसे बोलकर पढ़ा जा रहा है, फिर भुला दिया जाता है। वह कभी सेव नहीं होता, और Islet के लॉग या बैकअप में कभी नहीं जाता।"
+
+#: TextToolsSettingsView.cs
+msgid "When the clipboard has to be used, Islet's own history leaves it out, and Windows and other clipboard programs are asked not to keep it. Another program that ignores that may still see it."
+msgstr "जब क्लिपबोर्ड इस्तेमाल करना पड़े, तो Islet की अपनी हिस्ट्री उसे छोड़ देती है, और Windows और दूसरे क्लिपबोर्ड प्रोग्रामों से कहा जाता है कि उसे न रखें। जो प्रोग्राम यह नहीं मानता, वह उसे फिर भी देख सकता है।"
+
+#: TextToolsSettingsView.cs
+msgid "Text Tools is switched off. Switch it on at the top of this page to use it."
+msgstr "टेक्स्ट टूल्स बंद है। इस्तेमाल करने के लिए इसे इस पेज के ऊपर से चालू करें।"
+
+#: TextToolsSettingsView.cs
+msgid "There is no shortcut yet. Choose one on the Shortcuts page, or start from the command palette."
+msgstr "अभी कोई शॉर्टकट नहीं है। Shortcuts पेज पर एक चुनें, या कमांड पैलेट से शुरू करें।"
+
+#: TextToolsSettingsView.cs
+msgid "Select text in any program and press {key}. The shortcut can be changed on the Shortcuts page."
+msgstr "किसी भी प्रोग्राम में टेक्स्ट चुनें और {key} दबाएँ। शॉर्टकट Shortcuts पेज पर बदला जा सकता है।"
+
+#: TextToolsSettingsView.cs
+msgid "Move {name} up"
+msgstr "{name}: ऊपर ले जाएँ"
+
+#: TextToolsSettingsView.cs
+msgid "Move {name} down"
+msgstr "{name}: नीचे ले जाएँ"
+
+#: TextToolsSettingsView.cs
+msgid "{name}: Windows has no voice for it yet, so Islet cannot read it aloud."
+msgstr "{name}: Windows में अभी इसकी कोई आवाज़ नहीं है, इसलिए Islet इसे बोलकर नहीं पढ़ सकता।"
+
+#: TextToolsSettingsView.cs
+msgid "Voice for {name}"
+msgstr "{name} की आवाज़"
+
+#: TextToolsSettingsView.cs
+msgid "Try it"
+msgstr "सुनकर देखें"
+
+#: TextToolsSettingsView.cs
+msgid "Hear the voice for English"
+msgstr "अंग्रेज़ी की आवाज़ सुनें"
