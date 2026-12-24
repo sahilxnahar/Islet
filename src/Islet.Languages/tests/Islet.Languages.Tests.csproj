@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the ones beside every module: no test
+    framework, no packages, one `dotnet run`.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Languages.Tests</RootNamespace>
+    <AssemblyName>Islet.Languages.Tests</AssemblyName>
+
+    <!-- The setting is built into the app only, so it is built in here to be checked. -->
+    <IsletLanguagePicker>true</IsletLanguagePicker>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\tool\Islet.Languages.Tool.csproj" />
+    <ProjectReference Include="..\..\Islet.Core\Islet.Core.csproj" />
+
+    <!-- Read by the tool as source while it runs as a program. See the file. -->
+    <None Include="Agreement.cs" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The page as it is written, beside the page it was made into. An item cannot be both. -->
+  <Target Name="CopyTestPage" AfterTargets="Build">
+    <Copy SourceFiles="TestPage.xaml" DestinationFiles="$(OutDir)TestPage.xaml.txt" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Import Project="..\..\Islet.Core\Languages\Languages.targets" />
+
+</Project>

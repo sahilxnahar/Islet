@@ -167,7 +167,8 @@ before any of this.
 .\run-checks.ps1
 ```
 
-124 of them, all arithmetic. `PomodoroClock` is told what time it is on every call, so
+149 of them, nearly all arithmetic. The rest are what the module says in English, in
+Hindi and in the pretend language. `PomodoroClock` is told what time it is on every call, so
 a day of focus blocks runs through in microseconds and the same instants come out the
 same way every run. Nothing opens a window, starts a dispatcher timer, writes to
 `%APPDATA%` or goes near the network; the settings round trip works inside a throwaway
@@ -192,6 +193,7 @@ dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release --
 dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release -- shot <folder>
 dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release -- survive
 dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release -- quiet
+dotnet run --project harness\Islet.Modules.Pomodoro.Harness.csproj -c Release -- languages <folder>
 ```
 
 `live` puts a real island on the real screen with a one-minute block counting down in

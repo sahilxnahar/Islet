@@ -1,0 +1,54 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+-->
+<Project>
+
+  <!--
+    One line at the end of a project file says that its text can be translated:
+
+      <Import Project="..\Islet.Core\Languages\Languages.targets" />
+
+    It puts Tr and Plural in scope, adds PageText.Translate if the project has pages, and
+    carries the project's translations to a "languages" folder beside Islet.exe. It is
+    also the mark the tool goes by: src\Islet.Languages\run-checks.ps1 holds a project
+    with this line to the rules and only counts what is in the others.
+
+    A project keeps its own file for each language, so two people converting two modules
+    never change the same one.
+  -->
+
+  <PropertyGroup>
+    <!-- The setting itself, and the file that names each language, go with the app. "Starts
+         with", because WPF compiles a project twice and calls the first Islet.App_something. -->
+    <IsletLanguagePicker Condition="'$(IsletLanguagePicker)' == '' And $(MSBuildProjectName.StartsWith('Islet.App'))">true</IsletLanguagePicker>
+
+    <DefineConstants Condition="'$(UseWPF)' == 'true'">$(DefineConstants);ISLET_PAGES</DefineConstants>
+    <DefineConstants Condition="'$(IsletLanguagePicker)' == 'true'">$(DefineConstants);ISLET_LANGUAGE_PICKER</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Islet.Core.Languages" />
+    <Using Include="Islet.Core.Languages.Words" Static="true" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseWPF)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)PageText.cs" Link="Languages\PageText.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(IsletLanguagePicker)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)LanguagePicker.cs" Link="Languages\LanguagePicker.cs" />
+    <None Include="$(MSBuildThisFileDirectory)*\Islet.Languages.po"
+          Link="languages\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    Named one language at a time by MSBuild's own wildcard, so a new folder is picked up
+    without a change here.
+  -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)*\$(MSBuildProjectName).po"
+          Link="languages\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

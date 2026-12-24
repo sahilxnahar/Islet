@@ -20,9 +20,9 @@ public sealed partial class PomodoroModule : IOffersCommands
         {
             Id = "pomodoro.toggle",
             Title = MenuText,
-            Subtitle = running ? Left(clock!) : "Counts down in the island",
+            Subtitle = running ? Left(clock!) : Tr("Counts down in the island"),
             Glyph = Glyph,
-            Keywords = "pomodoro timer countdown concentrate work deep start resume hold",
+            Keywords = TrKeywords("pomodoro timer countdown concentrate work deep start resume hold"),
             Run = _ =>
             {
                 Toggle();
@@ -37,11 +37,11 @@ public sealed partial class PomodoroModule : IOffersCommands
         yield return new ModuleCommand
         {
             Id = "pomodoro.skip",
-            Title = focus ? "Skip the rest of the focus block" : "Skip the break",
+            Title = focus ? Tr("Skip the rest of the focus block") : Tr("Skip the break"),
             Subtitle = Left(clock),
             Glyph = Glyph,
-            Keywords = "pomodoro timer next",
-            Confirm = focus ? "End this focus block early?" : null,
+            Keywords = TrKeywords("pomodoro timer next"),
+            Confirm = focus ? Tr("End this focus block early?") : null,
             Run = _ =>
             {
                 Apply(c => c.Skip(Now));
@@ -52,15 +52,15 @@ public sealed partial class PomodoroModule : IOffersCommands
         yield return new ModuleCommand
         {
             Id = "pomodoro.stop",
-            Title = "Stop the focus timer",
+            Title = Tr("Stop the focus timer"),
             Subtitle = Left(clock),
             Glyph = Glyph,
-            Keywords = "pomodoro cancel end reset quit",
-            Confirm = "Stop the timer? This block and the count of finished ones are lost.",
+            Keywords = TrKeywords("pomodoro cancel end reset quit"),
+            Confirm = Tr("Stop the timer? This block and the count of finished ones are lost."),
             Run = _ =>
             {
                 Apply(c => c.Stop());
-                return "The focus timer is stopped.";
+                return Tr("The focus timer is stopped.");
             },
         };
     }
@@ -68,6 +68,9 @@ public sealed partial class PomodoroModule : IOffersCommands
     private static string Left(PomodoroClock clock)
     {
         var minutes = (int)Math.Ceiling(clock.Remaining(Now).TotalMinutes);
-        return $"{minutes} minute{(minutes == 1 ? "" : "s")} left{(clock.IsPaused ? ", paused" : "")}";
+
+        return clock.IsPaused
+            ? Plural(minutes, $"{minutes} minute left, paused", $"{minutes} minutes left, paused")
+            : Plural(minutes, $"{minutes} minute left", $"{minutes} minutes left");
     }
 }

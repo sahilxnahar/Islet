@@ -1,0 +1,221 @@
+# Islet in Hindi: the text of Islet.Modules.Pomodoro.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. Written with everyday words in mind: टाइमर, ब्रेक
+# and नोटिफ़िकेशन, because that is what people say. If something reads oddly, it probably
+# is odd: please change it.
+#
+# A "focus block" is फ़ोकस सेशन all through, because ब्लॉक is what is done to a phone number.
+# Page names (Dynamic Island, Shortcuts) are in English for as long as those pages are.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: PomodoroCommands.cs
+msgid "Counts down in the island"
+msgstr "आइलैंड में उलटी गिनती चलती है"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PomodoroCommands.cs
+msgctxt "search words"
+msgid "pomodoro timer countdown concentrate work deep start resume hold"
+msgstr "पोमोडोरो टाइमर फ़ोकस ध्यान काम पढ़ाई शुरू जारी पॉज़ रोकें उलटी गिनती"
+
+#: PomodoroCommands.cs
+msgid "Skip the rest of the focus block"
+msgstr "बाकी फ़ोकस सेशन छोड़ें"
+
+#: PomodoroCommands.cs
+msgid "Skip the break"
+msgstr "ब्रेक छोड़ें"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PomodoroCommands.cs
+msgctxt "search words"
+msgid "pomodoro timer next"
+msgstr "पोमोडोरो टाइमर अगला छोड़ें"
+
+#: PomodoroCommands.cs
+msgid "End this focus block early?"
+msgstr "यह फ़ोकस सेशन समय से पहले खत्म करें?"
+
+#: PomodoroCommands.cs
+msgid "Stop the focus timer"
+msgstr "फ़ोकस टाइमर बंद करें"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PomodoroCommands.cs
+msgctxt "search words"
+msgid "pomodoro cancel end reset quit"
+msgstr "पोमोडोरो टाइमर बंद रद्द खत्म रीसेट"
+
+#: PomodoroCommands.cs
+msgid "Stop the timer? This block and the count of finished ones are lost."
+msgstr "टाइमर बंद करें? यह सेशन और पूरे हो चुके सेशन की गिनती मिट जाएगी।"
+
+#: PomodoroCommands.cs
+msgid "The focus timer is stopped."
+msgstr "फ़ोकस टाइमर बंद हो गया है।"
+
+#: PomodoroCommands.cs
+msgid "{minutes} minute left, paused"
+msgid_plural "{minutes} minutes left, paused"
+msgstr[0] "{minutes} मिनट बाकी, अभी पॉज़ है"
+msgstr[1] "{minutes} मिनट बाकी, अभी पॉज़ है"
+
+#: PomodoroCommands.cs
+msgid "{minutes} minute left"
+msgid_plural "{minutes} minutes left"
+msgstr[0] "{minutes} मिनट बाकी"
+msgstr[1] "{minutes} मिनट बाकी"
+
+#: PomodoroModule.cs
+msgid "Pomodoro"
+msgstr "पोमोडोरो"
+
+#: PomodoroModule.cs
+msgid "A focus timer in the island: a block of work, then a break, counting down in the pill."
+msgstr "आइलैंड में फ़ोकस टाइमर: कुछ देर काम, फिर ब्रेक। बचा हुआ समय आइलैंड की छोटी पट्टी में दिखता रहता है।"
+
+#: PomodoroModule.cs
+msgid "Start or pause a focus block"
+msgstr "फ़ोकस सेशन शुरू या पॉज़ करें"
+
+#: PomodoroModule.cs
+msgid "Carry on with the focus block"
+msgstr "फ़ोकस सेशन जारी रखें"
+
+#: PomodoroModule.cs
+msgid "Pause the focus block"
+msgstr "फ़ोकस सेशन पॉज़ करें"
+
+#: PomodoroModule.cs
+msgid "Start a focus block"
+msgstr "फ़ोकस सेशन शुरू करें"
+
+#: PomodoroModule.cs
+msgid "Focus block done — take the long break"
+msgstr "फ़ोकस सेशन पूरा — अब लंबा ब्रेक लें"
+
+#: PomodoroModule.cs
+msgid "Focus block done"
+msgstr "फ़ोकस सेशन पूरा हुआ"
+
+#: PomodoroModule.cs
+msgid "Break over"
+msgstr "ब्रेक खत्म हुआ"
+
+#: PomodoroModule.cs
+msgid "The focus block ended while you were away"
+msgstr "जब आप यहाँ नहीं थे, तब फ़ोकस सेशन खत्म हो गया"
+
+#: PomodoroModule.cs
+msgid "Nothing was started in its place."
+msgstr "उसके बाद कुछ शुरू नहीं किया गया।"
+
+#: PomodoroModule.cs
+msgid "A {minutes}-minute focus is ready when you are."
+msgstr "{minutes} मिनट का फ़ोकस सेशन तैयार है, जब चाहें शुरू करें।"
+
+#: PomodoroModule.cs
+msgid "A {minutes}-minute focus has started."
+msgstr "{minutes} मिनट का फ़ोकस सेशन शुरू हो गया है।"
+
+#: PomodoroModule.cs
+msgid "A {minutes}-minute break is ready when you are."
+msgstr "{minutes} मिनट का ब्रेक तैयार है, जब चाहें शुरू करें।"
+
+#: PomodoroModule.cs
+msgid "A {minutes}-minute break has started."
+msgstr "{minutes} मिनट का ब्रेक शुरू हो गया है।"
+
+#: PomodoroSettingsView.xaml
+msgid "HOW LONG"
+msgstr "कितनी देर"
+
+#: PomodoroSettingsView.xaml
+msgid "A focus block"
+msgstr "फ़ोकस सेशन"
+
+#: PomodoroSettingsView.xaml
+msgid "The break after it"
+msgstr "उसके बाद का ब्रेक"
+
+#: PomodoroSettingsView.xaml
+msgid "The longer break"
+msgstr "लंबा ब्रेक"
+
+#: PomodoroSettingsView.xaml
+msgid "Long break after"
+msgstr "लंबे ब्रेक से पहले"
+
+#: PomodoroSettingsView.xaml
+msgid "A change here applies to the next block. One already counting down is left alone — shortening it would end it, possibly in the past."
+msgstr "यहाँ किया गया बदलाव अगले सेशन से लागू होगा। जो सेशन अभी चल रहा है, वह वैसा ही रहेगा — उसे छोटा करने पर वह बीच में ही खत्म हो सकता है।"
+
+#: PomodoroSettingsView.xaml
+msgid "WHAT HAPPENS NEXT"
+msgstr "इसके बाद क्या होगा"
+
+#: PomodoroSettingsView.xaml
+msgid "Start the break on its own"
+msgstr "ब्रेक अपने-आप शुरू करें"
+
+#: PomodoroSettingsView.xaml
+msgid "A break you have to press a button for is a break that does not happen."
+msgstr "जिस ब्रेक के लिए बटन दबाना पड़े, वह ब्रेक लिया ही नहीं जाता।"
+
+#: PomodoroSettingsView.xaml
+msgid "Start the next focus block on its own"
+msgstr "अगला फ़ोकस सेशन अपने-आप शुरू करें"
+
+#: PomodoroSettingsView.xaml
+msgid "Off by default. With it off the island shows the next block ready at its full length, waiting for you."
+msgstr "यह पहले से बंद रहता है। बंद रहने पर आइलैंड अगला सेशन पूरे समय के साथ तैयार दिखाता है और आपके शुरू करने का इंतज़ार करता है।"
+
+#: PomodoroSettingsView.xaml
+msgid "WHILE YOU FOCUS"
+msgstr "फ़ोकस के दौरान"
+
+#: PomodoroSettingsView.xaml
+msgid "Silence Windows notifications"
+msgstr "Windows के नोटिफ़िकेशन शांत रखें"
+
+#: PomodoroSettingsView.xaml
+msgid "Turns on Windows' Do Not Disturb while a focus block counts down, and turns it off for a break, a pause or a stop. Notifications wait for you in the notification centre, and anything you marked as a priority in Windows still comes through. Islet's own alerts wait there too. If Do Not Disturb was already on, Islet leaves it on."
+msgstr "फ़ोकस सेशन चलते समय Windows का ‘परेशान न करें’ चालू हो जाता है, और ब्रेक, पॉज़ या टाइमर बंद होने पर बंद हो जाता है। नोटिफ़िकेशन सूचना केंद्र में आपका इंतज़ार करते हैं, और जिन्हें आपने Windows में प्राथमिकता दी है वे फिर भी दिखते हैं। Islet के अपने अलर्ट भी वहीं रुकते हैं। अगर ‘परेशान न करें’ पहले से चालू था, तो Islet उसे चालू ही रहने देता है।"
+
+#: PomodoroSettingsView.xaml
+msgid "WHERE IT IS"
+msgstr "यह कहाँ दिखता है"
+
+#: PomodoroSettingsView.xaml
+msgid "The block counts down in the island: in the pill while it is closed, with buttons when you point at it. It keeps going if the island is hidden, moved, rebuilt by a settings change, or switched off — the timer belongs to Islet, and the island is one view of it."
+msgstr "बचा हुआ समय आइलैंड में दिखता है: सिमटा हो तो छोटी पट्टी में, और माउस ले जाने पर बटनों के साथ। आइलैंड छिपा हो, दूसरी जगह हो, सेटिंग बदलने से दोबारा बना हो या बंद हो, तब भी टाइमर चलता रहता है — टाइमर Islet का है, आइलैंड बस उसे दिखाता है।"
+
+#: PomodoroSettingsView.xaml
+msgid "Whether the island shows it at all is on the Dynamic Island page, under what it shows. There is a shortcut for starting and pausing a block on the Shortcuts page; it is bound to nothing until you give it a key."
+msgstr "आइलैंड इसे दिखाए या नहीं, यह Dynamic Island पेज पर चुना जाता है, जहाँ दिखाई जाने वाली चीज़ें हैं। सेशन शुरू और पॉज़ करने का शॉर्टकट Shortcuts पेज पर है; जब तक आप उसे कोई बटन नहीं देते, वह कुछ नहीं करता।"
+
+#: PomodoroSettingsView.xaml.cs
+msgid "This copy of Windows does not let Islet turn Do Not Disturb on, so the timer runs without it."
+msgstr "यह Windows Islet को ‘परेशान न करें’ चालू नहीं करने देता, इसलिए टाइमर उसके बिना चलता है।"
+
+#: PomodoroSettingsView.xaml.cs
+msgid "{value} minute"
+msgid_plural "{value} minutes"
+msgstr[0] "{value} मिनट"
+msgstr[1] "{value} मिनट"
+
+#: PomodoroSettingsView.xaml.cs
+msgid "{value} block"
+msgid_plural "{value} blocks"
+msgstr[0] "{value} सेशन"
+msgstr[1] "{value} सेशन"

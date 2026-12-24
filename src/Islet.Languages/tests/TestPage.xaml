@@ -1,0 +1,54 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+-->
+<!-- One of everything a page can say something with. -->
+<UserControl x:Class="Islet.Languages.Tests.TestPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:Islet.Core.Languages">
+    <UserControl.Resources>
+        <DataTemplate x:Key="Row">
+            <TextBlock Text="{l:Tr 'In a template, isn\'t it'}" />
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock x:Name="Attribute" Text="An attribute" />
+        <TextBlock x:Name="Inside">Between   the
+            tags</TextBlock>
+        <TextBlock x:Name="Runs"><Run Text="A run" /></TextBlock>
+        <TextBlock x:Name="Bound" Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+        <Button x:Name="Press" Content="Press me" ToolTip="What it does" AutomationProperties.Name="Press the button"
+                AutomationProperties.HelpText="Some help">
+            <Button.ContextMenu>
+                <ContextMenu>
+                    <MenuItem x:Name="Menu" Header="In a menu" />
+                </ContextMenu>
+            </Button.ContextMenu>
+        </Button>
+        <Button x:Name="Verb" Content="{l:Tr Open, Meaning='button'}" />
+        <CheckBox x:Name="Tick" Content="Tick me" />
+        <ComboBox x:Name="List">
+            <ComboBoxItem Content="First of the list" />
+        </ComboBox>
+        <GroupBox x:Name="Group" Header="A group" />
+        <Expander x:Name="Nested" Header="Opens">
+            <TextBlock x:Name="Deep" Text="Deep inside" />
+        </Expander>
+        <TextBox x:Name="Typed" Text="Somebody typed this" />
+        <DataGrid x:Name="Grid">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="A column" />
+            </DataGrid.Columns>
+        </DataGrid>
+        <ListView x:Name="Listing">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="Another column" />
+                </GridView>
+            </ListView.View>
+        </ListView>
+        <ContentControl x:Name="Templated" ContentTemplate="{StaticResource Row}" Content="{Binding}" />
+        <TextBlock x:Name="Untranslated" Text="Nobody has translated this" />
+    </StackPanel>
+</UserControl>

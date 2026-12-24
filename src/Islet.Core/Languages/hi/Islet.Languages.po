@@ -1,0 +1,44 @@
+# Islet in Hindi: the text of Islet.Languages.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. Written with everyday words in mind: टाइमर, ब्रेक
+# and नोटिफ़िकेशन, because that is what people say. If something reads oddly, it probably
+# is odd: please change it.
+#
+# A "focus block" is फ़ोकस सेशन all through, because ब्लॉक is what is done to a phone number.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Islet-Name: हिन्दी\n"
+"X-Islet-Status: draft\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: LanguagePicker.cs
+msgid "Language"
+msgstr "भाषा"
+
+#: LanguagePicker.cs
+msgid "Restart Islet"
+msgstr "Islet को रीस्टार्ट करें"
+
+#: LanguagePicker.cs
+msgid "Same as Windows ({follows})"
+msgstr "Windows जैसी ({follows})"
+
+#: LanguagePicker.cs
+msgid "{name} (not finished)"
+msgstr "{name} (अधूरी)"
+
+#: LanguagePicker.cs
+msgid "Islet changes language when it next starts."
+msgstr "Islet अगली बार शुरू होने पर भाषा बदलेगा।"
+
+#: LanguagePicker.cs
+msgid "Anything that is not translated yet is shown in English."
+msgstr "जिसका अनुवाद अभी नहीं हुआ है, वह अंग्रेज़ी में दिखता है।"

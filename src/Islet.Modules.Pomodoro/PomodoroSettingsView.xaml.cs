@@ -31,6 +31,7 @@ public partial class PomodoroSettingsView : UserControl
         _save = save;
 
         InitializeComponent();
+        PageText.Translate(this);
 
         Load();
 
@@ -63,17 +64,17 @@ public partial class PomodoroSettingsView : UserControl
         if (!DoNotDisturb.Shared.IsAvailable)
         {
             SilenceNotifications.IsEnabled = false;
-            SilenceHint.Text = "This copy of Windows does not let Islet turn Do Not Disturb on, so the timer runs without it.";
+            SilenceHint.Text = Tr("This copy of Windows does not let Islet turn Do Not Disturb on, so the timer runs without it.");
         }
 
         _loading = false;
     }
 
     private static string Minutes(int value) =>
-        value.ToString(CultureInfo.CurrentCulture) + " minutes";
+        Plural(value, $"{value} minute", $"{value} minutes");
 
     private static string Blocks(int value) =>
-        value.ToString(CultureInfo.CurrentCulture) + " blocks";
+        Plural(value, $"{value} block", $"{value} blocks");
 
     /// <summary>
     /// Fills a list and selects the saved value.

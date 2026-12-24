@@ -28,7 +28,7 @@ namespace Islet.Modules.Pomodoro.Harness;
 /// a machine whose owner has theirs set to fifty. It does read the island's own
 /// settings file, because the island does, and it does not write that either.
 /// </summary>
-internal static class Harness
+internal static partial class Harness
 {
     private static readonly DateTime Began = DateTime.Now;
 
@@ -48,6 +48,7 @@ internal static class Harness
             "quiet" => Quiet(),
             "hold" => Hold(),
             "recover" => Recover(),
+            "languages" => Languages(args),
             _ => Help(),
         };
     }
@@ -62,6 +63,7 @@ internal static class Harness
         Console.WriteLine("  harness quiet                 real Do Not Disturb, through a block, a pause and a stop");
         Console.WriteLine("  harness hold                  start a silenced block and wait to be killed");
         Console.WriteLine("  harness recover               what the next start does about a run that was killed");
+        Console.WriteLine("  harness languages <folder>    the settings page and the notices in every language");
         return 1;
     }
 

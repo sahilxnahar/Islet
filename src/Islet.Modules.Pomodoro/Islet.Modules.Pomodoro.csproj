@@ -18,4 +18,7 @@
     <ProjectReference Include="..\Islet.Modules.DynamicIsland\Islet.Modules.DynamicIsland.csproj" />
   </ItemGroup>
 
+  <!-- Its text can be translated. Last, because it asks whether this is a WPF project. -->
+  <Import Project="..\Islet.Core\Languages\Languages.targets" />
+
 </Project>

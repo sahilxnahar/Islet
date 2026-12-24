@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Finds the text people see in Islet's source, and keeps the translation files in step
+    with it. A program for whoever is building Islet; no part of it is shipped.
+
+    It reads C# with the compiler's own parser, because a search for quotation marks
+    cannot tell a sentence from a registry path or see where a long one continues on the
+    next line. The parser is the one inside the SDK that is building this project, so
+    there is no package to add and no version to keep.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Islet.Languages.Tool</RootNamespace>
+    <AssemblyName>Islet.Languages.Tool</AssemblyName>
+    <CompilerFolder>$(MSBuildToolsPath)\Roslyn\bincore\</CompilerFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(CompilerFolder)Microsoft.CodeAnalysis.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(CompilerFolder)Microsoft.CodeAnalysis.CSharp.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>

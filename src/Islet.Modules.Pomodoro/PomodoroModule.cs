@@ -42,7 +42,7 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
     /// </summary>
     public const string ToggleShortcutId = "pomodoro.toggle";
 
-    /// <summary>The name this holds Do Not Disturb under.</summary>
+    /// <summary>The name this holds Do Not Disturb under. Not translated: it is a key, and goes in the log.</summary>
     private const string QuietFor = "a focus block";
 
     /// <summary>Segoe Fluent Icons: the stopwatch.</summary>
@@ -62,10 +62,10 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
 
     public string Id => "pomodoro";
 
-    public string Name => "Pomodoro";
+    public string Name => Tr("Pomodoro");
 
     public string Description =>
-        "A focus timer in the island: a block of work, then a break, counting down in the pill.";
+        Tr("A focus timer in the island: a block of work, then a break, counting down in the pill.");
 
     /// <summary>
     /// On by default. It starts nothing, shows nothing and reads nothing until
@@ -85,8 +85,11 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
         // Bound to nothing out of the box, like every shortcut added since the
         // registry existed. A module that claims a combination on first run is one
         // that breaks something the person already relies on.
+        //
+        // "Tools" is not translated here: the Shortcuts page groups by it, together with
+        // modules that say it in English, and is the place to translate it.
         ShortcutRegistry.Shared.Add(
-            new ShortcutAction(ToggleShortcutId, "Tools", "Start or pause a focus block", default),
+            new ShortcutAction(ToggleShortcutId, "Tools", Tr("Start or pause a focus block"), default),
             OnToggleShortcut);
     }
 
@@ -143,9 +146,9 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
     /// <summary>What the tray entry should say.</summary>
     public string MenuText => _clock switch
     {
-        { IsRunning: true, IsPaused: true } => "Carry on with the focus block",
-        { IsRunning: true } => "Pause the focus block",
-        _ => "Start a focus block",
+        { IsRunning: true, IsPaused: true } => Tr("Carry on with the focus block"),
+        { IsRunning: true } => Tr("Pause the focus block"),
+        _ => Tr("Start a focus block"),
     };
 
     // ---- the clock ----
@@ -337,41 +340,62 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
     /// </summary>
     private static void Say(PomodoroEvent what, PomodoroClock clock)
     {
-        var (title, detail) = what switch
+        // Whichever break the cycle moved to is already on the clock by the time this
+        // runs, held or running, so the title can name the long one.
+        var longBreak = clock.Phase == IslandTimerPhase.LongBreak;
+
+        // Not translated: the log is read by somebody else, whatever the island said it in.
+        var logged = what switch
         {
-            // Whichever break the cycle moved to is already on the clock by the time
-            // this runs, held or running, so the title can name the long one.
-            PomodoroEvent.FocusEnded => (
-                clock.Phase == IslandTimerPhase.LongBreak
-                    ? "Focus block done \u2014 take the long break"
-                    : "Focus block done",
-                Describe(clock)),
-
-            PomodoroEvent.BreakEnded => ("Break over", Describe(clock)),
-
-            PomodoroEvent.Lapsed => (
-                "The focus block ended while you were away",
-                "Nothing was started in its place."),
-
-            _ => ("", ""),
+            PomodoroEvent.FocusEnded when longBreak => "focus block done \u2014 take the long break",
+            PomodoroEvent.FocusEnded => "focus block done",
+            PomodoroEvent.BreakEnded => "break over",
+            PomodoroEvent.Lapsed => "the focus block ended while you were away",
+            _ => "",
         };
 
-        if (title.Length == 0) return;
+        if (logged.Length == 0) return;
 
-        Log.Write($"pomodoro: {title.ToLowerInvariant()} ({clock.CompletedBlocks} done)");
-        IslandTimer.Announce(new IslandTimerAnnouncement(Glyph, title, detail));
+        Log.Write($"pomodoro: {logged} ({clock.CompletedBlocks} done)");
+        IslandTimer.Announce(Notice(what, clock));
     }
 
-    /// <summary>The second line: what is happening now, in the fewest words that say it.</summary>
+    /// <summary>What the island is given to say.</summary>
+    internal static IslandTimerAnnouncement Notice(PomodoroEvent what, PomodoroClock clock) => what switch
+    {
+        PomodoroEvent.FocusEnded => new(
+            Glyph,
+            clock.Phase == IslandTimerPhase.LongBreak
+                ? Tr("Focus block done \u2014 take the long break")
+                : Tr("Focus block done"),
+            Describe(clock)),
+
+        PomodoroEvent.BreakEnded => new(Glyph, Tr("Break over"), Describe(clock)),
+
+        _ => new(
+            Glyph,
+            Tr("The focus block ended while you were away"),
+            Tr("Nothing was started in its place.")),
+    };
+
+    /// <summary>
+    /// The second line: what is happening now, in the fewest words that say it.
+    ///
+    /// Four whole sentences rather than one with "focus" or "break" dropped into it,
+    /// because other languages change the words around those two as well.
+    /// </summary>
     private static string Describe(PomodoroClock clock)
     {
         if (!clock.IsRunning) return "";
 
         var minutes = (int)Math.Round(clock.Total.TotalMinutes, MidpointRounding.AwayFromZero);
-        var what = clock.Phase == IslandTimerPhase.Focus ? "focus" : "break";
 
-        return clock.IsPaused
-            ? $"A {minutes}-minute {what} is ready when you are."
-            : $"A {minutes}-minute {what} has started.";
+        return (clock.Phase == IslandTimerPhase.Focus, clock.IsPaused) switch
+        {
+            (true, true) => Tr($"A {minutes}-minute focus is ready when you are."),
+            (true, false) => Tr($"A {minutes}-minute focus has started."),
+            (false, true) => Tr($"A {minutes}-minute break is ready when you are."),
+            (false, false) => Tr($"A {minutes}-minute break has started."),
+        };
     }
 }

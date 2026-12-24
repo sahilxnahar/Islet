@@ -30,7 +30,7 @@ namespace Islet.Modules.Pomodoro.Tests;
 /// on every call, so a day of focus blocks runs through in microseconds and the same
 /// instants come out the same way every run.
 /// </summary>
-internal static class Checks
+internal static partial class Checks
 {
     private static int _passed;
     private static int _failed;
@@ -55,6 +55,7 @@ internal static class Checks
         ReadoutChecks();
         QuietChecks();
         OptionsChecks();
+        LanguageChecks();
 
         Console.WriteLine();
         if (_failed == 0)
