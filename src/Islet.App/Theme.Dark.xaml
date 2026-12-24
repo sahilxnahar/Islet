@@ -33,23 +33,30 @@
 
     <SolidColorBrush x:Key="Hover"     Color="#2E2B39" />
     <SolidColorBrush x:Key="Press"     Color="#38344A" />
+    <!-- An outline drawn round what the pointer is on. Nothing here, where the fill is
+         enough. In high contrast the fill cannot change without losing the text on it. -->
+    <SolidColorBrush x:Key="HoverEdge" Color="Transparent" />
 
     <!-- The settings window's left rail, which sits a shade below the page it
          introduces so the eye knows which of the two is the content. -->
     <SolidColorBrush x:Key="NavBg"     Color="#121117" />
     <SolidColorBrush x:Key="NavHover"  Color="#211F2A" />
     <SolidColorBrush x:Key="NavActive" Color="#262330" />
-    <SolidColorBrush x:Key="NavInk"    Color="#6B6880" />
+    <SolidColorBrush x:Key="NavInk"    Color="#9693A8" />
+    <!-- Text on NavActive. Ink, except in high contrast, where NavActive is Windows' own
+         selection colour and only its own text colour can be read on it. -->
+    <SolidColorBrush x:Key="NavActiveInk" Color="#E8E6F0" />
 
     <!-- ===================== Text ===================== -->
-    <!-- Five weights, brightest to dimmest. Dimmer is for placeholder text inside
-         an empty field and nothing else: it is the only one that may fall below
-         body-text contrast, because it is never carrying information. -->
+    <!-- Five weights, brightest to dimmest. All five are at least 4.5:1 on every surface
+         above and on Hover, because each of them is used for words somewhere: Faint was
+         4.0:1 on a card, and it is what every explanation on every page is written in.
+         ThemeContrastChecks measures all of them, in all three palettes. -->
     <SolidColorBrush x:Key="Ink"       Color="#E8E6F0" />
     <SolidColorBrush x:Key="InkSoft"   Color="#D8DEE9" />
-    <SolidColorBrush x:Key="Muted"     Color="#8F8CA3" />
-    <SolidColorBrush x:Key="Faint"     Color="#7C7A8C" />
-    <SolidColorBrush x:Key="Dimmer"    Color="#5E6577" />
+    <SolidColorBrush x:Key="Muted"     Color="#A5A2B8" />
+    <SolidColorBrush x:Key="Faint"     Color="#9693A8" />
+    <SolidColorBrush x:Key="Dimmer"    Color="#8F93A3" />
 
     <!-- ===================== Accent ===================== -->
     <!-- Sky to violet is the logo. The accent should be the only saturated thing
@@ -65,6 +72,11 @@
     <SolidColorBrush x:Key="AccentPress" Color="#5FC2F0" />
     <SolidColorBrush x:Key="AccentSoft"  Color="#1E3A4C" />
     <SolidColorBrush x:Key="OnAccent"    Color="#15141A" />
+
+    <!-- The chosen one of a row of choices, and the text on it. A tint is enough in an
+         ordinary theme; high contrast has no tints, so there it is Windows' own selection. -->
+    <SolidColorBrush x:Key="Chosen"      Color="#1E3A4C" />
+    <SolidColorBrush x:Key="ChosenInk"   Color="#E8E6F0" />
 
     <LinearGradientBrush x:Key="AccentSweep" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#7DD3FC" Offset="0" />
@@ -93,8 +105,8 @@
     <SolidColorBrush x:Key="GlassBorder"  Color="#24FFFFFF" />
     <SolidColorBrush x:Key="GlassInk"     Color="#FFFFFF" />
     <SolidColorBrush x:Key="GlassInkSoft" Color="#D8DEE9" />
-    <SolidColorBrush x:Key="GlassMuted"   Color="#8F8CA3" />
-    <SolidColorBrush x:Key="GlassFaint"   Color="#6C7487" />
+    <SolidColorBrush x:Key="GlassMuted"   Color="#A5A2B8" />
+    <SolidColorBrush x:Key="GlassFaint"   Color="#9693A8" />
     <SolidColorBrush x:Key="GlassTrack"   Color="#26FFFFFF" />
     <SolidColorBrush x:Key="GlassDivider" Color="#1FFFFFFF" />
     <SolidColorBrush x:Key="GlassHover"   Color="#26FFFFFF" />

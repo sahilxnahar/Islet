@@ -22,6 +22,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
+
+    <!-- The checks are a program of their own, in a folder under this one. -->
+    <Compile Remove="tests\**" />
+    <InternalsVisibleTo Include="Islet.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
     <ProjectReference Include="..\Islet.Modules.Alerts\Islet.Modules.Alerts.csproj" />
     <ProjectReference Include="..\Islet.Modules.Bluetooth\Islet.Modules.Bluetooth.csproj" />

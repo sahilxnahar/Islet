@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Islet.Core;
+using Islet.Shared;
 
 namespace Islet.App;
 
@@ -24,6 +25,9 @@ public sealed class GameModeSettingsView : UserControl
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
+
+        // Which of these to close is a list to choose from, not a row of settings.
+        _apps.SetValue(SettingRows.IsListProperty, true);
 
         var highPerformance = new CheckBox
         {
@@ -58,8 +62,10 @@ public sealed class GameModeSettingsView : UserControl
         whatItDoes.Children.Add(silence);
         whatItDoes.Children.Add(Hint(
             "Notifications, Islet's own alerts included, wait in the notification centre. "
-            + "Both are put back the moment you turn game mode off — and if Islet is "
-            + "killed or crashes while it is on, the next start puts them back instead."));
+            + "Both are put back the moment you turn game mode off."));
+        whatItDoes.Children.Add(Look.More("what game mode puts back",
+            "If Islet is killed or crashes while game mode is on, the next start puts both "
+            + "of them back instead."));
 
         var refresh = new Button
         {

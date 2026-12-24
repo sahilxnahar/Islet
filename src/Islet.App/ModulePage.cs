@@ -26,6 +26,22 @@ public sealed class ModulePage : UserControl
     private readonly ContentControl _body = new() { Focusable = false };
     private bool _following;
 
+    /// <summary>How wide a page of settings gets, however wide the window is.</summary>
+    internal const double Widest = 880;
+
+    /// <summary>
+    /// A page that fills the window up to <paramref name="widest"/>, from the left. In a
+    /// column, because an element aligned to the left is only as wide as what is in it, and
+    /// one with a greatest width of its own is put in the middle.
+    /// </summary>
+    internal static Grid Column(UIElement page, double widest)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { MaxWidth = widest });
+        grid.Children.Add(page);
+        return grid;
+    }
+
     public ModulePage(Settings settings, ModuleHost host, IModule module)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -35,7 +51,10 @@ public sealed class ModulePage : UserControl
         _host = host;
         _module = module;
 
+        // A settings page is read down one edge, and the switches at the end of its rows
+        // have to stay near the words they belong to when the window is maximised.
         var stack = new StackPanel();
+        SettingRows.Use(stack);
 
         // The header: the switch that matters, and what it is currently doing.
         var header = new Border
@@ -86,7 +105,7 @@ public sealed class ModulePage : UserControl
         Content = new ScrollViewer
         {
             Focusable = false,
-            Content = stack,
+            Content = Column(stack, Widest),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Padding = new Thickness(0, 0, 12, 0),
@@ -123,6 +142,7 @@ public sealed class ModulePage : UserControl
                 Style = (Style)Application.Current.FindResource("Hint"),
                 Margin = new Thickness(2, 4, 0, 0),
             };
+        SettingRows.StyleSliders(_body);
     }
 
     /// <summary>
@@ -155,10 +175,16 @@ public sealed class ModulePage : UserControl
     {
         if (_following) return;
 
-        if (on) _host.Start(_module); else _host.Stop(_module);
-        _settings.SetModuleEnabled(_module.Id, on);
-        _settings.Save();
+        Turn(_settings, _host, _module, on);
         UpdateState();
+    }
+
+    /// <summary>What every switch for a module does, here and on the Features page.</summary>
+    internal static void Turn(Settings settings, ModuleHost host, IModule module, bool on)
+    {
+        if (on) host.Start(module); else host.Stop(module);
+        settings.SetModuleEnabled(module.Id, on);
+        settings.Save();
     }
 
     private void UpdateState()

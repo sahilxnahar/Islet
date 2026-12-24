@@ -33,36 +33,45 @@
 
     <SolidColorBrush x:Key="Hover"     Color="#E8E8F1" />
     <SolidColorBrush x:Key="Press"     Color="#D9D9E4" />
+    <SolidColorBrush x:Key="HoverEdge" Color="Transparent" />
 
     <SolidColorBrush x:Key="NavBg"     Color="#EAEAF1" />
     <SolidColorBrush x:Key="NavHover"  Color="#E0E0EA" />
     <SolidColorBrush x:Key="NavActive" Color="#D5D5E2" />
-    <SolidColorBrush x:Key="NavInk"    Color="#6B6980" />
+    <SolidColorBrush x:Key="NavInk"    Color="#5D5B73" />
+    <SolidColorBrush x:Key="NavActiveInk" Color="#17161D" />
 
     <!-- ===================== Text ===================== -->
-    <!-- Against Surface (#FFFFFF): Ink 16.6:1, InkSoft 13.6:1, Muted 7.6:1,
-         Faint 5.9:1. Dimmer is 4.1:1 and is placeholder text only. -->
+    <!-- Against Surface (#FFFFFF): Ink 16.6:1, InkSoft 13.6:1, Muted 7.4:1,
+         Faint 6.5:1, Dimmer 6.1:1. The darkest surface they are used on is NavHover,
+         where Dimmer is 4.7:1. -->
     <SolidColorBrush x:Key="Ink"       Color="#17161D" />
     <SolidColorBrush x:Key="InkSoft"   Color="#2B2A36" />
     <SolidColorBrush x:Key="Muted"     Color="#55536A" />
-    <SolidColorBrush x:Key="Faint"     Color="#63617A" />
-    <SolidColorBrush x:Key="Dimmer"    Color="#7E7C92" />
+    <SolidColorBrush x:Key="Faint"     Color="#5D5B73" />
+    <SolidColorBrush x:Key="Dimmer"    Color="#625F76" />
 
     <!-- ===================== Accent ===================== -->
-    <!-- #0A6FAB is 5.3:1 on white, and white on it is the same 5.3:1 — so the
-         accent works both as ink and as a fill without a second colour. -->
-    <Color x:Key="AccentColor">#0A6FAB</Color>
+    <!-- #09689F is 6.0:1 on white, and white on it is the same 6.0:1 — so the
+         accent works both as ink and as a fill without a second colour. It is no
+         lighter because it is also written on Filled and Hover, where it is 4.8:1. -->
+    <Color x:Key="AccentColor">#09689F</Color>
     <Color x:Key="AccentAltColor">#6E3FD6</Color>
 
-    <SolidColorBrush x:Key="Accent"      Color="#0A6FAB" />
+    <SolidColorBrush x:Key="Accent"      Color="#09689F" />
     <SolidColorBrush x:Key="AccentAlt"   Color="#6E3FD6" />
-    <SolidColorBrush x:Key="AccentHover" Color="#0D82C7" />
-    <SolidColorBrush x:Key="AccentPress" Color="#075A8C" />
+    <SolidColorBrush x:Key="AccentHover" Color="#0B78B8" />
+    <SolidColorBrush x:Key="AccentPress" Color="#065380" />
     <SolidColorBrush x:Key="AccentSoft"  Color="#DCEDFA" />
     <SolidColorBrush x:Key="OnAccent"    Color="#FFFFFF" />
 
+    <!-- The chosen one of a row of choices, and the text on it. A tint is enough in an
+         ordinary theme; high contrast has no tints, so there it is Windows' own selection. -->
+    <SolidColorBrush x:Key="Chosen"      Color="#DCEDFA" />
+    <SolidColorBrush x:Key="ChosenInk"   Color="#17161D" />
+
     <LinearGradientBrush x:Key="AccentSweep" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#0A6FAB" Offset="0" />
+        <GradientStop Color="#09689F" Offset="0" />
         <GradientStop Color="#6E3FD6" Offset="1" />
     </LinearGradientBrush>
 
@@ -83,7 +92,7 @@
     <SolidColorBrush x:Key="GlassInk"     Color="#17161D" />
     <SolidColorBrush x:Key="GlassInkSoft" Color="#2B2A36" />
     <SolidColorBrush x:Key="GlassMuted"   Color="#55536A" />
-    <SolidColorBrush x:Key="GlassFaint"   Color="#63617A" />
+    <SolidColorBrush x:Key="GlassFaint"   Color="#5D5B73" />
     <SolidColorBrush x:Key="GlassTrack"   Color="#22000000" />
     <SolidColorBrush x:Key="GlassDivider" Color="#18000000" />
     <SolidColorBrush x:Key="GlassHover"   Color="#16000000" />

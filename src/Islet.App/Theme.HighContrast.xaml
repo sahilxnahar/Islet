@@ -33,11 +33,15 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <!-- ===================== Surfaces ===================== -->
+    <!-- The window colour throughout, never the button colour: every word in Islet is
+         written in the window text colour, and Windows promises that pair can be read. It
+         promises nothing about window text on a button, and somebody who edited their
+         theme may well have made the two alike. The borders keep the cards apart. -->
     <SolidColorBrush x:Key="Bg"        Color="{x:Static SystemColors.WindowColor}" />
-    <SolidColorBrush x:Key="Surface"   Color="{x:Static SystemColors.ControlColor}" />
-    <SolidColorBrush x:Key="SurfaceHi" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="Surface"   Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="SurfaceHi" Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="Sunken"    Color="{x:Static SystemColors.WindowColor}" />
-    <SolidColorBrush x:Key="Filled"    Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="Filled"    Color="{x:Static SystemColors.WindowColor}" />
 
     <!-- Hairlines become real borders: in high contrast a 1px line the eye has to
          hunt for is no line at all. -->
@@ -45,23 +49,28 @@
     <SolidColorBrush x:Key="LineHi"    Color="{x:Static SystemColors.ActiveBorderColor}" />
     <SolidColorBrush x:Key="LineHover" Color="{x:Static SystemColors.HighlightColor}" />
 
-    <SolidColorBrush x:Key="Hover"     Color="{x:Static SystemColors.HighlightColor}" />
-    <SolidColorBrush x:Key="Press"     Color="{x:Static SystemColors.HighlightColor}" />
+    <!-- The fill stays where it is, because the words on it stay too: it used to turn to
+         the selection colour, and white on pale violet cannot be read. What the pointer
+         is on is outlined instead. -->
+    <SolidColorBrush x:Key="Hover"     Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="Press"     Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="HoverEdge" Color="{x:Static SystemColors.HighlightColor}" />
 
     <SolidColorBrush x:Key="NavBg"     Color="{x:Static SystemColors.WindowColor}" />
-    <SolidColorBrush x:Key="NavHover"  Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="NavHover"  Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="NavActive" Color="{x:Static SystemColors.HighlightColor}" />
     <SolidColorBrush x:Key="NavInk"    Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="NavActiveInk" Color="{x:Static SystemColors.HighlightTextColor}" />
 
     <!-- ===================== Text ===================== -->
-    <!-- InkSoft and Faint deliberately do NOT dim. Our palette dims them for
-         hierarchy; a high contrast theme has exactly one legible body colour and
-         one grey, and grey is reserved for genuinely disabled things. -->
+    <!-- None of these dims. Our palette dims them for hierarchy; a high contrast theme
+         has exactly one legible body colour and one grey, and the grey means disabled:
+         three of them were drawn in it, so every explanation looked switched off. -->
     <SolidColorBrush x:Key="Ink"       Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="InkSoft"   Color="{x:Static SystemColors.WindowTextColor}" />
-    <SolidColorBrush x:Key="Muted"     Color="{x:Static SystemColors.GrayTextColor}" />
-    <SolidColorBrush x:Key="Faint"     Color="{x:Static SystemColors.GrayTextColor}" />
-    <SolidColorBrush x:Key="Dimmer"    Color="{x:Static SystemColors.GrayTextColor}" />
+    <SolidColorBrush x:Key="Muted"     Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="Faint"     Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="Dimmer"    Color="{x:Static SystemColors.WindowTextColor}" />
 
     <!-- ===================== Accent ===================== -->
     <x:Static x:Key="AccentColor"    Member="SystemColors.HighlightColor" />
@@ -71,8 +80,13 @@
     <SolidColorBrush x:Key="AccentAlt"   Color="{x:Static SystemColors.HotTrackColor}" />
     <SolidColorBrush x:Key="AccentHover" Color="{x:Static SystemColors.HighlightColor}" />
     <SolidColorBrush x:Key="AccentPress" Color="{x:Static SystemColors.HighlightColor}" />
-    <SolidColorBrush x:Key="AccentSoft"  Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="AccentSoft"  Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="OnAccent"    Color="{x:Static SystemColors.HighlightTextColor}" />
+
+    <!-- The chosen one of a row of choices, and the text on it. A tint is enough in an
+         ordinary theme; high contrast has no tints, so there it is Windows' own selection. -->
+    <SolidColorBrush x:Key="Chosen"      Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="ChosenInk"   Color="{x:Static SystemColors.HighlightTextColor}" />
 
     <!-- Still a gradient brush, because something may be typed to one; both stops
          are the same colour, because a gradient in high contrast is noise. -->
@@ -85,7 +99,7 @@
     <SolidColorBrush x:Key="Good"    Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="Warn"    Color="{x:Static SystemColors.HotTrackColor}" />
     <SolidColorBrush x:Key="Bad"     Color="{x:Static SystemColors.HighlightColor}" />
-    <SolidColorBrush x:Key="BadSoft" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="BadSoft" Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="BadLine" Color="{x:Static SystemColors.HighlightColor}" />
     <SolidColorBrush x:Key="BadInk"  Color="{x:Static SystemColors.WindowTextColor}" />
 
@@ -93,18 +107,18 @@
     <!-- The island and menu bar float over whatever is behind them. Translucency
          is the first thing to go in high contrast: these are opaque. -->
     <SolidColorBrush x:Key="Glass"        Color="{x:Static SystemColors.WindowColor}" />
-    <SolidColorBrush x:Key="GlassHi"      Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="GlassHi"      Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="GlassLine"    Color="{x:Static SystemColors.ActiveBorderColor}" />
     <SolidColorBrush x:Key="GlassLineHi"  Color="{x:Static SystemColors.ActiveBorderColor}" />
     <SolidColorBrush x:Key="GlassBorder"  Color="{x:Static SystemColors.ActiveBorderColor}" />
     <SolidColorBrush x:Key="GlassInk"     Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="GlassInkSoft" Color="{x:Static SystemColors.WindowTextColor}" />
-    <SolidColorBrush x:Key="GlassMuted"   Color="{x:Static SystemColors.GrayTextColor}" />
-    <SolidColorBrush x:Key="GlassFaint"   Color="{x:Static SystemColors.GrayTextColor}" />
+    <SolidColorBrush x:Key="GlassMuted"   Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="GlassFaint"   Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="GlassTrack"   Color="{x:Static SystemColors.ControlColor}" />
     <SolidColorBrush x:Key="GlassDivider" Color="{x:Static SystemColors.ActiveBorderColor}" />
-    <SolidColorBrush x:Key="GlassHover"   Color="{x:Static SystemColors.HighlightColor}" />
-    <SolidColorBrush x:Key="GlassPress"   Color="{x:Static SystemColors.HighlightColor}" />
+    <SolidColorBrush x:Key="GlassHover"   Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="GlassPress"   Color="{x:Static SystemColors.WindowColor}" />
 
     <SolidColorBrush x:Key="ScrollThumb"  Color="{x:Static SystemColors.ControlDarkColor}" />
 

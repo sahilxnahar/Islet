@@ -5,7 +5,15 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media.Animation;
 using Islet.Core;
+
+// Islet.App has Windows Forms as well, for its tray icon, and that has one of each of these.
+using Control = System.Windows.Controls.Control;
+using Panel = System.Windows.Controls.Panel;
+using TextBox = System.Windows.Controls.TextBox;
+using TextBoxBase = System.Windows.Controls.Primitives.TextBoxBase;
 
 namespace Islet.Shared;
 
@@ -15,6 +23,9 @@ namespace Islet.Shared;
 /// </summary>
 internal static class Look
 {
+    /// <summary>The size of an explanation and of a field's label; HintSize in Theme.xaml.</summary>
+    internal const double Secondary = 13;
+
     internal static Style? Find(string key) => Application.Current?.TryFindResource(key) as Style;
 
     internal static TextBlock Text(string text, string ink = "Ink", double size = TypeScale.Body)
@@ -69,15 +80,49 @@ internal static class Look
         box.SetResourceReference(Control.BackgroundProperty, "Sunken");
         box.SetResourceReference(Control.ForegroundProperty, "Ink");
         box.SetResourceReference(Control.BorderBrushProperty, "LineHi");
-        box.SetResourceReference(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, "Ink");
+        box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Ink");
         AutomationProperties.SetName(box, spoken);
         return box;
+    }
+
+    /// <summary>
+    /// A long explanation, folded behind "More about this" until somebody wants it. What it
+    /// is about goes in the name, because a page may have several and a screen reader lists
+    /// them without the headings they are under.
+    ///
+    /// For background and reasons. Not for a warning, a cost, or anything a person ought to
+    /// know before they turn the thing on: those stay where they can be seen.
+    /// </summary>
+    internal static StackPanel More(string about, params string[] paragraphs)
+    {
+        var folded = new StackPanel { Visibility = Visibility.Collapsed };
+        foreach (var paragraph in paragraphs)
+        {
+            var hint = Hint(paragraph);
+            hint.Margin = new Thickness(0, 0, 0, Space.Sm);
+            folded.Children.Add(hint);
+        }
+
+        var more = new ToggleButton { Content = "More about this", Style = Find("MoreButton") };
+        AutomationProperties.SetName(more, "More about " + about);
+        more.Checked += (_, _) =>
+        {
+            folded.Visibility = Visibility.Visible;
+            if (SystemParameters.ClientAreaAnimation)
+            {
+                folded.BeginAnimation(UIElement.OpacityProperty,
+                    new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)) { FillBehavior = FillBehavior.Stop });
+            }
+        };
+        more.Unchecked += (_, _) => folded.Visibility = Visibility.Collapsed;
+
+        return new StackPanel { Margin = new Thickness(0, Space.Xs, 0, 0), Children = { more, folded } };
     }
 
     /// <summary>A label over a field.</summary>
     internal static StackPanel Labelled(string label, UIElement field)
     {
-        var name = Text(label, "Muted", TypeScale.Caption);
+        var name = Text(label, "Muted", Secondary);
         name.Margin = new Thickness(0, 0, 0, Space.Xs);
         var panel = new StackPanel { Margin = new Thickness(0, Space.Md, Space.Md, 0) };
         panel.Children.Add(name);

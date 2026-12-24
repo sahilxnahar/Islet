@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Islet.Core;
+using Islet.Shared;
 
 namespace Islet.App;
 
@@ -39,7 +40,9 @@ public sealed class GeneralSettingsView : UserControl
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
 
+        // The same width and the same switches as every module's page.
         var stack = new StackPanel();
+        SettingRows.Use(stack);
 
         _startAtLogin = Check("Start Islet when I sign in",
             "A shortcut in your Startup folder — nothing is written to the registry.");
@@ -47,10 +50,10 @@ public sealed class GeneralSettingsView : UserControl
         _startAtLogin.Unchecked += (_, _) => OnStartAtLoginChanged();
 
         _checkUpdates = Check("Look for new versions",
-            "Asks GitHub, once a day, whether a newer release exists — never on a metered "
-            + "connection, and never sending anything about you or this machine. It is the "
-            + "only network request Islet makes on its own, and it is off until you switch "
-            + "it on. Nothing is ever downloaded without you pressing the button below.");
+            "Asks GitHub, once a day, whether a newer release exists, and sends nothing about "
+            + "you or this machine. Nothing is ever downloaded without you pressing the button below.",
+            "It is the only network request Islet makes on its own. It is never made on a "
+            + "metered connection, and it is off until you switch it on.");
         _checkUpdates.Checked += (_, _) => Save();
         _checkUpdates.Unchecked += (_, _) => Save();
 
@@ -75,9 +78,9 @@ public sealed class GeneralSettingsView : UserControl
         })));
 
         _showFans = Check("Read fan speeds",
-            "Fan speeds live behind the BIOS, which needs administrator. Islet itself "
-            + "stays unelevated: a separate helper does the asking, only ever reads, and "
-            + "exits when Islet does.");
+            "Fan speeds live behind the BIOS, which needs administrator.",
+            "Islet itself stays unelevated: a separate helper does the asking, only ever "
+            + "reads, and exits when Islet does.");
         _showFans.Checked += (_, _) => OnShowFansChanged();
         _showFans.Unchecked += (_, _) => OnShowFansChanged();
         _fanNote = new TextBlock
@@ -126,11 +129,12 @@ public sealed class GeneralSettingsView : UserControl
         _openReportButton.Click += (_, _) => OpenFanReport();
 
         _hardwareRendering = Check("Draw with the graphics card",
-            "Off by default, and off is usually faster here. Most of Islet's windows are "
-            + "see-through, and Windows draws those on the processor whatever this says — "
-            + "so switching it on loads the graphics driver for windows that never use it. "
-            + "Measured on this machine: 90 MB and 1.8% of a core on, against 57 MB and 0.9% "
-            + "off. Worth trying if Islet feels sluggish on yours. Takes effect next start.");
+            "Off by default, and off is usually faster. Worth trying if Islet feels sluggish "
+            + "on yours. Takes effect next start.",
+            "Most of Islet's windows are see-through, and Windows draws those on the processor "
+            + "whatever this says — so switching it on loads the graphics driver for windows "
+            + "that never use it. Measured on the laptop Islet is written on: 90 MB and 1.8% of "
+            + "a core on, against 57 MB and 0.9% off.");
         _hardwareRendering.IsChecked = settings.UseHardwareRendering;
         RoutedEventHandler hardwareRenderingChanged = (_, _) =>
         {
@@ -209,7 +213,7 @@ public sealed class GeneralSettingsView : UserControl
         Content = new ScrollViewer
         {
             Focusable = false,
-            Content = stack,
+            Content = ModulePage.Column(stack, ModulePage.Widest),
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Padding = new Thickness(0, 0, 12, 0),
@@ -386,12 +390,11 @@ public sealed class GeneralSettingsView : UserControl
         _settings.Save();
     }
 
-    private static CheckBox Check(string text, string hint)
-    {
-        var box = new CheckBox { Content = text, Margin = new Thickness(0, 0, 0, 2) };
-        box.Tag = hint;
-        return box;
-    }
+    /// <param name="more">The reasons, folded away until somebody asks for them.</param>
+    private static CheckBox Check(string text, string hint, string? more = null) =>
+        new() { Content = text, Tag = new Explained(hint, more) };
+
+    private sealed record Explained(string Hint, string? More);
 
     private static Border Card(string heading, params UIElement[] children)
     {
@@ -409,14 +412,20 @@ public sealed class GeneralSettingsView : UserControl
             // A check box carries its explanation in Tag so the caller can write the
             // two together; it is rendered here so every hint sits the same distance
             // under the thing it explains.
-            if (child is CheckBox { Tag: string hint } && hint.Length > 0)
+            if (child is CheckBox { Tag: Explained words, Content: string about })
             {
+                var last = ReferenceEquals(child, children[^1]);
                 stack.Children.Add(new TextBlock
                 {
-                    Text = hint,
+                    Text = words.Hint,
                     Style = (Style)Application.Current.FindResource("Hint"),
-                    Margin = new Thickness(24, 2, 0, 16),
+                    Margin = new Thickness(0, 0, 0, words.More is null && !last ? 16 : 0),
                 });
+                if (words.More is null) continue;
+
+                var more = Look.More(char.ToLower(about[0], System.Globalization.CultureInfo.CurrentCulture) + about[1..], words.More);
+                more.Margin = new Thickness(0, 4, 0, last ? 0 : 12);
+                stack.Children.Add(more);
             }
         }
 

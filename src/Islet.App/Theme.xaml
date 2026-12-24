@@ -56,6 +56,12 @@
     <system:Double x:Key="TypeTitle">24</system:Double>
     <system:Double x:Key="TypeDisplay">28</system:Double>
 
+    <!-- The size of an explanation, which is a sentence or three and not a label: at
+         Caption's 12 the long ones were the hardest thing on the page to read. Named
+         apart from the Type steps because it is only for the Hint style, and has no
+         twin in TypeScale.cs. -->
+    <system:Double x:Key="HintSize">13</system:Double>
+
     <!--
       Spacing had the same problem and it was worse: of 379 margins and paddings
       outside the island, 226 used a number on no grid at all — every integer from
@@ -121,12 +127,6 @@
     <Style TargetType="RadioButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     </Style>
-    <Style TargetType="Slider">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-    </Style>
-    <Style TargetType="TextBox">
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-    </Style>
     <Style TargetType="ListBoxItem">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     </Style>
@@ -149,6 +149,19 @@
                 <Setter Property="Foreground"
                         Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
                 <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+            </Style>
+        </Style.Resources>
+    </Style>
+
+    <!-- The same for the label of a tick box or a switch, which is a sentence as often as
+         a word. It did not wrap, so in a narrow window the end of it was cut off. -->
+    <Style x:Key="OwnInkWrapped" TargetType="ContentPresenter">
+        <Style.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground"
+                        Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
+                <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+                <Setter Property="TextWrapping" Value="Wrap" />
             </Style>
         </Style.Resources>
     </Style>
@@ -177,19 +190,18 @@
 
       MaxWidth is part of the type, not the layout. Maximised on this machine the
       app window is 1456 points wide, and a hint with nothing to stop it ran the
-      whole of that: one line of 12px text about 230 characters long, which the
-      eye cannot track back to the start of. 560 is roughly ninety characters,
-      and it is the width three of the hand-built views had already chosen for
-      themselves. HorizontalAlignment goes with it, because a Stretch element that
+      whole of that: one line about 230 characters long, which the
+      eye cannot track back to the start of. 600 is roughly ninety characters. HorizontalAlignment goes with it, because a Stretch element that
       MaxWidth cuts short is centred in what is left — which is how the Watch
       page's blurb ended up adrift in the middle of the page, with its heading
       still at the left margin.
     -->
     <Style x:Key="Hint" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Faint}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeCaption}" />
+        <Setter Property="FontSize" Value="{StaticResource HintSize}" />
+        <Setter Property="LineHeight" Value="18" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="MaxWidth" Value="560" />
+        <Setter Property="MaxWidth" Value="600" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
@@ -232,6 +244,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource LineHover}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Press}" />
@@ -263,6 +276,9 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Chrome" Property="Opacity" Value="0.88" />
                         </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Opacity" Value="0.76" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Chrome" Property="Opacity" Value="0.35" />
                         </Trigger>
@@ -283,17 +299,188 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Chrome" CornerRadius="6" Background="Transparent"
-                            Padding="12,8" Margin="2,0">
+                            BorderBrush="Transparent" BorderThickness="1"
+                            Padding="11,7" Margin="2,0">
                         <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource HoverEdge}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Press}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Accent}" />
                             <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- One of a row of choices that may run on to a second line, where a Segment's joined
+         look would come apart. Chosen, it is outlined and not filled: there can be a dozen
+         on a page, and only the button that does something should be solid. -->
+    <Style x:Key="Choice" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBody}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Chrome" CornerRadius="16" Background="{DynamicResource Surface}"
+                            BorderBrush="{DynamicResource LineHi}" BorderThickness="1"
+                            Padding="13,6" Margin="3">
+                        <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource LineHover}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Press}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Chosen}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                            <Setter Property="Foreground" Value="{DynamicResource ChosenInk}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A card that is a button, with whatever it says laid out inside it. -->
+    <Style x:Key="FeatureCard" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chrome" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}"
+                            BorderThickness="1" CornerRadius="10" Padding="16">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource SurfaceHi}" />
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource LineHover}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Hover}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===================== Text box ===================== -->
+    <!-- For the ones that say nothing about how they look. A page that sets a colour or a
+         border of its own keeps it. -->
+    <Style TargetType="TextBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Ink}" />
+        <Setter Property="Background" Value="{DynamicResource Sunken}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" SnapsToDevicePixels="True">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource LineHover}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Chrome" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===================== Slider ===================== -->
+    <!-- Windows' own is a white line and a white block whatever the theme. This one is
+         filled up to where it stands, with the knob the switches have. -->
+    <Style x:Key="SliderSide" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <!-- As tall as the slider to press on, and thin to look at. -->
+                    <Border Background="Transparent">
+                        <Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="Slider">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid MinHeight="{TemplateBinding MinHeight}" Background="Transparent">
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource SliderSide}" Command="Slider.DecreaseLarge"
+                                              Background="{DynamicResource Accent}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource SliderSide}" Command="Slider.IncreaseLarge"
+                                              Background="{DynamicResource Dimmer}" />
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="16" Height="16" Focusable="False">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Ellipse x:Name="Knob" Fill="{DynamicResource Accent}" StrokeThickness="3"
+                                                     Stroke="{DynamicResource Surface}" />
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Knob" Property="StrokeThickness" Value="1" />
+                                                </Trigger>
+                                                <Trigger Property="IsDragging" Value="True">
+                                                    <Setter TargetName="Knob" Property="StrokeThickness" Value="0" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -313,27 +500,41 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <Border x:Name="Box" Width="17" Height="17" CornerRadius="4"
-                                Background="{DynamicResource Filled}" BorderBrush="{DynamicResource LineHi}"
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <!-- The outline is a text colour, not a line colour: an empty box is
+                             nothing but its outline, so that has to be seen. -->
+                        <Border x:Name="Box" Width="18" Height="18" CornerRadius="4"
+                                Background="{DynamicResource Filled}" BorderBrush="{DynamicResource Dimmer}"
                                 BorderThickness="1" VerticalAlignment="Center">
                             <Path x:Name="Tick" Stretch="Uniform" Margin="3.5"
                                   Data="M 0,5 L 4,9 L 11,1" Stroke="{DynamicResource OnAccent}"
                                   StrokeThickness="2.2" Visibility="Collapsed"
                                   StrokeEndLineCap="Round" StrokeStartLineCap="Round" />
                         </Border>
-                        <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" Margin="9,0,0,0" VerticalAlignment="Center"
+                        <ContentPresenter Grid.Column="1" Style="{DynamicResource OwnInkWrapped}" TextElement.Foreground="{TemplateBinding Foreground}" Margin="8,0,0,0" VerticalAlignment="Center"
                                           RecognizesAccessKey="True" />
-                    </StackPanel>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Ink}" />
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource Hover}" />
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}" />
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
                             <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
                         </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource LineHover}" />
-                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsChecked" Value="True" />
+                                <Condition Property="IsMouseOver" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentHover}" />
+                        </MultiTrigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
                         </Trigger>
@@ -343,29 +544,106 @@
         </Setter>
     </Style>
 
-    <!-- A switch, for turning a whole feature on rather than ticking an option. -->
-    <Style x:Key="Switch" TargetType="CheckBox">
+    <!-- ===================== Switch ===================== -->
+    <!--
+      A setting that is on or off, as a row: what it does on the left, the switch on the
+      right, so a page of them is read down one edge. The whole row is the target.
+
+      A tick box is still right where you are choosing several things from a list, and
+      for a short option in the middle of a line. On a module's settings page the app
+      gives this style to every tick box that stands in a row of its own; see
+      SettingRows.cs. A view can also ask for it by name.
+
+      Plain XAML, with no type of Islet.App's own in it, because the modules' test
+      programs read this file as text and do not have that assembly. The knob's slide is
+      added by the app for the same reason, and because it must not happen when Windows'
+      animation effects are off.
+    -->
+    <Style x:Key="SwitchRow" TargetType="CheckBox">
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBody}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Border x:Name="Track" Width="38" Height="21" CornerRadius="11"
-                            Background="{DynamicResource Filled}" BorderBrush="{DynamicResource LineHi}"
-                            BorderThickness="1">
-                        <Ellipse x:Name="Knob" Width="15" Height="15" Fill="{DynamicResource Muted}"
-                                 HorizontalAlignment="Left" Margin="2,0,0,0" />
-                    </Border>
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter x:Name="Label" Style="{DynamicResource OwnInkWrapped}" TextElement.Foreground="{TemplateBinding Foreground}"
+                                          Margin="0,4,16,4" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        <Border x:Name="Track" Grid.Column="1" Width="40" Height="20" CornerRadius="10"
+                                Background="{DynamicResource Filled}" BorderBrush="{DynamicResource Dimmer}"
+                                BorderThickness="1" VerticalAlignment="Center">
+                            <Border x:Name="Knob" Width="12" Height="12" CornerRadius="6"
+                                    Background="{DynamicResource Muted}"
+                                    HorizontalAlignment="Left" Margin="3,0" />
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentSweep}" />
-                            <Setter TargetName="Track" Property="BorderBrush" Value="Transparent" />
-                            <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource OnAccent}" />
-                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
-                            <Setter TargetName="Knob" Property="Margin" Value="0,0,2,0" />
+                        <Trigger Property="HasContent" Value="False">
+                            <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
                         </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Ink}" />
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource Hover}" />
+                            <Setter TargetName="Knob" Property="Background" Value="{DynamicResource Ink}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Knob" Property="Width" Value="15" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource Accent}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                            <Setter TargetName="Knob" Property="Background" Value="{DynamicResource OnAccent}" />
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsChecked" Value="True" />
+                                <Condition Property="IsMouseOver" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentHover}" />
+                        </MultiTrigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.4" />
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The switch alone, where the words beside it are not its label. It has to be given
+         an accessible name. -->
+    <Style x:Key="Switch" TargetType="CheckBox" BasedOn="{StaticResource SwitchRow}" />
+
+    <!-- ===================== More about this ===================== -->
+    <!-- The line that opens a long explanation; Look.More builds one. -->
+    <Style x:Key="MoreButton" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+        <Setter Property="FontSize" Value="{StaticResource HintSize}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}"
+                                          Margin="0,4" VerticalAlignment="Center" />
+                        <Path x:Name="Arrow" Data="M 0,0 L 4,4 L 8,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Margin="7,2,2,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Arrow" Property="Data" Value="M 0,4 L 4,0 L 8,4" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -388,12 +666,14 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBoxItem">
                     <Border x:Name="Row" Background="Transparent" CornerRadius="5"
-                            Padding="12,8" Margin="4,0">
+                            BorderBrush="Transparent" BorderThickness="1"
+                            Padding="11,7" Margin="4,0">
                         <ContentPresenter Style="{DynamicResource OwnInk}" TextElement.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}" />
+                            <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource HoverEdge}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Row" Property="Background" Value="{DynamicResource Accent}" />
@@ -434,7 +714,7 @@
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
                                             <Setter TargetName="Chrome" Property="BorderBrush"
-                                                    Value="{DynamicResource LineHi}" />
+                                                    Value="{DynamicResource LineHover}" />
                                             <Setter TargetName="Arrow" Property="Stroke"
                                                     Value="{DynamicResource Ink}" />
                                         </Trigger>
@@ -470,6 +750,66 @@
                         </Popup>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===================== Tips and menus ===================== -->
+    <!-- Windows' own tip is a pale box, and the text style above writes in Ink on it,
+         which in the dark theme is pale on pale. -->
+    <Style TargetType="ToolTip">
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="FontSize" Value="{StaticResource HintSize}" />
+        <Setter Property="MaxWidth" Value="380" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{DynamicResource SurfaceHi}" BorderBrush="{DynamicResource LineHi}"
+                            BorderThickness="1" CornerRadius="6" Padding="10,6">
+                        <ContentPresenter Style="{DynamicResource OwnInkWrapped}" TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- By name, so that a menu a module already dresses itself is left as it is. -->
+    <Style x:Key="MenuPanel" TargetType="ContextMenu">
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBody}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{DynamicResource SurfaceHi}" BorderBrush="{DynamicResource LineHi}"
+                            BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="180">
+                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MenuRow" TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                            CornerRadius="5" Padding="11,7">
+                        <ContentPresenter ContentSource="Header" Style="{DynamicResource OwnInk}"
+                                          TextElement.Foreground="{TemplateBinding Foreground}" RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}" />
+                            <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource HoverEdge}" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
                         </Trigger>
