@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.EyeBreaks</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks and the harness are programs of their own. -->
+    <Compile Remove="tests\**;harness\**" />
+    <None Remove="tests\**;harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
+    <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
+    <Compile Include="..\Shared\Quiet.cs" Link="Shared\Quiet.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Its text can be translated. Last, because it asks whether this is a WPF project. -->
+  <Import Project="..\Islet.Core\Languages\Languages.targets" />
+
+</Project>

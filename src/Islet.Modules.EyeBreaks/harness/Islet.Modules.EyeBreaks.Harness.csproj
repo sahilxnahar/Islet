@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: real windows, small and for a second or two, what they cost,
+    what is left when the program is killed, and pictures of the notice and the page drawn off
+    the screen. It changes no setting, and ends by itself.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.EyeBreaks.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.EyeBreaks.Harness</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.EyeBreaks.csproj" />
+  </ItemGroup>
+
+</Project>

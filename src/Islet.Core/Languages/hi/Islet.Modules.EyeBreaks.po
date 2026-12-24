@@ -1,0 +1,268 @@
+# Islet in Hindi: the text of Islet.Modules.EyeBreaks.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. Written with everyday words in mind: ब्रेक, स्क्रीन and
+# माइक्रोफ़ोन, because that is what people say. If something reads oddly, it probably is odd:
+# please change it.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: BreakNotice.cs
+msgid "Islet: eye break"
+msgstr "Islet: आँखों का ब्रेक"
+
+#: BreakNotice.cs
+msgid "Time for a longer break"
+msgstr "लंबे ब्रेक का समय"
+
+#: BreakNotice.cs
+msgid "Look up for a moment"
+msgstr "थोड़ी देर नज़र उठाएँ"
+
+#: BreakNotice.cs
+msgid "Get up, stretch, and look at something other than a screen."
+msgstr "उठें, हाथ-पैर फैलाएँ, और स्क्रीन के अलावा कुछ और देखें।"
+
+#: BreakNotice.cs
+msgid "Look at something far away until this goes."
+msgstr "जब तक यह दिखे, दूर की किसी चीज़ को देखें।"
+
+#: BreakNotice.cs
+#: EyeBreaksSettingsView.cs
+msgid "Skip"
+msgstr "छोड़ें"
+
+#: BreakNotice.cs
+#: EyeBreaksSettingsView.cs
+msgid "Skip this break"
+msgstr "यह ब्रेक छोड़ें"
+
+#: BreakNotice.cs
+#: EyeBreaksSettingsView.cs
+msgid "In five minutes"
+msgstr "पाँच मिनट में"
+
+#: BreakNotice.cs
+#: EyeBreaksSettingsView.cs
+msgid "Remind me again in five minutes"
+msgstr "पाँच मिनट में फिर याद दिलाएँ"
+
+#: BreakNotice.cs
+msgid "{seconds} second left"
+msgid_plural "{seconds} seconds left"
+msgstr[0] "{seconds} सेकंड बाकी"
+msgstr[1] "{seconds} सेकंड बाकी"
+
+#: BreakNotice.cs
+msgid "{clock} left"
+msgstr "{clock} बाकी"
+
+#: BreakNotice.cs
+msgid "{minutes} minute"
+msgid_plural "{minutes} minutes"
+msgstr[0] "{minutes} मिनट"
+msgstr[1] "{minutes} मिनट"
+
+#: BreakNotice.cs
+msgid "{seconds} second"
+msgid_plural "{seconds} seconds"
+msgstr[0] "{seconds} सेकंड"
+msgstr[1] "{seconds} सेकंड"
+
+#: BreakNotice.cs
+msgid "Switch the module on to be reminded."
+msgstr "याद दिलाने के लिए मॉड्यूल चालू करें।"
+
+#: BreakNotice.cs
+msgid "A break is on now."
+msgstr "अभी ब्रेक चल रहा है।"
+
+#: BreakNotice.cs
+msgid "Paused. No breaks come until you carry on."
+msgstr "रुका हुआ है। जब तक आप फिर शुरू न करें, कोई ब्रेक नहीं आएगा।"
+
+#: BreakNotice.cs
+msgid "A break comes in a few minutes, as you asked."
+msgstr "आपके कहे अनुसार ब्रेक कुछ मिनट में आएगा।"
+
+#: BreakNotice.cs
+msgid "A break is due. It waits until nothing has the whole screen."
+msgstr "ब्रेक का समय हो गया है। जब तक कोई प्रोग्राम पूरी स्क्रीन पर है, यह इंतज़ार करेगा।"
+
+#: BreakNotice.cs
+msgid "A break is due. It waits because something, such as a film or a call, keeps the screen on."
+msgstr "ब्रेक का समय हो गया है। यह इंतज़ार कर रहा है, क्योंकि फ़िल्म या कॉल जैसी कोई चीज़ स्क्रीन को चालू रखे हुए है।"
+
+#: BreakNotice.cs
+msgid "A break is due. It waits because a program is using the microphone, as in a call."
+msgstr "ब्रेक का समय हो गया है। यह इंतज़ार कर रहा है, क्योंकि कोई प्रोग्राम माइक्रोफ़ोन इस्तेमाल कर रहा है, जैसे कॉल में।"
+
+#: BreakNotice.cs
+msgid "A break is due. It waits until Do Not Disturb is off."
+msgstr "ब्रेक का समय हो गया है। जब तक ‘परेशान न करें’ चालू है, यह इंतज़ार करेगा।"
+
+#: BreakNotice.cs
+msgid "The next break comes after about {minutes} more minute of use."
+msgid_plural "The next break comes after about {minutes} more minutes of use."
+msgstr[0] "अगला ब्रेक करीब {minutes} मिनट और इस्तेमाल के बाद आएगा।"
+msgstr[1] "अगला ब्रेक करीब {minutes} मिनट और इस्तेमाल के बाद आएगा।"
+
+#: EyeBreaksCommands.cs
+msgid "Skip this eye break"
+msgstr "आँखों का यह ब्रेक छोड़ें"
+
+#: EyeBreaksCommands.cs
+msgid "The next one comes after the usual time"
+msgstr "अगला हमेशा जितने समय के बाद आएगा"
+
+#: EyeBreaksCommands.cs
+msgid "Take this eye break in five minutes"
+msgstr "आँखों का यह ब्रेक पाँच मिनट में लें"
+
+#: EyeBreaksCommands.cs
+msgid "Take an eye break now"
+msgstr "आँखों का ब्रेक अभी लें"
+
+#: EyeBreaksCommands.cs
+#: EyeBreaksSettingsView.cs
+msgid "Carry on with eye breaks"
+msgstr "आँखों के ब्रेक फिर शुरू करें"
+
+#: EyeBreaksCommands.cs
+msgid "Counting starts again from now"
+msgstr "गिनती अभी से फिर शुरू होगी"
+
+#: EyeBreaksCommands.cs
+#: EyeBreaksSettingsView.cs
+msgid "Pause eye breaks"
+msgstr "आँखों के ब्रेक रोकें"
+
+#: EyeBreaksCommands.cs
+msgid "Until you carry on, or Islet starts again"
+msgstr "जब तक आप फिर शुरू न करें, या Islet दोबारा न खुले"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: EyeBreaksCommands.cs
+msgctxt "search words"
+msgid "eyes eye break rest look away pause reminder 20 minutes"
+msgstr "आँख आँखें ब्रेक आराम नज़र रोकें याद 20 मिनट"
+
+#: EyeBreaksCommands.cs
+msgid "Skip the eye break that is on"
+msgstr "चल रहा आँखों का ब्रेक छोड़ें"
+
+#: EyeBreaksCommands.cs
+msgid "Take the eye break that is on in five minutes"
+msgstr "चल रहा आँखों का ब्रेक पाँच मिनट में लें"
+
+#: EyeBreaksModule.cs
+msgid "Eye breaks"
+msgstr "आँखों के ब्रेक"
+
+#: EyeBreaksModule.cs
+msgid "A gentle reminder to look away from the screen now and then. It waits during films, calls and games."
+msgstr "बीच-बीच में स्क्रीन से नज़र हटाने की हल्की याद। फ़िल्म, कॉल और गेम के दौरान यह इंतज़ार करता है।"
+
+#: EyeBreaksSettingsView.cs
+msgid "NOW"
+msgstr "अभी"
+
+#: EyeBreaksSettingsView.cs
+msgid "HOW OFTEN"
+msgstr "कितनी बार"
+
+#: EyeBreaksSettingsView.cs
+msgid "Only the time you use the computer counts. After two minutes away it starts again from nothing, because you have looked away already."
+msgstr "सिर्फ़ कंप्यूटर इस्तेमाल करने का समय गिना जाता है। दो मिनट दूर रहने पर गिनती शुरू से होती है, क्योंकि आप नज़र हटा ही चुके हैं।"
+
+#: EyeBreaksSettingsView.cs
+msgid "A break after"
+msgstr "ब्रेक कितने समय बाद"
+
+#: EyeBreaksSettingsView.cs
+msgid "How much use until a break"
+msgstr "कितने इस्तेमाल के बाद ब्रेक"
+
+#: EyeBreaksSettingsView.cs
+msgid "For"
+msgstr "कितनी देर"
+
+#: EyeBreaksSettingsView.cs
+msgid "How long a break is"
+msgstr "ब्रेक कितना लंबा हो"
+
+#: EyeBreaksSettingsView.cs
+msgid "A longer break now and then"
+msgstr "बीच-बीच में एक लंबा ब्रेक"
+
+#: EyeBreaksSettingsView.cs
+msgid "A longer break after"
+msgstr "लंबा ब्रेक कितने समय बाद"
+
+#: EyeBreaksSettingsView.cs
+msgid "How much use until a longer break"
+msgstr "कितने इस्तेमाल के बाद लंबा ब्रेक"
+
+#: EyeBreaksSettingsView.cs
+msgid "How long a longer break is"
+msgstr "लंबा ब्रेक कितना लंबा हो"
+
+#: EyeBreaksSettingsView.cs
+msgid "HOW IT LOOKS"
+msgstr "कैसा दिखे"
+
+#: EyeBreaksSettingsView.cs
+msgid "A break is"
+msgstr "ब्रेक पर क्या दिखे"
+
+#: EyeBreaksSettingsView.cs
+msgid "What a break looks like"
+msgstr "ब्रेक कैसा दिखे"
+
+#: EyeBreaksSettingsView.cs
+msgid "A notice, and the screens get softly darker"
+msgstr "एक नोटिस, और स्क्रीन धीरे-धीरे गहरी हो जाए"
+
+#: EyeBreaksSettingsView.cs
+msgid "A small notice in the corner"
+msgstr "कोने में एक छोटा नोटिस"
+
+#: EyeBreaksSettingsView.cs
+msgid "Either way you can go on working: it never takes the keyboard, never stops a click, and goes away by itself. Skip it, or have it again in five minutes. Both are also in the command palette, and can have a shortcut."
+msgstr "दोनों में आप काम करते रह सकते हैं: यह न कीबोर्ड लेता है, न कोई क्लिक रोकता है, और अपने आप चला जाता है। इसे छोड़ दें, या पाँच मिनट में फिर मँगाएँ। दोनों कमांड पैलेट में भी हैं, और इनके लिए शॉर्टकट भी चुन सकते हैं।"
+
+#: EyeBreaksSettingsView.cs
+msgid "WHEN IT WAITS"
+msgstr "कब इंतज़ार करता है"
+
+#: EyeBreaksSettingsView.cs
+msgid "A break that is due waits while a program has the whole screen, while a film or a call keeps the screen on, while a program uses the microphone, and during Do Not Disturb. It comes when that is over."
+msgstr "ब्रेक का समय होने पर भी यह इंतज़ार करता है, जब कोई प्रोग्राम पूरी स्क्रीन पर हो, फ़िल्म या कॉल स्क्रीन को चालू रखे, कोई प्रोग्राम माइक्रोफ़ोन इस्तेमाल करे, या ‘परेशान न करें’ चालू हो। उसके ख़त्म होने पर यह आता है।"
+
+#: EyeBreaksSettingsView.cs
+msgid "A Pomodoro focus block counts when it switches on Do Not Disturb, which it does unless you changed that. While Keep awake holds the screen on, Islet cannot tell that a film is playing in a window."
+msgstr "पोमोडोरो का फ़ोकस सेशन तब गिना जाता है जब वह ‘परेशान न करें’ चालू करे, और अगर आपने इसे बदला न हो तो वह करता है। जब Keep awake स्क्रीन को चालू रखता है, तब Islet नहीं जान सकता कि किसी विंडो में फ़िल्म चल रही है।"
+
+#: EyeBreaksSettingsView.cs
+msgid "Take a break now"
+msgstr "अभी ब्रेक लें"
+
+#: EyeBreaksSettingsView.cs
+msgid "Carry on"
+msgstr "फिर शुरू करें"
+
+#: EyeBreaksSettingsView.cs
+msgid "Pause"
+msgstr "रोकें"
+
+#: SoftSheet.cs
+msgid "Islet: eye break, screens dimmed"
+msgstr "Islet: आँखों का ब्रेक, स्क्रीन मंद की हुई"

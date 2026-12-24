@@ -1,0 +1,262 @@
+# Islet: the text of Islet.Modules.EyeBreaks, in English.
+# Copyright (c) 2026 Sahil Nahar. MIT licence, like the rest of Islet.
+#
+# Made by src/Islet.Languages. To begin a language, see src/Islet.Core/Languages/README.md.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: BreakNotice.cs
+msgid "Islet: eye break"
+msgstr ""
+
+#: BreakNotice.cs
+msgid "Time for a longer break"
+msgstr ""
+
+#: BreakNotice.cs
+msgid "Look up for a moment"
+msgstr ""
+
+#: BreakNotice.cs
+msgid "Get up, stretch, and look at something other than a screen."
+msgstr ""
+
+#: BreakNotice.cs
+msgid "Look at something far away until this goes."
+msgstr ""
+
+#: BreakNotice.cs
+#: EyeBreaksSettingsView.cs
+msgid "Skip"
+msgstr ""
+
+#: BreakNotice.cs
+#: EyeBreaksSettingsView.cs
+msgid "Skip this break"
+msgstr ""
+
+#: BreakNotice.cs
+#: EyeBreaksSettingsView.cs
+msgid "In five minutes"
+msgstr ""
+
+#: BreakNotice.cs
+#: EyeBreaksSettingsView.cs
+msgid "Remind me again in five minutes"
+msgstr ""
+
+#: BreakNotice.cs
+msgid "{seconds} second left"
+msgid_plural "{seconds} seconds left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: BreakNotice.cs
+msgid "{clock} left"
+msgstr ""
+
+#: BreakNotice.cs
+msgid "{minutes} minute"
+msgid_plural "{minutes} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: BreakNotice.cs
+msgid "{seconds} second"
+msgid_plural "{seconds} seconds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: BreakNotice.cs
+msgid "Switch the module on to be reminded."
+msgstr ""
+
+#: BreakNotice.cs
+msgid "A break is on now."
+msgstr ""
+
+#: BreakNotice.cs
+msgid "Paused. No breaks come until you carry on."
+msgstr ""
+
+#: BreakNotice.cs
+msgid "A break comes in a few minutes, as you asked."
+msgstr ""
+
+#: BreakNotice.cs
+msgid "A break is due. It waits until nothing has the whole screen."
+msgstr ""
+
+#: BreakNotice.cs
+msgid "A break is due. It waits because something, such as a film or a call, keeps the screen on."
+msgstr ""
+
+#: BreakNotice.cs
+msgid "A break is due. It waits because a program is using the microphone, as in a call."
+msgstr ""
+
+#: BreakNotice.cs
+msgid "A break is due. It waits until Do Not Disturb is off."
+msgstr ""
+
+#: BreakNotice.cs
+msgid "The next break comes after about {minutes} more minute of use."
+msgid_plural "The next break comes after about {minutes} more minutes of use."
+msgstr[0] ""
+msgstr[1] ""
+
+#: EyeBreaksCommands.cs
+msgid "Skip this eye break"
+msgstr ""
+
+#: EyeBreaksCommands.cs
+msgid "The next one comes after the usual time"
+msgstr ""
+
+#: EyeBreaksCommands.cs
+msgid "Take this eye break in five minutes"
+msgstr ""
+
+#: EyeBreaksCommands.cs
+msgid "Take an eye break now"
+msgstr ""
+
+#: EyeBreaksCommands.cs
+#: EyeBreaksSettingsView.cs
+msgid "Carry on with eye breaks"
+msgstr ""
+
+#: EyeBreaksCommands.cs
+msgid "Counting starts again from now"
+msgstr ""
+
+#: EyeBreaksCommands.cs
+#: EyeBreaksSettingsView.cs
+msgid "Pause eye breaks"
+msgstr ""
+
+#: EyeBreaksCommands.cs
+msgid "Until you carry on, or Islet starts again"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: EyeBreaksCommands.cs
+msgctxt "search words"
+msgid "eyes eye break rest look away pause reminder 20 minutes"
+msgstr ""
+
+#: EyeBreaksCommands.cs
+msgid "Skip the eye break that is on"
+msgstr ""
+
+#: EyeBreaksCommands.cs
+msgid "Take the eye break that is on in five minutes"
+msgstr ""
+
+#: EyeBreaksModule.cs
+msgid "Eye breaks"
+msgstr ""
+
+#: EyeBreaksModule.cs
+msgid "A gentle reminder to look away from the screen now and then. It waits during films, calls and games."
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "NOW"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "HOW OFTEN"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "Only the time you use the computer counts. After two minutes away it starts again from nothing, because you have looked away already."
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "A break after"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "How much use until a break"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "For"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "How long a break is"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "A longer break now and then"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "A longer break after"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "How much use until a longer break"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "How long a longer break is"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "HOW IT LOOKS"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "A break is"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "What a break looks like"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "A notice, and the screens get softly darker"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "A small notice in the corner"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "Either way you can go on working: it never takes the keyboard, never stops a click, and goes away by itself. Skip it, or have it again in five minutes. Both are also in the command palette, and can have a shortcut."
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "WHEN IT WAITS"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "A break that is due waits while a program has the whole screen, while a film or a call keeps the screen on, while a program uses the microphone, and during Do Not Disturb. It comes when that is over."
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "A Pomodoro focus block counts when it switches on Do Not Disturb, which it does unless you changed that. While Keep awake holds the screen on, Islet cannot tell that a film is playing in a window."
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "Take a break now"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "Carry on"
+msgstr ""
+
+#: EyeBreaksSettingsView.cs
+msgid "Pause"
+msgstr ""
+
+#: SoftSheet.cs
+msgid "Islet: eye break, screens dimmed"
+msgstr ""
