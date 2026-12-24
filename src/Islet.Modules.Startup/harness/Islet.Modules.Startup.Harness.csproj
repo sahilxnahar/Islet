@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Prints the real list, draws the page outside the Islet host, and proves the
+    switch on an entry of its own. Not part of the solution and never run by CI.
+    See Program.cs for the modes.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Startup.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Startup.Harness</AssemblyName>
+    <StartupObject>Islet.Modules.Startup.Harness.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Startup.csproj" />
+  </ItemGroup>
+
+</Project>

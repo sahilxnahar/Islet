@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A plain console runner, the same shape as every other module's checks. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Startup.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Startup.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Startup.csproj" />
+  </ItemGroup>
+
+</Project>

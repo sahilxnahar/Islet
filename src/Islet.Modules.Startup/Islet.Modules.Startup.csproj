@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Startup</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The XAML compiler's generated "_wpftmp" project does not inherit the usual
+         obj\ exclusion; see Islet.Modules.Machine.csproj for what that looks like. -->
+    <Compile Remove="obj\**" />
+    <Compile Remove="bin\**" />
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+    <Compile Remove="harness\**" />
+    <None Remove="harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>
