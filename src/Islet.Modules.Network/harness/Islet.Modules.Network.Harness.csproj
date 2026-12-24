@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Shows the Network page outside the Islet host, and prints what the machine's
+    radio and adapter tables actually say.
+
+    Same arrangement as the Machine harness: it does not reference Islet.App, and
+    it loads Theme.Dark.xaml and Theme.xaml from the repository with XamlReader.
+    Building Islet.App fails outright while Islet.exe is running, which on this
+    machine it usually is.
+
+    Not part of the solution, and excluded from the module's own compile items.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Network.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Network.Harness</AssemblyName>
+    <StartupObject>Islet.Modules.Network.Harness.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Network.csproj" />
+  </ItemGroup>
+
+</Project>

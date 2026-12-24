@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as tests\Checks.cs in Islet.Core and in
+    Islet.Modules.Machine: no test framework, no packages, one `dotnet run`.
+
+    One thing here is unlike the others: a few checks do send bytes, to a pretend
+    server this program starts on this computer and stops again. Nothing leaves the
+    machine, and the speed test's own rule — https, or loopback, and nothing else —
+    is itself one of the things checked.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Network.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Network.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Network.csproj" />
+  </ItemGroup>
+
+</Project>
