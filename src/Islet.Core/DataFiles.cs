@@ -162,6 +162,8 @@ public static class DataFiles
         Leave("clipboard.dat", "Clipboard history. Private, and encrypted so that only one Windows account can read it."),
         Leave("clipboard.json", "Clipboard history from a version that did not encrypt it."),
         Leave("clipboard-images", "Pictures from the clipboard history."),
+        Leave("plugins", "Plug-ins for the palette. Programs other people wrote, not settings."),
+        Leave("plugins.dat", "Which plug-ins were looked at and turned on, on this computer. A backup must never turn one on."),
         Leave("scratchpad.txt", "Notes. Something the user wrote, not a setting."),
         Leave("shelf.json", "Where files on this computer are. Those files are not on the other one."),
         Leave("log.txt", "The log."),

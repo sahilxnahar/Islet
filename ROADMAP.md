@@ -106,7 +106,7 @@ already in Windows, and a handful are the real opportunities.
 |---|---|---|
 | Dynamic Island | Music, notifications, timers around the camera cutout | ✅ **Built.** Notifications from other apps and the next meeting are off by default |
 | AI agents | Follow Claude, Codex, Copilot, Cursor in the island | ✅ **Built.** `src/Islet.Modules.Agents` |
-| Command bar | Search apps, files, clipboard; calculate; convert | ✅ **Built** in `src/Islet.Modules.Palette`. Finds installed apps, files and folders, runs every Islet feature, calculates and converts as you type, and searches the clipboard history after `clip:`. No currencies, which would need live rates |
+| Command bar | Search apps, files, clipboard; calculate; convert | ✅ **Built** in `src/Islet.Modules.Palette`. Finds installed apps, files and folders, runs every Islet feature, calculates and converts as you type, and searches the clipboard history after `clip:`. Other people can add commands with [plug-ins](samples/plugins/README.md), with no store, download or update on purpose. No currencies, which would need live rates |
 | Quick panel | Floating palette of favourite tools | ✅ **Built.** Ctrl+Shift+Q, or `Islet.exe --quick` |
 | Quick toggles | Appearance, desktop icons, eject, empty Trash, lock | ✅ **Built** into the quick panel |
 | Quit apps | List open apps and quit them | ✅ **Built** into game mode — asks each app to close, never kills |
