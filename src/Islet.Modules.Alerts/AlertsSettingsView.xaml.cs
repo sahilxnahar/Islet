@@ -60,7 +60,8 @@ public partial class AlertsSettingsView : UserControl
 
         foreach (var box in new[] { CpuOn, TempOn, MemOn, DiskOn, BatteryOn, AccessoryOn, AccessoryPhones })
         {
-            box.Click += (_, _) => OnChanged();
+            box.Checked += (_, _) => OnChanged();
+            box.Unchecked += (_, _) => OnChanged();
         }
 
         Wire(CpuThreshold, CpuThresholdValue, Percent);

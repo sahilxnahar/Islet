@@ -146,6 +146,50 @@ else {
     Fail 'Theme.xaml or Islet.Core\TypeScale.cs is missing; the scale cannot be compared'
 }
 
+# A screen reader presses a tick box or a switch through UI Automation, which changes
+# IsChecked and never raises Click. A switch wired to Click looks switched under
+# Narrator and does nothing, and twenty-nine of them did. Checked and Unchecked are
+# raised however it was pressed.
+$wired = 0
+$sources = Get-ChildItem -LiteralPath (Split-Path -Parent $root) -Recurse -Filter *.cs |
+    Where-Object { $_.FullName -notmatch '[\\/](obj|bin|tests|update-tests|harness|probe)[\\/]' }
+foreach ($file in $sources) {
+    $code = Get-Content -LiteralPath $file.FullName -Raw
+    if (-not $code) { continue }
+
+    # Log.Directory is the one place that says where Islet keeps things. A settings
+    # file that works it out for itself ignores the throwaway folder the checks use,
+    # and writes over the settings of whoever is running them. Eleven modules did.
+    if ($file.Name -ne 'Log.cs' -and $file.FullName -notmatch 'FanProbe' -and
+        $code -match 'SpecialFolder\.ApplicationData\)\s*,\s*"Islet"') {
+        Fail "$($file.Name): builds the settings folder by hand; use Log.Directory"
+    }
+
+    $names = @{}
+
+    $page = $file.FullName -replace '\.cs$', ''
+    if ($page -like '*.xaml' -and (Test-Path -LiteralPath $page)) {
+        $markup = Get-Content -LiteralPath $page -Raw
+        foreach ($m in [regex]::Matches($markup, '<(CheckBox|ToggleButton)\b[^>]*>')) {
+            if ($m.Value -match 'x:Name="(\w+)"') { $names[$Matches[1]] = $true }
+            if ($m.Value -match '\sClick="') { Fail "$(Split-Path -Leaf $page): a switch uses Click, which a screen reader does not raise" }
+        }
+    }
+    foreach ($m in [regex]::Matches($code, '(\w+)\s*=\s*new (CheckBox|ToggleButton)\b')) { $names[$m.Groups[1].Value] = $true }
+    foreach ($m in [regex]::Matches($code, '\b(?:CheckBox|ToggleButton) (\w+)\s*[;=]')) { $names[$m.Groups[1].Value] = $true }
+    foreach ($m in [regex]::Matches($code, 'foreach \(var (\w+) in new[^{]*\{([^}]*)\}')) {
+        foreach ($item in $m.Groups[2].Value -split '[,\s]+') { if ($item -and $names[$item]) { $names[$m.Groups[1].Value] = $true } }
+    }
+    $wired += $names.Count
+
+    foreach ($m in [regex]::Matches($code, '\b(\w+)\.Click\s*\+=')) {
+        if ($names[$m.Groups[1].Value]) {
+            Fail "$($file.Name): $($m.Groups[1].Value) uses Click, which a screen reader does not raise; use Checked and Unchecked"
+        }
+    }
+}
+Write-Host ("  {0,-13} {1} looked at" -f 'Switches', $wired)
+
 Write-Host ''
 if ($failed -eq 0) {
     Write-Host "  All palette checks passed." -ForegroundColor Green

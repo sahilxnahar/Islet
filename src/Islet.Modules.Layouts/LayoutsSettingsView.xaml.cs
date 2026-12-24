@@ -35,8 +35,10 @@ public partial class LayoutsSettingsView : UserControl
         FollowMonitors.IsChecked = module.FollowMonitors;
         FollowOff.Visibility = module.IsRunning ? Visibility.Collapsed : Visibility.Visible;
 
-        StartMissing.Click += (_, _) => module.StartMissing = StartMissing.IsChecked == true;
-        FollowMonitors.Click += (_, _) => module.FollowMonitors = FollowMonitors.IsChecked == true;
+        StartMissing.Checked += (_, _) => module.StartMissing = StartMissing.IsChecked == true;
+        StartMissing.Unchecked += (_, _) => module.StartMissing = StartMissing.IsChecked == true;
+        FollowMonitors.Checked += (_, _) => module.FollowMonitors = FollowMonitors.IsChecked == true;
+        FollowMonitors.Unchecked += (_, _) => module.FollowMonitors = FollowMonitors.IsChecked == true;
 
         SaveButton.Click += (_, _) => Save();
         NewName.KeyDown += (_, e) =>

@@ -49,7 +49,7 @@
                 <ToggleButton x:Name="MirrorButton" DockPanel.Dock="Right" Content="Mirror"
                               Padding="12,4"
                               AutomationProperties.Name="Flip the picture left to right"
-                              Click="OnMirror" />
+                              Checked="OnMirror" Unchecked="OnMirror" />
             </DockPanel>
         </Grid>
     </Border>

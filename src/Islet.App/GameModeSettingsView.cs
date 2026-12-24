@@ -30,11 +30,13 @@ public sealed class GameModeSettingsView : UserControl
             Content = "Switch to the High performance power plan",
             IsChecked = settings.GameModeHighPerformance,
         };
-        highPerformance.Click += (_, _) =>
+        RoutedEventHandler highPerformanceChanged = (_, _) =>
         {
             _settings.GameModeHighPerformance = highPerformance.IsChecked == true;
             _settings.Save();
         };
+        highPerformance.Checked += highPerformanceChanged;
+        highPerformance.Unchecked += highPerformanceChanged;
 
         var silence = new CheckBox
         {
@@ -42,11 +44,13 @@ public sealed class GameModeSettingsView : UserControl
             IsChecked = settings.GameModeSilenceNotifications,
             Margin = new Thickness(0, 12, 0, 0),
         };
-        silence.Click += (_, _) =>
+        RoutedEventHandler silenceChanged = (_, _) =>
         {
             _settings.GameModeSilenceNotifications = silence.IsChecked == true;
             _settings.Save();
         };
+        silence.Checked += silenceChanged;
+        silence.Unchecked += silenceChanged;
 
         var whatItDoes = new StackPanel();
         whatItDoes.Children.Add(Heading("WHEN GAME MODE IS ON"));
@@ -140,7 +144,8 @@ public sealed class GameModeSettingsView : UserControl
                 Margin = new Thickness(0, 4, 0, 4),
                 Tag = name,
             };
-            box.Click += (_, _) => OnAppsChanged();
+            box.Checked += (_, _) => OnAppsChanged();
+            box.Unchecked += (_, _) => OnAppsChanged();
             _apps.Children.Add(box);
         }
     }

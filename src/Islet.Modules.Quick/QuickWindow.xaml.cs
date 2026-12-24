@@ -39,23 +39,31 @@ public partial class QuickWindow : Window
             ReadState();
         };
 
-        DarkTile.Click += (_, _) => Apply(() => QuickActions.SetDarkMode(DarkTile.IsChecked == true));
-        IconsTile.Click += (_, _) => Apply(() => QuickActions.ToggleDesktopIcons());
-        HiddenTile.Click += (_, _) => Apply(() => QuickActions.SetHiddenFilesShown(HiddenTile.IsChecked == true));
-        ExtTile.Click += (_, _) => Apply(() => QuickActions.SetFileExtensionsShown(ExtTile.IsChecked == true));
+        DarkTile.Checked += (_, _) => Apply(() => QuickActions.SetDarkMode(DarkTile.IsChecked == true));
+        DarkTile.Unchecked += (_, _) => Apply(() => QuickActions.SetDarkMode(DarkTile.IsChecked == true));
+        IconsTile.Checked += (_, _) => Apply(() => QuickActions.ToggleDesktopIcons());
+        IconsTile.Unchecked += (_, _) => Apply(() => QuickActions.ToggleDesktopIcons());
+        HiddenTile.Checked += (_, _) => Apply(() => QuickActions.SetHiddenFilesShown(HiddenTile.IsChecked == true));
+        HiddenTile.Unchecked += (_, _) => Apply(() => QuickActions.SetHiddenFilesShown(HiddenTile.IsChecked == true));
+        ExtTile.Checked += (_, _) => Apply(() => QuickActions.SetFileExtensionsShown(ExtTile.IsChecked == true));
+        ExtTile.Unchecked += (_, _) => Apply(() => QuickActions.SetFileExtensionsShown(ExtTile.IsChecked == true));
 
-        TaskbarTile.Click += (_, _) => Apply(() =>
+        RoutedEventHandler taskbarTileChanged = (_, _) => Apply(() =>
         {
             QuickActions.SetTaskbarAutoHide(TaskbarTile.IsChecked == true);
             return true;
         });
+        TaskbarTile.Checked += taskbarTileChanged;
+        TaskbarTile.Unchecked += taskbarTileChanged;
 
-        AwakeTile.Click += (_, _) => Apply(() =>
+        RoutedEventHandler awakeTileChanged = (_, _) => Apply(() =>
         {
             if (AwakeTile.IsChecked == true) KeepAwake.On(keepScreenOn: true, duration: null);
             else KeepAwake.Off();
             return true;
         });
+        AwakeTile.Checked += awakeTileChanged;
+        AwakeTile.Unchecked += awakeTileChanged;
 
         EmptyBinButton.Click += (_, _) => EmptyBin();
         LockButton.Click += (_, _) => { Hide(); QuickActions.LockScreen(); };

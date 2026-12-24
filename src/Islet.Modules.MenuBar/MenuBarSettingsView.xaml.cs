@@ -57,7 +57,8 @@ public partial class MenuBarSettingsView : UserControl
 
         foreach (var box in new[] { BarLogo, BarLabels, BarSplit, Bar24Hour })
         {
-            box.Click += (_, _) => OnChanged();
+            box.Checked += (_, _) => OnChanged();
+            box.Unchecked += (_, _) => OnChanged();
         }
 
         foreach (var radio in new[] { Rate1, Rate2, Rate5, Rate10 })
@@ -274,7 +275,8 @@ public partial class MenuBarSettingsView : UserControl
 
             ReadoutRows.Children.Add(grid);
 
-            enabled.Click += (_, _) => OnChanged();
+            enabled.Checked += (_, _) => OnChanged();
+            enabled.Unchecked += (_, _) => OnChanged();
             show.SelectionChanged += (_, _) => OnChanged();
             medium.TextChanged += (_, _) => OnChanged();
             high.TextChanged += (_, _) => OnChanged();

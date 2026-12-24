@@ -39,9 +39,12 @@ public partial class PomodoroSettingsView : UserControl
         LongBreakMinutes.SelectionChanged += (_, _) => OnChanged();
         BlocksBeforeLongBreak.SelectionChanged += (_, _) => OnChanged();
 
-        AutoStartBreaks.Click += (_, _) => OnChanged();
-        AutoStartFocus.Click += (_, _) => OnChanged();
-        SilenceNotifications.Click += (_, _) => OnChanged();
+        AutoStartBreaks.Checked += (_, _) => OnChanged();
+        AutoStartBreaks.Unchecked += (_, _) => OnChanged();
+        AutoStartFocus.Checked += (_, _) => OnChanged();
+        AutoStartFocus.Unchecked += (_, _) => OnChanged();
+        SilenceNotifications.Checked += (_, _) => OnChanged();
+        SilenceNotifications.Unchecked += (_, _) => OnChanged();
     }
 
     private void Load()

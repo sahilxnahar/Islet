@@ -62,13 +62,15 @@ public partial class IslandSettingsView : UserControl
         foreach (var box in new[] { ShowClock, ShowDate, ShowBattery, ShowStats, ShowMedia,
                                     Use24Hour, ShowSeconds })
         {
-            box.Click += (_, _) => OnChanged();
+            box.Checked += (_, _) => OnChanged();
+            box.Unchecked += (_, _) => OnChanged();
         }
 
         // Auto-hide is the one switch in the shared settings that the window cannot
         // take in place: the poll that brings the island back from off the screen is
         // built in its constructor, so turning it on means building one.
-        AutoHide.Click += (_, _) => OnChanged(rebuild: true);
+        AutoHide.Checked += (_, _) => OnChanged(rebuild: true);
+        AutoHide.Unchecked += (_, _) => OnChanged(rebuild: true);
 
         foreach (var anchor in new[] { AnchorTopCentre, AnchorTopLeft, AnchorTopRight, AnchorBottom })
         {
@@ -78,14 +80,19 @@ public partial class IslandSettingsView : UserControl
         // The two watchers save to their own file, so they are not part of OnChanged.
         // The two media-row extras live in that file too, for the same reason: they
         // belong to the island rather than to the suite.
-        ShowProgress.Click += (_, _) => OnExtrasChanged();
-        ShowLevelBars.Click += (_, _) => OnExtrasChanged();
-        ShowPomodoro.Click += (_, _) => OnExtrasChanged();
+        ShowProgress.Checked += (_, _) => OnExtrasChanged();
+        ShowProgress.Unchecked += (_, _) => OnExtrasChanged();
+        ShowLevelBars.Checked += (_, _) => OnExtrasChanged();
+        ShowLevelBars.Unchecked += (_, _) => OnExtrasChanged();
+        ShowPomodoro.Checked += (_, _) => OnExtrasChanged();
+        ShowPomodoro.Unchecked += (_, _) => OnExtrasChanged();
 
         // The watchers hold a folder watch and a device poll, both built with the
         // window, so these three are the ones that rebuild it.
-        WatchDownloads.Click += (_, _) => OnExtrasChanged(rebuild: true);
-        WatchBatteries.Click += (_, _) => OnExtrasChanged(rebuild: true);
+        WatchDownloads.Checked += (_, _) => OnExtrasChanged(rebuild: true);
+        WatchDownloads.Unchecked += (_, _) => OnExtrasChanged(rebuild: true);
+        WatchBatteries.Checked += (_, _) => OnExtrasChanged(rebuild: true);
+        WatchBatteries.Unchecked += (_, _) => OnExtrasChanged(rebuild: true);
         BatteryThreshold.SelectionChanged += (_, _) => OnExtrasChanged(rebuild: true);
         PickFolder.Click += (_, _) => ChooseFolder();
         CheckBatteries.Click += (_, _) => ReportBatteries();
