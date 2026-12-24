@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The questions this module had to put to Windows before any of it was written,
+    kept so that they can be asked again on another build. It references nothing,
+    not even the module: what it answers is what Windows does, not what Islet does.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Islet.Modules.Desk.Probe</RootNamespace>
+    <AssemblyName>Islet.Modules.Desk.Probe</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+</Project>

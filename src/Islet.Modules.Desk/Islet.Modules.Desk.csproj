@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Desk</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks, the harness and the probe are programs of their own. -->
+    <Compile Remove="tests\**;harness\**;probe\**" />
+    <None Remove="tests\**;harness\**;probe\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+</Project>

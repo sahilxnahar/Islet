@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the checks beside every other module: no
+    test framework, no packages. Only decisions, over plain data. Nothing here opens a
+    window, moves the pointer or hides anything.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Desk.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Desk.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Desk.csproj" />
+  </ItemGroup>
+
+</Project>

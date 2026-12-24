@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: a real pointer, real windows, a real killed process. It
+    touches only windows it opened itself, and it never locks the machine or switches the
+    display off: those two are recorded instead of run.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Desk.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Desk.Harness</AssemblyName>
+    <!-- The same awareness Islet.exe declares, or every coordinate would be a different one. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Desk.csproj" />
+  </ItemGroup>
+
+</Project>
