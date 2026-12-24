@@ -13,17 +13,27 @@ namespace Islet.App;
 /// to do what it does, and a dialog that asks for consent it does not need is
 /// theatre. What it does instead is say plainly what is read, what is written and
 /// what is never sent — and give a way out before a single module runs.
+///
+/// And it offers the setups, because the other thing a new person cannot know is what there
+/// is to switch on. The choice to begin with is none of them.
 /// </summary>
 public partial class WelcomeWindow : Window
 {
     private readonly Settings _settings;
 
-    public WelcomeWindow(Settings settings)
+    /// <param name="host">The modules the setups are about. Left out, a list is made to read the names from.</param>
+    public WelcomeWindow(Settings settings, ModuleHost? host = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
 
         InitializeComponent();
+
+        var setups = new SetupPicker(settings, (host ?? ModuleList.Create(settings)).Modules, without: "I will choose myself");
+        SetupHost.Content = setups;
+
+        // The list of what it would switch on is under the choices, and may be out of sight.
+        setups.Changed += () => Dispatcher.BeginInvoke(() => SetupHost.BringIntoView(), System.Windows.Threading.DispatcherPriority.Background);
 
         StartWithWindows.IsChecked = _settings.StartAtLogin || !StartupShortcut.IsEnabled;
 
@@ -37,6 +47,10 @@ public partial class WelcomeWindow : Window
             }
 
             _settings.StartAtLogin = StartupShortcut.IsEnabled;
+
+            // Written down and not started: nothing runs until this window has been
+            // answered, and then everything that is switched on starts together.
+            if (setups.Plan is { WillSwitchOn.Count: > 0 } plan) _ = new SetupRun(plan, _settings);
             DialogResult = true;
         };
 
