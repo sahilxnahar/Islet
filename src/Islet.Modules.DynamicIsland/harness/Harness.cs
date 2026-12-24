@@ -39,9 +39,15 @@ namespace Islet.Modules.DynamicIsland.Harness;
 /// in the shared notes is about harnesses that drive other applications — nothing
 /// here does.
 /// </summary>
-internal static class Harness
+internal static partial class Harness
 {
     private static readonly DateTime Began = DateTime.Now;
+
+    /// <summary>Stands in for the Pomodoro module's place on the island.</summary>
+    private static readonly IslandTimerSeat Focus = new(static _ => { });
+
+    /// <summary>And for a timer of somebody's own.</summary>
+    private static readonly IslandTimerSeat Other = new(static _ => { });
 
     [STAThread]
     private static int Main(string[] args)
@@ -64,6 +70,7 @@ internal static class Harness
             "offthread" => OffThread(),
             "frames" => Frames(args),
             "measure" => Measure(args),
+            "timer" => TimerPictures(args),
             "churn" => Churn(args),
             "midmove" => MidMove(args),
             "staleopen" => StaleOpen(),
@@ -418,6 +425,7 @@ internal static class Harness
         Console.WriteLine("  harness frames [theme] [folder]        photograph the open and close, frame by frame");
         Console.WriteLine("        ... theme: dark | light | contrast");
         Console.WriteLine("  harness measure                        what the panel measures against what it claims");
+        Console.WriteLine("  harness timer [folder] [theme]         draw the timer in the pill and the panel, off screen");
         Console.WriteLine("  harness churn [opens]                  what one open and close actually costs");
         Console.WriteLine("  harness midmove [delay]                a row arriving mid-open: what the shape does");
         Console.WriteLine("  harness staleopen                      open on something that started since the last tick");
@@ -838,12 +846,13 @@ internal static class Harness
             // cannot leak into the next one's measurement.
             var check = wanted0;
 
-            IslandTimer.Clear();
+            Focus.Clear();
+            Other.Clear();
 
             // Stand in for the Pomodoro module, which this project does not reference
             // and is not about to: the island only offers a Start button while
             // something is listening for it.
-            IslandTimer.SetAvailable(true);
+            Focus.SetAvailable(true);
 
             var window = new IslandWindow(settings) { StartExpanded = true };
             window.Show();
@@ -935,21 +944,30 @@ internal static class Harness
         // publishing a reading the way the Pomodoro module does, rather than by
         // reaching into the row: that is the path the island actually takes.
         yield return ("with a focus block running", true, w =>
-            IslandTimer.Publish(new IslandTimerState(
+            Focus.Publish(new IslandTimerState(
                 IslandTimerPhase.Focus, TimeSpan.FromMinutes(18), TimeSpan.FromMinutes(25), false, 2)));
 
         yield return ("with a block held", true, w =>
-            IslandTimer.Publish(new IslandTimerState(
+            Focus.Publish(new IslandTimerState(
                 IslandTimerPhase.ShortBreak, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5), true, 1)));
+
+        // A timer of somebody's own, with the button that goes round them.
+        yield return ("with a timer and a focus block", true, w =>
+        {
+            Focus.Publish(new IslandTimerState(
+                IslandTimerPhase.Focus, TimeSpan.FromMinutes(18), TimeSpan.FromMinutes(25), false, 2));
+            Other.Publish(new IslandTimerState(
+                IslandTimerPhase.Countdown, TimeSpan.FromMinutes(4), TimeSpan.FromMinutes(5), false, 0) { Name = "Tea" });
+        });
 
         // The idle row only appears when the island's own settings say the timer is
         // welcome, which is a file on this machine rather than anything the harness
         // controls. If it is switched off here there is nothing to measure.
         yield return ("with the timer idle", true, w =>
         {
-            IslandTimer.Publish(new IslandTimerState(
+            Focus.Publish(new IslandTimerState(
                 IslandTimerPhase.Focus, TimeSpan.FromMinutes(18), TimeSpan.FromMinutes(25), false, 0));
-            IslandTimer.Clear();
+            Focus.Clear();
         });
 
         // The meters turned off is a setting rather than a state, so ExpandedHeight
@@ -998,8 +1016,8 @@ internal static class Harness
         LoadPalette(app, "dark");
 
         var settings = Settings.Load();
-        IslandTimer.Clear();
-        IslandTimer.SetAvailable(false);
+        Focus.Clear();
+        Focus.SetAvailable(false);
 
         var window = new IslandWindow(settings);
         window.Show();
@@ -1024,8 +1042,8 @@ internal static class Harness
             {
                 fired = true;
 
-                IslandTimer.SetAvailable(true);
-                IslandTimer.Publish(new IslandTimerState(
+                Focus.SetAvailable(true);
+                Focus.Publish(new IslandTimerState(
                     IslandTimerPhase.Focus, TimeSpan.FromMinutes(18), TimeSpan.FromMinutes(25), false, 1));
             }
 
@@ -1056,8 +1074,8 @@ internal static class Harness
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         LoadPalette(app, "dark");
 
-        IslandTimer.Clear();
-        IslandTimer.SetAvailable(false);
+        Focus.Clear();
+        Focus.SetAvailable(false);
 
         var options = new IslandExtrasOptions { ShowTrackProgress = false, ShowLevelBars = false };
         var window = new IslandWindow(Settings.Load()) { MediaOptions = options };
@@ -1138,8 +1156,8 @@ internal static class Harness
             : $"  {file} does not exist; it will be removed again.");
         Say("");
 
-        IslandTimer.Clear();
-        IslandTimer.SetAvailable(true);
+        Focus.Clear();
+        Focus.SetAvailable(true);
 
         var window = new IslandWindow(Settings.Load());
         window.Show();
@@ -1412,8 +1430,8 @@ internal static class Harness
         // Stand in for the Pomodoro module, so the walk covers the timer's own row.
         // Three of the island's buttons live there, and a row nobody can reach by
         // keyboard is a row that is not finished.
-        IslandTimer.SetAvailable(true);
-        IslandTimer.Publish(new IslandTimerState(
+        Focus.SetAvailable(true);
+        Focus.Publish(new IslandTimerState(
             IslandTimerPhase.Focus, TimeSpan.FromMinutes(18), TimeSpan.FromMinutes(25), false, 2));
 
         _ = args;

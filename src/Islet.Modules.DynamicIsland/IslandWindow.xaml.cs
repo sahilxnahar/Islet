@@ -219,6 +219,7 @@ public partial class IslandWindow : Window
 
         PomodoroSkip.Click += (_, _) => IslandTimer.Send(IslandTimerCommand.Skip);
         PomodoroStop.Click += (_, _) => IslandTimer.Send(IslandTimerCommand.Stop);
+        PomodoroNext.Click += (_, _) => IslandTimer.ShowNext();
 
         if (_settings.IslandAutoHide)
         {
@@ -721,6 +722,7 @@ public partial class IslandWindow : Window
         IslandSurface.Changed -= OnSurfaceChanged;
         IslandTimer.Changed -= OnTimerChanged;
         IslandTimer.Announced -= OnTimerAnnounced;
+        IslandTimer.ShowFirst();
 
         // Hand the borrowed content back before this window goes. A UIElement has one
         // visual parent, so leaving it attached here would stop the next island from
@@ -982,7 +984,11 @@ public partial class IslandWindow : Window
         // The bars are a thing on the expanded panel, so closing the panel stops
         // them. Not at the end of the animation — now, before it starts: the panel
         // is already on its way out and nobody is going to see the last four frames.
-        else StopLevelMeter();
+        else
+        {
+            StopLevelMeter();
+            IslandTimer.ShowFirst();
+        }
 
         // Told before the animation rather than after it, so that anything expensive
         // in the slot can start producing while the panel is still opening and have
@@ -1426,6 +1432,7 @@ public partial class IslandWindow : Window
         if (_settings.IslandShowSystemStats) RefreshStats();
         RefreshNowPlaying();
         RefreshFans();
+        IslandTimer.Refresh();
     }
 
     /// <summary>
@@ -1954,7 +1961,8 @@ public partial class IslandWindow : Window
         // "5:00, paused" is a pill that has stopped getting out of the way.
         var onPill = TimerOnPill;
 
-        PillTimer.Text = onPill ? state.Clock : "";
+        // From ten hours the seconds would run into the battery, and nobody is counting them.
+        PillTimer.Text = !onPill ? "" : state.Remaining.TotalHours >= 10 ? $"{(int)state.Remaining.TotalHours} h" : state.Clock;
         PillTimer.Visibility = PillTimerGlyph.Visibility = onPill ? Visibility.Visible : Visibility.Collapsed;
 
         // A break and a focus block both read as "0:58" and are opposite instructions,
@@ -1964,14 +1972,18 @@ public partial class IslandWindow : Window
         // panel says it in words.
         var working = state.Phase == IslandTimerPhase.Focus;
 
-        PillTimerGlyph.Text = working ? "\uE916" : "\uEC32";
-        PillTimerGlyph.SetResourceReference(ForegroundProperty, working ? "Accent" : "Good");
-        PomodoroBar.SetResourceReference(BackgroundProperty, working ? "Accent" : "Good");
+        // Any other timer is a bell, because a bell is what it ends in, and in neither colour.
+        var other = state.Phase == IslandTimerPhase.Countdown;
+        var colour = other ? "AccentAlt" : working ? "Accent" : "Good";
+
+        PillTimerGlyph.Text = other ? "\uEA8F" : working ? "\uE916" : "\uEC32";
+        PillTimerGlyph.SetResourceReference(ForegroundProperty, colour);
+        PomodoroBar.SetResourceReference(BackgroundProperty, colour);
 
         // Only ever the countdown, and only while it is counting: the glyph beside it
         // says which kind of block without a word, and a name that changed every
         // second would be read out every second.
-        AutomationProperties.SetName(PillTimer, onPill ? $"{state.Label}, {Words(state.Remaining)} left" : "");
+        AutomationProperties.SetName(PillTimer, onPill ? Spoken(state) : "");
 
         // The expanded row is shown for a running block, a held one, and for nothing
         // at all — because starting a block is one of the three ways in, and the
@@ -2028,35 +2040,64 @@ public partial class IslandWindow : Window
             _ => "Pause",
         };
 
-        AutomationProperties.SetName(PomodoroPrimary, PomodoroPrimary.Content as string ?? "Start");
+        // Which timer, for one of somebody's own: "Carry on" beside a tea timer has nothing
+        // to do with a focus block, and only the name says so to somebody who cannot see it.
+        var countdown = state.Phase == IslandTimerPhase.Countdown;
+        var whose = countdown ? ": " + state.Label : "";
+
+        AutomationProperties.SetName(PomodoroPrimary, (PomodoroPrimary.Content as string ?? "Start") + whose);
 
         // Skip means "I have finished with this block, go on to the next part".
-        // Meaningless with nothing running.
-        PomodoroSkip.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        // Meaningless with nothing running, or with nothing to go on to.
+        PomodoroSkip.Visibility = state.CanSkip ? Visibility.Visible : Visibility.Collapsed;
         PomodoroStop.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
 
         AutomationProperties.SetName(PomodoroSkip,
             state.Phase == IslandTimerPhase.Focus ? "Skip to the break" : "Skip to the next focus block");
 
-        AutomationProperties.SetName(PomodoroStop, "Stop the focus timer");
+        AutomationProperties.SetName(PomodoroStop, countdown ? "Stop" + whose : "Stop the focus timer");
+
+        // Only when there is another one to look at.
+        PomodoroNext.Visibility = IslandTimer.Next is null ? Visibility.Collapsed : Visibility.Visible;
+        AutomationProperties.SetName(PomodoroNext,
+            $"Show the next timer: {(IslandTimer.Next is { Length: > 0 } next ? next : "Focus timer")}");
 
         // The figure is the live region, and it is renamed only when the minute moves
         // or the phase does. The seconds are on screen for anyone watching them; a
         // name that changed with them would be read aloud once a second.
         var spoken = running
-            ? $"{state.Label}, {Words(state.Remaining)} left" +
+            ? Spoken(state) +
               (state.CompletedBlocks > 0 ? $". {state.CompletedBlocks} done" : "")
             : "Focus timer, not running";
 
         if (spoken == _timerSpoken) return;
 
-        var phaseChanged = !_timerSpoken.StartsWith(state.Label, StringComparison.Ordinal);
+        // With the comma for a name, because one can be the beginning of another. And the
+        // offer of a focus block is worth saying to somebody who went looking for it.
+        var phaseChanged = running
+            ? !_timerSpoken.StartsWith(countdown ? state.Label + "," : state.Label, StringComparison.Ordinal)
+            : IslandTimer.Next is not null;
 
         _timerSpoken = spoken;
         AutomationProperties.SetName(PomodoroTime, spoken);
 
         // Out loud only when the block itself changed, not every minute.
         if (phaseChanged) Announce(PomodoroTime);
+    }
+
+    private static string Spoken(IslandTimerState state)
+    {
+        var left = Words(state.Remaining);
+
+        // A focus block is in minutes however long it is. A timer can be set for days.
+        if (state.Phase == IslandTimerPhase.Countdown && state.Remaining.TotalMinutes > 59)
+        {
+            var minutes = (int)Math.Ceiling(state.Remaining.TotalMinutes);
+            var hours = minutes / 60 == 1 ? "1 hour" : $"{minutes / 60} hours";
+            left = minutes % 60 == 0 ? hours : $"{hours} {Words(TimeSpan.FromMinutes(minutes % 60))}";
+        }
+
+        return $"{state.Label}, {left} left";
     }
 
     /// <summary>

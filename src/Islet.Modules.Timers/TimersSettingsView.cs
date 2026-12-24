@@ -1,8 +1,9 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
-using System.Windows.Controls;
 using System.Windows;
+using System.Windows.Controls;
+using Islet.Shared;
 
 namespace Islet.Modules.Timers;
 

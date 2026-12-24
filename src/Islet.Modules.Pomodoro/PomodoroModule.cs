@@ -48,6 +48,7 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
     /// <summary>Segoe Fluent Icons: the stopwatch.</summary>
     private const string Glyph = "\uE916";
 
+    private readonly IslandTimerSeat _seat;
     private PomodoroOptions _options = new();
     private PomodoroClock? _clock;
     private DispatcherTimer? _tick;
@@ -56,6 +57,8 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
 
     /// <summary>Whether this block has asked for quiet. Asked once, not once a second.</summary>
     private bool _quiet;
+
+    public PomodoroModule() => _seat = new IslandTimerSeat(OnCommanded);
 
     public string Id => "pomodoro";
 
@@ -75,11 +78,9 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
         if (_running) return;
         _running = true;
 
-        IslandTimer.Commanded += OnCommanded;
-
         // The island's Start button is an offer, and it is only honest while this is
         // here to take it up.
-        IslandTimer.SetAvailable(true);
+        _seat.SetAvailable(true);
 
         // Bound to nothing out of the box, like every shortcut added since the
         // registry existed. A module that claims a combination on first run is one
@@ -95,7 +96,6 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
         _running = false;
 
         ShortcutRegistry.Shared.Remove(ToggleShortcutId);
-        IslandTimer.Commanded -= OnCommanded;
 
         StopTicking();
 
@@ -106,8 +106,8 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
         // The island outlives this module — it is a separate module and a static
         // slot — so leaving a countdown on it would be a timer nothing is driving,
         // and leaving the offer up would be a button that does nothing.
-        IslandTimer.Clear();
-        IslandTimer.SetAvailable(false);
+        _seat.Clear();
+        _seat.SetAvailable(false);
     }
 
     public object CreateSettingsView() => new PomodoroSettingsView(Options, SaveOptions);
@@ -211,7 +211,7 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
         Publish();
     }
 
-    private void OnCommanded(object? sender, IslandTimerCommand command)
+    private void OnCommanded(IslandTimerCommand command)
     {
         if (!_running) return;
 
@@ -297,7 +297,7 @@ public sealed partial class PomodoroModule : IModule, IConfigurableModule
     private void Publish()
     {
         var state = _clock?.Read(Now) ?? IslandTimerState.Idle;
-        IslandTimer.Publish(state);
+        _seat.Publish(state);
         SyncQuiet();
     }
 

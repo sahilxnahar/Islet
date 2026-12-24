@@ -11,3 +11,8 @@ using System.Runtime.CompilerServices;
 // to public.
 [assembly: InternalsVisibleTo("Islet.Modules.Pomodoro.Tests")]
 [assembly: InternalsVisibleTo("Islet.Modules.Pomodoro.Harness")]
+
+// Timers are checked beside a real focus block, with its lengths supplied, because the ones
+// on disk would switch on the real Do Not Disturb.
+[assembly: InternalsVisibleTo("Islet.Modules.Timers.Tests")]
+[assembly: InternalsVisibleTo("Islet.Modules.Timers.Harness")]

@@ -59,6 +59,7 @@ internal static partial class Checks
         LoudnessChecks();
         BarChecks();
         ListeningChecks();
+        TimerChecks();
 
         Console.WriteLine();
         if (_failed == 0)

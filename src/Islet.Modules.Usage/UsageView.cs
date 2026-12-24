@@ -6,7 +6,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Islet.Core;
-using Islet.Modules.Timers;
+using Islet.Shared;
 
 namespace Islet.Modules.Usage;
 

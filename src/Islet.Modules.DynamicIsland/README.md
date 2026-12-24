@@ -871,11 +871,14 @@ which is what lets the island's own buttons start a block without the island kno
 what a Pomodoro is.
 
 ```
-module  ──  IslandTimer.Publish(state)    ──▶  island draws it
-island  ──  IslandTimer.Send(command)     ──▶  module acts on it
-module  ──  IslandTimer.Announce(...)     ──▶  the notice pill, as above
-module  ──  IslandTimer.SetAvailable(..)  ──▶  island offers a Start button
+module  ──  seat.Publish(state)        ──▶  island draws it
+island  ──  IslandTimer.Send(command)  ──▶  the one on show acts on it
+module  ──  IslandTimer.Announce(...)  ──▶  the notice pill, as above
+module  ──  seat.SetAvailable(..)      ──▶  island offers a Start button
 ```
+
+A seat is an `IslandTimerSeat`, and every timer has its own. See
+[More than one timer](#more-than-one-timer).
 
 Static, like `IslandSurface`, and for the same reason: this window is rebuilt whenever
 its settings are applied, so anything a module hands it has to outlive the window.
@@ -903,15 +906,42 @@ signal rather than the only one.
 Nothing at all when the block is held or over. A pill that keeps saying "5:00, paused"
 has stopped getting out of the way.
 
+### More than one timer
+
+Pomodoro has a seat, and so has every timer set in the Timers module. There is room for
+one, so:
+
+- **the one that ends first is shown**, then one that is held, then the offer to start a
+  focus block. Two that end within half a second of each other do not take turns;
+- **a button is told to the timer on show and to no other.** "Carry on" beside a tea timer
+  cannot start a focus block, because Pomodoro never hears of it;
+- **an arrow goes round them**, and is there only when there is more than one. Without it a
+  break that is ready to start could not be reached for as long as the washing takes;
+- the one somebody went to, or pressed a button of, stays until the panel closes. Otherwise
+  Pause would hand the row to another timer and take Carry on away with it;
+- **when another timer moves in by itself the buttons are dead for 0.6 seconds.** Stop,
+  pressed twice, would otherwise end the tea and then the focus block behind it.
+
+A timer of somebody's own is a bell in the second accent colour, and has no Skip, because
+nothing comes after it. Its name is in the panel and never in the pill. From ten hours the
+pill gives hours alone; the seconds would run into the battery.
+
+A seat can be given a way to be read. The island then asks once a second, on the tick it
+has for its own clock, so the module needs no tick, and with no island nobody asks. The
+figure can be up to a second behind. Pomodoro has a tick of its own, and pushes.
+
+The switch in the settings file is still called `ShowPomodoro`. It hides all of them.
+
 ### Heights
 
 `ExpandedHeight` claims 57 for a running row and 47 for the idle one; the difference is
 the progress bar and the eight above it. Both came off `harness measure`, which grew
-three cases for this and now covers running, held and idle:
+four cases for this and now covers running, held, idle and more than one:
 
 ```
   with a focus block running         measures  202.0   claims  203.0   ok, 1.0 spare
   with a block held                  measures  202.0   claims  203.0   ok, 1.0 spare
+  with a timer and a focus block     measures  202.0   claims  203.0   ok, 1.0 spare
   with the timer idle                measures  191.6   claims  193.0   ok, 1.4 spare
 ```
 

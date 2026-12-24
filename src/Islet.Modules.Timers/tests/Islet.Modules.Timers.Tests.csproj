@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Islet.Modules.Timers.csproj" />
+    <!-- To see that a timer and a focus block keep out of each other's way. -->
+    <ProjectReference Include="..\..\Islet.Modules.Pomodoro\Islet.Modules.Pomodoro.csproj" />
   </ItemGroup>
 
 </Project>

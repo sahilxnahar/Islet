@@ -11,11 +11,12 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Shared;
 using Microsoft.Win32;
 
 namespace Islet.Modules.Timers.Harness;
 
-/// <summary>The parts only a real Windows can answer. Usage: alarm | notice | quiet | idle | pictures FOLDER</summary>
+/// <summary>The parts only a real Windows can answer. Usage: alarm | notice | corner | quiet | idle | pictures FOLDER | island FOLDER | island-cost</summary>
 internal static partial class Program
 {
     private static int _failed;
@@ -27,10 +28,13 @@ internal static partial class Program
         {
             case "alarm": Alarm(); break;
             case "notice": Notice(); break;
+            case "corner": Corner(); break;
             case "quiet": Console.WriteLine($"  in force: {Quiet.InForce()}, last chosen: {Quiet.Chosen()}, sound file there: {File.Exists(WindowsBell.SoundFile)}, PlaySoundW there: {NativeLibrary.TryGetExport(NativeLibrary.Load("winmm.dll"), "PlaySoundW", out _)}"); break;
             case "idle": Idle(); break;
             case "pictures" when args.Length > 1: Pictures(args[1]); break;
-            default: Console.WriteLine("alarm | notice | quiet | idle | pictures FOLDER"); return 2;
+            case "island" when args.Length > 1: OnTheIsland(args[1]); break;
+            case "island-cost": IslandCost(); break;
+            default: Console.WriteLine("alarm | notice | corner | quiet | idle | pictures FOLDER | island FOLDER | island-cost"); return 2;
         }
 
         return _failed == 0 ? 0 : 1;

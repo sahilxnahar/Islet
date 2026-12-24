@@ -135,15 +135,19 @@ running.
 
 ## The seam
 
-`IslandTimer`, in `Islet.Modules.DynamicIsland`. A value goes one way and a command
-comes back:
+`IslandTimerSeat` and `IslandTimer`, in `Islet.Modules.DynamicIsland`. A value goes one
+way and a command comes back:
 
 ```
-module  ──  IslandTimer.Publish(state)   ──▶  island draws it
-island  ──  IslandTimer.Send(command)    ──▶  module acts on it
-module  ──  IslandTimer.Announce(...)    ──▶  island's notice pill
-module  ──  IslandTimer.SetAvailable(..) ──▶  island offers a Start button
+module  ──  seat.Publish(state)        ──▶  island draws it
+island  ──  IslandTimer.Send(command)  ──▶  module acts on it, when it is the one on show
+module  ──  IslandTimer.Announce(...)  ──▶  island's notice pill
+module  ──  seat.SetAvailable(..)      ──▶  island offers a Start button
 ```
+
+The Timers module has seats there too. While a timer of somebody's own ends sooner, that is
+the one shown, and this block goes on behind it: the arrow in the panel goes round them, and
+no button of the one reaches the other. With no other timer the island is as it was.
 
 Deliberately not `IslandSurface`, which is the island's other extension point. A
 surface is one slot holding somebody else's visual tree, and whoever is in it draws

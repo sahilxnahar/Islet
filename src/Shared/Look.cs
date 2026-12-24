@@ -7,9 +7,12 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using Islet.Core;
 
-namespace Islet.Modules.Timers;
+namespace Islet.Shared;
 
-/// <summary>Pieces the page and the notice are built from, in the app's own look.</summary>
+/// <summary>
+/// Pieces that pages and notices written in C# are built from, in the app's own look. Built
+/// into each module that uses it, like everything in this folder.
+/// </summary>
 internal static class Look
 {
     internal static Style? Find(string key) => Application.Current?.TryFindResource(key) as Style;

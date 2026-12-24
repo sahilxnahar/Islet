@@ -34,6 +34,7 @@ internal static partial class Checks
         Run(FileChecks);
         Run(ModuleChecks);
         Run(PageChecks);
+        Run(IslandChecks);
 
         Console.WriteLine();
         Console.WriteLine(_failed == 0 ? $"All {_passed} checks passed." : $"{_passed} passed, {_failed} FAILED.");

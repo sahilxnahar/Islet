@@ -16,3 +16,8 @@ using System.Runtime.CompilerServices;
 // DriveExpanded. The Pomodoro module itself sees none of this: it is named here
 // for its harness alone, the same bargain the island's own harness already makes.
 [assembly: InternalsVisibleTo("Islet.Modules.Pomodoro.Harness")]
+
+// A timer beside a focus block: whose it is on the island, and that no button of the one
+// reaches the other.
+[assembly: InternalsVisibleTo("Islet.Modules.Timers.Tests")]
+[assembly: InternalsVisibleTo("Islet.Modules.Timers.Harness")]

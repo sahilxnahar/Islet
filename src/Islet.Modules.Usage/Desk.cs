@@ -4,7 +4,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using Islet.Core;
-using Islet.Modules.Timers;
+using Islet.Shared;
 using Microsoft.Win32;
 
 namespace Islet.Modules.Usage;

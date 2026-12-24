@@ -64,15 +64,18 @@ What a reminder says is never written to the log, nor put in a command's title.
 
 ## The Dynamic Island
 
-**A running timer is not shown there.** `IslandTimer` is one seat with one timer in it, made for the
-Pomodoro module, and using it as it is would go wrong in three ways:
+A timer that is running counts down in the pill, beside a bell. The panel has its name, how far it is,
+and Pause or Carry on, and Stop, which takes it off the page as well. With several, or with a focus
+block, the one that ends first is shown and an arrow goes round the others. `OnIsland.cs` does it; what
+the island does with more than one is in its README.
 
-- it can only call a timer "Focus", "Break" or "Long break", on the screen and to a screen reader;
-- its buttons are sent to every module that listens. "Carry on" pressed for a paused tea timer would
-  also start a Pomodoro focus block (`PomodoroClock.StartOrResume`, when it is idle);
-- with both running, each writes over the other once a second.
-
-What it would take is in the hand-over note. It is a change to the island and to Pomodoro.
+- **What a timer is called is on the panel**, for anybody who can see the screen. It is never in the pill.
+- While a timer is there, the offer to start a focus block is behind the arrow. A timer that is held
+  stays until it is carried on with or stopped.
+- Reminders are not there, nor the stopwatch, nor a timer that is over: that one has its notice.
+- Nothing here counts for it. The island asks, once a second, on a tick it has for its own clock, so
+  its figure can be up to a second behind the page's.
+- The switch is "Timers" on the Dynamic Island page. It hides them, and stops none.
 
 ## What it costs
 
@@ -92,19 +95,28 @@ time in the last 10 seconds.
 
 ## What was tried
 
-`run-checks.ps1` runs 203 checks against a pretend clock that is put to sleep, set wrong, restarted
+`run-checks.ps1` runs 225 checks against a pretend clock that is put to sleep, set wrong, restarted
 and flown between London, Delhi and New York. One of them does 10,000 things in random order and
-compares every step with a restart at that moment. Ten deliberate mistakes in the module were each
-caught.
+compares every step with a restart at that moment. Another has the real Pomodoro module beside it, and
+presses every button of the one to see that the other goes on. Ten
+deliberate mistakes in the module and twelve in what it does on the island were each caught, one of them
+only after a check was made stricter.
 
 `harness\` is run by hand and makes no sound:
 
 - `alarm`: Windows' real timer rang within 16 ms of its time. The messages for waking
   and for a changed clock arrive, sent to that process alone.
 - `notice`: the real notice, in the right corner, without taking the keyboard.
+- `corner`: a reminder and a limit notice from the Usage module, open together. They never touched,
+  whichever came first, and with the reminder growing under it.
+- `island FOLDER`: a real island, see-through, with a timer, a focus block and both, its buttons pressed
+  the way a screen reader does it, and drawn in both themes.
+- `island-cost`: in 10 seconds, 109 ms of processor time with a timer on the island and 63 ms with 21,
+  against 94 ms with a focus block and 94 to 203 ms with neither: no difference that could be measured.
 - `pictures`: the pages and the notice, drawn off the screen in both themes.
 
 **Not tried:** the laptop was not put to sleep, and its clock and time zone were not changed. **The
 sound was never heard**; only the file and the Windows call are known to be there. The notice was not
 seen over a full-screen program or on a second monitor, and Do Not Disturb was only ever off when the
-real one was read. No screen reader was used; the checks press the controls the way one does.
+real one was read. No screen reader was used; the checks press the controls the way one does. The
+timer on the island was never pressed with a mouse, and was not seen in the installed Islet.

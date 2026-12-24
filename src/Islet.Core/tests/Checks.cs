@@ -64,6 +64,7 @@ internal static class Checks
         ShadowChecks.Run();
         DoNotDisturbChecks.Run();
         PageSearchChecks.Run();
+        CornerChecks.Run();
 
         Console.WriteLine();
 

@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Shared;
 
 namespace Islet.Modules.Timers;
 
@@ -23,6 +24,7 @@ public sealed partial class TimersModule : IModule, IWorkspaceModule, IConfigura
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private TimersOptions? _options;
     private DueNotice? _notice;
+    private OnIsland? _island;
     private DispatcherTimer? _hush;
 
     public string Id => "timers";
@@ -72,6 +74,7 @@ public sealed partial class TimersModule : IModule, IWorkspaceModule, IConfigura
 
         Engine = new TimerEngine(OpenClock(), OpenAlarm(), BookFile.Load(out var lost), BookFile.Save);
         Lost = lost;
+        _island = new OnIsland(Engine);
         Engine.Changed += OnChanged;
         Engine.Rang += OnRang;
         AddShortcuts();
@@ -95,6 +98,9 @@ public sealed partial class TimersModule : IModule, IWorkspaceModule, IConfigura
         Hush();
         _notice?.Close();
         _notice = null;
+
+        _island?.Leave();
+        _island = null;
 
         // What was set stays on disk, and is caught up with when this is next switched on.
         Engine.Changed -= OnChanged;
@@ -129,6 +135,7 @@ public sealed partial class TimersModule : IModule, IWorkspaceModule, IConfigura
             _notice.Refresh(due);
         }
 
+        _island?.Follow();
         Changed?.Invoke();
     }
 

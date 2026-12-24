@@ -3,7 +3,7 @@
 
 using System.Runtime.InteropServices;
 
-namespace Islet.Modules.Timers;
+namespace Islet.Shared;
 
 /// <summary>
 /// Whether Do Not Disturb is on, whoever switched it on: the person, a schedule, a game, or
@@ -12,8 +12,6 @@ namespace Islet.Modules.Timers;
 /// The two questions the Dynamic Island asks, in the same order and for the reasons given in
 /// its <c>QuietMoment</c>, which is internal there. Through raw interfaces because the
 /// friendly ones are 24 MB.
-///
-/// The Usage module is built with this file, and with Look.cs and CornerNotice.cs, as well.
 /// </summary>
 internal static partial class Quiet
 {

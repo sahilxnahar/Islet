@@ -81,7 +81,8 @@ internal sealed class IslandExtrasOptions
     public int LevelBarsHertz { get; set; } = 10;
 
     /// <summary>
-    /// Whether the island shows a focus timer at all.
+    /// Whether the island shows timers at all: a focus block, and those set in the Timers
+    /// module. The name is older than the second kind, and it is in people's files.
     ///
     /// On by default, and it costs nothing when it is: with no timer module running
     /// the state is idle, and an idle timer draws one short row on the expanded panel

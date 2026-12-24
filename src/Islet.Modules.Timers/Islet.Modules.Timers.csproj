@@ -12,7 +12,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
+    <Compile Include="..\Shared\Quiet.cs" Link="Shared\Quiet.cs" />
+    <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+    <!-- For the timer on the island, as Pomodoro does. -->
+    <ProjectReference Include="..\Islet.Modules.DynamicIsland\Islet.Modules.DynamicIsland.csproj" />
   </ItemGroup>
 
 </Project>

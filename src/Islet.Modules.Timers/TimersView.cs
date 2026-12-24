@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Shared;
 
 namespace Islet.Modules.Timers;
 

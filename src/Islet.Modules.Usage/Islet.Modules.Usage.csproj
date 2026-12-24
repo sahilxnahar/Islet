@@ -10,10 +10,10 @@
     <Compile Remove="tests\**;harness\**" />
     <None Remove="tests\**;harness\**" />
 
-    <!-- Built from the Timers module's own files, so there is one copy to put right. -->
-    <Compile Include="..\Islet.Modules.Timers\Look.cs" Link="Timers\Look.cs" />
-    <Compile Include="..\Islet.Modules.Timers\Quiet.cs" Link="Timers\Quiet.cs" />
-    <Compile Include="..\Islet.Modules.Timers\CornerNotice.cs" Link="Timers\CornerNotice.cs" />
+    <!-- Shared with Timers, so there is one copy to put right. -->
+    <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
+    <Compile Include="..\Shared\Quiet.cs" Link="Shared\Quiet.cs" />
+    <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
   </ItemGroup>
 
   <ItemGroup>

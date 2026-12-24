@@ -4,6 +4,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using Islet.Core;
+using Islet.Shared;
 
 namespace Islet.Modules.Timers;
 

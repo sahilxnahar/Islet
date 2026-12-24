@@ -53,9 +53,9 @@
                 <TextBlock Style="{StaticResource Hint}" Margin="40,4,0,0"
                            Text="The bars read how loud the speakers are. Nothing is recorded, and they stop when the island is closed or the music is paused."
                            TextWrapping="Wrap" />
-                <CheckBox x:Name="ShowPomodoro" Content="The focus timer" Margin="0,10,0,0" />
+                <CheckBox x:Name="ShowPomodoro" Content="Timers" Margin="0,10,0,0" />
                 <TextBlock Style="{StaticResource Hint}" Margin="26,4,0,0"
-                           Text="A focus block counts down in the pill, and the panel gets the buttons for it. Switching this off hides the timer; it does not stop one that is running, because the timer belongs to Islet rather than to the island. Its lengths are on the Pomodoro page."
+                           Text="A focus block, or a timer you set under Timers and reminders, counts down in the pill, and the panel gets its name and the buttons for it. Of several, the one that ends first. Switching this off hides them; it does not stop one that is running. The lengths of a focus block are on the Pomodoro page."
                            TextWrapping="Wrap" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,14,0,0"
                            Text="Every switch here takes effect as you tick it. The island is not restarted and nothing below it is disturbed."

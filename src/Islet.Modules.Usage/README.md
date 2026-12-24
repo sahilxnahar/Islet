@@ -65,7 +65,8 @@ A limit is for one app, in minutes a day. When it is reached a small notice says
 is closed or blocked. During Do Not Disturb it waits, and is said within five minutes of the end if
 the app is still in front. The page says how much is left, or how far over, all day.
 
-It is in the same corner as the notice of the Timers module, and on top of it for those 12 seconds.
+It is in the same corner as the notice of the Timers module. Whichever comes second goes above the first;
+`CornerPlace` in Core keeps them apart.
 
 ## What it costs
 
@@ -112,5 +113,5 @@ controls the way one does.
 
 ## Shared with Timers
 
-`Look.cs`, `Quiet.cs` and `CornerNotice.cs` belong to `Islet.Modules.Timers` and are built into this module
-as well. The right place for them is Core.
+`Look.cs`, `Quiet.cs` and `CornerNotice.cs` are in `src/Shared` and are built into both modules. Neither needs
+the other. They are not in Core because Core has nothing in it that draws.

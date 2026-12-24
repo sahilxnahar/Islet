@@ -19,6 +19,9 @@ public enum IslandTimerPhase
 
     /// <summary>The longer break that follows a run of them.</summary>
     LongBreak = 3,
+
+    /// <summary>A timer somebody set for something of their own. Nothing comes after it.</summary>
+    Countdown = 4,
 }
 
 /// <summary>
@@ -40,6 +43,12 @@ public readonly record struct IslandTimerState(
     bool IsPaused,
     int CompletedBlocks)
 {
+    /// <summary>What a <see cref="IslandTimerPhase.Countdown"/> is called. The others have names of their own.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>Whether there is a next part of the cycle to skip to.</summary>
+    public bool CanSkip => Phase is IslandTimerPhase.Focus or IslandTimerPhase.ShortBreak or IslandTimerPhase.LongBreak;
+
     /// <summary>Nothing running. What the island starts at and goes back to.</summary>
     public static IslandTimerState Idle => new(IslandTimerPhase.Idle, TimeSpan.Zero, TimeSpan.Zero, false, 0);
 
@@ -68,6 +77,7 @@ public readonly record struct IslandTimerState(
         IslandTimerPhase.Focus => "Focus",
         IslandTimerPhase.ShortBreak => "Break",
         IslandTimerPhase.LongBreak => "Long break",
+        IslandTimerPhase.Countdown => string.IsNullOrWhiteSpace(Name) ? "Timer" : Name,
         _ => "",
     };
 
@@ -101,12 +111,71 @@ public enum IslandTimerCommand
 }
 
 /// <summary>
-/// The timer's seat on the island, and the second of the island's two extension
-/// points.
+/// One timer's place on the island. Whoever keeps the timer holds this, says what it reads,
+/// and is told what the island's buttons were pressed for while it was the one on show.
+/// </summary>
+/// <param name="commanded">Told what was pressed. Never for another timer.</param>
+/// <param name="read">
+/// For a timer that can be asked. The island asks once a second, on a tick it has anyway, so
+/// that its keeper needs none; and with no island there is nobody asking.
+/// </param>
+public sealed class IslandTimerSeat(Action<IslandTimerCommand> commanded, Func<IslandTimerState>? read = null)
+{
+    internal IslandTimerState State { get; private set; } = IslandTimerState.Idle;
+
+    internal bool Offers { get; private set; }
+
+    /// <summary>When it ends, on the clock <see cref="IslandTimer.Now"/> reads.</summary>
+    internal TimeSpan Ends { get; private set; }
+
+    /// <summary>
+    /// Publishes a reading. Called once a second while a block runs, and once more
+    /// whenever it is paused, skipped or stopped.
+    ///
+    /// Cheap, because the state is a record struct: a reading that has not moved compares
+    /// equal and nothing is drawn.
+    /// </summary>
+    public void Publish(IslandTimerState state)
+    {
+        Take(state);
+        IslandTimer.Choose();
+    }
+
+    /// <summary>Takes this timer off the island. For one that is over, or a module stopping.</summary>
+    public void Clear() => Publish(IslandTimerState.Idle);
+
+    /// <summary>
+    /// Says whether this can start something when it has nothing running. The island offers a
+    /// Start button only while somebody is there to take it up.
+    /// </summary>
+    public void SetAvailable(bool available)
+    {
+        Offers = available;
+        IslandTimer.Seat(this);
+        IslandTimer.Choose();
+    }
+
+    internal void Ask()
+    {
+        if (read is not null) Take(read());
+    }
+
+    internal void Tell(IslandTimerCommand command) => commanded(command);
+
+    private void Take(IslandTimerState state)
+    {
+        State = state;
+        Ends = IslandTimer.Now() + state.Remaining;
+        IslandTimer.Seat(this);
+    }
+}
+
+/// <summary>
+/// The timers on the island, and the second of the island's two extension points.
 ///
 /// <see cref="IslandSurface"/> was the first, and it is the wrong shape for this. A
 /// surface is one slot holding somebody else's visual tree, and whoever is in it
-/// draws whatever they like; a timer is four fields and three buttons that have to
+/// draws whatever they like; a timer is a few fields and three buttons that have to
 /// look like the rest of the island, in the pill as well as the panel. Handing the
 /// Pomodoro module a <c>UIElement</c> would mean it owning a piece of the island's
 /// typography, its palette and its collapsed-pill layout, and it would have evicted
@@ -117,6 +186,10 @@ public enum IslandTimerCommand
 /// way, which is what lets the island start a block without knowing what a Pomodoro
 /// is.
 ///
+/// There is room for one at a time. Of several it is the one that ends first, then a held
+/// one, then the offer to start one; and whichever somebody has picked or is using stays
+/// until they close the panel.
+///
 /// Static, like <see cref="IslandSurface"/>, and for the same reason: the island is
 /// rebuilt whenever its settings are applied, so anything a module hands it has to
 /// outlive the window. Everything here is for the UI thread; the module marshals
@@ -124,11 +197,32 @@ public enum IslandTimerCommand
 /// </summary>
 public static class IslandTimer
 {
-    private static IslandTimerState _state = IslandTimerState.Idle;
-    private static bool _available;
+    /// <summary>
+    /// Two timers this close together do not take the island from each other. Their readings
+    /// are taken a moment apart, so which is first could change from one second to the next.
+    /// </summary>
+    private static readonly TimeSpan TooCloseToCall = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>
+    /// How long the buttons are dead after another timer has moved in under them. A second
+    /// press on Stop would otherwise end somebody's focus block, or start one.
+    /// </summary>
+    internal static readonly TimeSpan SettlesIn = TimeSpan.FromSeconds(0.6);
+
+    /// <summary>Those that are running, held or offering. The rest are not kept.</summary>
+    private static readonly List<IslandTimerSeat> Seats = [];
+
+    private static IslandTimerSeat? _shown;
+    private static IslandTimerSeat? _picked;
+    private static TimeSpan? _movedInAt;
+    private static (IslandTimerSeat? Seat, IslandTimerState State, bool Available, string? Next) _told =
+        (null, IslandTimerState.Idle, false, null);
+
+    /// <summary>A clock nobody can set. The checks have their own.</summary>
+    internal static Func<TimeSpan> Now { get; set; } = static () => TimeSpan.FromMilliseconds(Environment.TickCount64);
 
     /// <summary>What the island should be drawing. <see cref="IslandTimerState.Idle"/> when nothing is.</summary>
-    public static IslandTimerState State => _state;
+    public static IslandTimerState State => _told.State;
 
     /// <summary>
     /// Whether anything is there to run a block at all.
@@ -139,13 +233,13 @@ public static class IslandTimer
     /// exactly the island that was there before any of this: no row, no button,
     /// nothing reserved.
     /// </summary>
-    public static bool IsAvailable => _available;
+    public static bool IsAvailable => _told.Available;
+
+    /// <summary>What <see cref="ShowNext"/> would show, or null when there is only one. Empty for the offer.</summary>
+    internal static string? Next => _told.Next;
 
     /// <summary>Raised when the state changes, so the island can take the new one.</summary>
     public static event EventHandler<IslandTimerState>? Changed;
-
-    /// <summary>Raised when the island's own buttons are pressed. The timer listens.</summary>
-    public static event EventHandler<IslandTimerCommand>? Commanded;
 
     /// <summary>
     /// Raised when a block ends. The island shows it the same way it shows a
@@ -155,44 +249,92 @@ public static class IslandTimer
     /// </summary>
     public static event EventHandler<IslandTimerAnnouncement>? Announced;
 
-    /// <summary>
-    /// Publishes a reading. Called once a second while a block runs, and once more
-    /// whenever it is paused, skipped or stopped.
-    ///
-    /// The equality check is the whole reason this is cheap: the state is a record
-    /// struct over four fields, the island redraws only when one of them moves, and
-    /// a paused timer publishes the same value every second and costs nothing.
-    /// </summary>
-    public static void Publish(IslandTimerState state)
+    /// <summary>Asks the timer on show for something, and only that one. Called by the island's buttons.</summary>
+    public static void Send(IslandTimerCommand command)
     {
-        if (_state == state) return;
+        if (_shown is not { } seat) return;
+        if (_movedInAt is { } at && Now() - at < SettlesIn) return;
 
-        _state = state;
-        Changed?.Invoke(null, state);
+        // One that is held ends after everything that is running, and it would be a poor
+        // Pause button that took away the way to carry on.
+        _picked = command == IslandTimerCommand.Stop ? null : seat;
+        seat.Tell(command);
+        Choose();
     }
-
-    /// <summary>Puts the island back to having no timer on it. For a module stopping.</summary>
-    public static void Clear() => Publish(IslandTimerState.Idle);
-
-    /// <summary>
-    /// Says whether a timer module is listening. Called once when one starts and once
-    /// when it stops; the island takes the offer of a Start button off its panel when
-    /// nobody is there to take it up.
-    /// </summary>
-    public static void SetAvailable(bool available)
-    {
-        if (_available == available) return;
-
-        _available = available;
-        Changed?.Invoke(null, _state);
-    }
-
-    /// <summary>Asks the timer for something. Called by the island's buttons.</summary>
-    public static void Send(IslandTimerCommand command) => Commanded?.Invoke(null, command);
 
     /// <summary>Says something on the island. Called by the timer when a block ends.</summary>
     public static void Announce(IslandTimerAnnouncement announcement) =>
         Announced?.Invoke(null, announcement);
+
+    /// <summary>Asks the timers that can be asked. Called by the island once a second.</summary>
+    internal static void Refresh()
+    {
+        foreach (var seat in Seats.ToArray()) seat.Ask();
+        Choose();
+    }
+
+    /// <summary>Goes round them, in the order they end.</summary>
+    internal static void ShowNext()
+    {
+        var order = InOrder();
+        if (order.Count < 2) return;
+
+        _picked = After(order);
+        Choose(asked: true);
+    }
+
+    /// <summary>Back to whichever ends first. Called when the panel closes.</summary>
+    internal static void ShowFirst()
+    {
+        _picked = null;
+        Choose(asked: true);
+    }
+
+    /// <summary>Keeps a seat for as long as there is something in it.</summary>
+    internal static void Seat(IslandTimerSeat seat)
+    {
+        if (!seat.State.IsRunning && !seat.Offers)
+        {
+            Seats.Remove(seat);
+            if (_picked == seat) _picked = null;
+        }
+        else if (!Seats.Contains(seat))
+        {
+            Seats.Add(seat);
+        }
+    }
+
+    /// <param name="asked">True when somebody asked for another one, and so is expecting it.</param>
+    internal static void Choose(bool asked = false)
+    {
+        var order = InOrder();
+        var before = _shown;
+
+        _shown = _picked ?? order.FirstOrDefault();
+
+        if (_picked is null && before is not null && before != _shown && Seats.Contains(before) &&
+            IsCounting(before) && before.Ends - _shown!.Ends < TooCloseToCall) _shown = before;
+
+        // The state last told is what was on show: a timer that has just ended is idle by now.
+        if (asked || _shown is null) _movedInAt = null;
+        else if (_shown != before && _told.State.IsRunning) _movedInAt = Now();
+
+        var next = order.Count < 2 ? null : After(order).State.Label;
+        var now = (_shown, _shown?.State ?? IslandTimerState.Idle, Seats.Exists(static s => s.Offers), next);
+        if (now == _told) return;
+
+        _told = now;
+        Changed?.Invoke(null, now.Item2);
+    }
+
+    private static List<IslandTimerSeat> InOrder() =>
+        [.. Seats.OrderBy(static s => IsCounting(s) ? 0 : s.State.IsRunning ? 1 : 2)
+            .ThenBy(static s => IsCounting(s) ? s.Ends : s.State.Remaining)];
+
+    private static IslandTimerSeat After(List<IslandTimerSeat> order) =>
+        order[(order.IndexOf(_shown!) + 1) % order.Count];
+
+    private static bool IsCounting(IslandTimerSeat seat) => seat.State is { IsRunning: true, IsPaused: false };
 }
 
 /// <summary>
