@@ -61,6 +61,7 @@ internal static class Checks
         WindowCommandChecks();
         RealModuleChecks();
         AnswerChecks.Run(Everything());
+        SearchChecks.Run(Everything());
 
         Console.WriteLine();
         Console.WriteLine(_failed == 0
@@ -71,54 +72,54 @@ internal static class Checks
 
     // ---- ranking ----
 
+    /// <summary>Each is something a person would type and the one thing they would mean.</summary>
+    internal static readonly (string Typed, string Id)[] Wanted =
+    [
+        ("focus", "pomodoro.toggle"),
+        ("pomodoro", "pomodoro.toggle"),
+        ("mixer", "mixer.toggle"),
+        ("volume", "mixer.toggle"),
+        ("mute", "audio.mute-microphones"),
+        ("mic", "audio.mute-microphones"),
+        ("convert", "convert.show"),
+        ("heic", "convert.show"),
+        ("clipboard", "clipboard.history"),
+        ("shelf", "shelf.show"),
+        ("note", "shelf.scratchpad"),
+        ("quick", "quick-panel.toggle"),
+        ("left half", "snap.LeftHalf"),
+        ("maximise", "snap.Maximise"),
+        ("bottom right", "snap.BottomRightQuarter"),
+        ("webcam", "camera.toggle"),
+        ("brightness 50", "display.brightness.50"),
+        ("snippet", "text-replace.list"),
+        ("tray", "tray-tidy.show"),
+        ("clean screen", "input.cleaning"),
+        ("disk", "upkeep.space"),
+        ("open convert", "page.Convert"),
+        ("open upkeep", "page.Upkeep"),
+        ("turn shelf", "module.shelf"),
+
+        // And what it could already do is still where it was.
+        ("hidden files", "hidden-files"),
+        ("dark", "theme"),
+        ("light", "theme"),
+        ("keep awake", "keep-awake"),
+        ("recycle", "recycle-bin"),
+        ("lock the screen", "lock"),
+        ("sleep", "sleep"),
+        ("bluetooth", "settings-bluetooth"),
+        ("windows update", "settings-update"),
+        ("settings", "page.Settings"),
+        ("port", "ports"),
+    ];
+
     private static void RankingChecks()
     {
         Section("What is typed finds what is meant");
 
         var everything = Everything();
         Console.WriteLine($"    {everything.Count} commands in the list");
-
-        // Each is something a person would type and the one thing they would mean.
-        (string Typed, string Id)[] wanted =
-        [
-            ("focus", "pomodoro.toggle"),
-            ("pomodoro", "pomodoro.toggle"),
-            ("mixer", "mixer.toggle"),
-            ("volume", "mixer.toggle"),
-            ("mute", "audio.mute-microphones"),
-            ("mic", "audio.mute-microphones"),
-            ("convert", "convert.show"),
-            ("heic", "convert.show"),
-            ("clipboard", "clipboard.history"),
-            ("shelf", "shelf.show"),
-            ("note", "shelf.scratchpad"),
-            ("quick", "quick-panel.toggle"),
-            ("left half", "snap.LeftHalf"),
-            ("maximise", "snap.Maximise"),
-            ("bottom right", "snap.BottomRightQuarter"),
-            ("webcam", "camera.toggle"),
-            ("brightness 50", "display.brightness.50"),
-            ("snippet", "text-replace.list"),
-            ("tray", "tray-tidy.show"),
-            ("clean screen", "input.cleaning"),
-            ("disk", "upkeep.space"),
-            ("open convert", "page.Convert"),
-            ("open upkeep", "page.Upkeep"),
-            ("turn shelf", "module.shelf"),
-
-            // And what it could already do is still where it was.
-            ("hidden files", "hidden-files"),
-            ("dark", "theme"),
-            ("light", "theme"),
-            ("keep awake", "keep-awake"),
-            ("recycle", "recycle-bin"),
-            ("lock the screen", "lock"),
-            ("sleep", "sleep"),
-            ("bluetooth", "settings-bluetooth"),
-            ("windows update", "settings-update"),
-            ("settings", "page.Settings"),
-            ("port", "ports"),
-        ];
 
         // Against fixed names, because the command is called "Hide hidden files" on a
         // computer that is already showing them, and "shf" is not short for that.
@@ -127,7 +128,7 @@ internal static class Checks
         Check("\"shf\" is short for Show hidden files", meant > other && meant > 0);
         Check("and not for Hide hidden files", !Matcher.TryScore("Hide hidden files", "shf", out _));
 
-        foreach (var (typed, id) in wanted)
+        foreach (var (typed, id) in Wanted)
         {
             var got = Rank(everything, typed);
             Check($"\"{typed}\" finds {id}", got.Count > 0 && got[0].Id == id,

@@ -4,7 +4,8 @@
 <#
     Builds and runs the headless checks for the command palette: what is found for
     what is typed and in what order, a module that throws, a module that is off, the
-    confirmation, what the modules offer, and the answers to sums and the like.
+    confirmation, what the modules offer, the answers to sums and the like, and
+    finding apps and files, against a pretend Start menu and a pretend index.
 
     No window is shown, no module is started, no shortcut is claimed and no command
     is run except the checks' own. Settings go into a throwaway folder under %TEMP%.

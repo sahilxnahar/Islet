@@ -85,7 +85,7 @@
                                FontSize="{DynamicResource TypeSubtitle}" Foreground="{DynamicResource Accent}" Margin="0,0,16,0" />
 
                     <Grid Grid.Column="1">
-                        <TextBlock x:Name="Placeholder" Text="Search Islet, or type a sum…"
+                        <TextBlock x:Name="Placeholder" Text="Search apps, files and Islet, or type a sum…"
                                    Foreground="{DynamicResource Dimmer}" FontSize="{DynamicResource TypeSubtitle}"
                                    VerticalAlignment="Center" IsHitTestVisible="False" />
                         <TextBox x:Name="Query" Background="Transparent" BorderThickness="0"
@@ -93,7 +93,7 @@
                                  SelectionBrush="{DynamicResource Accent}" FontSize="{DynamicResource TypeSubtitle}" Padding="0"
                                  VerticalContentAlignment="Center"
                                  TextOptions.TextFormattingMode="Ideal"
-                                 AutomationProperties.Name="Type a command, a sum or a conversion" />
+                                 AutomationProperties.Name="Type an app, a file, a command or a sum" />
                     </Grid>
                 </Grid>
 
@@ -108,7 +108,7 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                          KeyboardNavigation.DirectionalNavigation="Contained"
-                         AutomationProperties.Name="Matching commands">
+                         AutomationProperties.Name="Results">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid>
@@ -118,8 +118,33 @@
                                 </Grid.ColumnDefinitions>
 
                                 <TextBlock Grid.Column="0" Text="{Binding Glyph}"
-                                           Style="{StaticResource Glyph}"
-                                           Foreground="{DynamicResource Accent}" Margin="0,0,16,0" />
+                                           Foreground="{DynamicResource Accent}" Margin="0,0,16,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Glyph}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Icon.HasImage}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <!-- As wide, with its margin, as the glyph it takes the place of. -->
+                                <Image Grid.Column="0" Source="{Binding Icon.Image}" Width="20" Height="20"
+                                       Margin="0,0,12,0" VerticalAlignment="Center"
+                                       RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Image.Style>
+                                        <Style TargetType="Image">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Icon.HasImage}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Image.Style>
+                                </Image>
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Title}" Foreground="{DynamicResource InkSoft}"

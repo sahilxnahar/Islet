@@ -4,6 +4,7 @@
 using System.Globalization;
 using Islet.Core;
 using Islet.Modules.Palette.Answers;
+using Islet.Modules.Palette.Search;
 
 namespace Islet.Modules.Palette;
 
@@ -29,6 +30,10 @@ public sealed record CommandOutcome
 
     public static CommandOutcome Search(string query) => new() { FillQuery = query };
 }
+
+/// <summary>Something else that can be done with a row, on Ctrl+Enter.</summary>
+/// <param name="Name">Fits after "Ctrl+Enter to".</param>
+public sealed record SecondAction(string Name, Func<CommandOutcome> Run);
 
 /// <summary>One line in the palette.</summary>
 public sealed record PaletteCommand
@@ -93,7 +98,29 @@ public sealed record PaletteCommand
     /// What a screen reader says for the row. Without it, it reads out the whole record,
     /// property names, braces and all.
     /// </summary>
-    public string Spoken => Subtitle.Length == 0 ? Title : $"{Title}. {Subtitle}";
+    public string Spoken => (Subtitle.Length == 0 ? Title : $"{Title}. {Subtitle}")
+                            + (Second is null ? string.Empty : $". Control Enter to {Second.Name}");
+
+    /// <summary>Shown in place of the glyph once there is one.</summary>
+    public RowIcon? Icon { get; init; }
+
+    public SecondAction? Second { get; init; }
+
+    /// <summary>
+    /// A question that is asked whatever the settings say. <see cref="Confirm"/> is about
+    /// what is a nuisance to undo and can be switched off; this is about running something
+    /// because its name was near enough to what was typed.
+    /// </summary>
+    public string? MustAsk { get; init; }
+
+    /// <summary>
+    /// True when it asks Windows to open something, which can take any length of time. It
+    /// is run on a thread of its own, with the palette already out of the way.
+    /// </summary>
+    public bool TakesItsTime { get; init; }
+
+    /// <summary>The file this row is, for one that is.</summary>
+    internal FoundFile? File { get; init; }
 
     public required Func<CommandOutcome> Run { get; init; }
 }
@@ -465,6 +492,18 @@ internal static class Commands
         }
 
         return found;
+    }
+
+    /// <summary>
+    /// Whether what was typed has been dealt with, so that looking for a file by that name
+    /// would be beside the point: a sum, or a port. Not "portfolio", which only begins so.
+    /// </summary>
+    internal static bool IsAnswered(string query, IReadOnlyList<PaletteCommand> live)
+    {
+        if (live is [{ Id: "answer" }]) return true;
+
+        var number = query.StartsWith("port", StringComparison.OrdinalIgnoreCase) ? query[4..] : query.TrimStart(':');
+        return number.Trim().All(char.IsDigit);
     }
 
     // ---- small helpers ----

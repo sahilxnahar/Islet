@@ -38,8 +38,23 @@ public sealed class PaletteSettings
     public bool ConfirmRiskyCommands { get; set; } = true;
 
     /// <summary>
+    /// Whether installed apps are found. On: it is the first thing anybody types into a
+    /// box like this, and the list is read only while the palette is open.
+    /// </summary>
+    public bool SearchApps { get; set; } = true;
+
+    /// <summary>
+    /// Whether files and folders are found by name. On as well: Windows has the index
+    /// already, it is asked only while somebody types, and they come below everything
+    /// else. Off for whoever opens this in front of other people, since file names say a
+    /// good deal about their owner.
+    /// </summary>
+    public bool SearchFiles { get; set; } = true;
+
+    /// <summary>
     /// Command ids most recently used, newest first. Nudges the things you actually
-    /// use to the top of an otherwise alphabetical list.
+    /// use to the top of an otherwise alphabetical list. An app is in here as a scrambled
+    /// id and a file not at all, so nothing in this list names either.
     /// </summary>
     public List<string> Recent { get; set; } = [];
 

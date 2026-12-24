@@ -5,8 +5,8 @@ by default — type a few letters, press Enter.
 
 No command here is a feature of its own. Each drives something Islet already
 does, and that is the point: a palette earns its place by collecting what exists.
-The one thing it adds is [answers](#answers) to sums, conversions, dates and time
-zones. Its own commands drive `QuickActions`, `Ports`
+What it adds is [answers](#answers) to sums, conversions, dates and time zones, and
+[finding apps and files](#apps-and-files). Its own commands drive `QuickActions`, `Ports`
 and `KeepAwake` in the core; the rest come from the modules that are switched on.
 
 Off by default (`EnabledByDefault => false`). It takes a global shortcut, and a
@@ -102,6 +102,57 @@ that a bracket not closed is closed for you.
 All of it is in `Answers\`; `Answering.For` is the way in, and takes the region, the
 time and the time zone as arguments, so the checks can be anywhere at any time.
 Anything over 200 characters is not looked at.
+
+## Apps and files
+
+| Typed | Found | Enter | Ctrl+Enter |
+| --- | --- | --- | --- |
+| `word`, `vsc`, `vscode`, `winword` | an app, by name, initials or program | starts it | runs it as administrator, through Windows' own prompt |
+| `budget 2026`, `report docx` | a file or folder, by its name | opens it | shows it in its folder |
+
+The footer says what Ctrl+Enter does for the row that is chosen. Where it means
+nothing, as for most Store apps, it is not offered and does nothing.
+
+**Apps** are what the Start menu can start, from the shell's own list (`AppsFolder`),
+Store apps included. It is read again on a thread each time the palette opens, with the
+last list standing in until then, so something just installed is there and nothing
+watches or polls. The first opening after Islet starts has no list for about a third
+of a second. Icons are fetched for the rows on show only.
+
+**Files** come from the index Windows keeps already (`SystemIndex`). Nothing here reads
+the disk. Names are looked for and not contents, from two letters up, hidden files left
+out. Ones that a compiler or a package manager put there come last.
+
+### What was decided
+
+- **Both are on, each with its own switch.** The palette itself is off until asked for,
+  and what people type into such a box first is an app or a file. Neither does anything
+  while the palette is closed. Switch files off if you open it in front of other people.
+- **A command keeps its place.** `note` and Enter is still the scratchpad, with Notepad
+  under it, wherever a command has a word beginning with what was typed. Choose the app
+  once and it is first from then on.
+- **Nothing moves under a finger.** Commands, answers and apps are there at once. Files
+  are only ever added below, never in between, and four rows are kept free for them. In a
+  list that is full and has nothing like what was typed, the last row makes way for the
+  line that says files were not searched.
+- **The next key drops the last question.** The index is asked 60 ms after the typing
+  stops, on a thread of its own. It cannot be interrupted in the middle of an answer, so
+  the slow question, for letters inside a word, waits another 120 ms and is asked only
+  when the quick one found too few.
+- **It says why there is nothing**: the index is switched off, still being built, paused
+  or silent, or which of the usual folders and drives it does not cover. Enter on that
+  line opens Windows' settings for it. That one might be missing is said only when
+  nothing like it was found.
+- **What can run asks first**, if it was found as a file: programs, scripts, installers,
+  web links, whatever else Windows calls dangerous, and a shortcut to any of those or to
+  something that cannot be seen. This does not go away with "Ask before anything hard to
+  undo". Holding Enter down or clicking twice does not answer it. A document with macros
+  does not ask; Office does that itself.
+- **What was typed and found is not kept.** Nothing of either goes in the log, only error
+  numbers. A file is never in the recent list. An app is, as a scrambled id, so
+  `palette-settings.json` names no file and no app.
+
+All of it is in `Search\`. `IFileIndex` is what the checks put a pretend index behind.
 
 ## What the modules add
 
@@ -207,8 +258,8 @@ opened by title, and a module's page has the module's `Name` for its title.
   rather than wrapping: wrapping means holding Down never tells you that you
   have reached the bottom.
 - **Risky commands ask.** Sleeping, emptying the Recycle Bin and stopping the
-  process behind a port show the question in the footer; Enter confirms, Escape
-  or typing anything backs out. Switch it off in settings if you would rather
+  process behind a port show the question in the footer; Enter confirms, Escape,
+  typing anything or choosing another row backs out. Switch it off in settings if you would rather
   not be asked.
 - **Dismissed on Escape or on losing focus.** Clicking elsewhere closes it.
 - **Centred on the screen the pointer is on**, not the primary one. On a laptop
@@ -225,13 +276,15 @@ opened by title, and a module's page has the module's `Name` for its title.
   "shortcut": "Ctrl+Alt+P",
   "maxResults": 9,
   "confirmRiskyCommands": true,
+  "searchApps": true,
+  "searchFiles": true,
   "recent": ["keep-awake", "hidden-files"]
 }
 ```
 
 `PaletteModule` implements `IConfigurableModule`. Its page has a shortcut field
 that records rather than reads — click it and press the combination — plus the
-confirmation switch, how many results to show, and a way to forget the recent
+switches for apps, files and confirmation, how many results to show, and a way to forget the recent
 list.
 
 ### Saying whether the shortcut is actually in force
@@ -353,7 +406,9 @@ shortcut it had then:
 `run-checks.ps1` builds and runs `tests\`, which needs no desktop: ranking, a module
 that throws, one that is off, confirmations, private text kept out of titles, and
 the switches, and what is and is not an answer, with some two hundred checks on things
-that must not get one. 704 checks. Nothing they do goes near the real clipboard.
+that must not get one. The search is checked against a pretend Start menu, a pretend
+index and files made for it, and nothing it finds is started. 948 checks. Nothing they do
+goes near the real clipboard.
 
 `harness\` is a runnable program, not in `Islet.slnx`.
 
@@ -400,6 +455,22 @@ Looking for an answer adds 0.006 ms to a keystroke at the median and 0.1 ms at t
 Islet starts costs more, 59 ms in a fresh process, because everything it needs is
 loaded then. Opening the palette reads the time zone again, 0.3 ms, so that a laptop
 that has travelled is right about where it is.
+
+Finding apps and files, on the same laptop with 166 apps and the real index, drawn off
+the screen, with only the palette's own commands:
+
+| | Both off | Both on |
+| --- | --- | --- |
+| Keystroke, the palette's own work, median | 0.4 ms | 0.5 ms |
+| Keystroke to laid-out list, median | 3.2 ms | 4.7 ms |
+| ... 95th percentile | 17 ms | 17 ms |
+| Last key to the first file, median | | 110 ms, 60 of them waiting |
+| ... slowest of twelve | | 330 ms |
+| Memory of a program with only the palette, after 90 openings | 45 to 54 MB | 56 to 66 MB |
+
+So about 10 MB, most of it the parts of the Windows shell that list apps and draw icons.
+It stops growing after the first few openings, and Islet's other features load some of
+the same parts anyway.
 
 ---
 

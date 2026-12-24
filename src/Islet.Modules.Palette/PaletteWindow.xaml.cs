@@ -1,6 +1,8 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Islet.Core;
 using Islet.Modules.Palette.Answers;
+using Islet.Modules.Palette.Search;
 
 namespace Islet.Modules.Palette;
 
@@ -21,17 +24,46 @@ namespace Islet.Modules.Palette;
 /// launcher feel slow, and it would also mean a new window handle every time —
 /// so the shortcut's target would keep moving.
 /// </summary>
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
+    Justification = "A window is given back by closing it, and Closed is where these are.")]
 public partial class PaletteWindow : Window
 {
+    /// <summary>
+    /// Rows kept free for files while they are being looked for, so that a screenful of
+    /// near misses among the commands does not leave them nowhere to go.
+    /// </summary>
+    private const int RoomForFiles = 4;
+
+    private const string NothingFound = "Nothing matches that.";
+
     private readonly PaletteSettings _settings;
     private readonly DispatcherTimer _closeAfterMessage;
     private readonly Func<PaletteHost?> _host;
     private readonly PortReadings _ports = new();
 
+    private readonly AppList? _apps;
+    private readonly AppIcons _icons = new();
+    private readonly FileFinder? _files;
+
     private List<PaletteCommand> _catalogue = [];
+
+    /// <summary>
+    /// What is on show. Only ever added to at the end until the next key, whatever turns
+    /// up in the meantime, so that no row moves while somebody is about to choose it.
+    /// </summary>
+    private ObservableCollection<PaletteCommand> _rows = [];
+
+    /// <summary>Counts openings, for something slow that ends after the one it began in.</summary>
+    private int _openings;
 
     /// <summary>Set while a command is waiting for its confirmation.</summary>
     private PaletteCommand? _awaitingConfirmation;
+
+    /// <summary>When the question went up, so that a double click does not answer it.</summary>
+    private long _askedAt;
+
+    /// <summary>Set while files are being looked for.</summary>
+    private bool _looking;
 
     /// <summary>
     /// Set between Show() and the window really having focus, so the Deactivated
@@ -51,9 +83,20 @@ public partial class PaletteWindow : Window
     private bool _closed;
 
     public PaletteWindow(PaletteSettings settings, Func<PaletteHost?>? host = null)
+        : this(settings, host, null, null)
+    {
+    }
+
+    /// <param name="apps">The installed apps. Null finds none.</param>
+    /// <param name="index">Opens the index of files, on the thread that will ask it. Null finds none.</param>
+    /// <param name="pause">How long typing has to stop before files are looked for.</param>
+    internal PaletteWindow(
+        PaletteSettings settings, Func<PaletteHost?>? host, AppList? apps, Func<IFileIndex>? index, TimeSpan? pause = null)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _host = host ?? (() => null);
+        _apps = apps;
+        _files = index is null ? null : new FileFinder(index, pause);
 
         InitializeComponent();
 
@@ -66,14 +109,26 @@ public partial class PaletteWindow : Window
         {
             if (!_opening) HidePalette();
         };
-        Closed += (_, _) => _closed = true;
+        Results.SelectionChanged += (_, _) =>
+        {
+            // A question is about the row it was asked for, and leaving that is a no.
+            if (_awaitingConfirmation is not null && !ReferenceEquals(Results.SelectedItem, _awaitingConfirmation)) _awaitingConfirmation = null;
+            if (_awaitingConfirmation is null && !_showingMessage) ResetFooter();
+        };
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _files?.Dispose();
+            _icons.Dispose();
+        };
     }
 
     public bool IsOpen => IsVisible;
 
     public void Toggle()
     {
-        if (IsVisible) HidePalette();
+        // Out of sight and waiting for something to open is not open, to whoever is looking.
+        if (IsVisible && Opacity > 0) HidePalette();
         else ShowPalette();
     }
 
@@ -109,6 +164,7 @@ public partial class PaletteWindow : Window
         _handingOver = false;
         _awaitingConfirmation = null;
         _closeAfterMessage.Stop();
+        _openings++;
 
         // Rebuilt every time: half of these commands are toggles whose wording
         // depends on how the machine is set right now, and what the modules offer
@@ -120,6 +176,8 @@ public partial class PaletteWindow : Window
         Query.Text = string.Empty;
         ResetFooter();
         Filter();
+
+        if (_settings.SearchApps) _apps?.Refresh(() => Dispatcher.BeginInvoke(DispatcherPriority.Background, OnAppsRead));
     }
 
     public void HidePalette()
@@ -131,7 +189,10 @@ public partial class PaletteWindow : Window
 
         // Nothing kept for a window nobody can see. The next opening asks again.
         _catalogue = [];
+        Results.ItemsSource = _rows = [];
         _ports.Forget();
+        _files?.Dispose();
+        _icons.Rest();
     }
 
     // ---- searching ----
@@ -154,20 +215,109 @@ public partial class PaletteWindow : Window
     {
         var query = Query.Text.Trim();
 
-        var results = Ranking.Rank(
-            Commands.ForQuery(query, _settings.ConfirmRiskyCommands, _ports.Read),
-            _catalogue,
-            query,
-            _settings.RecencyOf,
-            _settings.MaxResults);
+        // Whatever was being looked for is for something nobody is typing any more.
+        _files?.Drop();
 
-        Results.ItemsSource = results;
-        Results.SelectedIndex = results.Count > 0 ? 0 : -1;
+        var live = Commands.ForQuery(query, _settings.ConfirmRiskyCommands, _ports.Read);
+        var results = Ranking.Rank(live, _catalogue, query, _settings.RecencyOf, _settings.MaxResults, AppsFor(query));
 
-        var any = results.Count > 0;
+        var wanted = _files is not null && _settings.SearchFiles && !Commands.IsAnswered(query, live) ? FileQuery.From(query) : null;
+        var atOnce = wanted is null ? results.Count : Math.Min(results.Count, Math.Max(1, _settings.MaxResults - RoomForFiles));
+
+        // The files on show that still fit stay where they are, rather than going and
+        // coming back a tenth of a second later.
+        var now = DateTime.UtcNow;
+        var kept = _rows.Where(row => row.File is { } file && wanted?.Score(file, now) is not null).ToList();
+
+        _rows = [.. results.Take(atOnce)];
+        foreach (var row in kept) AddRow(row);
+
+        Results.ItemsSource = _rows;
+        Results.SelectedIndex = _rows.Count > 0 ? 0 : -1;
+        Divider.Visibility = Visibility.Visible;
+        _icons.Fetch(IconsShown());
+
+        _looking = wanted is not null;
+        ShowWhetherAnything();
+        if (wanted is null) return;
+
+        var rest = results.Skip(atOnce).ToList();
+        _files!.Ask(wanted, _settings.MaxResults, answer => OnFilesFound(answer, rest, query));
+    }
+
+    private IEnumerable<(PaletteCommand Command, int Score)> AppsFor(string query) =>
+        _settings.SearchApps && _apps is not null ? _apps.For(query, _settings.RecencyOf, _icons.For) : [];
+
+    private List<RowIcon> IconsShown() => _rows.Select(row => row.Icon).OfType<RowIcon>().ToList();
+
+    /// <summary>At the end, or not at all if there is no room or it is there already.</summary>
+    private bool AddRow(PaletteCommand row)
+    {
+        if (_rows.Count >= _settings.MaxResults) return false;
+
+        var known = row.File is { } file
+            ? _rows.Any(other => string.Equals(other.File?.Path, file.Path, StringComparison.OrdinalIgnoreCase))
+            : _rows.Any(other => other.Id == row.Id);
+        if (known) return false;
+
+        _rows.Add(row);
+        return true;
+    }
+
+    private void OnFilesFound(FileAnswer answer, List<PaletteCommand> rest, string query)
+    {
+        if (_handingOver || _showingMessage) return;
+
+        foreach (var (file, question) in answer.Files) AddRow(FileRows.For(file, question));
+
+        if (answer.IsLast)
+        {
+            // The room that was kept for files and not needed.
+            foreach (var row in rest) AddRow(row);
+
+            // That files were not searched at all is always worth saying. That one could
+            // be missing is said only to somebody who has not found it: not under the
+            // mixer because a drive is not indexed.
+            var looksFound = _rows.Any(row => row.File is not null || row.Title.Contains(query, StringComparison.OrdinalIgnoreCase));
+            var notSearched = answer.Trouble is Trouble.SwitchedOff or Trouble.NoAnswer;
+            if ((notSearched || !looksFound) && FileRows.Notice(answer) is { } notice)
+            {
+                // The one row worth taking the place of a near miss, which is the last of them.
+                if (!looksFound && _rows.Count >= _settings.MaxResults && Results.SelectedIndex < _rows.Count - 1) _rows.RemoveAt(_rows.Count - 1);
+                AddRow(notice);
+            }
+        }
+
+        _looking = !answer.IsLast;
+        Settle();
+    }
+
+    /// <summary>
+    /// The list of apps has changed, or been read for the first time. What fits goes at the
+    /// end for now, and takes its proper place at the next key.
+    /// </summary>
+    private void OnAppsRead()
+    {
+        if (_closed || _handingOver || _showingMessage || Query.Text.Trim() is not { Length: > 0 } query) return;
+
+        foreach (var (row, _) in AppsFor(query).OrderByDescending(entry => entry.Score)) AddRow(row);
+
+        _icons.Fetch(IconsShown());
+        Settle();
+    }
+
+    private void Settle()
+    {
+        if (Results.SelectedIndex < 0 && _rows.Count > 0) Results.SelectedIndex = 0;
+        ShowWhetherAnything();
+    }
+
+    private void ShowWhetherAnything()
+    {
+        var any = _rows.Count > 0;
         Results.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         Empty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
-        Divider.Visibility = Visibility.Visible;
+        Empty.Text = _looking ? "Looking among your files…" : NothingFound;
     }
 
     // ---- keys ----
@@ -214,7 +364,8 @@ public partial class PaletteWindow : Window
                 return;
 
             case Key.Enter:
-                Accept();
+                // Held down, it would answer the question it had only just asked.
+                if (!e.IsRepeat) Accept(second: Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
                 e.Handled = true;
                 return;
 
@@ -239,37 +390,51 @@ public partial class PaletteWindow : Window
         if (e.OriginalSource is not DependencyObject source) return;
         if (Results.ContainerFromElement(source) is not ListBoxItem container) return;
 
-        Results.SelectedItem = container.DataContext;
-        Accept();
         e.Handled = true;
+        Results.SelectedItem = container.DataContext;
+
+        if (_awaitingConfirmation is not null && Environment.TickCount64 - _askedAt < GetDoubleClickTime()) return;
+        Accept(second: Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
     }
 
     /// <summary>What Enter does.</summary>
-    internal void Accept()
+    /// <param name="second">With Ctrl held: the other thing that can be done with the row.</param>
+    internal void Accept(bool second = false)
     {
         if (_showingMessage || _handingOver) return;
+
+        if (second)
+        {
+            // Nothing at all where there is no other thing. Not the first one instead.
+            if (Results.SelectedItem is not PaletteCommand { Second: { } other } row) return;
+
+            _awaitingConfirmation = null;
+            Execute(row, other.Run);
+            return;
+        }
 
         if (_awaitingConfirmation is { } pending)
         {
             _awaitingConfirmation = null;
-            Execute(pending);
+            Execute(pending, pending.Run);
             return;
         }
 
         if (Results.SelectedItem is not PaletteCommand command) return;
 
-        if (command.Confirm is { } question && _settings.ConfirmRiskyCommands)
+        if ((command.MustAsk ?? (_settings.ConfirmRiskyCommands ? command.Confirm : null)) is { } question)
         {
             _awaitingConfirmation = command;
+            _askedAt = Environment.TickCount64;
             Footer.SetResourceReference(TextBlock.ForegroundProperty, "Warn");
             Footer.Text = question + "    Enter to confirm · Esc to back out";
             return;
         }
 
-        Execute(command);
+        Execute(command, command.Run);
     }
 
-    private void Execute(PaletteCommand command)
+    private void Execute(PaletteCommand command, Func<CommandOutcome> run)
     {
         if (!command.KeptOutOfRecent)
         {
@@ -277,9 +442,15 @@ public partial class PaletteWindow : Window
             _settings.Save();
         }
 
+        if (command.TakesItsTime)
+        {
+            OpenAside(command, run);
+            return;
+        }
+
         if (!command.OpensWindow)
         {
-            Finish(RunSafely(command));
+            Finish(RunSafely(command, run));
             return;
         }
 
@@ -293,7 +464,7 @@ public partial class PaletteWindow : Window
         Opacity = 0;
         Dispatcher.BeginInvoke(DispatcherPriority.Normal, () =>
         {
-            var outcome = RunSafely(command);
+            var outcome = RunSafely(command, run);
             _handingOver = false;
             HidePalette();
 
@@ -306,17 +477,50 @@ public partial class PaletteWindow : Window
         });
     }
 
-    private static CommandOutcome RunSafely(PaletteCommand command)
+    /// <summary>
+    /// Opens something of somebody else's, on a thread of its own and out of sight. Out of
+    /// sight rather than hidden, for the same reason as above.
+    /// </summary>
+    private void OpenAside(PaletteCommand command, Func<CommandOutcome> run)
+    {
+        _handingOver = true;
+        Opacity = 0;
+        var opening = _openings;
+
+        var thread = new Thread(() =>
+        {
+            var outcome = RunSafely(command, run);
+            Dispatcher.BeginInvoke(DispatcherPriority.Normal, () =>
+            {
+                // Opened again in the meantime: this is about something already forgotten.
+                if (_closed || opening != _openings) return;
+
+                _handingOver = false;
+                HidePalette();
+                if (outcome.Message is null) return;
+
+                ShowPalette();
+                Finish(outcome);
+            });
+        }) { IsBackground = true, Name = "Palette: opening" };
+
+        // The shell wants a single-threaded one.
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+    }
+
+    private static CommandOutcome RunSafely(PaletteCommand command, Func<CommandOutcome> run)
     {
         try
         {
-            return command.Run();
+            return run();
         }
         catch (Exception ex)
         {
             // A command that throws should say so in the palette rather than take
             // the whole tray process down with it.
-            Log.Write($"Palette: '{command.Id}' threw — {ex}");
+            // What sort of thing and no more, for one that may have a name in its message.
+            Log.Write($"Palette: '{command.Id}' threw — {(command.KeptOutOfRecent || command.TakesItsTime ? ex.GetType().Name : ex)}");
             return CommandOutcome.Say("That did not work: " + ex.Message);
         }
     }
@@ -351,7 +555,10 @@ public partial class PaletteWindow : Window
     private void ResetFooter()
     {
         Footer.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
-        Footer.Text = "↑ ↓ to move    Enter to run    Esc to close";
+
+        var chosen = Results.SelectedItem as PaletteCommand;
+        var second = chosen?.Second is { } other ? $"    Ctrl+Enter to {other.Name}" : string.Empty;
+        Footer.Text = $"↑ ↓ to move    Enter to {(chosen?.TakesItsTime == true ? "open" : "run")}{second}    Esc to close";
     }
 
     // ---- where it appears ----
@@ -417,6 +624,9 @@ public partial class PaletteWindow : Window
     }
 
     // ---- interop ----
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDoubleClickTime();
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint

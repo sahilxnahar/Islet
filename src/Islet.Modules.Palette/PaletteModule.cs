@@ -3,6 +3,7 @@
 
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Modules.Palette.Search;
 
 namespace Islet.Modules.Palette;
 
@@ -34,8 +35,8 @@ public enum PaletteShortcutState
 /// download — and whatever the other modules offer through
 /// <see cref="IOffersCommands"/>. No command here is a feature of its own: each drives
 /// something Islet already does, which is the point. A palette is worth having because
-/// it collects what exists. The one thing it adds is answers, to sums and the like,
-/// because a box people already type into is where they expect them.
+/// it collects what exists. What it adds is answers, to sums and the like, and finding
+/// apps and files, because a box people already type into is where they expect both.
 /// </summary>
 public sealed class PaletteModule : IModule, IConfigurableModule
 {
@@ -61,8 +62,8 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     public string Name => "Command palette";
 
     public string Description =>
-        "A search box over everything, on a shortcut. Type a few letters to start a focus " +
-        "block, open the mixer, find what is using a port, or jump to any page of Islet.";
+        "A search box over everything, on a shortcut. Type a few letters to open an app or a " +
+        "file, start a focus block, find what is using a port, or jump to any page of Islet.";
 
     /// <summary>
     /// Off until asked for. It takes a global shortcut, and a shortcut taken on a
@@ -186,7 +187,7 @@ public sealed class PaletteModule : IModule, IConfigurableModule
     {
         if (!_running) return;
 
-        _window ??= new PaletteWindow(_settings, () => _host);
+        _window ??= new PaletteWindow(_settings, () => _host, new AppList(), () => new WindowsIndex());
         _window.Toggle();
     }
 

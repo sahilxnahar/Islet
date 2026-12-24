@@ -49,10 +49,20 @@
 
             <TextBlock x:Name="ShortcutStatus" Style="{StaticResource Hint}" />
 
+            <CheckBox x:Name="AppsBox" Margin="0,16,0,0" Foreground="{DynamicResource InkSoft}"
+                      Content="Find installed apps" />
+            <TextBlock Style="{StaticResource Hint}"
+                       Text="By name or by initials: vsc for Visual Studio Code. Ctrl+Enter runs one as administrator, where that means anything." />
+
+            <CheckBox x:Name="FilesBox" Margin="0,16,0,0" Foreground="{DynamicResource InkSoft}"
+                      Content="Find files and folders by name" />
+            <TextBlock Style="{StaticResource Hint}"
+                       Text="Asks the index Windows keeps, so it finds what Windows Search covers and nothing else. Ctrl+Enter shows one in its folder. What you type and what is found are not kept." />
+
             <CheckBox x:Name="ConfirmBox" Margin="0,16,0,0" Foreground="{DynamicResource InkSoft}"
                       Content="Ask before anything hard to undo" />
             <TextBlock Style="{StaticResource Hint}"
-                       Text="Sleeping, emptying the Recycle Bin and stopping a process behind a port." />
+                       Text="Sleeping, emptying the Recycle Bin and stopping a process behind a port. A program found among your files always asks." />
 
             <TextBlock x:Name="ResultCountLabel" Text="Results to show" Margin="0,16,0,8" Foreground="{DynamicResource Muted}"
                        FontSize="{DynamicResource TypeCaption}" FontWeight="SemiBold" />

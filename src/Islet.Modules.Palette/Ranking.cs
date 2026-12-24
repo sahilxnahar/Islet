@@ -18,6 +18,12 @@ internal static class Ranking
     private const int OutOfOrder = 8;
 
     /// <summary>
+    /// An app by its initials, as surely meant as its name but for being shorter. As much
+    /// as a whole word would get, since that is what "vsc" is to whoever types it.
+    /// </summary>
+    internal static int ShortFor(string title, string typed) => (9 * (typed.Length - 1)) + 12 + 18 + ThePhrase - (title.Length / 6);
+
+    /// <summary>
     /// What was typed, exactly, in the name. "Lock the screen" has to beat "Lock the
     /// keyboard to clean the screen", which has all the same words in it.
     /// </summary>
@@ -27,13 +33,15 @@ internal static class Ranking
     /// What the query itself produced — the port readings. Already specific to what
     /// was typed, so they go above everything else, in the order they came.
     /// </param>
+    /// <param name="apps">Installed apps that match, already scored on the same scale.</param>
     /// <param name="recencyOf">0 for the command used last, -1 for one never used.</param>
     public static List<PaletteCommand> Rank(
         IReadOnlyList<PaletteCommand> live,
         IReadOnlyList<PaletteCommand> catalogue,
         string query,
         Func<string, int> recencyOf,
-        int limit)
+        int limit,
+        IEnumerable<(PaletteCommand Command, int Score)>? apps = null)
     {
         var scored = new List<(PaletteCommand Command, int Score)>(catalogue.Count);
 
@@ -57,23 +65,68 @@ internal static class Ranking
             scored.Add((command, score + command.Weight));
         }
 
-        return live
-            .Concat(scored
-                .OrderByDescending(entry => entry.Score)
-                .ThenBy(entry => entry.Command.Title, StringComparer.CurrentCulture)
-                .Select(entry => entry.Command))
-            .Take(Math.Max(1, limit))
-            .ToList();
+        var ordered = InOrder(scored);
+        if (apps?.ToList() is { Count: > 0 } found)
+        {
+            var command = ordered.FirstOrDefault();
+            ordered = InOrder(scored.Concat(found));
+
+            if (command is not null && query.Length > 0 && KeepsItsPlace(command, ordered[0], query, recencyOf))
+            {
+                ordered.Remove(command);
+                ordered.Insert(0, command);
+            }
+        }
+
+        return live.Concat(ordered).Take(Math.Max(1, limit)).ToList();
+    }
+
+    private static List<PaletteCommand> InOrder(IEnumerable<(PaletteCommand Command, int Score)> scored) => scored
+        .OrderByDescending(entry => entry.Score)
+        .ThenBy(entry => entry.Command.Title, StringComparer.CurrentCulture)
+        .Select(entry => entry.Command)
+        .ToList();
+
+    /// <summary>
+    /// Whether the best of the commands stays first, with the best app under it.
+    ///
+    /// "note" and Enter is the scratchpad, and must not turn into Notepad because the
+    /// apps are in the list as well. Only for a command that has a word like it, not for
+    /// one that has the letters somewhere, and not once the app has been chosen since.
+    /// </summary>
+    private static bool KeepsItsPlace(PaletteCommand command, PaletteCommand first, string query, Func<string, int> recencyOf)
+    {
+        if (ReferenceEquals(command, first)) return false;
+
+        var (chosen, app) = (recencyOf(command.Id), recencyOf(first.Id));
+        if (app >= 0 && (chosen < 0 || app < chosen)) return false;
+
+        return query.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .All(word => BeginsAWord(command.Title, word) || BeginsAWord(command.Keywords, word));
+    }
+
+    private static bool BeginsAWord(string text, string typed)
+    {
+        for (var at = text.IndexOf(typed, StringComparison.OrdinalIgnoreCase);
+             at >= 0;
+             at = text.IndexOf(typed, at + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            if (at == 0 || !char.IsLetterOrDigit(text[at - 1])) return true;
+        }
+
+        return false;
     }
 
     /// <summary>Null when it does not match at all.</summary>
-    internal static int? Score(PaletteCommand command, string query)
+    internal static int? Score(PaletteCommand command, string query) => Score(command.Title, command.Keywords, query);
+
+    internal static int? Score(string title, string keywords, string query)
     {
-        int? best = Matcher.TryScore(command.Title, query, out var inOrder) ? inOrder : null;
+        int? best = Matcher.TryScore(title, query, out var inOrder) ? inOrder : null;
 
-        if (ByWords(command, query) is { } words && (best is null || words > best)) best = words;
+        if (ByWords(title, keywords, query) is { } words && (best is null || words > best)) best = words;
 
-        if (best is not null && command.Title.Contains(query, StringComparison.OrdinalIgnoreCase)) best += ThePhrase;
+        if (best is not null && title.Contains(query, StringComparison.OrdinalIgnoreCase)) best += ThePhrase;
 
         return best;
     }
@@ -86,18 +139,18 @@ internal static class Ranking
     /// keywords of almost anything, and a list that answers everything with
     /// everything is no use.
     /// </summary>
-    private static int? ByWords(PaletteCommand command, string query)
+    private static int? ByWords(string title, string keywords, string query)
     {
         var score = 0;
         var behind = false;
 
         foreach (var wanted in query.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (BestWord(command.Title, wanted) is { } named)
+            if (BestWord(title, wanted) is { } named)
             {
                 score += named;
             }
-            else if (BestWord(command.Keywords, wanted) is { } keyed)
+            else if (BestWord(keywords, wanted) is { } keyed)
             {
                 score += keyed;
                 behind = true;
@@ -109,7 +162,7 @@ internal static class Ranking
         }
 
         // The shorter of two names that both fit is the better answer, as in Matcher.
-        return score - (behind ? BehindTheName : OutOfOrder) - (command.Title.Length / 6);
+        return score - (behind ? BehindTheName : OutOfOrder) - (title.Length / 6);
     }
 
     /// <summary>

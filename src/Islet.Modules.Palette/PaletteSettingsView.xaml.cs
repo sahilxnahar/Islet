@@ -37,6 +37,14 @@ public partial class PaletteSettingsView : UserControl
         ConfirmBox.Checked += (_, _) => SaveConfirm(true);
         ConfirmBox.Unchecked += (_, _) => SaveConfirm(false);
 
+        AppsBox.IsChecked = _settings.SearchApps;
+        AppsBox.Checked += (_, _) => SaveSearch(apps: true);
+        AppsBox.Unchecked += (_, _) => SaveSearch(apps: false);
+
+        FilesBox.IsChecked = _settings.SearchFiles;
+        FilesBox.Checked += (_, _) => SaveSearch(files: true);
+        FilesBox.Unchecked += (_, _) => SaveSearch(files: false);
+
         foreach (var count in new[] { 5, 7, 9, 12, 16 })
             ResultCount.Items.Add(count.ToString(CultureInfo.CurrentCulture));
 
@@ -164,6 +172,15 @@ public partial class PaletteSettingsView : UserControl
         if (_loading) return;
 
         _settings.ConfirmRiskyCommands = on;
+        _settings.Save();
+    }
+
+    private void SaveSearch(bool? apps = null, bool? files = null)
+    {
+        if (_loading) return;
+
+        _settings.SearchApps = apps ?? _settings.SearchApps;
+        _settings.SearchFiles = files ?? _settings.SearchFiles;
         _settings.Save();
     }
 
