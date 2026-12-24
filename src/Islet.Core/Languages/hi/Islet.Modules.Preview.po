@@ -1,0 +1,485 @@
+# Islet in Hindi: the text of Islet.Modules.Preview.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. If something reads oddly, it probably is odd:
+# please change it.
+#
+# The preview is झलक all through. The keys (Space, Escape) are written as on the keyboard,
+# and page names (Shortcuts) are in English for as long as those pages are.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: FolderList.cs
+#: ZipList.cs
+msgid "Name"
+msgstr "नाम"
+
+#: FolderList.cs
+#: Loader.cs
+#: ZipList.cs
+msgid "Size"
+msgstr "साइज़"
+
+#: FolderList.cs
+#: ZipList.cs
+msgctxt "a column of dates"
+msgid "Changed"
+msgstr "बदली गई"
+
+#: FolderList.cs
+msgid "This folder is empty."
+msgstr "यह फ़ोल्डर ख़ाली है।"
+
+#: FolderList.cs
+#: ZipList.cs
+msgid "Only the first {hereCount} are listed."
+msgstr "सिर्फ़ पहले {hereCount} दिखाए गए हैं।"
+
+#: FolderList.cs
+msgid "{size} free of {size2}"
+msgstr "{size2} में से {size} ख़ाली"
+
+#: FolderList.cs
+msgid "{files}, {size} so far…"
+msgstr "अब तक {files}, {size}…"
+
+#: FolderList.cs
+msgid "{files} in {folders}"
+msgstr "{folders} में {files}"
+
+#: FolderList.cs
+msgid "More than {found}, {size}"
+msgstr "{found} से ज़्यादा, {size}"
+
+#: FolderList.cs
+#: TextFile.cs
+msgid "{found}, {size}"
+msgstr "{found}, {size}"
+
+#: Loader.cs
+msgid "This file is empty."
+msgstr "यह फ़ाइल ख़ाली है।"
+
+#: Loader.cs
+msgid "Windows could not make sense of what is in it. It may be damaged, or not be what its name says."
+msgstr "Windows इसे समझ नहीं पाया। हो सकता है फ़ाइल ख़राब हो, या वह न हो जो इसका नाम बताता है।"
+
+#: Loader.cs
+msgid "Kind"
+msgstr "प्रकार"
+
+#: Loader.cs
+msgctxt "a date, in a list of details"
+msgid "Changed"
+msgstr "बदली गई"
+
+#: Loader.cs
+msgctxt "a date, in a list of details"
+msgid "Made"
+msgstr "बनाई गई"
+
+#: Loader.cs
+msgid "Product"
+msgstr "प्रोडक्ट"
+
+#: Loader.cs
+msgid "Says it is by"
+msgstr "बनाने वाले का नाम, फ़ाइल के अनुसार"
+
+#: Loader.cs
+msgid "Version"
+msgstr "वर्शन"
+
+#: Loader.cs
+msgid "Where from"
+msgstr "कहाँ से आई"
+
+#: Loader.cs
+msgid "The internet"
+msgstr "इंटरनेट"
+
+#: Markdown.cs
+msgid "[picture: {name}]"
+msgstr "[तस्वीर: {name}]"
+
+#: Markdown.cs
+msgid "[picture]"
+msgstr "[तस्वीर]"
+
+#: Media.cs
+msgid "This is a list of addresses and not a recording. Islet does not fetch them."
+msgstr "यह रिकॉर्डिंग नहीं, पतों की सूची है। Islet उन्हें इंटरनेट से नहीं लाता।"
+
+#: Media.cs
+msgid "Windows cannot play this file. It may need a codec that is not installed, or be damaged."
+msgstr "Windows यह फ़ाइल नहीं चला सकता। शायद इसके लिए कोई कोडेक चाहिए जो इंस्टॉल नहीं है, या फ़ाइल ख़राब है।"
+
+#: Opener.cs
+msgid "Opening this downloads it first. Open it?"
+msgstr "इसे खोलने पर यह पहले डाउनलोड होगी। खोलें?"
+
+#: Opener.cs
+msgid "Opening this can run a program or change something on this PC. Open it anyway?"
+msgstr "इसे खोलने से कोई प्रोग्राम चल सकता है या इस PC पर कुछ बदल सकता है। फिर भी खोलें?"
+
+#: Opener.cs
+msgid "Islet is running as administrator, and so would whatever it opened. Open it from File Explorer instead."
+msgstr "Islet एडमिनिस्ट्रेटर के रूप में चल रहा है, और वह जो भी खोलेगा वह भी वैसे ही चलेगा। इसे File Explorer से खोलें।"
+
+#: Opener.cs
+#: Say.cs
+msgid "It is no longer there."
+msgstr "यह अब वहाँ नहीं है।"
+
+#: Opener.cs
+msgid "Windows would not allow it."
+msgstr "Windows ने इसकी इजाज़त नहीं दी।"
+
+#: Opener.cs
+msgid "No program is set to open this kind of file."
+msgstr "इस तरह की फ़ाइल खोलने के लिए कोई प्रोग्राम तय नहीं है।"
+
+#: Opener.cs
+msgid "Windows could not open it."
+msgstr "Windows इसे खोल नहीं पाया।"
+
+#: Opener.cs
+msgid "Windows could not show it in its folder."
+msgstr "Windows इसे इसके फ़ोल्डर में नहीं दिखा पाया।"
+
+#: Opener.cs
+msgid "The clipboard is busy. Try again."
+msgstr "क्लिपबोर्ड व्यस्त है। फिर कोशिश करें।"
+
+#: PdfPages.cs
+msgid "There are no pages in this document."
+msgstr "इस दस्तावेज़ में कोई पन्ना नहीं है।"
+
+#: PdfPages.cs
+msgid "{pagesCount} page"
+msgid_plural "{pagesCount} pages"
+msgstr[0] "{pagesCount} पन्ना"
+msgstr[1] "{pagesCount} पन्ने"
+
+#: PdfPages.cs
+msgid "This document is locked with a password. Open it to type the password."
+msgstr "यह दस्तावेज़ पासवर्ड से बंद है। पासवर्ड डालने के लिए इसे खोलें।"
+
+#: Pictures.cs
+msgid "Windows cannot read this kind of picture yet. A free extension from the Microsoft Store adds it."
+msgstr "Windows अभी इस तरह की तस्वीर नहीं पढ़ सकता। Microsoft Store का एक मुफ़्त एक्सटेंशन यह सुविधा जोड़ देता है।"
+
+#: Pictures.cs
+msgid "Windows does not know this kind of picture. It may be damaged, or not be what its name says."
+msgstr "Windows इस तरह की तस्वीर नहीं पहचानता। हो सकता है फ़ाइल ख़राब हो, या वह न हो जो इसका नाम बताता है।"
+
+#: Pictures.cs
+msgid "This picture is {width} × {height}, which is too large to draw here."
+msgstr "यह तस्वीर {width} × {height} की है, जो यहाँ दिखाने के लिए बहुत बड़ी है।"
+
+#: Pictures.cs
+msgid "{width} × {height} pixels"
+msgstr "{width} × {height} पिक्सेल"
+
+#: Pictures.cs
+msgid "This picture moves. Only the first moment of it is shown."
+msgstr "यह चलने वाली तस्वीर है। यहाँ सिर्फ़ इसका पहला पल दिखाया गया है।"
+
+#: Previewer.cs
+#: Say.cs
+msgid "Windows could not read it."
+msgstr "Windows इसे पढ़ नहीं पाया।"
+
+#: PreviewModule.cs
+msgid "Quick preview"
+msgstr "झटपट झलक"
+
+#: PreviewModule.cs
+msgid "Press Space on a file in File Explorer to see what is in it without opening it."
+msgstr "File Explorer में किसी फ़ाइल पर Space दबाएँ और उसे खोले बिना देखें कि उसमें क्या है।"
+
+#: PreviewModule.cs
+msgid "Preview the selected file, or go to the preview that is open"
+msgstr "चुनी हुई फ़ाइल की झलक देखें, या खुली हुई झलक पर जाएँ"
+
+#: PreviewModule.cs
+msgid "Select a file in File Explorer first."
+msgstr "पहले File Explorer में कोई फ़ाइल चुनें।"
+
+#: PreviewModule.cs
+msgid "Preview the selected file"
+msgstr "चुनी हुई फ़ाइल की झलक देखें"
+
+#: PreviewModule.cs
+msgid "What is selected in File Explorer"
+msgstr "File Explorer में जो चुना हुआ है"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PreviewModule.cs
+msgctxt "search words"
+msgid "quick look peek see show file space"
+msgstr "झलक झटपट देखें दिखाएँ फ़ाइल स्पेस प्रीव्यू"
+
+#: PreviewSettingsView.cs
+msgid "HOW IT WORKS"
+msgstr "यह कैसे काम करता है"
+
+#: PreviewSettingsView.cs
+msgid "Space"
+msgstr "Space"
+
+#: PreviewSettingsView.cs
+msgid "Shows the file that is selected in File Explorer or on the desktop. Again, and it closes."
+msgstr "File Explorer या डेस्कटॉप पर चुनी हुई फ़ाइल दिखाता है। दोबारा दबाने पर झलक बंद हो जाती है।"
+
+#: PreviewSettingsView.cs
+msgid "Arrow keys"
+msgstr "तीर वाली कुंजियाँ"
+
+#: PreviewSettingsView.cs
+msgid "Go to the next file. The preview follows whatever you select."
+msgstr "अगली फ़ाइल पर जाएँ। आप जो भी चुनें, झलक उसी को दिखाती है।"
+
+#: PreviewSettingsView.cs
+msgid "Escape"
+msgstr "Escape"
+
+#: PreviewSettingsView.cs
+msgid "Closes it."
+msgstr "इसे बंद करता है।"
+
+#: PreviewSettingsView.cs
+msgid "Page Up, Page Down"
+msgstr "Page Up, Page Down"
+
+#: PreviewSettingsView.cs
+msgid "Go through a long document, once you have clicked in the preview."
+msgstr "झलक में क्लिक करने के बाद लंबे दस्तावेज़ में आगे-पीछे जाएँ।"
+
+#: PreviewSettingsView.cs
+msgid "Use the Space key"
+msgstr "Space कुंजी का इस्तेमाल करें"
+
+#: PreviewSettingsView.cs
+msgid "Without it, use the search in Islet, or give it a shortcut of your own on the Shortcuts page. Both of those put the keyboard in the preview."
+msgstr "इसके बिना Islet की खोज का इस्तेमाल करें, या Shortcuts पेज पर अपना शॉर्टकट चुनें। इन दोनों से कीबोर्ड झलक में चला जाता है।"
+
+#: PreviewSettingsView.cs
+msgid "Also running, and able to show files on Space: {other}. If more than one window opens, switch Space off in the others or here."
+msgstr "ये भी चल रहे हैं और Space पर फ़ाइलें दिखा सकते हैं: {other}. अगर एक से ज़्यादा विंडो खुलें, तो Space को उनमें या यहाँ बंद कर दें।"
+
+#: PreviewSettingsView.cs
+msgid "SPACE IS STILL SPACE"
+msgstr "SPACE अब भी SPACE है"
+
+#: PreviewSettingsView.cs
+msgid "While you rename a file, search, or type in the address bar, Space only writes a space. The same when you type a name to jump to a file: Islet waits until two seconds after the last letter."
+msgstr "फ़ाइल का नाम बदलते समय, खोजते समय या पता लिखते समय Space सिर्फ़ ख़ाली जगह डालता है। नाम टाइप करके किसी फ़ाइल पर पहुँचते समय भी ऐसा ही है: Islet आख़िरी अक्षर के दो सेकंड बाद तक रुकता है।"
+
+#: PreviewSettingsView.cs
+msgid "Islet never takes the key away from File Explorer. When it cannot tell where you are typing, it does nothing."
+msgstr "Islet यह कुंजी File Explorer से कभी नहीं छीनता। जब पता न चले कि आप कहाँ टाइप कर रहे हैं, तो वह कुछ नहीं करता।"
+
+#: PreviewSettingsView.cs
+msgid "WHAT IT SHOWS"
+msgstr "यह क्या दिखाता है"
+
+#: PreviewSettingsView.cs
+msgid "Pictures, PDF pages, text, code, Markdown, tables from CSV files, sound and film, what is inside a zip, and the size and contents of a folder. For anything else, its details."
+msgstr "तस्वीरें, PDF के पन्ने, टेक्स्ट, कोड, Markdown, CSV फ़ाइलों की तालिकाएँ, आवाज़ और वीडियो, zip के अंदर की चीज़ें, और फ़ोल्डर का साइज़ और उसकी चीज़ें। बाक़ी फ़ाइलों के लिए उनकी जानकारी।"
+
+#: PreviewSettingsView.cs
+msgid "HEIC and WebP pictures need the free extensions from the Microsoft Store, and some films need a codec."
+msgstr "HEIC और WebP तस्वीरों के लिए Microsoft Store के मुफ़्त एक्सटेंशन चाहिए, और कुछ वीडियो के लिए कोडेक।"
+
+#: PreviewSettingsView.cs
+msgid "WHAT IT NEVER DOES"
+msgstr "यह क्या कभी नहीं करता"
+
+#: PreviewSettingsView.cs
+msgid "It runs nothing that is in a file. A web page is shown as its text, and pictures from the internet are not fetched."
+msgstr "यह फ़ाइल के अंदर का कुछ भी नहीं चलाता। वेब पेज टेक्स्ट के रूप में दिखता है, और इंटरनेट से तस्वीरें नहीं लाई जातीं।"
+
+#: PreviewSettingsView.cs
+msgid "It does not download a file that is only online, and it never keeps a file open: you can rename, move or delete it while you look at it."
+msgstr "जो फ़ाइल सिर्फ़ ऑनलाइन है उसे यह डाउनलोड नहीं करता, और किसी फ़ाइल को रोककर नहीं रखता: देखते-देखते आप उसका नाम बदल सकते हैं, उसे हटा सकते हैं या कहीं और ले जा सकते हैं।"
+
+#: PreviewSettingsView.cs
+msgid "Opening something that can run a program or change a setting asks you first."
+msgstr "जिसे खोलने से कोई प्रोग्राम चल सकता है या सेटिंग बदल सकती है, उसे खोलने से पहले यह आपसे पूछता है।"
+
+#: PreviewSettingsView.cs
+msgid "Windows did not let Islet hear the Space key. Switch this off and on again to try once more."
+msgstr "Windows ने Islet को Space कुंजी सुनने नहीं दी। फिर कोशिश करने के लिए इसे बंद करके दोबारा चालू करें।"
+
+#: PreviewWindow.cs
+msgid "Preview"
+msgstr "झलक"
+
+#: PreviewWindow.cs
+msgctxt "button"
+msgid "Open"
+msgstr "खोलें"
+
+#: PreviewWindow.cs
+msgid "Show in folder"
+msgstr "फ़ोल्डर में दिखाएँ"
+
+#: PreviewWindow.cs
+msgid "Copy path"
+msgstr "पाथ कॉपी करें"
+
+#: PreviewWindow.cs
+msgid "Copied."
+msgstr "कॉपी हो गया।"
+
+#: PreviewWindow.cs
+msgctxt "button, after a question"
+msgid "Open it"
+msgstr "खोलें"
+
+#: PreviewWindow.cs
+msgctxt "button, after a question"
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: PreviewWindow.cs
+msgid "Reading it…"
+msgstr "पढ़ रहा है…"
+
+#: PreviewWindow.cs
+msgid "one of {count} selected"
+msgstr "चुनी हुई {count} में से एक"
+
+#: Say.cs
+msgid "{bytes} byte"
+msgid_plural "{bytes} bytes"
+msgstr[0] "{bytes} बाइट"
+msgstr[1] "{bytes} बाइट"
+
+#: Say.cs
+msgid "{short} KB"
+msgstr "{short} KB"
+
+#: Say.cs
+msgid "{short} MB"
+msgstr "{short} MB"
+
+#: Say.cs
+msgid "{short} GB"
+msgstr "{short} GB"
+
+#: Say.cs
+msgid "{short} TB"
+msgstr "{short} TB"
+
+#: Say.cs
+msgctxt "a date"
+msgid "not known"
+msgstr "पता नहीं"
+
+#: Say.cs
+msgid "{count} file"
+msgid_plural "{count} files"
+msgstr[0] "{count} फ़ाइल"
+msgstr[1] "{count} फ़ाइलें"
+
+#: Say.cs
+msgid "{count} folder"
+msgid_plural "{count} folders"
+msgstr[0] "{count} फ़ोल्डर"
+msgstr[1] "{count} फ़ोल्डर"
+
+#: Say.cs
+msgid "This is only online. Showing it would download it, so Islet has left it there. Opening it will download it."
+msgstr "यह सिर्फ़ ऑनलाइन है। दिखाने के लिए इसे डाउनलोड करना पड़ता, इसलिए Islet ने इसे वहीं रहने दिया। खोलने पर यह डाउनलोड होगी।"
+
+#: Say.cs
+msgid "Windows does not allow Islet to read it."
+msgstr "Windows Islet को इसे पढ़ने की इजाज़त नहीं देता।"
+
+#: Say.cs
+msgid "Another program is using it and does not let anybody else read it."
+msgstr "कोई दूसरा प्रोग्राम इसका इस्तेमाल कर रहा है और किसी और को पढ़ने नहीं देता।"
+
+#: TextFile.cs
+msgid "This does not hold any text that Islet can read."
+msgstr "इसमें ऐसा कोई टेक्स्ट नहीं है जिसे Islet पढ़ सके।"
+
+#: TextFile.cs
+msgid "This is only the beginning. Open it to see the rest."
+msgstr "यह सिर्फ़ शुरुआत है। बाक़ी देखने के लिए इसे खोलें।"
+
+#: TextFile.cs
+msgid "{linesCount} line"
+msgid_plural "{linesCount} lines"
+msgstr[0] "{linesCount} लाइन"
+msgstr[1] "{linesCount} लाइनें"
+
+#: TextFile.cs
+msgid "Only the first {columns} columns are shown."
+msgstr "सिर्फ़ पहले {columns} कॉलम दिखाए गए हैं।"
+
+#: TextFile.cs
+msgid "{rowCount} row"
+msgid_plural "{rowCount} rows"
+msgstr[0] "{rowCount} पंक्ति"
+msgstr[1] "{rowCount} पंक्तियाँ"
+
+#: TextFile.cs
+msgid "{columnCount} column"
+msgid_plural "{columnCount} columns"
+msgstr[0] "{columnCount} कॉलम"
+msgstr[1] "{columnCount} कॉलम"
+
+#: Views.cs
+msgid "Picture: {name}"
+msgstr "तस्वीर: {name}"
+
+#: Views.cs
+msgid "Contents of {name}"
+msgstr "{name} में जो है"
+
+#: Views.cs
+msgid "Page {index} of {pagesCount}"
+msgstr "{pagesCount} में से पन्ना {index}"
+
+#: Views.cs
+msgid "Play"
+msgstr "चलाएँ"
+
+#: Views.cs
+msgid "Play {name}"
+msgstr "{name} चलाएँ"
+
+#: Views.cs
+msgid "Place in the recording, seconds"
+msgstr "रिकॉर्डिंग में जगह, सेकंड में"
+
+#: Views.cs
+msgid "Volume, percent"
+msgstr "आवाज़, प्रतिशत में"
+
+#: Views.cs
+msgid "Pause"
+msgstr "रोकें"
+
+#: ZipList.cs
+msgid "{files} inside, {size} when unpacked"
+msgstr "अंदर {files}, खोलने पर {size}"
+
+#: ZipList.cs
+msgid "{count} files and folders inside"
+msgstr "अंदर {count} फ़ाइलें और फ़ोल्डर"
+
+#: ZipList.cs
+msgid "What is in it is locked with a password. The names are not."
+msgstr "इसमें जो है वह पासवर्ड से बंद है। नाम बंद नहीं हैं।"

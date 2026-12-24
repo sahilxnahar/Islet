@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the checks beside every other module: no test
+    framework, no packages. What is selected, and whatever opens things, are pretend ones, and
+    the files are made in a temporary folder. No window is shown and no key is sent.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Preview.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Preview.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Preview.csproj" />
+  </ItemGroup>
+
+</Project>

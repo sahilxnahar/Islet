@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: real keys in a File Explorer window that it opens on a temporary
+    folder and closes again, how long each kind of file takes, what waiting costs, and pictures
+    drawn off the screen. It stops by itself when its window is not the one in front.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Preview.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Preview.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Preview.csproj" />
+  </ItemGroup>
+
+</Project>
