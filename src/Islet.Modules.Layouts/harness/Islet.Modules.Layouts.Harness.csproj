@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Saves, moves and restores real windows, all of them its own: it starts copies of
+    itself, each showing one plain window, and the desktop it hands the module can see
+    those processes and nothing else. It presses no keys and clicks nothing.
+
+    Run by hand. Not in run-checks.ps1, because a build server has no desktop to speak of.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Layouts.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Layouts.Harness</AssemblyName>
+
+    <!-- The per-monitor awareness Islet.exe declares. Without it Windows hands this
+         process scaled coordinates and every measurement is of something else. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Layouts.csproj" />
+    <None Include="..\..\Islet.App\Theme.xaml" Link="Theme.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Islet.App\Theme.Dark.xaml" Link="Theme.Dark.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Islet.App\Theme.Light.xaml" Link="Theme.Light.xaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

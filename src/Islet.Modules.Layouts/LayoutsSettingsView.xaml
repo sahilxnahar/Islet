@@ -1,0 +1,91 @@
+<!--
+    Islet — a Dynamic Island and utility suite for Windows.
+    Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
+-->
+<UserControl x:Class="Islet.Modules.Layouts.LayoutsSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             TextOptions.TextFormattingMode="Display"
+             UseLayoutRounding="True"
+             FontFamily="Segoe UI Variable Text, Segoe UI">
+    <UserControl.Resources>
+        <!-- Windows' own text box is white, whatever the theme. -->
+        <Style x:Key="Field" TargetType="TextBox">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Background" Value="{DynamicResource Sunken}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Ink}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineHi}" />
+            <Setter Property="FontSize" Value="{DynamicResource TypeBody}" />
+            <Setter Property="Padding" Value="8,7" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="SAVE THE WINDOWS AS THEY ARE NOW" Style="{StaticResource Heading}" />
+
+                <TextBlock Text="Name for the layout" Margin="0,0,0,4" />
+                <DockPanel MaxWidth="560" HorizontalAlignment="Left">
+                    <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Save" Margin="8,0,0,0"
+                            Style="{StaticResource PrimaryButton}"
+                            AutomationProperties.Name="Save the layout" />
+                    <TextBox x:Name="NewName" Width="320" MaxLength="60" Style="{StaticResource Field}"
+                             AutomationProperties.Name="Name for the layout" />
+                </DockPanel>
+
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                           Text="Saves which programs have windows open, where each window is, and whether it is maximised or minimised. Window titles are not saved, only a number made from each that cannot be turned back into one." />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="SAVED LAYOUTS" Style="{StaticResource Heading}" />
+
+                <StackPanel x:Name="List" KeyboardNavigation.DirectionalNavigation="Contained" />
+                <TextBlock x:Name="NoneYet" Style="{StaticResource Hint}" Margin="0"
+                           Text="None yet. Arrange your windows the way you like them, then save them above." />
+
+                <!-- What just happened, and the way back from it. Read out as it changes. -->
+                <TextBlock x:Name="Status" Margin="0,12,0,0" TextWrapping="Wrap" MaxWidth="560"
+                           HorizontalAlignment="Left" Visibility="Collapsed"
+                           AutomationProperties.LiveSetting="Polite" />
+                <Button x:Name="UndoButton" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="WHEN RESTORING" Style="{StaticResource Heading}" />
+
+                <CheckBox x:Name="StartMissing" Content="Start programs that are not open"
+                          AutomationProperties.HelpText="{Binding Text, ElementName=StartHint}" />
+                <TextBlock x:Name="StartHint" Style="{StaticResource Hint}" Margin="26,2,0,12"
+                           Text="Starts each missing program once, empty, then puts its window in place. It does not reopen the files or pages that were in it." />
+
+                <CheckBox x:Name="FollowMonitors" Content="Put windows back when monitors return"
+                          AutomationProperties.HelpText="{Binding Text, ElementName=FollowHint}" />
+                <TextBlock x:Name="FollowHint" Style="{StaticResource Hint}" Margin="26,2,0,0"
+                           Text="Remembers where windows are on each set of monitors. When you dock again, or a screen wakes up, windows go back to where they were on that set. Islet waits until the monitors have been steady for two seconds." />
+                <TextBlock x:Name="FollowOff" Style="{StaticResource Hint}" Margin="26,4,0,0" Visibility="Collapsed"
+                           Text="Window layouts is switched off, so this does nothing until you switch it on." />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="GOOD TO KNOW" Style="{StaticResource Heading}" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0"
+                           Text="If a monitor from a layout is not connected, its windows go to one that is. Windows never end up off the screen." />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                           Text="Windows does not let Islet move a program running as administrator. When that happens, Islet names the program." />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                           Text="Layouts cover the virtual desktop you are looking at. The Shortcuts page has a shortcut for each layout; none has a key until you give it one." />
+            </StackPanel>
+        </Border>
+
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as every module beside it. Nothing in here
+    opens a window or touches one: the desktop these checks move windows about on is a
+    list in memory (FakeDesktop.cs), with monitors this machine does not have. Moving
+    real windows is what harness\ is for.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Layouts.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Layouts.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Layouts.csproj" />
+
+    <!-- The settings page is built without a window, and needs the app's styles to
+         load at all. The files rather than a reference to Islet.App, which would build
+         every module in the suite to check this one. -->
+    <None Include="..\..\Islet.App\Theme.xaml" Link="Theme.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Islet.App\Theme.Dark.xaml" Link="Theme.Dark.xaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
