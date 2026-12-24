@@ -12,9 +12,12 @@ using Islet.Modules.Agents;
 using Islet.Modules.Camera;
 using Islet.Modules.Clipboard;
 using Islet.Modules.Convert;
+using Islet.Modules.Capture;
 using Islet.Modules.Desk;
 using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
+using Islet.Modules.Files;
+using Islet.Modules.Power;
 using Islet.Modules.Input;
 using Islet.Modules.Layouts;
 using Islet.Modules.Machine;
@@ -158,6 +161,10 @@ public partial class App : System.Windows.Application
         GameMode.RecoverIfInterrupted();
         DoNotDisturb.Shared.RecoverIfInterrupted();
 
+        // Even when that module is off: a copy of Islet that was killed on battery left
+        // the screen dim. After game mode, which may be holding a plan that this one set.
+        PowerModule.RecoverIfInterrupted();
+
         // Even when that module is off: a copy of Islet that was killed may have left
         // somebody's window hidden, and nothing else will bring it back.
         DeskModule.RecoverIfInterrupted();
@@ -270,6 +277,20 @@ public partial class App : System.Windows.Application
         // What starts when you sign in, and what each one costs. It reads when its page
         // is opened and at no other time.
         _host.Register(new StartupModule());
+
+        // Rename many files, find duplicates, and see what has a file open. On by default:
+        // it does nothing at all until a button on its page is pressed.
+        _host.Register(new FilesModule());
+
+        // Screenshots, text and colours from the screen. Off until asked for: ShareX and
+        // PowerToys do the same, and somebody may have them already.
+        _host.Register(new CaptureModule());
+
+        // What the laptop does when it is unplugged, and the theme by time of day. Off
+        // until asked for: it changes the brightness, the power plan and the theme.
+        var power = new PowerModule();
+        _host.Register(power);
+        power.Connect(new ModulePauser(_host, _settings.IsModuleEnabled));
 
         // A focus block, counting down in the island. On by default, and it costs one
         // object until somebody starts one: no timer, no file read, and a shortcut

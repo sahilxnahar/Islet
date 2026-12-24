@@ -357,10 +357,10 @@ public sealed partial class MainWindow : Window
     {
         "dynamic-island" or "menu-bar" or "quick-panel" or "palette" or "radial" or "tray-tidy" => OnScreen,
         "snap" or "layouts" or "desk" or "input" or "wallpaper" => WindowsAndInput,
-        "mixer" or "audio" or "display" or "camera" => SoundAndPicture,
+        "mixer" or "audio" or "display" or "camera" or "capture" => SoundAndPicture,
         "game-mode" or "pomodoro" or "alerts" or "watch" or "agents" => FocusAndAlerts,
         "clipboard" or "shelf" => FilesAndClipboard,
-        "bluetooth" or "startup" or "machine" => ThisPc,
+        "bluetooth" or "startup" or "machine" or "power" => ThisPc,
         _ => More,
     };
 
@@ -379,6 +379,9 @@ public sealed partial class MainWindow : Window
         "palette" => "launcher search commands run spotlight",
         "radial" => "pie wheel ring",
         "layouts" => "windows arrange arrangement position restore save workspace monitor dock",
+        "capture" => "screenshot snip snipping print screen ocr text qr color colour picker eyedropper hex rgb",
+        "files" => "rename batch bulk duplicates copies same space locked in use open photos date number",
+        "power" => "battery saver unplugged laptop brightness plan light dark night schedule",
         "desk" => "corner minimise minimize hide windows tray show desktop mac",
         "startup" => "boot slow login autostart start programs launch speed",
         "snap" => "windows layout tile tabs switcher alt resize maximise",
@@ -412,6 +415,8 @@ public sealed partial class MainWindow : Window
         "tray-tidy" => "\uE712",
         "layouts" => "\uE737",
         "desk" => "\uE75B",
+        "capture" => "\uE7A8",        // a crop frame
+        "power" => "\uEBC0",
         "game-mode" => "\uE7FC",
         "alerts" => "\uE7BA",
         "audio" => "\uE720",          // microphone

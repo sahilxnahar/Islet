@@ -26,12 +26,13 @@ already in Windows, and a handful are the real opportunities.
 > looked like Bluetooth was the clipboard clearing itself. Both are corrected
 > below. Open the module before changing a row here.
 >
-> **Nothing in the unbuilt column is outstanding work.** The four that were -
-> per-app output, sideways scrolling on a held key, chat downloads and Bluetooth
-> on sleep - were built on 22 December. What is left is nine things Windows or
-> an installed program already does, four that do not apply to Windows, and the
-> fan control, which is written but switched off: no write has ever been sent,
-> because nothing on this board could confirm that one had worked.
+> **On 24 December it is 54 of 66.** Screenshots, copying text and the colour
+> picker were left to ShareX and PowerToys until then, and are now built in. The
+> command bar went back to partly built: it had been marked as searching apps and
+> files, and never has. What is left is that search, screen recording, four things
+> Windows already does, four that do not apply to Windows, and the fan control,
+> which is written but switched off: no write has ever been sent, because nothing
+> on this board could confirm that one had worked.
 
 ---
 
@@ -51,7 +52,7 @@ already in Windows, and a handful are the real opportunities.
 |---|---|---|
 | System monitor | CPU, GPU, memory, temps, battery health, history | ✅ CPU and memory · 🔨 GPU, temps, history |
 | Fan control (beta) | Manual speeds or curves, live RPM | ⚠️ See the fan control note below |
-| Menu bar readouts | Chosen readings in the menu bar | ✅ in the island · 🔨 in the tray |
+| Menu bar readouts | Chosen readings in the menu bar | ✅ **Built.** `src/Islet.Modules.MenuBar`, and in the island |
 | Network | Live traffic, totals, local IP, speed test | ✅ **Built.** Live throughput in the menu bar, from `MetricSampler` |
 | Alerts | Sustained load, heat, memory pressure, low disk, low battery | ✅ **Built.** `AlertRules.cs` thresholds, `AlertNotifier.cs` raises them in the island |
 
@@ -104,7 +105,7 @@ already in Windows, and a handful are the real opportunities.
 
 | Feature | What it does | Islet |
 |---|---|---|
-| Dynamic Island | Music, notifications, timers around the camera cutout | ✅ **Built** |
+| Dynamic Island | Music, notifications, timers around the camera cutout | ✅ **Built.** Notifications from other apps and the next meeting are off by default |
 | AI agents | Follow Claude, Codex, Copilot, Cursor in the island | ✅ **Built.** `src/Islet.Modules.Agents` |
 | Command bar | Search apps, files, clipboard; calculate; convert | 🔨 **Partly built.** `src/Islet.Modules.Palette` runs every Islet feature and calculates and converts as you type; no currencies, which would need live rates. It does not search apps or files yet |
 | Quick panel | Floating palette of favourite tools | ✅ **Built.** Ctrl+Shift+Q, or `Islet.exe --quick` |
@@ -118,12 +119,12 @@ already in Windows, and a handful are the real opportunities.
 
 | Feature | What it does | Islet |
 |---|---|---|
-| Screen capture | Screenshot, record, OCR, QR, colour picker in one | 🪟 ShareX, already installed |
-| Screenshot | Area, scrolling, annotate, redact, share link | 🪟 ShareX |
-| Screen recording | System audio, mic, trim, GIF | 🪟 ShareX |
+| Screen capture | Screenshot, record, OCR, QR, colour picker in one | 🔨 **Partly built.** `src/Islet.Modules.Capture` has everything but recording |
+| Screenshot | Area, scrolling, annotate, redact, share link | ✅ **Built** in `src/Islet.Modules.Capture`. No scrolling capture, which cannot be made dependable without controlling other programs, and no sharing link |
+| Screen recording | System audio, mic, trim, GIF | 🔨 Being built |
 | Camera preview | Floating mirror | ✅ **Built.** `src/Islet.Modules.Camera` |
-| Copy text from screen | Offline OCR | 🪟 PowerToys Text Extractor |
-| Colour picker | HEX, RGB, HSL | 🪟 PowerToys |
+| Copy text from screen | Offline OCR | ✅ **Built** in `src/Islet.Modules.Capture`, in the languages Windows can read. Hindi is not one of them |
+| Colour picker | HEX, RGB, HSL | ✅ **Built** in `src/Islet.Modules.Capture` |
 | Media tools | Compress video, batch images, watermarks | ✅ **Built**, as format conversion through ffmpeg; no watermarking or image batches |
 
 ## App management (6)

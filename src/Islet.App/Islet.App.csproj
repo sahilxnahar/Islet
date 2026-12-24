@@ -47,6 +47,9 @@
     <ProjectReference Include="..\Islet.Modules.Watch\Islet.Modules.Watch.csproj" />
     <ProjectReference Include="..\Islet.Modules.Machine\Islet.Modules.Machine.csproj" />
     <ProjectReference Include="..\Islet.Modules.Pomodoro\Islet.Modules.Pomodoro.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Capture\Islet.Modules.Capture.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Files\Islet.Modules.Files.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Power\Islet.Modules.Power.csproj" />
     <ProjectReference Include="..\Islet.Modules.Desk\Islet.Modules.Desk.csproj" />
     <ProjectReference Include="..\Islet.Modules.Layouts\Islet.Modules.Layouts.csproj" />
     <ProjectReference Include="..\Islet.Modules.Startup\Islet.Modules.Startup.csproj" />

@@ -49,7 +49,7 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | | |
 |---|---|
 | **App window** | One window with every tool and every setting in it: a dashboard of what the machine is doing, the tools you use, and a page per module. Opens from the tray or `Islet.exe --open`, and closing it only puts it away. From the next release, `Ctrl+F` finds a feature by what it does. |
-| **Dynamic Island** | A pill at the top of the screen. Point at it for the time, battery, CPU and memory meters, fan speed, and what is playing with transport controls. Auto-hides if you want it to. |
+| **Dynamic Island** | A pill at the top of the screen. Point at it for the time, battery, CPU and memory meters, fan speed, and what is playing with transport controls. Auto-hides if you want it to. From the next release it can also show other apps' notifications, and count down to your next meeting from the Windows calendar or an `.ics` file. Both are off until you turn them on. |
 | **Menu bar** | A strip across the top with the readouts you choose — CPU, memory, GPU, free disk, network throughput, fans, battery, date, clock. It reserves its own height, so maximised windows stop below it. |
 | **Volume mixer** | Per-app volume and mute from the tray, with live level meters. Honest about the one thing it cannot do: Windows caps per-app volume at 100%. |
 | **Text replacement** | Type `omw`, get "On my way!". The macOS feature, on Windows — with case matching, multi-line expansions, and an importer for an Apple `.plist` list. |
@@ -74,6 +74,9 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Shelf and scratchpad** | Somewhere to put a file on its way between two places, and somewhere to put a thought. Drag files onto the shelf and off it again. |
 | **Sound devices** | Mute every microphone with one shortcut, switch to your preferred speakers when they appear, and send one app's sound to a device of its own. Never yet heard playing out of two devices at once. |
 | **Bluetooth on sleep** | Disconnects the Bluetooth devices you choose when the laptop sleeps, so your headphones go back to your phone. Not yet tried with real headphones. |
+| **Screenshots and screen text** | A picture of an area, a window or a screen, with arrows, boxes, text and numbered steps, and a way to cover part of it that really removes what was there. Copy text out of anything on screen, offline; pick a colour; read a QR code. Off until you ask. From the next release. |
+| **Files** | Rename many files at once and see every new name first, with an undo. Find files you have twice, and send the spare copies to the Recycle Bin. See which program has a file open. From the next release. |
+| **Battery mode and dark theme** | When the laptop is unplugged: a dimmer screen, another power plan, the Islet features you choose switched off, and everything put back when it is plugged in. Light and dark at times you pick. Off until you ask. Not yet tried by really pulling out the cable. From the next release. |
 | **Camera preview** | A live picture of your webcam in a small floating window. Never records. |
 | **Wallpaper** | A picture per screen, and a folder to rotate through. |
 | **Watch** | Pin a corner of any window into the island and keep watching it after the window is buried — a build, a download, a long query. |

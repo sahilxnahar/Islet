@@ -7,10 +7,12 @@
     <Project Path="src/Islet.Modules.Audio/Islet.Modules.Audio.csproj" />
     <Project Path="src/Islet.Modules.Agents/Islet.Modules.Agents.csproj" />
     <Project Path="src/Islet.Modules.Camera/Islet.Modules.Camera.csproj" />
+    <Project Path="src/Islet.Modules.Capture/Islet.Modules.Capture.csproj" />
     <Project Path="src/Islet.Modules.Clipboard/Islet.Modules.Clipboard.csproj" />
     <Project Path="src/Islet.Modules.Convert/Islet.Modules.Convert.csproj" />
     <Project Path="src/Islet.Modules.Display/Islet.Modules.Display.csproj" />
     <Project Path="src/Islet.Modules.DynamicIsland/Islet.Modules.DynamicIsland.csproj" />
+    <Project Path="src/Islet.Modules.Files/Islet.Modules.Files.csproj" />
     <Project Path="src/Islet.Modules.Input/Islet.Modules.Input.csproj" />
     <Project Path="src/Islet.FanProbe/Islet.FanProbe.csproj" />
     <Project Path="src/Islet.Modules.Machine/Islet.Modules.Machine.csproj" />
@@ -23,6 +25,7 @@
     <Project Path="src/Islet.Modules.Palette/Islet.Modules.Palette.csproj" />
     <Project Path="src/Islet.Modules.Shelf/Islet.Modules.Shelf.csproj" />
     <Project Path="src/Islet.Modules.Radial/Islet.Modules.Radial.csproj" />
+    <Project Path="src/Islet.Modules.Power/Islet.Modules.Power.csproj" />
     <Project Path="src/Islet.Modules.Quick/Islet.Modules.Quick.csproj" />
     <Project Path="src/Islet.Modules.Snap/Islet.Modules.Snap.csproj" />
     <Project Path="src/Islet.Modules.TextReplace/Islet.Modules.TextReplace.csproj" />

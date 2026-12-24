@@ -87,6 +87,12 @@ public static class DataFiles
         },
         Keep("bluetooth.json", "Bluetooth on sleep"),
         Keep("camera-settings.json", "Camera"),
+        Keep("capture.json", "Screenshots and screen text") with
+        {
+            // Colours picked from this computer's screen: a record, not a choice.
+            StaysHere = ["RecentColours"],
+            Paths = ["Folder"],
+        },
         Keep("clipboard-settings.json", "Clipboard settings, not the history"),
         Keep("desk.json", "Hot corners"),
         Keep("display-settings.json", "Brightness"),
@@ -100,7 +106,7 @@ public static class DataFiles
         Keep("island-extras.json", "Island extras") with
         {
             StaysHere = ["WarnedDevices"],
-            Paths = ["DownloadFolder"],
+            Paths = ["DownloadFolder", "CalendarFile"],
         },
         Keep("layouts.json", "Window layouts") with
         {
@@ -116,6 +122,12 @@ public static class DataFiles
             StaysHere = ["recent"],
         },
         Keep("pomodoro.json", "Focus timer"),
+        Keep("power.json", "Battery mode and dark theme by time") with
+        {
+            // A plan somebody made exists on one computer. The other is a record of what was
+            // done here, not a choice.
+            StaysHere = ["Plan", "ThemeHandledUtc"],
+        },
         Keep("radial-settings.json", "Radial menu"),
         Keep("shelf-settings.json", "Shelf settings, not what is on it"),
         Keep("snap-settings.json", "Window snapping") with
@@ -140,6 +152,8 @@ public static class DataFiles
         Leave("shelf.json", "Where files on this computer are. Those files are not on the other one."),
         Leave("log.txt", "The log."),
         Leave("taskbar-hint-shown", "Remembers that a hint was shown once on this computer."),
+        Leave("battery-mode-restore.json", "Undoes battery mode on this computer after a crash."),
+        Leave("rename-undo.jsonl", "Undoes the last rename on this computer."),
         Leave("game-mode-restore.json", "Undoes game mode on this computer after a crash."),
         Leave("do-not-disturb-restore.txt", "Undoes Do Not Disturb on this computer after a crash."),
         Leave("hidden-windows.json", "Brings back windows hidden on this computer if Islet is stopped."),
