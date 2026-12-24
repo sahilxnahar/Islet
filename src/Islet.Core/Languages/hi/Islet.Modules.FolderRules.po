@@ -1,0 +1,1044 @@
+# Islet in Hindi: the text of Islet.Modules.FolderRules.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. If something reads oddly, it probably is odd:
+# please change it.
+#
+# To tidy is व्यवस्थित करना all through, and undo is पूर्ववत करना as elsewhere in Islet. The
+# folders a rule makes for each type (Pictures, Documents) keep their English names on the disk.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: Examples.cs
+msgid "Old installers to the Recycle Bin"
+msgstr "पुराने इंस्टॉलर रीसायकल बिन में"
+
+#: Examples.cs
+msgid "Sort Downloads by type"
+msgstr "Downloads को प्रकार के अनुसार छाँटें"
+
+#: Examples.cs
+msgid "Downloaded pictures, by month"
+msgstr "डाउनलोड की गई तस्वीरें, महीने के अनुसार"
+
+#: Examples.cs
+msgid "Put the date in front of documents"
+msgstr "दस्तावेज़ों के नाम के आगे तारीख़ लगाएँ"
+
+#: FolderNotice.cs
+msgid "Islet: folder rules"
+msgstr "Islet: फ़ोल्डर नियम"
+
+#: FolderNotice.cs
+#: FolderRulesView.cs
+msgid "Undo"
+msgstr "पूर्ववत करें"
+
+#: FolderNotice.cs
+msgid "Put these files back"
+msgstr "इन फ़ाइलों को वापस रखें"
+
+#: FolderNotice.cs
+msgid "Look at them"
+msgstr "इन्हें देखें"
+
+#: FolderNotice.cs
+msgid "Open the page with the folder rules"
+msgstr "फ़ोल्डर नियमों वाला पेज खोलें"
+
+#: FolderNotice.cs
+msgid "Close"
+msgstr "बंद करें"
+
+#: FolderNotice.cs
+msgid "Close this notice"
+msgstr "यह सूचना बंद करें"
+
+#: FolderRulesModule.cs
+msgid "Folder rules"
+msgstr "फ़ोल्डर नियम"
+
+#: FolderRulesModule.cs
+msgid "Keeps folders such as Downloads tidy by rules you choose. You see what a rule would do before it does anything."
+msgstr "Downloads जैसे फ़ोल्डरों को आपके चुने नियमों से व्यवस्थित रखता है। कोई नियम कुछ करे, उससे पहले आप देखते हैं कि वह क्या करेगा।"
+
+#: FolderRulesModule.cs
+#: Keeper.cs
+msgid "Nothing was done, because Islet could not write down first what it was going to do."
+msgstr "कुछ नहीं किया गया, क्योंकि Islet पहले यह लिखकर नहीं रख सका कि वह क्या करने वाला है।"
+
+#: FolderRulesModule.cs
+msgid "Tidy folders now"
+msgstr "फ़ोल्डर अभी व्यवस्थित करें"
+
+#: FolderRulesModule.cs
+msgid "By the rules that are switched on"
+msgstr "चालू नियमों के अनुसार"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: FolderRulesModule.cs
+msgctxt "search words"
+msgid "clean sort organise organize downloads files rules move"
+msgstr "सफ़ाई छाँटना व्यवस्थित डाउनलोड फ़ाइलें नियम फ़ोल्डर ले जाना"
+
+#: FolderRulesModule.cs
+msgid "No rule is switched on."
+msgstr "कोई नियम चालू नहीं है।"
+
+#: FolderRulesModule.cs
+msgid "Put back the files that were tidied last"
+msgstr "पिछली बार व्यवस्थित की गई फ़ाइलें वापस रखें"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: FolderRulesModule.cs
+msgctxt "search words"
+msgid "undo restore back folder rules files moved renamed recycled"
+msgstr "वापस पूर्ववत पहले जैसा फ़ोल्डर नियम फ़ाइलें नाम बदला रीसायकल"
+
+#: FolderRulesModule.cs
+msgid "There is nothing to put back."
+msgstr "वापस रखने के लिए कुछ नहीं है।"
+
+#: FolderRulesView.cs
+msgid "This is switched off, so none of these rules does anything. The switch is under Settings, at the top of this page."
+msgstr "यह बंद है, इसलिए इनमें से कोई नियम कुछ नहीं करता। स्विच इस पेज के ऊपर, सेटिंग में है।"
+
+#: FolderRulesView.cs
+msgid "YOUR RULES"
+msgstr "आपके नियम"
+
+#: FolderRulesView.cs
+msgid "New rule"
+msgstr "नया नियम"
+
+#: FolderRulesView.cs
+msgid "READY-MADE"
+msgstr "तैयार नियम"
+
+#: FolderRulesView.cs
+msgid "Each opens so that you can change it, and shows what it would do before you switch it on."
+msgstr "हर नियम ऐसे खुलता है कि आप उसे बदल सकें, और चालू करने से पहले दिखाता है कि वह क्या करेगा।"
+
+#: FolderRulesView.cs
+msgid "WHAT WAS DONE"
+msgstr "क्या किया गया"
+
+#: FolderRulesView.cs
+msgid "Islet could not save this. What you see works until Islet is closed, and not after."
+msgstr "Islet इसे सहेज नहीं सका। जो आप देख रहे हैं, वह Islet बंद होने तक काम करेगा, उसके बाद नहीं।"
+
+#: FolderRulesView.cs
+msgid "None yet. Write one, or begin with one of the ready-made ones below."
+msgstr "अभी कोई नहीं। एक लिखें, या नीचे के किसी तैयार नियम से शुरू करें।"
+
+#: FolderRulesView.cs
+msgid "A file goes to the first rule it fits, from the top."
+msgstr "फ़ाइल ऊपर से पहले उस नियम को मिलती है जो उस पर लागू होता है।"
+
+#: FolderRulesView.cs
+msgid "Waiting for you. This rule was not switched on on this PC, or was changed by something other than this page. It does nothing until you have looked at it."
+msgstr "आपकी प्रतीक्षा में है। यह नियम इस पीसी पर चालू नहीं किया गया था, या इस पेज के अलावा किसी और ने इसे बदला है। जब तक आप इसे देख न लें, यह कुछ नहीं करेगा।"
+
+#: FolderRulesView.cs
+msgid "Switched off."
+msgstr "बंद है।"
+
+#: FolderRulesView.cs
+msgid "On, once folder rules are."
+msgstr "चालू है, फ़ोल्डर नियम चालू होते ही काम करेगा।"
+
+#: FolderRulesView.cs
+msgid "On. It looks when something in the folder changes."
+msgstr "चालू है। फ़ोल्डर में कुछ बदलने पर यह देखता है।"
+
+#: FolderRulesView.cs
+msgid "Does nothing for now. {refused}"
+msgstr "फ़िलहाल कुछ नहीं करता। {refused}"
+
+#: FolderRulesView.cs
+#: RuleEditor.cs
+msgid "See what it would do"
+msgstr "देखें कि यह क्या करेगा"
+
+#: FolderRulesView.cs
+msgid "Change"
+msgstr "बदलें"
+
+#: FolderRulesView.cs
+msgid "Move up"
+msgstr "ऊपर करें"
+
+#: FolderRulesView.cs
+msgid "Move down"
+msgstr "नीचे करें"
+
+#: FolderRulesView.cs
+msgid "Delete the rule for good"
+msgstr "नियम हमेशा के लिए मिटाएँ"
+
+#: FolderRulesView.cs
+msgid "Delete"
+msgstr "मिटाएँ"
+
+#: FolderRulesView.cs
+msgid "Keep"
+msgstr "रहने दें"
+
+#: FolderRulesView.cs
+msgctxt "a ready-made rule"
+msgid "Open"
+msgstr "खोलें"
+
+#: FolderRulesView.cs
+msgid "Open {name}"
+msgstr "{name} खोलें"
+
+#: FolderRulesView.cs
+msgid "Press again to delete {name}. No file is touched, and what it did can still be undone."
+msgstr "{name} मिटाने के लिए फिर दबाएँ। किसी फ़ाइल को छुआ नहीं जाएगा, और इसने जो किया उसे अब भी पूर्ववत किया जा सकता है।"
+
+#: FolderRulesView.cs
+msgid "{name} is deleted."
+msgstr "{name} मिटा दिया गया।"
+
+#: FolderRulesView.cs
+msgid "Nothing yet. Everything the rules do is listed here, and can be undone."
+msgstr "अभी कुछ नहीं। नियम जो भी करते हैं वह यहाँ दिखता है, और पूर्ववत किया जा सकता है।"
+
+#: FolderRulesView.cs
+msgid "Forget all this"
+msgstr "यह सब भूल जाएँ"
+
+#: FolderRulesView.cs
+msgid "Forget what was done. It cannot be undone from here after that."
+msgstr "जो किया गया उसे भूल जाएँ। उसके बाद उसे यहाँ से पूर्ववत नहीं किया जा सकेगा।"
+
+#: FolderRulesView.cs
+msgid "Forgotten. The files stay where they are."
+msgstr "भुला दिया। फ़ाइलें जहाँ हैं वहीं रहेंगी।"
+
+#: FolderRulesView.cs
+msgid "Kept for 90 days at most, on this PC only, and never part of a backup."
+msgstr "ज़्यादा से ज़्यादा 90 दिन, केवल इसी पीसी पर रखा जाता है, और कभी बैकअप में नहीं जाता।"
+
+#: FolderRulesView.cs
+msgid "Undone."
+msgstr "पूर्ववत कर दिया गया।"
+
+#: FolderRulesView.cs
+msgid "Can no longer be undone."
+msgstr "अब पूर्ववत नहीं किया जा सकता।"
+
+#: FolderRulesView.cs
+msgid "{can} file can still be put back."
+msgid_plural "{can} files can still be put back."
+msgstr[0] "{can} फ़ाइल अब भी वापस रखी जा सकती है।"
+msgstr[1] "{can} फ़ाइलें अब भी वापस रखी जा सकती हैं।"
+
+#: FolderRulesView.cs
+msgid "Undo: {title}"
+msgstr "पूर्ववत करें: {title}"
+
+#: FolderRulesView.cs
+msgid "Hide the files"
+msgstr "फ़ाइलें छिपाएँ"
+
+#: FolderRulesView.cs
+msgid "Show the files"
+msgstr "फ़ाइलें दिखाएँ"
+
+#: FolderRulesView.cs
+msgid "Hide the files: {title}"
+msgstr "फ़ाइलें छिपाएँ: {title}"
+
+#: FolderRulesView.cs
+msgid "Show the files: {title}"
+msgstr "फ़ाइलें दिखाएँ: {title}"
+
+#: FolderRulesView.cs
+msgid "And {more} more."
+msgid_plural "And {more} more."
+msgstr[0] "और {more} फ़ाइल।"
+msgstr[1] "और {more} फ़ाइलें।"
+
+#: FolderRulesView.cs
+msgid "There are {mostRules} rules already, which is as many as there can be."
+msgstr "पहले से {mostRules} नियम हैं, इससे ज़्यादा नहीं हो सकते।"
+
+#: FolderRulesView.cs
+msgid "{name} is saved, switched off."
+msgstr "{name} सहेज लिया गया, बंद है।"
+
+#: FolderRulesView.cs
+msgid "WHEN TO ASK"
+msgstr "कब पूछें"
+
+#: FolderRulesView.cs
+msgid "A rule may touch this many files in an hour without asking"
+msgstr "एक नियम बिना पूछे एक घंटे में इतनी फ़ाइलों पर काम कर सकता है"
+
+#: FolderRulesView.cs
+msgid "Files a rule may touch without asking"
+msgstr "फ़ाइलें जिन पर नियम बिना पूछे काम कर सकता है"
+
+#: FolderRulesView.cs
+msgid "If it finds more, it does nothing and shows you the list first."
+msgstr "इससे ज़्यादा मिलें तो वह कुछ नहीं करता और पहले आपको सूची दिखाता है।"
+
+#: FolderRulesView.cs
+msgid "Say so each time files were tidied, with an Undo button"
+msgstr "हर बार फ़ाइलें व्यवस्थित होने पर बताएँ, “पूर्ववत करें” बटन के साथ"
+
+#: FolderRulesView.cs
+msgid "WHAT A RULE NEVER DOES"
+msgstr "नियम क्या कभी नहीं करता"
+
+#: FolderRulesView.cs
+msgid "It never replaces a file. If the name is taken, the file gets a number."
+msgstr "यह कभी किसी फ़ाइल को दूसरी से नहीं बदलता। नाम पहले से हो तो फ़ाइल को एक नंबर मिलता है।"
+
+#: FolderRulesView.cs
+msgid "It never deletes a file for good. The Recycle Bin is as far as it goes, and not even that if Windows would delete something to make room."
+msgstr "यह कभी किसी फ़ाइल को हमेशा के लिए नहीं मिटाता। ज़्यादा से ज़्यादा रीसायकल बिन तक, और वह भी नहीं अगर जगह बनाने के लिए Windows कुछ मिटाने वाला हो।"
+
+#: FolderRulesView.cs
+msgid "It leaves alone what is still being downloaded or open in a program, what is hidden, shortcuts, and files that are only online."
+msgstr "जो अभी डाउनलोड हो रहा है या किसी प्रोग्राम में खुला है, जो छिपा है, शॉर्टकट, और जो फ़ाइलें केवल ऑनलाइन हैं, उन्हें यह नहीं छूता।"
+
+#: FolderRulesView.cs
+msgid "It does not go into folders of Windows, of programs or of Git, and does not follow a link to another place."
+msgstr "यह Windows, प्रोग्रामों या Git के फ़ोल्डरों में नहीं जाता, और किसी लिंक से दूसरी जगह नहीं जाता।"
+
+#: FolderRulesView.cs
+msgid "It touches each file once. What you put back, or take out of the Recycle Bin, stays where you put it."
+msgstr "यह हर फ़ाइल पर एक ही बार काम करता है। जो आप वापस रखें, या रीसायकल बिन से निकालें, वह वहीं रहता है जहाँ आपने रखा।"
+
+#: FolderRulesView.cs
+msgid "A rule from a backup does nothing until you have looked at it on this PC."
+msgstr "बैकअप से आया नियम तब तक कुछ नहीं करता जब तक आप उसे इस पीसी पर देख न लें।"
+
+#: Keeper.cs
+msgid "“{nameOf}” would bring the files back, and the two would pass them to each other for ever. Switch that one off first, or choose another folder."
+msgstr "“{nameOf}” फ़ाइलों को वापस ले आएगा, और दोनों हमेशा उन्हें एक-दूसरे को देते रहेंगे। पहले उसे बंद करें, या दूसरा फ़ोल्डर चुनें।"
+
+#: Keeper.cs
+msgid "Something went wrong, so this was stopped. Whatever was done is under “What was done”."
+msgstr "कुछ गड़बड़ हुई, इसलिए इसे रोक दिया गया। जो हो चुका वह “क्या किया गया” में है।"
+
+#: Naming.cs
+msgid "There is something in braces that Islet does not know. Use the buttons to put one in."
+msgstr "धनु-कोष्ठकों में कुछ ऐसा है जिसे Islet नहीं जानता। इसे डालने के लिए बटनों का उपयोग करें।"
+
+#: Naming.cs
+msgid "The name would be too long for Windows."
+msgstr "नाम Windows के लिए बहुत लंबा होगा।"
+
+#: Naming.cs
+msgid "The name would have a character in it that Windows does not allow."
+msgstr "नाम में ऐसा चिह्न होगा जिसकी Windows अनुमति नहीं देता।"
+
+#: Naming.cs
+msgid "There would be no name left."
+msgstr "कोई नाम ही नहीं बचेगा।"
+
+#: Naming.cs
+msgid "Windows does not allow a name to end in a dot or a space."
+msgstr "Windows नाम के अंत में बिंदु या ख़ाली जगह की अनुमति नहीं देता।"
+
+#: Naming.cs
+msgid "Windows keeps that name for itself."
+msgstr "यह नाम Windows ने अपने लिए रखा है।"
+
+#: Naming.cs
+msgid "With its folder the name would be too long for many programs."
+msgstr "फ़ोल्डर के साथ नाम कई प्रोग्रामों के लिए बहुत लंबा होगा।"
+
+#: Places.cs
+msgid "Choose a folder on this PC."
+msgstr "इस पीसी का कोई फ़ोल्डर चुनें।"
+
+#: Places.cs
+msgid "Folders on another computer are not supported, because Islet could not promise to put a file back there."
+msgstr "दूसरे कंप्यूटर के फ़ोल्डर नहीं चलते, क्योंकि Islet वहाँ फ़ाइल वापस रखने का वादा नहीं कर सकता।"
+
+#: Places.cs
+msgid "The folder is not there."
+msgstr "फ़ोल्डर वहाँ नहीं है।"
+
+#: Places.cs
+msgid "The folder to move to cannot be made there."
+msgstr "जिस फ़ोल्डर में ले जाना है, वह वहाँ नहीं बनाया जा सकता।"
+
+#: Places.cs
+msgid "Choose a folder on the same drive. Moving to another drive is copying and then deleting, and Islet never deletes."
+msgstr "उसी ड्राइव का कोई फ़ोल्डर चुनें। दूसरी ड्राइव पर ले जाना यानी कॉपी करके मिटाना, और Islet कभी नहीं मिटाता।"
+
+#: Places.cs
+msgid "This is a whole drive. Choose a folder on it."
+msgstr "यह पूरी ड्राइव है। उस पर कोई फ़ोल्डर चुनें।"
+
+#: Places.cs
+msgid "This is your whole user folder, or something above it. Choose a folder inside it."
+msgstr "यह आपका पूरा यूज़र फ़ोल्डर है, या उससे ऊपर का। उसके अंदर का कोई फ़ोल्डर चुनें।"
+
+#: Places.cs
+msgid "This belongs to Windows or to a program, which would no longer find its files."
+msgstr "यह Windows या किसी प्रोग्राम का है, जिसे फिर अपनी फ़ाइलें नहीं मिलेंगी।"
+
+#: Places.cs
+msgid "A program is installed there, and would no longer find its files."
+msgstr "वहाँ एक प्रोग्राम इंस्टॉल है, जिसे फिर अपनी फ़ाइलें नहीं मिलेंगी।"
+
+#: Places.cs
+msgid "This is part of a Git repository. Git would take every file for deleted."
+msgstr "यह एक Git रिपॉज़िटरी का हिस्सा है। Git हर फ़ाइल को मिटाई हुई समझेगा।"
+
+#: Places.cs
+msgid "This drive can be taken out, or cannot tell one file from another for certain. Choose a folder on a drive inside this PC."
+msgstr "यह ड्राइव निकाली जा सकती है, या फ़ाइलों को पक्के तौर पर अलग नहीं पहचान सकती। इस पीसी के अंदर की ड्राइव का फ़ोल्डर चुनें।"
+
+#: Planner.cs
+msgid "The files cannot be moved to {to}. {notThere}"
+msgstr "फ़ाइलें {to} में नहीं ले जाई जा सकतीं। {notThere}"
+
+#: Planner.cs
+msgid "The files are in that folder already."
+msgstr "फ़ाइलें पहले से उसी फ़ोल्डर में हैं।"
+
+#: Planner.cs
+msgid "There are too many files with that name already."
+msgstr "उस नाम की फ़ाइलें पहले से बहुत ज़्यादा हैं।"
+
+#: PlanView.cs
+msgid "WHAT IT WOULD DO NOW"
+msgstr "यह अभी क्या करेगा"
+
+#: PlanView.cs
+msgid "Files and where they would go"
+msgstr "फ़ाइलें और वे कहाँ जाएँगी"
+
+#: PlanView.cs
+msgid "These fit, and it cannot be done:"
+msgstr "ये इस नियम की हैं, पर यह हो नहीं सकता:"
+
+#: PlanView.cs
+msgid "Files it cannot be done to"
+msgstr "फ़ाइलें जिन पर यह नहीं हो सकता"
+
+#: PlanView.cs
+msgid "{takenByOthers} is taken first by a rule further up"
+msgid_plural "{takenByOthers} are taken first by a rule further up"
+msgstr[0] "{takenByOthers} को ऊपर का कोई नियम पहले ले लेता है"
+msgstr[1] "{takenByOthers} को ऊपर का कोई नियम पहले ले लेता है"
+
+#: PlanView.cs
+msgid "These fit as well, and are left alone:"
+msgstr "ये भी इस नियम की हैं, और इन्हें नहीं छुआ जाएगा:"
+
+#: PlanView.cs
+msgid "Change the rule"
+msgstr "नियम बदलें"
+
+#: PlanView.cs
+msgctxt "to the list of rules"
+msgid "Back"
+msgstr "वापस"
+
+#: PlanView.cs
+msgid "Back to the list, and do nothing"
+msgstr "सूची पर वापस, कुछ किए बिना"
+
+#: PlanView.cs
+msgid "Folder rules are switched off, so nothing is done now. If you switch this rule on, it starts when they are."
+msgstr "फ़ोल्डर नियम बंद हैं, इसलिए अभी कुछ नहीं होगा। यह नियम चालू करें तो उनके चालू होने पर यह शुरू होगा।"
+
+#: PlanView.cs
+msgid "Switch the rule on"
+msgstr "नियम चालू करें"
+
+#: PlanView.cs
+msgid "Switch it on"
+msgstr "इसे चालू करें"
+
+#: PlanView.cs
+msgid "Do this to {count} file"
+msgid_plural "Do this to {count} files"
+msgstr[0] "{count} फ़ाइल पर यह करें"
+msgstr[1] "{count} फ़ाइलों पर यह करें"
+
+#: PlanView.cs
+msgid "Switch it on and do this to {count} file"
+msgid_plural "Switch it on and do this to {count} files"
+msgstr[0] "इसे चालू करें और {count} फ़ाइल पर यह करें"
+msgstr[1] "इसे चालू करें और {count} फ़ाइलों पर यह करें"
+
+#: PlanView.cs
+msgid "Leave these where they are"
+msgstr "इन्हें वहीं रहने दें जहाँ ये हैं"
+
+#: PlanView.cs
+msgid "Switch it on for new files only"
+msgstr "केवल नई फ़ाइलों के लिए चालू करें"
+
+#: PlanView.cs
+msgid "The files in this list stay as they are, now and later"
+msgstr "इस सूची की फ़ाइलें जैसी हैं वैसी रहेंगी, अभी और बाद में भी"
+
+#: PlanView.cs
+msgid "{name} is switched on."
+msgstr "{name} चालू है।"
+
+#: PlanView.cs
+msgid "Looking through the folder…"
+msgstr "फ़ोल्डर देखा जा रहा है…"
+
+#: PlanView.cs
+msgid "Nothing now. No file in the folder is for this rule."
+msgstr "अभी कुछ नहीं। फ़ोल्डर की कोई फ़ाइल इस नियम के लिए नहीं है।"
+
+#: PlanView.cs
+msgid "{stepsCount} file would be renamed:"
+msgid_plural "{stepsCount} files would be renamed:"
+msgstr[0] "{stepsCount} फ़ाइल का नाम बदलेगा:"
+msgstr[1] "{stepsCount} फ़ाइलों के नाम बदलेंगे:"
+
+#: PlanView.cs
+msgid "{stepsCount} file would go to the Recycle Bin:"
+msgid_plural "{stepsCount} files would go to the Recycle Bin:"
+msgstr[0] "{stepsCount} फ़ाइल रीसायकल बिन में जाएगी:"
+msgstr[1] "{stepsCount} फ़ाइलें रीसायकल बिन में जाएँगी:"
+
+#: PlanView.cs
+msgid "{stepsCount} file would be moved:"
+msgid_plural "{stepsCount} files would be moved:"
+msgstr[0] "{stepsCount} फ़ाइल दूसरी जगह जाएगी:"
+msgstr[1] "{stepsCount} फ़ाइलें दूसरी जगह जाएँगी:"
+
+#: Recycler.cs
+msgid "Windows is set to delete files on this drive at once instead of keeping them in the Recycle Bin, so this rule does nothing."
+msgstr "Windows इस ड्राइव की फ़ाइलों को रीसायकल बिन में रखने के बजाय तुरंत मिटाने पर सेट है, इसलिए यह नियम कुछ नहीं करता।"
+
+#: Recycler.cs
+msgid "There is not enough room in the Recycle Bin. Windows would delete the oldest things in it for good, so this rule does nothing until you empty it."
+msgstr "रीसायकल बिन में पर्याप्त जगह नहीं है। Windows उसकी सबसे पुरानी चीज़ें हमेशा के लिए मिटा देगा, इसलिए जब तक आप उसे ख़ाली न करें, यह नियम कुछ नहीं करता।"
+
+#: Recycler.cs
+msgid "This drive has no Recycle Bin, so the files would be deleted for good."
+msgstr "इस ड्राइव पर रीसायकल बिन नहीं है, इसलिए फ़ाइलें हमेशा के लिए मिट जाएँगी।"
+
+#: Rule.cs
+msgid "Choose the folder to tidy."
+msgstr "व्यवस्थित करने वाला फ़ोल्डर चुनें।"
+
+#: Rule.cs
+msgid "The smallest size is larger than the largest one, so no file would ever fit."
+msgstr "सबसे छोटा आकार सबसे बड़े से ज़्यादा है, इसलिए कोई फ़ाइल कभी नहीं मिलेगी।"
+
+#: Rule.cs
+msgid "Choose the folder to move the files to."
+msgstr "फ़ाइलें जिस फ़ोल्डर में ले जानी हैं, वह चुनें।"
+
+#: Rule.cs
+msgid "Write what the files are to be called."
+msgstr "लिखें कि फ़ाइलों का नाम क्या हो।"
+
+#: Rule.cs
+msgid "Say after how many days. A rule that uses the Recycle Bin always waits."
+msgstr "बताएँ कि कितने दिनों बाद। रीसायकल बिन वाला नियम हमेशा प्रतीक्षा करता है।"
+
+#: RuleEditor.cs
+msgid "Name of the rule"
+msgstr "नियम का नाम"
+
+#: RuleEditor.cs
+msgid "Folder to tidy"
+msgstr "व्यवस्थित करने वाला फ़ोल्डर"
+
+#: RuleEditor.cs
+msgid "Other endings, separated by commas"
+msgstr "दूसरे एक्सटेंशन, अल्पविराम से अलग"
+
+#: RuleEditor.cs
+msgid "Words in the name, separated by commas"
+msgstr "नाम के शब्द, अल्पविराम से अलग"
+
+#: RuleEditor.cs
+msgid "At least this many megabytes"
+msgstr "कम से कम इतने मेगाबाइट"
+
+#: RuleEditor.cs
+msgid "At most this many megabytes"
+msgstr "ज़्यादा से ज़्यादा इतने मेगाबाइट"
+
+#: RuleEditor.cs
+msgid "Days"
+msgstr "दिन"
+
+#: RuleEditor.cs
+msgid "Sites it was downloaded from, separated by commas"
+msgstr "वेबसाइटें जहाँ से डाउनलोड हुई, अल्पविराम से अलग"
+
+#: RuleEditor.cs
+msgid "Folder to move to"
+msgstr "किस फ़ोल्डर में ले जाएँ"
+
+#: RuleEditor.cs
+msgid "New name"
+msgstr "नया नाम"
+
+#: RuleEditor.cs
+msgid "NEW RULE"
+msgstr "नया नियम"
+
+#: RuleEditor.cs
+msgid "CHANGE THIS RULE"
+msgstr "यह नियम बदलें"
+
+#: RuleEditor.cs
+msgid "Name, if you like"
+msgstr "नाम, अगर चाहें"
+
+#: RuleEditor.cs
+msgid "Choose the folder to tidy"
+msgstr "व्यवस्थित करने वाला फ़ोल्डर चुनें"
+
+#: RuleEditor.cs
+#: Wording.cs
+msgid "Also in the folders inside it"
+msgstr "उसके अंदर के फ़ोल्डरों में भी"
+
+#: RuleEditor.cs
+msgid "Folders that hold a program or a Git repository, hidden ones, links to other places, and folders that a rule moves files into are always passed over."
+msgstr "जिन फ़ोल्डरों में कोई प्रोग्राम या Git रिपॉज़िटरी है, छिपे फ़ोल्डर, दूसरी जगहों के लिंक, और जिन फ़ोल्डरों में कोई नियम फ़ाइलें ले जाता है, वे हमेशा छोड़ दिए जाते हैं।"
+
+#: RuleEditor.cs
+msgid "WHICH FILES"
+msgstr "कौन सी फ़ाइलें"
+
+#: RuleEditor.cs
+msgid "Everything you fill in has to be true. Leave a part empty and it does not matter."
+msgstr "जो भी आप भरें वह सब सही होना चाहिए। जो हिस्सा ख़ाली छोड़ें, उसका असर नहीं होता।"
+
+#: RuleEditor.cs
+msgid "Or with one of these endings, such as log, bak"
+msgstr "या इनमें से किसी एक्सटेंशन वाली, जैसे log, bak"
+
+#: RuleEditor.cs
+msgid "With any of these in the name"
+msgstr "जिनके नाम में इनमें से कुछ हो"
+
+#: RuleEditor.cs
+msgid "At least, in MB"
+msgstr "कम से कम, MB में"
+
+#: RuleEditor.cs
+msgid "At most, in MB"
+msgstr "ज़्यादा से ज़्यादा, MB में"
+
+#: RuleEditor.cs
+msgid "Downloaded from one of these sites, such as example.com"
+msgstr "इनमें से किसी वेबसाइट से डाउनलोड हुई, जैसे example.com"
+
+#: RuleEditor.cs
+msgid "Most browsers have Windows note where a file came from. Where nothing was noted, the rule leaves the file alone."
+msgstr "ज़्यादातर ब्राउज़र Windows में लिखवा देते हैं कि फ़ाइल कहाँ से आई। जहाँ कुछ नहीं लिखा है, नियम उस फ़ाइल को नहीं छूता।"
+
+#: RuleEditor.cs
+msgid "Not new or changed for this many days"
+msgstr "इतने दिनों से न नई आई हो, न बदली हो"
+
+#: RuleEditor.cs
+msgid "WHAT HAPPENS TO THEM"
+msgstr "उनका क्या हो"
+
+#: RuleEditor.cs
+msgid "What happens to them"
+msgstr "उनका क्या हो"
+
+#: RuleEditor.cs
+msgid "Rename them"
+msgstr "उनका नाम बदलें"
+
+#: RuleEditor.cs
+msgid "Send them to the Recycle Bin"
+msgstr "उन्हें रीसायकल बिन में भेजें"
+
+#: RuleEditor.cs
+msgid "Move them to a folder"
+msgstr "उन्हें किसी फ़ोल्डर में ले जाएँ"
+
+#: RuleEditor.cs
+msgid "Choose the folder to move to"
+msgstr "किस फ़ोल्डर में ले जाना है, चुनें"
+
+#: RuleEditor.cs
+msgid "Inside it"
+msgstr "उसके अंदर"
+
+#: RuleEditor.cs
+msgid "A folder for each month, such as 2026-12"
+msgstr "हर महीने का एक फ़ोल्डर, जैसे 2026-12"
+
+#: RuleEditor.cs
+msgid "A folder for each type, such as Pictures"
+msgstr "हर प्रकार का एक फ़ोल्डर, जैसे Pictures"
+
+#: RuleEditor.cs
+msgid "All together"
+msgstr "सब एक साथ"
+
+#: RuleEditor.cs
+msgid "On the same drive. If the name is taken there, the file gets a number."
+msgstr "उसी ड्राइव पर। वहाँ नाम पहले से हो तो फ़ाइल को एक नंबर मिलता है।"
+
+#: RuleEditor.cs
+msgid "New name, without the ending"
+msgstr "नया नाम, एक्सटेंशन के बिना"
+
+#: RuleEditor.cs
+msgid "Name it has"
+msgstr "मौजूदा नाम"
+
+#: RuleEditor.cs
+msgid "Date"
+msgstr "तारीख़"
+
+#: RuleEditor.cs
+msgid "Year"
+msgstr "साल"
+
+#: RuleEditor.cs
+msgid "Month"
+msgstr "महीना"
+
+#: RuleEditor.cs
+msgid "Day"
+msgstr "दिन"
+
+#: RuleEditor.cs
+msgid "Time"
+msgstr "समय"
+
+#: RuleEditor.cs
+msgid "Put in: {label}"
+msgstr "डालें: {label}"
+
+#: RuleEditor.cs
+msgid "Each file is renamed once. The date is when it was last changed or came to the folder, whichever is later."
+msgstr "हर फ़ाइल का नाम एक ही बार बदलता है। तारीख़ वह है जब फ़ाइल पिछली बार बदली या फ़ोल्डर में आई, जो भी बाद में हो।"
+
+#: RuleEditor.cs
+msgid "After the number of days above. If the Recycle Bin is off or too full, the rule does nothing. It never deletes a file for good."
+msgstr "ऊपर दिए दिनों के बाद। रीसायकल बिन बंद हो या बहुत भरा हो तो नियम कुछ नहीं करता। यह कभी किसी फ़ाइल को हमेशा के लिए नहीं मिटाता।"
+
+#: RuleEditor.cs
+msgid "NEXT"
+msgstr "आगे"
+
+#: RuleEditor.cs
+msgid "You see a list of what the rule would do now. Nothing happens before you switch it on there."
+msgstr "आपको सूची दिखेगी कि नियम अभी क्या करेगा। वहाँ चालू करने से पहले कुछ नहीं होता।"
+
+#: RuleEditor.cs
+msgid "Save, switched off"
+msgstr "सहेजें, बंद रखें"
+
+#: RuleEditor.cs
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: RuleEditor.cs
+msgid "Cancel, and keep everything as it was"
+msgstr "रद्द करें, और सब पहले जैसा रहने दें"
+
+#: RuleEditor.cs
+msgid "Sizes and days have to be numbers."
+msgstr "आकार और दिन संख्या में होने चाहिए।"
+
+#: RuleEditor.cs
+msgid "Needed for the Recycle Bin."
+msgstr "रीसायकल बिन के लिए ज़रूरी है।"
+
+#: RuleEditor.cs
+msgid "Counted from when the file came to the folder or was last changed, whichever is later."
+msgstr "तब से गिना जाता है जब फ़ाइल फ़ोल्डर में आई या पिछली बार बदली, जो भी बाद में हो।"
+
+#: RuleEditor.cs
+msgid "IMG_2041.jpg becomes {example}"
+msgstr "IMG_2041.jpg बन जाएगी {example}"
+
+#: RuleEditor.cs
+msgid "Choose…"
+msgstr "चुनें…"
+
+#: RuleStore.cs
+msgid "Windows would not let Islet read the saved rules, so none are running. If you add one now, the old file is kept as folder-rules.json.unreadable."
+msgstr "Windows ने Islet को सहेजे हुए नियम पढ़ने नहीं दिए, इसलिए कोई नहीं चल रहा। अब आप एक जोड़ें तो पुरानी फ़ाइल folder-rules.json.unreadable नाम से रखी जाएगी।"
+
+#: RuleStore.cs
+msgid "{lost} saved rule could not be read and is not in this list. A copy of the file is kept as folder-rules.json.unreadable."
+msgid_plural "{lost} saved rules could not be read and are not in this list. A copy of the file is kept as folder-rules.json.unreadable."
+msgstr[0] "{lost} सहेजा हुआ नियम पढ़ा नहीं जा सका और इस सूची में नहीं है। फ़ाइल की एक कॉपी folder-rules.json.unreadable नाम से रखी है।"
+msgstr[1] "{lost} सहेजे हुए नियम पढ़े नहीं जा सके और इस सूची में नहीं हैं। फ़ाइल की एक कॉपी folder-rules.json.unreadable नाम से रखी है।"
+
+#: RuleStore.cs
+msgid "The saved rules were damaged. The file is kept as folder-rules.json.unreadable, and there are no rules here now."
+msgstr "सहेजे हुए नियम ख़राब हो गए थे। फ़ाइल folder-rules.json.unreadable नाम से रखी है, और अब यहाँ कोई नियम नहीं है।"
+
+#: RuleStore.cs
+msgid "The saved rules were damaged. These are from the copy before, all switched off, because the last change to them is lost."
+msgstr "सहेजे हुए नियम ख़राब हो गए थे। ये उससे पहले की कॉपी से हैं, सब बंद, क्योंकि उनमें किया गया पिछला बदलाव खो गया है।"
+
+#: RuleStore.cs
+msgid "The history of what the rules did is lost, and with it which files they had dealt with. They are all switched off, so that nothing is done twice."
+msgstr "नियमों ने क्या किया, इसका रिकॉर्ड खो गया है, और उसके साथ यह भी कि वे किन फ़ाइलों पर काम कर चुके थे। सब बंद कर दिए गए हैं, ताकि कुछ दो बार न हो।"
+
+#: Wording.cs
+msgid "Rename files in {from} to “{pattern}”"
+msgstr "{from} की फ़ाइलों का नाम “{pattern}” करें"
+
+#: Wording.cs
+msgid "Send files in {from} to the Recycle Bin after {days} day"
+msgid_plural "Send files in {from} to the Recycle Bin after {days} days"
+msgstr[0] "{from} की फ़ाइलें {days} दिन बाद रीसायकल बिन में भेजें"
+msgstr[1] "{from} की फ़ाइलें {days} दिनों बाद रीसायकल बिन में भेजें"
+
+#: Wording.cs
+msgid "Move files from {from} to {to}, into a folder for each month"
+msgstr "फ़ाइलें {from} से {to} में ले जाएँ, हर महीने के फ़ोल्डर में"
+
+#: Wording.cs
+msgid "Move files from {from} to {to}, into a folder for each type"
+msgstr "फ़ाइलें {from} से {to} में ले जाएँ, हर प्रकार के फ़ोल्डर में"
+
+#: Wording.cs
+msgid "Move files from {from} to {to}"
+msgstr "फ़ाइलें {from} से {to} में ले जाएँ"
+
+#: Wording.cs
+msgid "Any type of file"
+msgstr "किसी भी प्रकार की फ़ाइल"
+
+#: Wording.cs
+msgid "With any of these in the name: {words}"
+msgstr "नाम में इनमें से कुछ हो: {words}"
+
+#: Wording.cs
+msgid "At least {least}"
+msgstr "कम से कम {least}"
+
+#: Wording.cs
+msgid "At most {most}"
+msgstr "ज़्यादा से ज़्यादा {most}"
+
+#: Wording.cs
+msgid "Not new or changed for {days} day"
+msgid_plural "Not new or changed for {days} days"
+msgstr[0] "{days} दिन से न नई, न बदली"
+msgstr[1] "{days} दिनों से न नई, न बदली"
+
+#: Wording.cs
+msgid "Downloaded from {sites}"
+msgstr "{sites} से डाउनलोड हुई"
+
+#: Wording.cs
+msgid "Pictures"
+msgstr "तस्वीरें"
+
+#: Wording.cs
+msgid "Videos"
+msgstr "वीडियो"
+
+#: Wording.cs
+msgid "Music and sound"
+msgstr "संगीत और ध्वनि"
+
+#: Wording.cs
+msgid "Documents"
+msgstr "दस्तावेज़"
+
+#: Wording.cs
+msgid "Archives such as zip"
+msgstr "zip जैसे आर्काइव"
+
+#: Wording.cs
+msgid "Installers and programs"
+msgstr "इंस्टॉलर और प्रोग्राम"
+
+#: Wording.cs
+msgid "{count} file"
+msgid_plural "{count} files"
+msgstr[0] "{count} फ़ाइल"
+msgstr[1] "{count} फ़ाइलें"
+
+#: Wording.cs
+msgid "{count} file tidied. {name}"
+msgid_plural "{count} files tidied. {name}"
+msgstr[0] "{count} फ़ाइल व्यवस्थित की गई। {name}"
+msgstr[1] "{count} फ़ाइलें व्यवस्थित की गईं। {name}"
+
+#: Wording.cs
+msgid "“{name}” wants to deal with {count} file, which is more than it may without asking. Nothing was done."
+msgid_plural "“{name}” wants to deal with {count} files, which is more than it may without asking. Nothing was done."
+msgstr[0] "“{name}” {count} फ़ाइल पर काम करना चाहता है, जो बिना पूछे की सीमा से ज़्यादा है। कुछ नहीं किया गया।"
+msgstr[1] "“{name}” {count} फ़ाइलों पर काम करना चाहता है, जो बिना पूछे की सीमा से ज़्यादा है। कुछ नहीं किया गया।"
+
+#: Wording.cs
+msgid "Nothing to do."
+msgstr "करने के लिए कुछ नहीं।"
+
+#: Wording.cs
+msgid "{done} file tidied."
+msgid_plural "{done} files tidied."
+msgstr[0] "{done} फ़ाइल व्यवस्थित की गई।"
+msgstr[1] "{done} फ़ाइलें व्यवस्थित की गईं।"
+
+#: Wording.cs
+msgid "{notDone} had changed or was in use, and stays where it is."
+msgid_plural "{notDone} had changed or were in use, and stay where they are."
+msgstr[0] "{notDone} बदल चुकी थी या उपयोग में थी, और वहीं रहेगी।"
+msgstr[1] "{notDone} बदल चुकी थीं या उपयोग में थीं, और वहीं रहेंगी।"
+
+#: Wording.cs
+msgid "{back} file is back where it was."
+msgid_plural "{back} files are back where they were."
+msgstr[0] "{back} फ़ाइल वापस वहीं है जहाँ थी।"
+msgstr[1] "{back} फ़ाइलें वापस वहीं हैं जहाँ थीं।"
+
+#: Wording.cs
+msgid "{not} could not be put back."
+msgid_plural "{not} could not be put back."
+msgstr[0] "{not} वापस नहीं रखी जा सकी।"
+msgstr[1] "{not} वापस नहीं रखी जा सकीं।"
+
+#: Wording.cs
+msgid "{when}: {count} file renamed"
+msgid_plural "{when}: {count} files renamed"
+msgstr[0] "{when}: {count} फ़ाइल का नाम बदला"
+msgstr[1] "{when}: {count} फ़ाइलों के नाम बदले"
+
+#: Wording.cs
+msgid "{when}: {count} file sent to the Recycle Bin"
+msgid_plural "{when}: {count} files sent to the Recycle Bin"
+msgstr[0] "{when}: {count} फ़ाइल रीसायकल बिन में भेजी"
+msgstr[1] "{when}: {count} फ़ाइलें रीसायकल बिन में भेजीं"
+
+#: Wording.cs
+msgid "{when}: {count} file moved"
+msgid_plural "{when}: {count} files moved"
+msgstr[0] "{when}: {count} फ़ाइल दूसरी जगह ले जाई गई"
+msgstr[1] "{when}: {count} फ़ाइलें दूसरी जगह ले जाई गईं"
+
+#: Wording.cs
+msgid "{count} has only just arrived, or is still being downloaded"
+msgid_plural "{count} have only just arrived, or are still being downloaded"
+msgstr[0] "{count} अभी-अभी आई है, या अभी डाउनलोड हो रही है"
+msgstr[1] "{count} अभी-अभी आई हैं, या अभी डाउनलोड हो रही हैं"
+
+#: Wording.cs
+msgid "{count} is open in a program"
+msgid_plural "{count} are open in a program"
+msgstr[0] "{count} किसी प्रोग्राम में खुली है"
+msgstr[1] "{count} किसी प्रोग्राम में खुली हैं"
+
+#: Wording.cs
+msgid "{count} is only online"
+msgid_plural "{count} are only online"
+msgstr[0] "{count} केवल ऑनलाइन है"
+msgstr[1] "{count} केवल ऑनलाइन हैं"
+
+#: Wording.cs
+msgid "{count} is hidden or belongs to Windows"
+msgid_plural "{count} are hidden or belong to Windows"
+msgstr[0] "{count} छिपी है या Windows की है"
+msgstr[1] "{count} छिपी हैं या Windows की हैं"
+
+#: Wording.cs
+msgid "{count} is a shortcut or a link"
+msgid_plural "{count} are shortcuts or links"
+msgstr[0] "{count} शॉर्टकट या लिंक है"
+msgstr[1] "{count} शॉर्टकट या लिंक हैं"
+
+#: Wording.cs
+msgid "{count} is a saved web page with its folder"
+msgid_plural "{count} are saved web pages with their folders"
+msgstr[0] "{count} सहेजा हुआ वेब पेज है, अपने फ़ोल्डर के साथ"
+msgstr[1] "{count} सहेजे हुए वेब पेज हैं, अपने फ़ोल्डरों के साथ"
+
+#: Wording.cs
+msgid "{count} was dealt with before, and this rule leaves it where you put it"
+msgid_plural "{count} were dealt with before, and this rule leaves them where you put them"
+msgstr[0] "{count} पर पहले काम हो चुका है, और यह नियम उसे वहीं रहने देता है जहाँ आपने रखा"
+msgstr[1] "{count} पर पहले काम हो चुका है, और यह नियम उन्हें वहीं रहने देता है जहाँ आपने रखा"
+
+#: Wording.cs
+msgid "{count} is not Islet's to change"
+msgid_plural "{count} are not Islet's to change"
+msgstr[0] "{count} को बदलने का Islet को अधिकार नहीं है"
+msgstr[1] "{count} को बदलने का Islet को अधिकार नहीं है"
+
+#: Wording.cs
+msgid "{count} changed or went while Islet was looking"
+msgid_plural "{count} changed or went while Islet was looking"
+msgstr[0] "Islet के देखते-देखते {count} बदल गई या चली गई"
+msgstr[1] "Islet के देखते-देखते {count} बदल गईं या चली गईं"
+
+#: Wording.cs
+msgid "It was moved, renamed or deleted since."
+msgstr "इसे बाद में कहीं और ले जाया गया, इसका नाम बदला गया या इसे मिटाया गया।"
+
+#: Wording.cs
+msgid "There is another file in its place now."
+msgstr "अब इसकी जगह दूसरी फ़ाइल है।"
+
+#: Wording.cs
+msgid "The folder it came from is gone."
+msgstr "जिस फ़ोल्डर से यह आई थी, वह अब नहीं है।"
+
+#: Wording.cs
+msgid "There is another file with its old name now."
+msgstr "अब इसके पुराने नाम की दूसरी फ़ाइल है।"
+
+#: Wording.cs
+msgid "Another program has it open."
+msgstr "यह किसी दूसरे प्रोग्राम में खुली है।"
+
+#: Wording.cs
+msgid "Windows did not allow it."
+msgstr "Windows ने इसकी अनुमति नहीं दी।"
+
+#: Wording.cs
+msgid "{text} GB"
+msgstr "{text} GB"
+
+#: Wording.cs
+msgid "{text} MB"
+msgstr "{text} MB"
+
+#: Wording.cs
+msgid "{text} KB"
+msgstr "{text} KB"
+
+#: Wording.cs
+msgid "{text} bytes"
+msgstr "{text} बाइट"
+
+#: Wording.cs
+msgid "Today at {time}"
+msgstr "आज {time} बजे"
+
+#: Wording.cs
+msgid "Yesterday at {time}"
+msgstr "कल {time} बजे"
+
+#: Wording.cs
+msgid "{day} at {time}"
+msgstr "{day}, {time} बजे"

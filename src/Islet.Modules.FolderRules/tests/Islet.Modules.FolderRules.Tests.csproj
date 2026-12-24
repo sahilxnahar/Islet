@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the checks beside every other module: no test
+    framework, no packages. The clock, the Recycle Bin and what Windows says about folders are pretend ones, and
+    the files are made in a temporary folder.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.FolderRules.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.FolderRules.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.FolderRules.csproj" />
+  </ItemGroup>
+
+</Project>

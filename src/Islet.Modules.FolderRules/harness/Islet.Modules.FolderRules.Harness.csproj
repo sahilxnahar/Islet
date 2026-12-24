@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand, on temporary folders only: real time and a real watcher, one file
+    into the real Recycle Bin and out again, what waiting costs, and pictures drawn off the screen.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.FolderRules.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.FolderRules.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.FolderRules.csproj" />
+  </ItemGroup>
+
+</Project>

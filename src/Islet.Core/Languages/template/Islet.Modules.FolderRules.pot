@@ -1,0 +1,1036 @@
+# Islet: the text of Islet.Modules.FolderRules, in English.
+# Copyright (c) 2026 Sahil Nahar. MIT licence, like the rest of Islet.
+#
+# Made by src/Islet.Languages. To begin a language, see src/Islet.Core/Languages/README.md.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: Examples.cs
+msgid "Old installers to the Recycle Bin"
+msgstr ""
+
+#: Examples.cs
+msgid "Sort Downloads by type"
+msgstr ""
+
+#: Examples.cs
+msgid "Downloaded pictures, by month"
+msgstr ""
+
+#: Examples.cs
+msgid "Put the date in front of documents"
+msgstr ""
+
+#: FolderNotice.cs
+msgid "Islet: folder rules"
+msgstr ""
+
+#: FolderNotice.cs
+#: FolderRulesView.cs
+msgid "Undo"
+msgstr ""
+
+#: FolderNotice.cs
+msgid "Put these files back"
+msgstr ""
+
+#: FolderNotice.cs
+msgid "Look at them"
+msgstr ""
+
+#: FolderNotice.cs
+msgid "Open the page with the folder rules"
+msgstr ""
+
+#: FolderNotice.cs
+msgid "Close"
+msgstr ""
+
+#: FolderNotice.cs
+msgid "Close this notice"
+msgstr ""
+
+#: FolderRulesModule.cs
+msgid "Folder rules"
+msgstr ""
+
+#: FolderRulesModule.cs
+msgid "Keeps folders such as Downloads tidy by rules you choose. You see what a rule would do before it does anything."
+msgstr ""
+
+#: FolderRulesModule.cs
+#: Keeper.cs
+msgid "Nothing was done, because Islet could not write down first what it was going to do."
+msgstr ""
+
+#: FolderRulesModule.cs
+msgid "Tidy folders now"
+msgstr ""
+
+#: FolderRulesModule.cs
+msgid "By the rules that are switched on"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: FolderRulesModule.cs
+msgctxt "search words"
+msgid "clean sort organise organize downloads files rules move"
+msgstr ""
+
+#: FolderRulesModule.cs
+msgid "No rule is switched on."
+msgstr ""
+
+#: FolderRulesModule.cs
+msgid "Put back the files that were tidied last"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: FolderRulesModule.cs
+msgctxt "search words"
+msgid "undo restore back folder rules files moved renamed recycled"
+msgstr ""
+
+#: FolderRulesModule.cs
+msgid "There is nothing to put back."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "This is switched off, so none of these rules does anything. The switch is under Settings, at the top of this page."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "YOUR RULES"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "New rule"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "READY-MADE"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Each opens so that you can change it, and shows what it would do before you switch it on."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "WHAT WAS DONE"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Islet could not save this. What you see works until Islet is closed, and not after."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "None yet. Write one, or begin with one of the ready-made ones below."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "A file goes to the first rule it fits, from the top."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Waiting for you. This rule was not switched on on this PC, or was changed by something other than this page. It does nothing until you have looked at it."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Switched off."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "On, once folder rules are."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "On. It looks when something in the folder changes."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Does nothing for now. {refused}"
+msgstr ""
+
+#: FolderRulesView.cs
+#: RuleEditor.cs
+msgid "See what it would do"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Change"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Move up"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Move down"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Delete the rule for good"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Delete"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Keep"
+msgstr ""
+
+#: FolderRulesView.cs
+msgctxt "a ready-made rule"
+msgid "Open"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Open {name}"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Press again to delete {name}. No file is touched, and what it did can still be undone."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "{name} is deleted."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Nothing yet. Everything the rules do is listed here, and can be undone."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Forget all this"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Forget what was done. It cannot be undone from here after that."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Forgotten. The files stay where they are."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Kept for 90 days at most, on this PC only, and never part of a backup."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Undone."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Can no longer be undone."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "{can} file can still be put back."
+msgid_plural "{can} files can still be put back."
+msgstr[0] ""
+msgstr[1] ""
+
+#: FolderRulesView.cs
+msgid "Undo: {title}"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Hide the files"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Show the files"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Hide the files: {title}"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Show the files: {title}"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "And {more} more."
+msgid_plural "And {more} more."
+msgstr[0] ""
+msgstr[1] ""
+
+#: FolderRulesView.cs
+msgid "There are {mostRules} rules already, which is as many as there can be."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "{name} is saved, switched off."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "WHEN TO ASK"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "A rule may touch this many files in an hour without asking"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Files a rule may touch without asking"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "If it finds more, it does nothing and shows you the list first."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "Say so each time files were tidied, with an Undo button"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "WHAT A RULE NEVER DOES"
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "It never replaces a file. If the name is taken, the file gets a number."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "It never deletes a file for good. The Recycle Bin is as far as it goes, and not even that if Windows would delete something to make room."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "It leaves alone what is still being downloaded or open in a program, what is hidden, shortcuts, and files that are only online."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "It does not go into folders of Windows, of programs or of Git, and does not follow a link to another place."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "It touches each file once. What you put back, or take out of the Recycle Bin, stays where you put it."
+msgstr ""
+
+#: FolderRulesView.cs
+msgid "A rule from a backup does nothing until you have looked at it on this PC."
+msgstr ""
+
+#: Keeper.cs
+msgid "“{nameOf}” would bring the files back, and the two would pass them to each other for ever. Switch that one off first, or choose another folder."
+msgstr ""
+
+#: Keeper.cs
+msgid "Something went wrong, so this was stopped. Whatever was done is under “What was done”."
+msgstr ""
+
+#: Naming.cs
+msgid "There is something in braces that Islet does not know. Use the buttons to put one in."
+msgstr ""
+
+#: Naming.cs
+msgid "The name would be too long for Windows."
+msgstr ""
+
+#: Naming.cs
+msgid "The name would have a character in it that Windows does not allow."
+msgstr ""
+
+#: Naming.cs
+msgid "There would be no name left."
+msgstr ""
+
+#: Naming.cs
+msgid "Windows does not allow a name to end in a dot or a space."
+msgstr ""
+
+#: Naming.cs
+msgid "Windows keeps that name for itself."
+msgstr ""
+
+#: Naming.cs
+msgid "With its folder the name would be too long for many programs."
+msgstr ""
+
+#: Places.cs
+msgid "Choose a folder on this PC."
+msgstr ""
+
+#: Places.cs
+msgid "Folders on another computer are not supported, because Islet could not promise to put a file back there."
+msgstr ""
+
+#: Places.cs
+msgid "The folder is not there."
+msgstr ""
+
+#: Places.cs
+msgid "The folder to move to cannot be made there."
+msgstr ""
+
+#: Places.cs
+msgid "Choose a folder on the same drive. Moving to another drive is copying and then deleting, and Islet never deletes."
+msgstr ""
+
+#: Places.cs
+msgid "This is a whole drive. Choose a folder on it."
+msgstr ""
+
+#: Places.cs
+msgid "This is your whole user folder, or something above it. Choose a folder inside it."
+msgstr ""
+
+#: Places.cs
+msgid "This belongs to Windows or to a program, which would no longer find its files."
+msgstr ""
+
+#: Places.cs
+msgid "A program is installed there, and would no longer find its files."
+msgstr ""
+
+#: Places.cs
+msgid "This is part of a Git repository. Git would take every file for deleted."
+msgstr ""
+
+#: Places.cs
+msgid "This drive can be taken out, or cannot tell one file from another for certain. Choose a folder on a drive inside this PC."
+msgstr ""
+
+#: Planner.cs
+msgid "The files cannot be moved to {to}. {notThere}"
+msgstr ""
+
+#: Planner.cs
+msgid "The files are in that folder already."
+msgstr ""
+
+#: Planner.cs
+msgid "There are too many files with that name already."
+msgstr ""
+
+#: PlanView.cs
+msgid "WHAT IT WOULD DO NOW"
+msgstr ""
+
+#: PlanView.cs
+msgid "Files and where they would go"
+msgstr ""
+
+#: PlanView.cs
+msgid "These fit, and it cannot be done:"
+msgstr ""
+
+#: PlanView.cs
+msgid "Files it cannot be done to"
+msgstr ""
+
+#: PlanView.cs
+msgid "{takenByOthers} is taken first by a rule further up"
+msgid_plural "{takenByOthers} are taken first by a rule further up"
+msgstr[0] ""
+msgstr[1] ""
+
+#: PlanView.cs
+msgid "These fit as well, and are left alone:"
+msgstr ""
+
+#: PlanView.cs
+msgid "Change the rule"
+msgstr ""
+
+#: PlanView.cs
+msgctxt "to the list of rules"
+msgid "Back"
+msgstr ""
+
+#: PlanView.cs
+msgid "Back to the list, and do nothing"
+msgstr ""
+
+#: PlanView.cs
+msgid "Folder rules are switched off, so nothing is done now. If you switch this rule on, it starts when they are."
+msgstr ""
+
+#: PlanView.cs
+msgid "Switch the rule on"
+msgstr ""
+
+#: PlanView.cs
+msgid "Switch it on"
+msgstr ""
+
+#: PlanView.cs
+msgid "Do this to {count} file"
+msgid_plural "Do this to {count} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: PlanView.cs
+msgid "Switch it on and do this to {count} file"
+msgid_plural "Switch it on and do this to {count} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: PlanView.cs
+msgid "Leave these where they are"
+msgstr ""
+
+#: PlanView.cs
+msgid "Switch it on for new files only"
+msgstr ""
+
+#: PlanView.cs
+msgid "The files in this list stay as they are, now and later"
+msgstr ""
+
+#: PlanView.cs
+msgid "{name} is switched on."
+msgstr ""
+
+#: PlanView.cs
+msgid "Looking through the folder…"
+msgstr ""
+
+#: PlanView.cs
+msgid "Nothing now. No file in the folder is for this rule."
+msgstr ""
+
+#: PlanView.cs
+msgid "{stepsCount} file would be renamed:"
+msgid_plural "{stepsCount} files would be renamed:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: PlanView.cs
+msgid "{stepsCount} file would go to the Recycle Bin:"
+msgid_plural "{stepsCount} files would go to the Recycle Bin:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: PlanView.cs
+msgid "{stepsCount} file would be moved:"
+msgid_plural "{stepsCount} files would be moved:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Recycler.cs
+msgid "Windows is set to delete files on this drive at once instead of keeping them in the Recycle Bin, so this rule does nothing."
+msgstr ""
+
+#: Recycler.cs
+msgid "There is not enough room in the Recycle Bin. Windows would delete the oldest things in it for good, so this rule does nothing until you empty it."
+msgstr ""
+
+#: Recycler.cs
+msgid "This drive has no Recycle Bin, so the files would be deleted for good."
+msgstr ""
+
+#: Rule.cs
+msgid "Choose the folder to tidy."
+msgstr ""
+
+#: Rule.cs
+msgid "The smallest size is larger than the largest one, so no file would ever fit."
+msgstr ""
+
+#: Rule.cs
+msgid "Choose the folder to move the files to."
+msgstr ""
+
+#: Rule.cs
+msgid "Write what the files are to be called."
+msgstr ""
+
+#: Rule.cs
+msgid "Say after how many days. A rule that uses the Recycle Bin always waits."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Name of the rule"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Folder to tidy"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Other endings, separated by commas"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Words in the name, separated by commas"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "At least this many megabytes"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "At most this many megabytes"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Days"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Sites it was downloaded from, separated by commas"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Folder to move to"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "New name"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "NEW RULE"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "CHANGE THIS RULE"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Name, if you like"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Choose the folder to tidy"
+msgstr ""
+
+#: RuleEditor.cs
+#: Wording.cs
+msgid "Also in the folders inside it"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Folders that hold a program or a Git repository, hidden ones, links to other places, and folders that a rule moves files into are always passed over."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "WHICH FILES"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Everything you fill in has to be true. Leave a part empty and it does not matter."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Or with one of these endings, such as log, bak"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "With any of these in the name"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "At least, in MB"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "At most, in MB"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Downloaded from one of these sites, such as example.com"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Most browsers have Windows note where a file came from. Where nothing was noted, the rule leaves the file alone."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Not new or changed for this many days"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "WHAT HAPPENS TO THEM"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "What happens to them"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Rename them"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Send them to the Recycle Bin"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Move them to a folder"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Choose the folder to move to"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Inside it"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "A folder for each month, such as 2026-12"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "A folder for each type, such as Pictures"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "All together"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "On the same drive. If the name is taken there, the file gets a number."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "New name, without the ending"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Name it has"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Date"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Year"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Month"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Day"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Time"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Put in: {label}"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Each file is renamed once. The date is when it was last changed or came to the folder, whichever is later."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "After the number of days above. If the Recycle Bin is off or too full, the rule does nothing. It never deletes a file for good."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "NEXT"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "You see a list of what the rule would do now. Nothing happens before you switch it on there."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Save, switched off"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Cancel"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Cancel, and keep everything as it was"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Sizes and days have to be numbers."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Needed for the Recycle Bin."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Counted from when the file came to the folder or was last changed, whichever is later."
+msgstr ""
+
+#: RuleEditor.cs
+msgid "IMG_2041.jpg becomes {example}"
+msgstr ""
+
+#: RuleEditor.cs
+msgid "Choose…"
+msgstr ""
+
+#: RuleStore.cs
+msgid "Windows would not let Islet read the saved rules, so none are running. If you add one now, the old file is kept as folder-rules.json.unreadable."
+msgstr ""
+
+#: RuleStore.cs
+msgid "{lost} saved rule could not be read and is not in this list. A copy of the file is kept as folder-rules.json.unreadable."
+msgid_plural "{lost} saved rules could not be read and are not in this list. A copy of the file is kept as folder-rules.json.unreadable."
+msgstr[0] ""
+msgstr[1] ""
+
+#: RuleStore.cs
+msgid "The saved rules were damaged. The file is kept as folder-rules.json.unreadable, and there are no rules here now."
+msgstr ""
+
+#: RuleStore.cs
+msgid "The saved rules were damaged. These are from the copy before, all switched off, because the last change to them is lost."
+msgstr ""
+
+#: RuleStore.cs
+msgid "The history of what the rules did is lost, and with it which files they had dealt with. They are all switched off, so that nothing is done twice."
+msgstr ""
+
+#: Wording.cs
+msgid "Rename files in {from} to “{pattern}”"
+msgstr ""
+
+#: Wording.cs
+msgid "Send files in {from} to the Recycle Bin after {days} day"
+msgid_plural "Send files in {from} to the Recycle Bin after {days} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "Move files from {from} to {to}, into a folder for each month"
+msgstr ""
+
+#: Wording.cs
+msgid "Move files from {from} to {to}, into a folder for each type"
+msgstr ""
+
+#: Wording.cs
+msgid "Move files from {from} to {to}"
+msgstr ""
+
+#: Wording.cs
+msgid "Any type of file"
+msgstr ""
+
+#: Wording.cs
+msgid "With any of these in the name: {words}"
+msgstr ""
+
+#: Wording.cs
+msgid "At least {least}"
+msgstr ""
+
+#: Wording.cs
+msgid "At most {most}"
+msgstr ""
+
+#: Wording.cs
+msgid "Not new or changed for {days} day"
+msgid_plural "Not new or changed for {days} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "Downloaded from {sites}"
+msgstr ""
+
+#: Wording.cs
+msgid "Pictures"
+msgstr ""
+
+#: Wording.cs
+msgid "Videos"
+msgstr ""
+
+#: Wording.cs
+msgid "Music and sound"
+msgstr ""
+
+#: Wording.cs
+msgid "Documents"
+msgstr ""
+
+#: Wording.cs
+msgid "Archives such as zip"
+msgstr ""
+
+#: Wording.cs
+msgid "Installers and programs"
+msgstr ""
+
+#: Wording.cs
+msgid "{count} file"
+msgid_plural "{count} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} file tidied. {name}"
+msgid_plural "{count} files tidied. {name}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "“{name}” wants to deal with {count} file, which is more than it may without asking. Nothing was done."
+msgid_plural "“{name}” wants to deal with {count} files, which is more than it may without asking. Nothing was done."
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "Nothing to do."
+msgstr ""
+
+#: Wording.cs
+msgid "{done} file tidied."
+msgid_plural "{done} files tidied."
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{notDone} had changed or was in use, and stays where it is."
+msgid_plural "{notDone} had changed or were in use, and stay where they are."
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{back} file is back where it was."
+msgid_plural "{back} files are back where they were."
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{not} could not be put back."
+msgid_plural "{not} could not be put back."
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{when}: {count} file renamed"
+msgid_plural "{when}: {count} files renamed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{when}: {count} file sent to the Recycle Bin"
+msgid_plural "{when}: {count} files sent to the Recycle Bin"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{when}: {count} file moved"
+msgid_plural "{when}: {count} files moved"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} has only just arrived, or is still being downloaded"
+msgid_plural "{count} have only just arrived, or are still being downloaded"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} is open in a program"
+msgid_plural "{count} are open in a program"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} is only online"
+msgid_plural "{count} are only online"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} is hidden or belongs to Windows"
+msgid_plural "{count} are hidden or belong to Windows"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} is a shortcut or a link"
+msgid_plural "{count} are shortcuts or links"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} is a saved web page with its folder"
+msgid_plural "{count} are saved web pages with their folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} was dealt with before, and this rule leaves it where you put it"
+msgid_plural "{count} were dealt with before, and this rule leaves them where you put them"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} is not Islet's to change"
+msgid_plural "{count} are not Islet's to change"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{count} changed or went while Islet was looking"
+msgid_plural "{count} changed or went while Islet was looking"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "It was moved, renamed or deleted since."
+msgstr ""
+
+#: Wording.cs
+msgid "There is another file in its place now."
+msgstr ""
+
+#: Wording.cs
+msgid "The folder it came from is gone."
+msgstr ""
+
+#: Wording.cs
+msgid "There is another file with its old name now."
+msgstr ""
+
+#: Wording.cs
+msgid "Another program has it open."
+msgstr ""
+
+#: Wording.cs
+msgid "Windows did not allow it."
+msgstr ""
+
+#: Wording.cs
+msgid "{text} GB"
+msgstr ""
+
+#: Wording.cs
+msgid "{text} MB"
+msgstr ""
+
+#: Wording.cs
+msgid "{text} KB"
+msgstr ""
+
+#: Wording.cs
+msgid "{text} bytes"
+msgstr ""
+
+#: Wording.cs
+msgid "Today at {time}"
+msgstr ""
+
+#: Wording.cs
+msgid "Yesterday at {time}"
+msgstr ""
+
+#: Wording.cs
+msgid "{day} at {time}"
+msgstr ""
