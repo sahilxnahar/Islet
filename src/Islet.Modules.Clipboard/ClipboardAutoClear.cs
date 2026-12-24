@@ -81,6 +81,7 @@ internal sealed class ClipboardAutoClear : IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly Func<bool> _isUserBusy;
     private readonly Action _beforeClear;
+    private readonly Action? _goingAway;
 
     private ClipboardOptions _options;
     private DispatcherTimer? _timer;
@@ -99,16 +100,22 @@ internal sealed class ClipboardAutoClear : IDisposable
     /// Run just before the clipboard is emptied, so the watcher can be told not to
     /// treat Islet's own write as a new copy.
     /// </param>
+    /// <param name="goingAway">
+    /// Run at a lock or at sleep, if that empties the clipboard, whatever is on it by then: what
+    /// was collected to be pasted in order goes with it.
+    /// </param>
     public ClipboardAutoClear(
         ClipboardOptions options,
         Dispatcher dispatcher,
         Func<bool> isUserBusy,
-        Action beforeClear)
+        Action beforeClear,
+        Action? goingAway = null)
     {
         _options = options;
         _dispatcher = dispatcher;
         _isUserBusy = isUserBusy;
         _beforeClear = beforeClear;
+        _goingAway = goingAway;
     }
 
     /// <summary>
@@ -160,6 +167,15 @@ internal sealed class ClipboardAutoClear : IDisposable
         _deferrals = 0;
 
         if (_options.AutoClearAfterSeconds > 0) RestartTimer();
+    }
+
+    /// <summary>
+    /// Another part of Islet has used the clipboard for a moment and put back what was there. It
+    /// is the same content with a new number, so the countdown goes on as it was.
+    /// </summary>
+    internal void Carry(uint now)
+    {
+        if (_armed && PassingThrough.PutBack(_armedSequence, now)) _armedSequence = now;
     }
 
     /// <summary>
@@ -258,7 +274,7 @@ internal sealed class ClipboardAutoClear : IDisposable
             return;
 
         // SystemEvents raises on its own thread; the clipboard is STA.
-        OnUiThread(() => TryClear("lock"), SuspendBudget);
+        OnUiThread(() => GoAway("lock"), SuspendBudget);
     }
 
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
@@ -270,7 +286,7 @@ internal sealed class ClipboardAutoClear : IDisposable
         // might simply never run; waiting here means it is done before suspend
         // completes, and the budget means a busy UI thread delays the suspend by a
         // second and a half rather than indefinitely.
-        OnUiThread(() => TryClear("sleep"), SuspendBudget);
+        OnUiThread(() => GoAway("sleep"), SuspendBudget);
     }
 
     private void OnUiThread(Action action, TimeSpan budget)
@@ -294,6 +310,12 @@ internal sealed class ClipboardAutoClear : IDisposable
             // what a machine going to sleep looks like.
             Log.Write($"clipboard: auto-clear could not reach the UI thread ({ex.GetType().Name})");
         }
+    }
+
+    private void GoAway(string reason)
+    {
+        _goingAway?.Invoke();
+        TryClear(reason);
     }
 
     // ------------------------------------------------------------------
@@ -349,6 +371,9 @@ internal sealed class ClipboardAutoClear : IDisposable
             Log.Write($"clipboard: auto-clear ({reason}) skipped, could not read the clipboard state");
             return;
         }
+
+        // The notice of that may not have come yet.
+        Carry(now);
 
         if (now != _armedSequence)
         {

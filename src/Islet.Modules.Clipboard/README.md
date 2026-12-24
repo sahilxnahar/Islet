@@ -109,6 +109,57 @@ version, and the footer shows that shortcut only while a cleaned entry is
 selected. Searching matches the original too, so a link is still findable by the
 part that was taken away.
 
+## Paste in order
+
+Copy several things, then paste them one after another. **Off by default**
+(`pasteInOrder`); off, it has no shortcuts and no commands.
+
+1. **Ctrl+Alt+Shift+C** begins to collect. Copy as you always do.
+2. Each **Ctrl+Alt+Shift+V** pastes the next one. The first of them ends the
+   collecting, so something copied between two pastes does not get into the order.
+3. After the last one it ends by itself.
+
+A small control in the corner says how many are left and has buttons for the next one,
+for all that are left with a line for each, for going back one, and for cancelling. It
+never takes the keyboard, so its buttons paste where you are. It shows numbers and never
+what was copied. Both shortcuts can be changed on the Shortcuts page, where *paste all*
+can get one too, and all of it is in the command palette and in automations.
+
+Pressing the first shortcut again stops collecting and keeps the list; once more adds to it.
+
+- **What is collected is what the history would keep, and passes the same tests first.**
+  Copies marked as private, from a password box or from an ignored app are left out, and
+  so are files. The control says that the last copy was left out, because an order with a
+  hole in it that nobody mentioned would be found out in somebody's document.
+- **The list is only in memory**, 50 things or 32 MB at most. It is dropped when the last
+  one is pasted, on *Cancel*, on *Forget everything*, when the module or this option is
+  switched off, and at a lock or at sleep if those empty the clipboard. The timer that
+  empties the clipboard does not drop it: collecting ten things takes longer than that.
+  The history keeps its own entries as always.
+- **Going back one changes what is pasted next.** It does not take anything out of the
+  document; that is what Undo there is for.
+- **Pictures** come back as the history has them, at most 1600 px on the long edge.
+
+Two things had to be got right:
+
+- **Time.** A program reads the clipboard some time after it is told to paste, and does not
+  say when it has. One that found the next thing there already would put that in twice.
+  There are at least 300 ms between two pastes, and presses that come faster wait their
+  turn. A program that takes longer than that to read is one this can get wrong.
+- **Held keys.** Somebody holds Ctrl, Alt and Shift and taps V five times. Those keys have
+  to be up for a Ctrl+V and down again afterwards, or the second tap types a letter.
+  `Paster.KeysFor` does both in one call to Windows. If V is still down, it waits.
+
+It cannot paste into a program that runs as administrator. Windows drops the keys without
+saying so, and the count goes down all the same: go back one.
+
+### When another part of Islet uses the clipboard
+
+Text Tools sometimes copies to read a selection, and puts back what was there. It says so
+through `AppContext`, under a name both know (`PassingThrough.cs`), since modules do not
+depend on each other. What passes through is no copy: not in the history, not in an order,
+and auto-clear goes on counting for what was there before.
+
 ## Emptying the clipboard automatically
 
 Three independent triggers, each off on its own — there is no master switch to

@@ -22,6 +22,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
+    <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
   </ItemGroup>
 

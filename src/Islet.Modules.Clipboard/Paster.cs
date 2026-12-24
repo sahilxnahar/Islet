@@ -53,10 +53,10 @@ internal static class Paster
             if (entry.Kind == ClipboardEntryKind.Image)
             {
                 var path = entry.FullImagePath;
-                if (path is null || !File.Exists(path)) return false;
+                if (entry.PictureInMemory is null && (path is null || !File.Exists(path))) return false;
 
                 var image = new BitmapImage();
-                using var stream = AtRest.OpenFile(path);
+                using var stream = entry.PictureInMemory is { } picture ? new MemoryStream(picture, writable: false) : AtRest.OpenFile(path!);
                 image.BeginInit();
                 image.StreamSource = stream;
                 image.CacheOption = BitmapCacheOption.OnLoad;
@@ -111,6 +111,110 @@ internal static class Paster
         timer.Start();
         return true;
     }
+
+    /// <summary>Pastes while the keys of a shortcut may still be held. Also replaced by the checks.</summary>
+    internal static Action<IntPtr, Action<bool>> Next { get; set; } = PasteNext;
+
+    /// <summary>
+    /// For pasting in order, where somebody holds Ctrl, Alt and Shift and taps the last key once
+    /// for each. <see cref="SendCtrlV"/> lets go of those keys for them, and the second tap
+    /// would then be a letter. Here they are down again afterwards, as they are on the desk.
+    ///
+    /// <para>If V is the key that was tapped, it waits for it to come up. A V sent while V is
+    /// down counts as a repeat, and leaves Windows thinking it was let go, so that holding it
+    /// a little too long would paste again and again.</para>
+    /// </summary>
+    private static void PasteNext(IntPtr target, Action<bool> done)
+    {
+        var moved = NativeMethods.GetForegroundWindow() != target;
+        if (moved && !NativeMethods.SetForegroundWindow(target))
+        {
+            Log.Write("clipboard: Windows would not bring the previous window forward");
+            done(false);
+            return;
+        }
+
+        if (!moved && !IsDown(NativeMethods.VkV))
+        {
+            done(SendHeld());
+            return;
+        }
+
+        var began = System.Diagnostics.Stopwatch.GetTimestamp();
+        var timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(15) };
+        timer.Tick += (_, _) =>
+        {
+            var waited = System.Diagnostics.Stopwatch.GetElapsedTime(began);
+            if (moved && waited < ActivationDelay) return;
+            if (IsDown(NativeMethods.VkV) && waited < Patience) return;
+
+            timer.Stop();
+            done(!IsDown(NativeMethods.VkV) && NativeMethods.GetForegroundWindow() == target && SendHeld());
+        };
+        timer.Start();
+    }
+
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(2);
+
+    private static bool SendHeld()
+    {
+        var keys = KeysFor([.. Held.Where(IsDown)]);
+        var inputs = keys.Select(static key => KeyEvent((ushort)key.Key, key.Down)).ToArray();
+        for (var i = 0; i < inputs.Length; i++)
+        {
+            // The right-hand Ctrl and Alt and both Windows keys are told apart by this alone.
+            if (keys[i].Key is VkRightControl or VkRightMenu or NativeMethods.VkLwin or NativeMethods.VkRwin) inputs[i].u.ki.dwFlags |= ExtendedKey;
+        }
+
+        if (NativeMethods.SendInput((uint)inputs.Length, inputs, System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.Input>()) == inputs.Length) return true;
+
+        Log.Write("clipboard: the paste keystroke was blocked");
+        return false;
+    }
+
+    /// <summary>
+    /// Ctrl+V with nothing else held, and then the held keys down again. All in one call, so that
+    /// nothing somebody does can come in between.
+    /// </summary>
+    internal static List<(int Key, bool Down)> KeysFor(IReadOnlyList<int> held)
+    {
+        var control = held.Any(static key => key is VkLeftControl or VkRightControl);
+        var others = held.Where(static key => key is not (VkLeftControl or VkRightControl)).ToList();
+        var keys = new List<(int, bool)>(16);
+
+        // Ctrl first: Alt or the Windows key going up by itself opens a menu.
+        if (!control) keys.Add((VkLeftControl, true));
+        keys.AddRange(others.Select(static key => (key, false)));
+        keys.Add((NativeMethods.VkV, true));
+        keys.Add((NativeMethods.VkV, false));
+
+        // Not the Windows key. Down and up again with nothing in between is the Start menu.
+        var again = others.Where(static key => key is not (NativeMethods.VkLwin or NativeMethods.VkRwin)).ToList();
+        keys.AddRange(again.Select(static key => (key, true)));
+        if (again.Count > 0)
+        {
+            // A key that does nothing, or Alt and Shift coming up would change the keyboard's language.
+            keys.Add((VkNothing, true));
+            keys.Add((VkNothing, false));
+        }
+
+        if (!control) keys.Add((VkLeftControl, false));
+        return keys;
+    }
+
+    private const int VkLeftShift = 0xA0;
+    private const int VkRightShift = 0xA1;
+    private const int VkLeftControl = 0xA2;
+    private const int VkRightControl = 0xA3;
+    private const int VkLeftMenu = 0xA4;
+    private const int VkRightMenu = 0xA5;
+    private const int VkNothing = 0xE8;
+    private const uint ExtendedKey = 0x0001;
+
+    private static readonly int[] Held =
+        [VkLeftShift, VkRightShift, VkLeftControl, VkRightControl, VkLeftMenu, VkRightMenu, NativeMethods.VkLwin, NativeMethods.VkRwin];
+
+    private static bool IsDown(int key) => (NativeMethods.GetAsyncKeyState(key) & 0x8000) != 0;
 
     private static void SendCtrlV()
     {

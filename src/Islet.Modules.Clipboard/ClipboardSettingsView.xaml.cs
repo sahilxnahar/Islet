@@ -62,6 +62,8 @@ public partial class ClipboardSettingsView : UserControl
         CleanLinksBox.IsChecked = _options.CleanLinks;
         AnnounceCleanedBox.IsChecked = _options.AnnounceCleanedLinks;
 
+        PasteInOrderBox.IsChecked = _options.PasteInOrder;
+
         AutoClearTimerBox.IsChecked = _options.AutoClearAfterSeconds > 0;
         AutoClearSecondsBox.Text = (_options.AutoClearAfterSeconds > 0
             ? _options.AutoClearAfterSeconds
@@ -183,6 +185,7 @@ public partial class ClipboardSettingsView : UserControl
 
         _options.CleanLinks = CleanLinksBox.IsChecked == true;
         _options.AnnounceCleanedLinks = AnnounceCleanedBox.IsChecked == true;
+        _options.PasteInOrder = PasteInOrderBox.IsChecked == true;
 
         if (AutoClearTimerBox.IsChecked == true &&
             int.TryParse(AutoClearSecondsBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var seconds))

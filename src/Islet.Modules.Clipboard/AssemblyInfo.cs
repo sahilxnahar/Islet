@@ -21,6 +21,10 @@ using System.Runtime.CompilerServices;
 // notification really arrives; that needs the real thing.
 [assembly: InternalsVisibleTo("Islet.Modules.Clipboard.Harness")]
 
+// Pasting in order is tried in real windows by the harness of Text Tools, which has them, and
+// which gives back every kind of content that was on the clipboard.
+[assembly: InternalsVisibleTo("Islet.Modules.TextTools.Harness")]
+
 // The accessibility checker builds this module's windows directly, because a
 // hot key is not something a script on this machine can press. Its harness is
 // src\Islet.A11y.Harness.

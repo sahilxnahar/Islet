@@ -325,52 +325,18 @@ internal static partial class Program
     /// <summary>Edge with an empty profile that is thrown away, showing one page that is written here. It loads nothing.</summary>
     private static void EdgeLive()
     {
-        var program = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
-        if (!File.Exists(program))
-        {
-            Console.WriteLine("  Edge is not here");
-            return;
-        }
-
-        var folder = Path.Combine(Log.Directory, "edge");
-        Directory.CreateDirectory(folder);
-        var page = Path.Combine(folder, "page.html");
         foreach (var editable in (bool[])[true, false])
         {
             // The title says what is in the field, so that nothing has to be asked of the page.
-            File.WriteAllText(page, editable
+            InEdge(editable
                 ? "<!doctype html><meta charset=utf-8><title>harness</title><textarea id=t style='width:90%;height:120px;font-size:18px'>The quick brown fox</textarea><script>t.oninput=()=>document.title='harness '+t.value;t.focus();t.setSelectionRange(4,15);document.title='harness '+t.value</script>"
-                : "<!doctype html><meta charset=utf-8><title>harness page</title><p id=t style='font-size:18px'>The quick brown fox</p><script>getSelection().setBaseAndExtent(t.firstChild,4,t.firstChild,15)</script>");
-            using var edge = Process.Start(new ProcessStartInfo(program,
-                [$"--user-data-dir={folder}\\profile-{editable}", "--app=" + new Uri(page).AbsoluteUri, "--no-first-run", "--disable-background-networking", "--disable-sync", "--disable-extensions", "--window-size=700,400", "--window-position=300,200"]))!;
-            try
+                : "<!doctype html><meta charset=utf-8><title>harness page</title><p id=t style='font-size:18px'>The quick brown fox</p><script>getSelection().setBaseAndExtent(t.firstChild,4,t.firstChild,15)</script>", (edge, window) =>
             {
-                IntPtr window = IntPtr.Zero;
-                var began = Stopwatch.GetTimestamp();
-                while (window == IntPtr.Zero && Stopwatch.GetElapsedTime(began).TotalSeconds < 15)
-                {
-                    Thread.Sleep(200);
-                    edge.Refresh();
-                    if (edge.HasExited) break;
-                    if (edge.MainWindowTitle.StartsWith("harness", StringComparison.Ordinal)) window = edge.MainWindowHandle;
-                }
-
-                Check("Edge opened its own window", window != IntPtr.Zero);
-                if (window == IntPtr.Zero) return;
-                Thread.Sleep(1500);
-                ToFront(window);
-                Thread.Sleep(500);
-                if (GetForegroundWindow() != window)
-                {
-                    Check("it could be brought to the front", false);
-                    return;
-                }
-
                 var grabber = new Grabber(new Pc());
                 var what = editable ? "a field in a page" : "a page";
                 for (var time = 1; time <= 2; time++)
                 {
-                    began = Stopwatch.GetTimestamp();
+                    var began = Stopwatch.GetTimestamp();
                     var (picked, trouble) = grabber.ReadAsync(window, mayCopy: true).GetAwaiter().GetResult();
                     Check($"{what}: the selected text is read, time {time}", picked?.Text == "quick brown", $"{trouble}, {Stopwatch.GetElapsedTime(began).TotalMilliseconds:0} ms, {(picked?.ByCopy == true ? "copied" : "asked")}, editable {picked?.Editable?.ToString() ?? "unknown"}, {picked?.Where.Count} places");
                     Check($"{what}: the clipboard has what was on it", MineIsThere());
@@ -391,17 +357,60 @@ internal static partial class Program
                     edge.Refresh();
                     Check($"{what}: one Undo brings the old text back", edge.MainWindowTitle == "harness The quick brown fox", edge.MainWindowTitle);
                 }
-            }
-            finally
+            });
+        }
+    }
+
+    private static void InEdge(string html, Action<Process, IntPtr> run)
+    {
+        var program = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
+        if (!File.Exists(program))
+        {
+            Console.WriteLine("  Edge is not here");
+            return;
+        }
+
+        // A profile for each time: the last one may still be closing.
+        var folder = Path.Combine(Log.Directory, "edge", Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(folder);
+        var page = Path.Combine(folder, "page.html");
+        File.WriteAllText(page, html);
+        using var edge = Process.Start(new ProcessStartInfo(program,
+            [$"--user-data-dir={folder}\\profile", "--app=" + new Uri(page).AbsoluteUri, "--no-first-run", "--disable-background-networking", "--disable-sync", "--disable-extensions", "--window-size=700,400", "--window-position=300,200"]))!;
+        try
+        {
+            IntPtr window = IntPtr.Zero;
+            var began = Stopwatch.GetTimestamp();
+            while (window == IntPtr.Zero && Stopwatch.GetElapsedTime(began).TotalSeconds < 15)
             {
-                // The way a person closes it. Its helpers go with it.
-                _ = edge.CloseMainWindow();
-                _ = edge.WaitForExit(3000);
-                if (!edge.HasExited) edge.Kill(entireProcessTree: true);
-                _ = edge.WaitForExit(5000);
-                Check("Edge has gone again", edge.HasExited);
-                Thread.Sleep(500);
+                Thread.Sleep(200);
+                edge.Refresh();
+                if (edge.HasExited) break;
+                if (edge.MainWindowTitle.StartsWith("harness", StringComparison.Ordinal)) window = edge.MainWindowHandle;
             }
+
+            Check("Edge opened its own window", window != IntPtr.Zero);
+            if (window == IntPtr.Zero) return;
+            Thread.Sleep(1500);
+            ToFront(window);
+            Thread.Sleep(500);
+            if (GetForegroundWindow() != window)
+            {
+                Check("it could be brought to the front", false);
+                return;
+            }
+
+            run(edge, window);
+        }
+        finally
+        {
+            // The way a person closes it. Its helpers go with it.
+            _ = edge.CloseMainWindow();
+            _ = edge.WaitForExit(3000);
+            if (!edge.HasExited) edge.Kill(entireProcessTree: true);
+            _ = edge.WaitForExit(5000);
+            Check("Edge has gone again", edge.HasExited);
+            Thread.Sleep(500);
         }
     }
 

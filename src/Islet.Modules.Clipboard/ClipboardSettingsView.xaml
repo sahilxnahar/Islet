@@ -145,6 +145,15 @@
 
         <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,16" />
 
+        <TextBlock Text="Paste in order" FontSize="{DynamicResource TypeBody}" Margin="0,0,0,8" />
+        <CheckBox x:Name="PasteInOrderBox" Content="Let me collect several copies and paste them one after another" />
+        <TextBlock Style="{StaticResource Hint}"
+                   Text="Press Ctrl+Alt+Shift+C to begin, and copy as many things as you like. Then each Ctrl+Alt+Shift+V pastes the next one. A small control in the corner says how many are left, and has buttons to go back one, to paste all that are left on lines of their own, and to cancel. Both shortcuts can be changed on the Shortcuts page once this is saved." />
+        <TextBlock Style="{StaticResource Hint}"
+                   Text="What you collect is kept in memory only, and is gone when the last one is pasted. Copies marked as private, and copies from the apps listed above, are never collected. Files are not either." />
+
+        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16,0,16" />
+
         <TextBlock Text="Empty the clipboard automatically" FontSize="{DynamicResource TypeBody}" Margin="0,0,0,8" />
         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
             <!-- Printed, these three sit under the sentence above and each only has to say

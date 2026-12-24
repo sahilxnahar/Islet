@@ -69,6 +69,13 @@ public sealed class ClipboardEntry : INotifyPropertyChanged
     /// </summary>
     public string? ImageHash { get; set; }
 
+    /// <summary>
+    /// The PNG itself, for a picture that is waiting to be pasted in order. Always null in the
+    /// history, whose pictures are files, and never saved.
+    /// </summary>
+    [JsonIgnore]
+    internal byte[]? PictureInMemory { get; init; }
+
     public int ImageWidth { get; set; }
 
     public int ImageHeight { get; set; }

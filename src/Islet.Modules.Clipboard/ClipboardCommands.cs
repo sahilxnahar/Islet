@@ -38,6 +38,8 @@ public sealed partial class ClipboardModule : IOffersCommands
             },
         };
 
+        foreach (var command in OrderCommands()) yield return command;
+
         if (kept == 0) yield break;
 
         yield return new ModuleCommand

@@ -24,6 +24,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Islet.Modules.TextTools.csproj" />
+    <!-- For pasting in order, which wants the same windows, keys and care of the clipboard. -->
+    <ProjectReference Include="..\..\Islet.Modules.Clipboard\Islet.Modules.Clipboard.csproj" />
   </ItemGroup>
 
 </Project>

@@ -59,14 +59,17 @@ public sealed partial class ClipboardModule : IModule, IConfigurableModule, IDis
             _options,
             Dispatcher.CurrentDispatcher,
             isUserBusy: () => _window?.IsVisible == true,
-            beforeClear: () => _watcher?.SuppressNextCapture());
+            beforeClear: () => _watcher?.SuppressNextCapture(),
+            goingAway: () => _order?.Cancel());
 
         _autoClear.Refresh(_options);
 
         _watcher = new ClipboardWatcher(_options, _store);
         _watcher.HotkeyPressed += OnHotkey;
         _watcher.ClipboardSeen += OnClipboardSeen;
+        _watcher.PutBackByIslet += OnPutBackByIslet;
         _watcher.Start();
+        RefreshOrder();
 
         _save = new DispatcherTimer(DispatcherPriority.Background) { Interval = SaveDelay };
         _save.Tick += (_, _) => FlushToDisk();
@@ -84,12 +87,15 @@ public sealed partial class ClipboardModule : IModule, IConfigurableModule, IDis
 
     public void Stop()
     {
+        StopOrder();
+
         // Order matters: stop listening first, so nothing can arrive while the rest
         // is being torn down.
         if (_watcher is not null)
         {
             _watcher.HotkeyPressed -= OnHotkey;
             _watcher.ClipboardSeen -= OnClipboardSeen;
+            _watcher.PutBackByIslet -= OnPutBackByIslet;
             _watcher.Dispose();
             _watcher = null;
         }
@@ -138,7 +144,11 @@ public sealed partial class ClipboardModule : IModule, IConfigurableModule, IDis
             () => _watcher?.RefreshHotkey(),
             // Saving is what arms or disarms the session and power hooks. Without
             // this, turning auto-clear off would leave it running until restart.
-            () => _autoClear?.Refresh(_options),
+            () =>
+            {
+                _autoClear?.Refresh(_options);
+                RefreshOrder();
+            },
             // A function, not a value: settings can be opened before Start, when
             // there is no watcher and so nothing has been claimed or refused yet,
             // and the answer changes the moment Save re-registers. No watcher means
@@ -153,6 +163,9 @@ public sealed partial class ClipboardModule : IModule, IConfigurableModule, IDis
     /// </summary>
     private void ClearHistory()
     {
+        // Somebody who wants it all forgotten means what is waiting to be pasted, too.
+        _order?.Cancel();
+
         EnsureLoaded();
         _store!.Clear();
         _store.Save();
@@ -194,6 +207,8 @@ public sealed partial class ClipboardModule : IModule, IConfigurableModule, IDis
     /// auto-clear needs later that the clipboard still holds that same thing.
     /// </summary>
     private void OnClipboardSeen(object? sender, uint sequence) => _autoClear?.Arm(sequence);
+
+    private void OnPutBackByIslet(uint sequence) => _autoClear?.Carry(sequence);
 
     private void OnStoreChanged(object? sender, EventArgs e)
     {

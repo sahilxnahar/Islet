@@ -65,6 +65,12 @@ public sealed class ClipboardOptions
     /// </summary>
     public bool AnnounceCleanedLinks { get; set; } = true;
 
+    /// <summary>
+    /// Whether several copies can be collected and pasted one after another. Off, it has no
+    /// shortcuts and no commands. What is collected is never saved, here or anywhere.
+    /// </summary>
+    public bool PasteInOrder { get; set; }
+
     // ------------------------------------------------------------------
     // Clearing the clipboard automatically. Three independent triggers, each off
     // on its own: there is no master switch to leave half-on by accident.

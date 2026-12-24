@@ -99,6 +99,15 @@ internal sealed class ClipboardWatcher : IDisposable
     /// </summary>
     public event EventHandler<uint>? ClipboardSeen;
 
+    /// <summary>
+    /// Told of every copy that is judged, for pasting in order: the entry, or null for one that
+    /// is not kept and whether that is because it is private. Nothing about its contents.
+    /// </summary>
+    internal Action<ClipboardEntry?, bool>? Copied { get; set; }
+
+    /// <summary>Raised when another part of Islet has used the clipboard and put back what was there.</summary>
+    internal event Action<uint>? PutBackByIslet;
+
     /// <summary>True when the hotkey could not be claimed, so the UI can say so.</summary>
     public bool HotkeyUnavailable { get; private set; }
 
@@ -267,6 +276,12 @@ internal sealed class ClipboardWatcher : IDisposable
         // be overtaken, never matched again by a real copy.
         if (_selfWriteSequence != 0 && arriving == _selfWriteSequence) return;
 
+        if (PassingThrough.Has(arriving))
+        {
+            PutBackByIslet?.Invoke(arriving);
+            return;
+        }
+
         _selfWriteSequence = 0;
 
         try
@@ -293,23 +308,44 @@ internal sealed class ClipboardWatcher : IDisposable
         var app = ProcessNameOf(owner);
 
         if (app is not null && _options.IgnoredApps.Contains(app, StringComparer.OrdinalIgnoreCase))
+        {
+            Copied?.Invoke(null, true);
             return;
+        }
 
-        if (LooksLikeAPasswordField(owner)) return;
+        if (LooksLikeAPasswordField(owner))
+        {
+            Copied?.Invoke(null, true);
+            return;
+        }
 
         var data = ReadDataObject();
-        if (data is null) return;
+        if (data is null)
+        {
+            Copied?.Invoke(null, false);
+            return;
+        }
 
-        if (!MayBeRecorded(data)) return;
+        if (!MayBeRecorded(data))
+        {
+            Copied?.Invoke(null, true);
+            return;
+        }
 
         var entry = BuildEntry(data, app);
-        if (entry is null) return;
+        if (entry is null)
+        {
+            // Emptying the clipboard is a change too, and nobody copied anything.
+            if (Copied is not null && data.GetFormats(false).Length > 0) Copied(null, false);
+            return;
+        }
 
         // Before the store sees it, so the history holds the cleaned link and
         // de-duplicates on it rather than on the version nobody will paste.
         if (_options.CleanLinks) CleanLink(entry);
 
         _ = _store.Add(entry);
+        Copied?.Invoke(entry, false);
     }
 
     // ------------------------------------------------------------------

@@ -44,11 +44,15 @@ public partial class CleanedLinkToast : Window
     private static CleanedLinkToast? _current;
 
     private readonly DispatcherTimer _life;
+    private readonly CornerPlace _place;
     private Action? _undo;
+    private double _scaleX = 1;
+    private double _scaleY = 1;
 
     private CleanedLinkToast()
     {
         InitializeComponent();
+        _place = new CornerPlace(MoveThere);
 
         _life = new DispatcherTimer(DispatcherPriority.Background) { Interval = Linger };
         _life.Tick += (_, _) => Dismiss();
@@ -151,8 +155,22 @@ public partial class CleanedLinkToast : Window
         var scaleY = source?.CompositionTarget?.TransformFromDevice.M22 ?? 1.0;
 
         var work = info.rcWork;
-        Left = (work.Right * scaleX) - size.Width - Margin;
-        Top = (work.Bottom * scaleY) - size.Height - Margin;
+        (_scaleX, _scaleY) = (scaleX, scaleY);
+
+        // The corner, or next to whatever Islet has there already: the control for pasting in
+        // order is up at the very moment links are copied.
+        _place.Take(
+            new ScreenRect(work.Left, work.Top, work.Right, work.Bottom),
+            (int)Math.Ceiling(size.Width / scaleX),
+            (int)Math.Ceiling(size.Height / scaleY),
+            (int)Math.Round(Margin / scaleX));
+        MoveThere();
+    }
+
+    private void MoveThere()
+    {
+        Left = _place.Spot.X * _scaleX;
+        Top = _place.Spot.Y * _scaleY;
     }
 
     private void RunUndo()
@@ -200,6 +218,7 @@ public partial class CleanedLinkToast : Window
         if (ReferenceEquals(_current, this)) _current = null;
 
         BeginAnimation(OpacityProperty, null);
+        _place.Leave();
         Close();
     }
 }

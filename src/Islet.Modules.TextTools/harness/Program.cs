@@ -20,7 +20,7 @@ namespace Islet.Modules.TextTools.Harness;
 /// </summary>
 internal static partial class Program
 {
-    private const string Usage = "reading | whole | mouse | edge | speech | idle | pictures FOLDER";
+    private const string Usage = "reading | whole | mouse | edge | order | order-edge | speech | idle | pictures FOLDER";
 
     private static int _failed;
 
@@ -34,6 +34,8 @@ internal static partial class Program
             case ["whole"]: Live(WholeLive); break;
             case ["mouse"]: Live(MouseLive); break;
             case ["edge"]: Live(EdgeLive); break;
+            case ["order"]: Live(OrderLive); break;
+            case ["order-edge"]: Live(OrderInEdge); break;
             case ["window", var kind]: return TestWindow.Run(kind);
             case ["speech"]: Speech(); break;
             case ["idle"]: Idle(); break;
@@ -216,6 +218,8 @@ internal static partial class Program
             Bar($"bar-count-{name}.png", "The quick brown fox jumps over the lazy dog.\r\nTwice.", static bar => Do(bar, "Count words and characters"));
             Bar($"bar-readonly-{name}.png", "Nothing on this page can be changed, because it is a page and not a document that is being edited.", static bar => Do(bar, "UPPER CASE"));
             Bar($"bar-nothing-{name}.png", "", static _ => { });
+
+            OrderPictures(folder, name);
 
             var module = new TextToolsModule { Pc = new Page("x"), OpenSpeaker = static () => new Silence(), ShowsWindows = false };
             module.Start();

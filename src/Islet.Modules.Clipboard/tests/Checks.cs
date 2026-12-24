@@ -36,8 +36,11 @@ internal static class Checks
     private static int _failed;
 
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
+        if (args is [OwnClipboard.Outside]) return OwnClipboard.Run(Check);
+        if (args is [OwnClipboard.Inside]) return OwnClipboard.RunInside(Check, () => _failed == 0 ? 0 : 1);
+
         Console.WriteLine("Islet — clipboard module checks");
         Console.WriteLine();
 
@@ -76,6 +79,12 @@ internal static class Checks
 
         Section("Searching it from the command palette");
         SearchChecks.Run(Check);
+
+        Section("Paste in order");
+        OrderChecks.Run(Check);
+
+        Section("Copies, on a clipboard that nobody else has");
+        OwnClipboard.Start(Check);
 
         Section("The session and power hooks are let go of");
         HooksAreReleased();
