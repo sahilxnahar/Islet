@@ -439,7 +439,7 @@ internal static partial class Checks
         Eq("nothing is chosen to begin with", "", LanguageChoice.Chosen);
         LanguageChoice.Chosen = "hi";
         Eq("a choice is kept", "hi", LanguageChoice.Chosen);
-        Eq("in a file of its own", "hi", JsonDocument.Parse(File.ReadAllText(LanguageChoice.FilePath)).RootElement.GetProperty("Language").GetString());
+        Eq("in a file of its own", "hi", JsonElement.Parse(File.ReadAllText(LanguageChoice.FilePath)).GetProperty("Language").GetString());
         Check("for the next start and not for now", LanguageChoice.Current == "en" && LanguageChoice.ChangesAtNextStart && Tr("Plain") == "Plain");
         LanguageChoice.Chosen = "en";
         Check("taking it back leaves nothing to restart for", !LanguageChoice.ChangesAtNextStart);
