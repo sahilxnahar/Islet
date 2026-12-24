@@ -145,8 +145,51 @@ the prompt this project never shows. The rule was checked against system process
 refuse to say how trusted they are and are therefore refused. Explorer was not restarted;
 the message it sends was.
 
-While a window is hidden, one event hook listens to the thread that owns it. Nothing else
-runs, and with nothing hidden nothing does.
+While a window is hidden, one event hook listens to the thread that owns it. It measured
+0 ms of CPU over five seconds. With
+nothing hidden, nothing runs.
+
+## Focus guard: not built, and why
+
+The idea was to stop programs taking the keyboard while somebody is typing. It was tried on
+Windows 11 build 26300 before anything was written, with a typist, a thief and a guard in
+processes of their own (`probe focus` and `probe focus-return`). It is left out because what
+can be stopped is already stopped, and what is left cannot be stopped reliably.
+
+**Windows already refuses the ordinary ways.** Keys sent while a thief tried each way:
+
+| How the thief tried | Default lock timeout, 200000 | Timeout 0 | Timeout at its maximum |
+|---|---|---|---|
+| `SetForegroundWindow` | refused | **taken** | refused |
+| Showing its window | refused | refused | refused |
+| `SwitchToThisWindow` | refused | refused | refused |
+| Tapping Alt first | refused, 1 key lost | **taken** | refused, 1 key lost |
+| Started by the typist, who carried on typing | refused | refused | refused |
+| `AttachThreadInput` | **taken** | **taken** | **taken** |
+| Minimising and restoring itself | **taken** | **taken** | **taken** |
+
+- **Raising `SPI_SETFOREGROUNDLOCKTIMEOUT` changes nothing.** Windows accepts it, and every
+  row comes out as it does at the default.
+- **`LockSetForegroundWindow` is not Islet's to hold.** From a background program it was
+  accepted once and then refused 71 times with access denied. While it was tried, the last
+  two rows still took the keyboard.
+
+**Giving it back afterwards is not good enough.** A guard can hear the change and return the
+keyboard, but only by using `AttachThreadInput` itself; asking plainly and tapping Alt never
+worked.
+
+- With a thief that was answering, it worked 24 times out of 24 in two runs, in 1 to 36 ms,
+  losing one key at most. In an earlier run it did not work at all, and why is not known.
+- With a thief that was busy, it failed and the guard was stuck for 2.5 seconds, as long as
+  the thief was. A program that takes the keyboard as it starts is usually busy starting.
+- It cannot tell a theft from a request. A program started by a key press came to the front
+  about 600 ms after that key, exactly as it should, and a guard sees the same thing in both
+  cases. Telling them apart would mean watching every key somebody types, and would still
+  push back windows they had asked for.
+
+**Worth knowing on this machine:** the timeout in force was already at its maximum before
+any of this ran, although the registry holds the usual 200000. Something else had raised it.
+The probe put it back to that value. No setting was left changed.
 
 ## Checks
 
@@ -156,3 +199,46 @@ runs, and with nothing hidden nothing does.
 
 Decisions only, over plain data. The live half is `harness\`, run by hand, and
 `probe\` holds the questions that were put to Windows first.
+
+## Registering it
+
+`Islet.slnx`, beside the other modules, and with the other checks if they are listed:
+
+```xml
+<Project Path="src/Islet.Modules.Desk/Islet.Modules.Desk.csproj" />
+```
+
+`src/Islet.App/Islet.App.csproj`:
+
+```xml
+<ProjectReference Include="..\Islet.Modules.Desk\Islet.Modules.Desk.csproj" />
+```
+
+`src/Islet.App/App.xaml.cs`:
+
+```csharp
+using Islet.Modules.Desk;
+
+// Beside GameMode.RecoverIfInterrupted(). Needed even when this module is off: a copy of
+// Islet that was killed may have left somebody's window hidden.
+DeskModule.RecoverIfInterrupted();
+
+_host.Register(new DeskModule());
+```
+
+The module is on by default and everything in it is off, so each feature has one switch.
+`desk.json` belongs in a backup. `hidden-windows.json` must never be in one.
+
+## What the command palette could offer
+
+| Id | Title | Calls |
+|---|---|---|
+| `desk.show-desktop` | Show the desktop | `DeskActions.Run(CornerAction.ShowDesktop)` |
+| `desk.task-view` | Task view | `DeskActions.Run(CornerAction.TaskView)` |
+| `desk.notification-centre` | Open the notification centre | `DeskActions.Run(CornerAction.NotificationCentre)` |
+| `desk.display-off` | Turn the display off | `DeskActions.Run(CornerAction.DisplayOff)` |
+| `desk.hide-window` | Hide this window in the tray | `HideWindow(window)`; a returned sentence says why not |
+| `desk.show-hidden-windows` | Bring back the hidden windows | `ShowAllHiddenWindows()` |
+
+The last two only while `CanHideWindows` is true, and the last only while
+`HiddenWindowCount` is not nought. Lock is not listed because the palette has it already.

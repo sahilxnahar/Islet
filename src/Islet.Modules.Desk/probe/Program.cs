@@ -12,6 +12,8 @@ namespace Islet.Modules.Desk.Probe;
 /// raw-conflict    whether one process can register for raw mouse input twice
 /// corner-who      which window owns each corner, over a stretch of real use
 /// corner-capture  what a corner window sees when a drag ends on top of it
+/// focus           what an unelevated program can do about others taking the keyboard
+/// focus-return    how well giving the keyboard back afterwards works
 /// </summary>
 internal static class Program
 {
@@ -25,7 +27,11 @@ internal static class Program
             case "raw-conflict": RawConflict(); return 0;
             case "corner-who": CornerWho(args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 60); return 0;
             case "corner-capture": CornerCapture(); return 0;
-            default: Console.WriteLine("corner-cost | raw-conflict | corner-who [seconds] | corner-capture"); return 1;
+            case "focus": return Focus.Run();
+            case "focus-return": return Focus.Returning();
+            case "focus-window": return Focus.Window(args[1]);
+            case "focus-guard": return Focus.Guard(args[1], IntPtr.Parse(args[2], CultureInfo.InvariantCulture));
+            default: Console.WriteLine("corner-cost | raw-conflict | corner-who [seconds] | corner-capture | focus | focus-return"); return 1;
         }
     }
 

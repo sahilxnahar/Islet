@@ -11,6 +11,7 @@ namespace Islet.Modules.Desk.Harness;
 /// tray           hide and bring back a window in another process, every ordinary way
 /// tray-busy      the same with a program that has stopped answering
 /// tray-killed    kill the process that hid a window, and get the window back
+/// tray-cost      what one hidden window costs while it is hidden
 /// tray-verdicts  what would be said about each window open now. Hides nothing
 /// tray-store     hide and bring back a Store app, which this opens and closes itself
 /// actions        show the desktop, task view and the notification centre, for real
@@ -27,13 +28,14 @@ internal static class Program
             case "tray": return TrayTrial.Run();
             case "tray-busy": return TrayTrial.Busy();
             case "tray-killed": return TrayTrial.Killed();
+            case "tray-cost": return TrayTrial.Cost();
             case "tray-verdicts": return TrayTrial.Verdicts();
             case "tray-store": return TrayTrial.Store();
             case "victim": return Victim.Run(args[1]);
             case "hide-and-wait": return TrayTrial.HideAndWait(args[1], args[2]);
             case "actions": return CornerTrial.Actions();
             default:
-                Console.WriteLine("corners | corner-cost | actions | tray | tray-busy | tray-killed | tray-verdicts | tray-store");
+                Console.WriteLine("corners | corner-cost | actions | tray | tray-busy | tray-killed | tray-cost | tray-verdicts | tray-store");
                 return 1;
         }
     }

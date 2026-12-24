@@ -12,7 +12,7 @@ namespace Islet.Modules.Desk;
 /// somebody switches it on. With all of them off this reads one small file and holds
 /// nothing: no window, no hook, no timer and no thread.
 /// </summary>
-public sealed class DeskModule : IModule, IConfigurableModule, IDisposable
+public sealed partial class DeskModule : IModule, IConfigurableModule, IDisposable
 {
     /// <summary>Stable: these go in the saved shortcuts file.</summary>
     public const string HideShortcutId = "desk.hideWindow";

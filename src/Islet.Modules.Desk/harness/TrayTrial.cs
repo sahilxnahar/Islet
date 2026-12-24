@@ -244,6 +244,21 @@ internal static class TrayTrial
         return Live.Finish();
     }
 
+    internal static int Cost()
+    {
+        using var victim = new Victim();
+        using var tray = new TrayWindows(new HiddenNote(NewNote()));
+        tray.Hide(victim.Window);
+        Live.Wait(1000);
+
+        var process = Process.GetCurrentProcess();
+        var before = process.TotalProcessorTime;
+        Live.Wait(5000);
+        process.Refresh();
+        Console.WriteLine($"  one window hidden: {(process.TotalProcessorTime - before).TotalMilliseconds:n1} ms CPU in 5 s");
+        return 0;
+    }
+
     // ---- looking only ----
 
     internal static int Verdicts()
