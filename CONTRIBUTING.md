@@ -231,11 +231,13 @@ If you add a window, a timer or a background thread, look at private bytes in Ta
 Manager with Islet idle before and after. `DESIGN.md` has the full accounting and is
 worth reading before any change that allocates.
 
-### 3. Offline. One network call, and it is opt-in.
+### 3. Offline. Two network calls, and both wait for the user.
 
-Islet makes **exactly one** network call in the entire codebase: `Updater.cs` asks
-GitHub whether a newer release exists. It is off until the user switches it on, and
-when it is off the method returns immediately without touching a socket.
+Islet talks to the network in **exactly two** places. `Updater.cs` asks GitHub whether
+a newer release exists; it is off until the user switches it on, and when it is off the
+method returns immediately without touching a socket. `SpeedTest.cs` contacts
+`speed.cloudflare.com` while a speed test runs that the user pressed Run on; no timer,
+start-up path or setting can start it, and the page names the host and the size first.
 
 **A pull request that adds telemetry will be refused.** So will analytics, crash
 reporting, a "usage ping", an A/B flag service, a remote configuration fetch, a font

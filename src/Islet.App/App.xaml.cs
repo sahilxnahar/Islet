@@ -18,6 +18,7 @@ using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
 using Islet.Modules.Files;
 using Islet.Modules.Power;
+using Islet.Modules.Network;
 using Islet.Modules.Timers;
 using Islet.Modules.Usage;
 using Islet.Modules.Input;
@@ -282,6 +283,10 @@ public partial class App : System.Windows.Application
 
         // Countdown timers, a stopwatch and reminders. On by default: with nothing set it
         // reads no file and waits for nothing.
+        // What this computer is connected by, and a speed test. It sends nothing until
+        // somebody presses Run on its page.
+        _host.Register(new NetworkModule());
+
         _host.Register(new TimersModule());
 
         // How long each app is in front. Off by default, because it is a record of what

@@ -52,7 +52,7 @@ already in Windows, and a handful are the real opportunities.
 | System monitor | CPU, GPU, memory, temps, battery health, history | ✅ CPU and memory · 🔨 GPU, temps, history |
 | Fan control (beta) | Manual speeds or curves, live RPM | ⚠️ See the fan control note below |
 | Menu bar readouts | Chosen readings in the menu bar | ✅ **Built.** `src/Islet.Modules.MenuBar`, and in the island |
-| Network | Live traffic, totals, local IP, speed test | ✅ **Built.** Live throughput in the menu bar, from `MetricSampler` |
+| Network | Live traffic, totals, local IP, speed test | ✅ **Built.** Live throughput in the menu bar, from `MetricSampler`. Addresses, Wi-Fi details and the speed test in `src/Islet.Modules.Network`; the speed test was marked as built before it was |
 | Alerts | Sustained load, heat, memory pressure, low disk, low battery | ✅ **Built.** `AlertRules.cs` thresholds, `AlertNotifier.cs` raises them in the island |
 
 ## Windows and the Dock (8)

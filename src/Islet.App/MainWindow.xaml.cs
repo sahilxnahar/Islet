@@ -360,7 +360,7 @@ public sealed partial class MainWindow : Window
         "mixer" or "audio" or "display" or "camera" or "capture" => SoundAndPicture,
         "game-mode" or "pomodoro" or "alerts" or "watch" or "agents" => FocusAndAlerts,
         "clipboard" or "shelf" => FilesAndClipboard,
-        "bluetooth" or "startup" or "machine" or "power" => ThisPc,
+        "bluetooth" or "startup" or "machine" or "power" or "network" => ThisPc,
         _ => More,
     };
 
@@ -378,7 +378,8 @@ public sealed partial class MainWindow : Window
         "quick-panel" => "toggles wifi settings",
         "palette" => "launcher search commands run spotlight",
         "radial" => "pie wheel ring",
-        "layouts" => "windows arrange arrangement position restore save workspace monitor dock",
+        "layouts" => "windows arrange arrangement position restore save workspace monitor dock open start launch apps together set",
+        "network" => "wifi wi-fi internet connection speed test ip address dns router signal band channel ssid",
         "capture" => "screenshot snip snipping print screen ocr text qr color colour picker eyedropper hex rgb record recording video film gif",
         "files" => "rename batch bulk duplicates copies same space locked in use open photos date number",
         "timers" => "countdown stopwatch lap alarm clock reminder remind snooze",
@@ -416,6 +417,7 @@ public sealed partial class MainWindow : Window
         "snap" => "\uE744",
         "tray-tidy" => "\uE712",
         "layouts" => "\uE737",
+        "network" => "\uE701",
         "desk" => "\uE75B",
         "capture" => "\uE7A8",        // a crop frame
         "power" => "\uEBC0",

@@ -56,7 +56,7 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Clipboard history** | Searchable history on `Ctrl+Alt+V`, with pinning. Honours the standard markers that password managers use to keep secrets out of clipboard tools. |
 | **Convert** | Drop files in, pick a format. Images go through Windows' own codecs — HEIC, JPEG, PNG, WEBP, TIFF and whatever else your machine has. Audio and video if `ffmpeg` is on PATH. |
 | **Snap** | Window layouts beyond what Windows offers: halves, quarters, thirds, two-thirds, centre — on keyboard shortcuts. |
-| **Window layouts** | Save where every window is under a name, and put them back with a click or a shortcut. It can do the same by itself when your monitors come back, which has not yet been tried with a real second monitor. Off until you ask. From the next release. |
+| **Window layouts** | Save where every window is under a name, and put them back with a click or a shortcut. It can do the same by itself when your monitors come back, which has not yet been tried with a real second monitor. Or make a set of apps, files, folders and web addresses, and open them all with one press. Off until you ask. From the next release. |
 | **Hot corners and hide to tray** | Push the pointer into a corner of the screen to show the desktop, open Task view and so on. Hide any window behind an icon in the tray; a window left hidden by a crash is brought back at the next start. Keep any window on top of the others, with a coloured edge on Windows 11 so you can see which. All off until you ask. From the next release. |
 | **At sign-in** | Everything that starts when you sign in, what each one cost at your last sign-in and since, and a switch for each. From the next release. |
 | **Command palette** | `Ctrl+Alt+P`, or a shortcut you choose, for Windows' own switches, keeping the PC awake, finding what holds a port, and the Settings pages people hunt for. From the next release it also reaches Islet's other features: snapping, layouts, brightness, a focus block, and every module's page and switch. It also answers as you type: sums and percentages (`2400 + 18%`), units (`5 ft 7 in in cm`), dates (`days until 15 march`), time zones (`5pm london in india`), and a random password or UUID. Enter copies the answer. It finds installed apps by name or initials (`vsc`), and files and folders by name through the index Windows already keeps. Ctrl+Enter runs an app as administrator, or shows a file in its folder. Type `clip:` to search what you copied and paste it back; copies are never shown among other results. |
@@ -66,6 +66,7 @@ It is free, open source under the MIT licence, and runs entirely on your machine
 | **Game mode** | High performance power plan, Do Not Disturb on, chosen apps closed. The power plan and Do Not Disturb are put back afterwards, even if Islet is killed mid-session. In 0.2.0 and earlier the notification switch does not work on current Windows 11; the fix is in the next release. |
 | **Fans and temperature** | GPU, CPU zone and NVMe temperatures with no prompt at all. Fan readings on some HP laptops, through a separate helper that is the one part to ask for administrator — on the only laptop tried, that number barely moved under load, so treat it as unproven. Islet does not control fans. |
 | **This machine** | What your computer is, what it can do, and why anything Islet cannot offer on it is missing. |
+| **Connection** | Wi-Fi signal, band, channel and security, your addresses, router and DNS servers, and a speed test that runs only when you press Run. It uses Cloudflare's server and about 26 MB. From the next release. |
 | **Pomodoro** | A focus timer in the island: a block of work, then a break, counting down in the pill. From the next release it also turns on Do Not Disturb while you focus. |
 | **Alerts** | Tells you when the machine is in trouble — sustained CPU, a temperature that stays high, a disk filling up — instead of leaving you to notice. Every threshold is yours to set, and nothing fires on a brief spike. |
 | **Display brightness** | Every screen on one page, including the external monitors Windows cannot dim at all. Uses the monitor's own DDC/CI control where it exists, and a software dimmer where it does not. |
@@ -139,9 +140,10 @@ writes nothing.
 
 ## What it does not do
 
-No account. No sign-up. No telemetry of any kind. The only host Islet ever contacts
-is GitHub, only to ask whether a newer release exists and to fetch it if you say so,
-and the automatic half of that is off until you switch it on.
+No account. No sign-up. No telemetry of any kind. Islet contacts two hosts,
+both only when you ask it to. One is GitHub, to see whether a newer release exists and to
+fetch it if you say so; the automatic half of that is off until you switch it on. The other
+is `speed.cloudflare.com`, only while a speed test that you pressed Run on is running.
 
 Islet does not require administrator. The one exception is `Islet.Sensors.exe`,
 a separate executable that asks your laptop's firmware about its fans. As Islet

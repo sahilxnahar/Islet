@@ -119,6 +119,13 @@ public static class DataFiles
             // The layouts somebody saved and named do travel.
             StaysHere = ["monitorSets"],
         },
+        Keep("app-sets.json", "Sets of apps to open together") with
+        {
+            // Which sets somebody has looked through on this computer, and the key that
+            // vouches for it. A restored set waits to be looked at again.
+            StaysHere = ["seen", "seenKey"],
+        },
+        Keep("network.json", "Past speed test results"),
         Keep("menubar-settings.json", "Menu bar"),
         Keep("messaging-downloads.json", "Messaging download rules"),
         Keep("palette-settings.json", "Command palette") with

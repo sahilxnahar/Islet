@@ -140,8 +140,8 @@ than discovered.
 **Hooks and permissions read badly to a stranger.** Text replacement installs a
 global keyboard hook; clipboard history watches the clipboard; the agents module
 reads other processes' command lines. All of it is local, none of it is logged,
-and there is exactly one `HttpClient` in the entire codebase — the update check,
-off by default. Nobody will believe that without being told, and told early.
+and there are two uses of the network in the entire codebase: the update check, off
+by default, and since 24 December a speed test that runs when its button is pressed. Nobody will believe that without being told, and told early.
 
 ---
 
