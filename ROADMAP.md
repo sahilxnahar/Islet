@@ -106,7 +106,7 @@ already in Windows, and a handful are the real opportunities.
 |---|---|---|
 | Dynamic Island | Music, notifications, timers around the camera cutout | ✅ **Built** |
 | AI agents | Follow Claude, Codex, Copilot, Cursor in the island | ✅ **Built.** `src/Islet.Modules.Agents` |
-| Command bar | Search apps, files, clipboard; calculate; convert | ✅ **Built.** `src/Islet.Modules.Palette` searches installed apps and files; no calculator or unit conversion |
+| Command bar | Search apps, files, clipboard; calculate; convert | 🔨 **Partly built.** `src/Islet.Modules.Palette` runs every Islet feature and calculates and converts as you type; no currencies, which would need live rates. It does not search apps or files yet |
 | Quick panel | Floating palette of favourite tools | ✅ **Built.** Ctrl+Shift+Q, or `Islet.exe --quick` |
 | Quick toggles | Appearance, desktop icons, eject, empty Trash, lock | ✅ **Built** into the quick panel |
 | Quit apps | List open apps and quit them | ✅ **Built** into game mode — asks each app to close, never kills |
