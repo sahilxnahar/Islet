@@ -106,7 +106,7 @@ internal static class Checks
             ("turn shelf", "module.shelf"),
 
             // And what it could already do is still where it was.
-            ("shf", "hidden-files"),
+            ("hidden files", "hidden-files"),
             ("dark", "theme"),
             ("light", "theme"),
             ("keep awake", "keep-awake"),
@@ -118,6 +118,13 @@ internal static class Checks
             ("settings", "page.Settings"),
             ("port", "ports"),
         ];
+
+        // Against fixed names, because the command is called "Hide hidden files" on a
+        // computer that is already showing them, and "shf" is not short for that.
+        Matcher.TryScore("Show hidden files", "shf", out var meant);
+        Matcher.TryScore("Switch to the dark theme", "shf", out var other);
+        Check("\"shf\" is short for Show hidden files", meant > other && meant > 0);
+        Check("and not for Hide hidden files", !Matcher.TryScore("Hide hidden files", "shf", out _));
 
         foreach (var (typed, id) in wanted)
         {
