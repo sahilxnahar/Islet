@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the checks beside every other module: no test
+    framework, no packages. It builds the real window with the real modules, none of which
+    is ever started: everything that starts and stops here is a pretend one. The window is
+    cloaked, so nothing is seen, and the settings go in a throwaway folder. Safe to run
+    while Islet is live.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.App.Tests</RootNamespace>
+    <AssemblyName>Islet.App.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.App.csproj" />
+  </ItemGroup>
+
+</Project>
