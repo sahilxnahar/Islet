@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 $dotnet = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet\dotnet.exe'
 if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
 
-$project = Join-Path $PSScriptRoot 'tests\Islet.Modules.Quick preview.Tests.csproj'
+$project = Join-Path $PSScriptRoot 'tests\Islet.Modules.Preview.Tests.csproj'
 
 & $dotnet run --project $project -c Release --nologo
 exit $LASTEXITCODE

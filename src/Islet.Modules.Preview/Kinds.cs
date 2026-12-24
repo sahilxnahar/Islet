@@ -41,18 +41,18 @@ internal static class Kinds
             (Kind.Text, "txt text log nfo srt vtt sub lst dic asc me readme license url"),
             (Kind.Code,
                 "cs vb fs fsx c h cpp cc cxx hpp hh ino java kt kts scala groovy gradle go rs swift m mm dart zig nim d pas " +
-            "js mjs cjs jsx ts mts cts tsx vue svelte astro php py pyw pyi rb pl pm lua r jl ex exs erl hs clj lisp el ml " +
-            "sh bash zsh fish bat cmd ps1 psm1 psd1 ahk vbs vba bas sql graphql gql proto " +
-            "html htm xhtml xml xsd xsl xslt svg xaml axaml csproj fsproj vbproj vcxproj props targets slnx sln nuspec resx plist rss atom kml gpx " +
-            "css scss sass less json jsonc json5 jsonl ndjson geojson webmanifest ipynb yml yaml toml ini cfg conf config properties env reg inf " +
-            "gitignore gitattributes gitmodules editorconfig dockerignore dockerfile makefile cmake mk tf hcl tex bib rst adoc org diff patch po pot ics vcf eml ps glsl hlsl"),
+                "js mjs cjs jsx ts mts cts tsx vue svelte astro php py pyw pyi rb pl pm lua r jl ex exs erl hs clj lisp el ml " +
+                "sh bash zsh fish bat cmd ps1 psm1 psd1 ahk vbs vba bas sql graphql gql proto " +
+                "html htm xhtml xml xsd xsl xslt svg xaml axaml csproj fsproj vbproj vcxproj props targets slnx sln nuspec resx plist rss atom kml gpx " +
+                "css scss sass less json jsonc json5 jsonl ndjson geojson webmanifest ipynb yml yaml toml ini cfg conf config properties env reg inf " +
+                "gitignore gitattributes gitmodules editorconfig dockerignore dockerfile makefile cmake mk tf hcl tex bib rst adoc org diff patch po pot ics vcf eml ps glsl hlsl"),
             (Kind.Sound, "mp3 wav flac m4a aac wma ogg oga opus aif aiff ac3 amr mka"),
             (Kind.Video, "mp4 m4v mov avi wmv mkv webm mpg mpeg m2ts mts 3gp 3g2 asf"),
             (Kind.Zip, "zip jar war apk aab epub cbz nupkg vsix xpi whl appx msix docx xlsx pptx odt ods odp docm xlsm pptm ipa"),
             (Kind.Other,
                 "exe dll sys scr com msi msp msu cab iso img vhd vhdx dmg pkg deb rpm 7z rar gz tgz bz2 xz zst tar lnk appinstaller " +
-            "ttf otf woff woff2 ttc doc xls ppt rtf mdb accdb pst ost db sqlite sqlite3 bin dat pyc class obj lib o a so dylib pdb " +
-            "psd ai indd sketch blend fbx stl dwg dxf mid midi m3u m3u8 pls asx wpl wax wvx"),
+                "ttf otf woff woff2 ttc doc xls ppt rtf mdb accdb pst ost db sqlite sqlite3 bin dat pyc class obj lib o a so dylib pdb " +
+                "psd ai indd sketch blend fbx stl dwg dxf mid midi m3u m3u8 pls asx wpl wax wvx"),
         ];
 
         var all = new Dictionary<string, Kind>(StringComparer.OrdinalIgnoreCase);
