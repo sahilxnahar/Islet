@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Planner</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks and the harness are programs of their own. -->
+    <Compile Remove="tests\**;harness\**" />
+    <None Remove="tests\**;harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
+    <Compile Include="..\Shared\Quiet.cs" Link="Shared\Quiet.cs" />
+    <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The clock, the alarm and the sound of the Timers module, built in here as well. The
+         same files and not copies of them, so that the two cannot come to differ. -->
+    <Compile Include="..\Islet.Modules.Timers\Clock.cs" Link="FromTimers\Clock.cs" />
+    <Compile Include="..\Islet.Modules.Timers\Alert.cs" Link="FromTimers\Alert.cs" />
+
+    <!-- The island's calendar reader, for the same reason. The last two are there because the
+         reader borrows one small function from the first of them. -->
+    <Compile Include="..\Islet.Modules.DynamicIsland\CalendarFile.cs" Link="FromIsland\CalendarFile.cs" />
+    <Compile Include="..\Islet.Modules.DynamicIsland\CalendarZone.cs" Link="FromIsland\CalendarZone.cs" />
+    <Compile Include="..\Islet.Modules.DynamicIsland\RecurrenceRule.cs" Link="FromIsland\RecurrenceRule.cs" />
+    <Compile Include="..\Islet.Modules.DynamicIsland\NotificationSieve.cs" Link="FromIsland\NotificationSieve.cs" />
+    <Compile Include="..\Islet.Modules.DynamicIsland\IslandNotice.cs" Link="FromIsland\IslandNotice.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Its text can be translated. Last, because it asks whether this is a WPF project. -->
+  <Import Project="..\Islet.Core\Languages\Languages.targets" />
+
+</Project>

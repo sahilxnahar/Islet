@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: real notes behind every other window and a real notice,
+    what is left when the program is killed, what it costs, and pictures of everything drawn off
+    the screen. It never takes the keyboard, changes no setting, and ends by itself.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Planner.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Planner.Harness</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Islet.Modules.Timers\tests\FakeClock.cs" Link="FromTimers\FakeClock.cs" />
+    <ProjectReference Include="..\Islet.Modules.Planner.csproj" />
+  </ItemGroup>
+
+</Project>

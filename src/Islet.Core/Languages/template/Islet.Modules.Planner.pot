@@ -1,0 +1,866 @@
+# Islet: the text of Islet.Modules.Planner, in English.
+# Copyright (c) 2026 Sahil Nahar. MIT licence, like the rest of Islet.
+#
+# Made by src/Islet.Languages. To begin a language, see src/Islet.Core/Languages/README.md.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: CalendarReader.cs
+msgid "It is only in the cloud at the moment. In Explorer, choose Always keep on this device."
+msgstr ""
+
+#: CalendarReader.cs
+msgid "It is too large to be a calendar."
+msgstr ""
+
+#: CalendarReader.cs
+msgid "It is not a calendar."
+msgstr ""
+
+#: CalendarReader.cs
+msgid "{unreadable} event in it could not be read, and is not shown."
+msgid_plural "{unreadable} events in it could not be read, and are not shown."
+msgstr[0] ""
+msgstr[1] ""
+
+#: CalendarReader.cs
+msgid "{unknownZones} event is in a time zone nobody has explained, and is shown as if it were in yours."
+msgid_plural "{unknownZones} events are in a time zone nobody has explained, and are shown as if they were in yours."
+msgstr[0] ""
+msgstr[1] ""
+
+#: CalendarReader.cs
+msgid "It is not there any more."
+msgstr ""
+
+#: CalendarReader.cs
+msgid "It could not be opened."
+msgstr ""
+
+#: CalendarView.cs
+msgid "MONTH"
+msgstr ""
+
+#: CalendarView.cs
+msgid "The month before"
+msgstr ""
+
+#: CalendarView.cs
+#: TodoView.cs
+#: Wording.cs
+msgid "Today"
+msgstr ""
+
+#: CalendarView.cs
+msgid "Go to today"
+msgstr ""
+
+#: CalendarView.cs
+msgid "The month after"
+msgstr ""
+
+#: CalendarView.cs
+msgid "DAY"
+msgstr ""
+
+#: CalendarView.cs
+msgid "Add a to-do on this day"
+msgstr ""
+
+#: CalendarView.cs
+msgid "CALENDAR FILES"
+msgstr ""
+
+#: CalendarView.cs
+msgid "Outlook, Thunderbird, Google and Apple calendars can all save an .ics file. Islet only reads it, never changes it, and never goes online, so it shows what the file said when it was saved."
+msgstr ""
+
+#: CalendarView.cs
+msgid "Events that last all day are not shown yet."
+msgstr ""
+
+#: CalendarView.cs
+msgid "Reading the calendar files…"
+msgstr ""
+
+#: CalendarView.cs
+msgid "Choose calendar files"
+msgstr ""
+
+#: CalendarView.cs
+msgid "Calendar files"
+msgstr ""
+
+#: CalendarView.cs
+msgid "{linesCount} more"
+msgstr ""
+
+#: CalendarView.cs
+msgid "{spoken}, today"
+msgstr ""
+
+#: CalendarView.cs
+msgid "{todosCount} to-do"
+msgid_plural "{todosCount} to-dos"
+msgstr[0] ""
+msgstr[1] ""
+
+#: CalendarView.cs
+msgid "{thereCount} event"
+msgid_plural "{thereCount} events"
+msgstr[0] ""
+msgstr[1] ""
+
+#: CalendarView.cs
+msgid "Chosen"
+msgstr ""
+
+#: CalendarView.cs
+msgid "From a calendar file. {place}"
+msgstr ""
+
+#: CalendarView.cs
+msgid "From a calendar file"
+msgstr ""
+
+#: CalendarView.cs
+msgid "To-do, {repeats}"
+msgstr ""
+
+#: CalendarView.cs
+#: PlannerView.cs
+msgid "To-do"
+msgstr ""
+
+#: CalendarView.cs
+msgid "Nothing on this day."
+msgstr ""
+
+#: CalendarView.cs
+msgid "Remove"
+msgstr ""
+
+#: CalendarView.cs
+msgid "Remove {name} from the calendar. The file stays where it is"
+msgstr ""
+
+#: CalendarView.cs
+msgid "Add calendar files"
+msgstr ""
+
+#: DueNotice.cs
+msgid "Islet: to-dos"
+msgstr ""
+
+#: DueNotice.cs
+msgid "{more} more is on the list."
+msgid_plural "{more} more are on the list."
+msgstr[0] ""
+msgstr[1] ""
+
+#: DueNotice.cs
+msgid "Close all"
+msgstr ""
+
+#: DueNotice.cs
+msgid "Close all of these. They stay on the list"
+msgstr ""
+
+#: DueNotice.cs
+#: TodoView.cs
+msgid "Done"
+msgstr ""
+
+#: DueNotice.cs
+msgid "Done: {text}"
+msgstr ""
+
+#: DueNotice.cs
+msgid "In ten minutes"
+msgstr ""
+
+#: DueNotice.cs
+msgid "Say it again in ten minutes: {text}"
+msgstr ""
+
+#: DueNotice.cs
+msgid "Close"
+msgstr ""
+
+#: DueNotice.cs
+msgid "Close: {text}. It stays on the list"
+msgstr ""
+
+#: NotePaint.cs
+msgid "Green"
+msgstr ""
+
+#: NotePaint.cs
+msgid "Blue"
+msgstr ""
+
+#: NotePaint.cs
+msgid "Pink"
+msgstr ""
+
+#: NotePaint.cs
+msgid "Purple"
+msgstr ""
+
+#: NotePaint.cs
+msgid "Grey"
+msgstr ""
+
+#: NotePaint.cs
+msgid "Yellow"
+msgstr ""
+
+#: NotesView.cs
+msgid "STICKY NOTES"
+msgstr ""
+
+#: NotesView.cs
+msgid "A note stays on the desktop, for something to keep in sight. For something to jot down now and use in a minute, the scratchpad in Shelf opens and closes with a shortcut."
+msgstr ""
+
+#: NotesView.cs
+msgid "sticky notes"
+msgstr ""
+
+#: NotesView.cs
+msgid "Hold a note by its strip to move it, and by an edge to change its size. With the keyboard, Alt and the arrows move it, and Alt, Shift and the arrows change its size."
+msgstr ""
+
+#: NotesView.cs
+msgid "If its monitor is unplugged, a note waits on the main one and goes back when the monitor does. What you type is saved a second after you stop."
+msgstr ""
+
+#: NotesView.cs
+#: NoteWindow.cs
+msgid "New note"
+msgstr ""
+
+#: NotesView.cs
+#: PlannerCommands.cs
+msgid "New sticky note"
+msgstr ""
+
+#: NotesView.cs
+msgid "Hide them all"
+msgstr ""
+
+#: NotesView.cs
+msgid "Show them"
+msgstr ""
+
+#: NotesView.cs
+msgid "Hide all the sticky notes"
+msgstr ""
+
+#: NotesView.cs
+#: PlannerCommands.cs
+msgid "Show the sticky notes"
+msgstr ""
+
+#: NotesView.cs
+#: TodoEngine.cs
+msgid "Undo the delete"
+msgstr ""
+
+#: NotesView.cs
+#: PlannerCommands.cs
+msgid "Bring back the deleted note"
+msgstr ""
+
+#: NotesView.cs
+msgid "{most} notes are as many as Islet keeps. Delete one to make another."
+msgstr ""
+
+#: NotesView.cs
+msgid "No notes."
+msgstr ""
+
+#: NotesView.cs
+msgid "Empty note"
+msgstr ""
+
+#: NotesView.cs
+msgid "Put it back"
+msgstr ""
+
+#: NotesView.cs
+msgid "Go to it"
+msgstr ""
+
+#: NotesView.cs
+msgid "Put it back on the desktop: {heading}"
+msgstr ""
+
+#: NotesView.cs
+msgid "Go to this note: {heading}"
+msgstr ""
+
+#: NotesView.cs
+msgid "Put away"
+msgstr ""
+
+#: NotesView.cs
+msgid "Put away: {heading}"
+msgstr ""
+
+#: NotesView.cs
+#: TodoView.cs
+msgid "Delete"
+msgstr ""
+
+#: NotesView.cs
+#: TodoView.cs
+msgid "Delete: {heading}"
+msgstr ""
+
+#: NotesView.cs
+msgid "On top of other windows"
+msgstr ""
+
+#: NoteWindow.cs
+msgid "Note"
+msgstr ""
+
+#: NoteWindow.cs
+msgid "Put this note away. It stays on the page"
+msgstr ""
+
+#: NoteWindow.cs
+msgid "Delete this note"
+msgstr ""
+
+#: NoteWindow.cs
+msgid "Keep this note on top of other windows"
+msgstr ""
+
+#: NoteWindow.cs
+msgid "Colour of this note"
+msgstr ""
+
+#: NoteWindow.cs
+msgid "Note: {heading}"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "todo to-do task list planner"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Tick off what is due"
+msgid_plural "Tick off the {dueCount} things that are due"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "done dismiss finish"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Say it again in ten minutes"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "later snooze postpone"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "To-do list"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "What there is to do today, and later"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "today later done open"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Add a to-do"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Or type todo and what there is to do, such as todo call the bank tomorrow 4pm"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "new add remember"
+msgstr ""
+
+#: PlannerCommands.cs
+#: PlannerView.cs
+msgid "Calendar"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "A month with your to-dos and calendar files"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "month date day events ics planner"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "On the to-do list"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "sticky note notes desktop paper post-it"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "On the desktop, where you put it"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "new add"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Hide the sticky notes"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "All of them, until you ask for them again"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Where they were"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "All sticky notes"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "The ones you put away as well"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "list find open"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "undo delete"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Add to-do: {text}"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "{doubt} Press Enter to choose."
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Show or hide the sticky notes"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Tick off the to-do that is due"
+msgstr ""
+
+#: PlannerCommands.cs
+msgid "Say the to-do that is due again in ten minutes"
+msgstr ""
+
+#: PlannerModule.cs
+msgid "Planner"
+msgstr ""
+
+#: PlannerModule.cs
+msgid "A to-do list that understands “tomorrow 4pm”, sticky notes, and a month with your calendar files."
+msgstr ""
+
+#: PlannerModule.cs
+msgid "Something else has the file open, so Islet cannot read it. Nothing in it is changed, and nothing can be added until it can be read."
+msgstr ""
+
+#: PlannerModule.cs
+msgid "Islet could not save this. What you see lasts until Islet is closed."
+msgstr ""
+
+#: PlannerModule.cs
+msgid "The file was damaged, so this is the copy from before the last change. The damaged one is kept as {aside}."
+msgstr ""
+
+#: PlannerModule.cs
+msgid "The file was damaged and could not be read. It is kept as {aside}, beside the new one."
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "WHEN SOMETHING IS DUE"
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "A small notice says so once, and stays until you answer it. If the computer was off or asleep, it says so when you are back, and that it is late."
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "A to-do with a day and no time is said"
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "When a to-do with a day and no time is said"
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "At {addMinutes}"
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "Never. It is only on the list"
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "Make a sound, except during Do Not Disturb"
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "WHERE IT IS KEPT"
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "To-dos and notes are in two files on this computer, and nowhere else. They are not in Islet's backup, because what you write is yours to move. A file that is damaged is kept beside the new one, never written over."
+msgstr ""
+
+#: PlannerSettingsView.cs
+msgid "Islet could not save this. It lasts until Islet is closed."
+msgstr ""
+
+#: PlannerView.cs
+msgid "Sticky notes"
+msgstr ""
+
+#: PlannerView.cs
+msgid "This is switched off, so nothing here is said or shown. The switch is under Settings, at the top of this page."
+msgstr ""
+
+#: PlannerView.cs
+msgid "Try again"
+msgstr ""
+
+#: PlannerView.cs
+msgid "Try to read the file again"
+msgstr ""
+
+#: Sentences.cs
+msgid "Which do you mean?"
+msgstr ""
+
+#: Sentences.cs
+msgid "That says when, and not what there is to do."
+msgstr ""
+
+#: Sentences.cs
+msgid "Is “{word}” when to do it, or part of what there is to do?"
+msgstr ""
+
+#: Sentences.cs
+msgid "That has two times in it."
+msgstr ""
+
+#: Sentences.cs
+msgid "The time and the part of the day do not go together."
+msgstr ""
+
+#: Sentences.cs
+msgid "That repeats in two ways."
+msgstr ""
+
+#: Sentences.cs
+msgid "{written} is a {real}."
+msgstr ""
+
+#: Sentences.cs
+msgid "That has two days in it."
+msgstr ""
+
+#: Sentences.cs
+msgid "At what time?"
+msgstr ""
+
+#: Sentences.cs
+msgid "Midnight at the beginning of that day, or at the end of it?"
+msgstr ""
+
+#: Sentences.cs
+msgid "That day has gone by."
+msgstr ""
+
+#: Sentences.cs
+msgid "That time has gone by today."
+msgstr ""
+
+#: Sentences.cs
+msgid "That repeats, and has a day in it as well."
+msgstr ""
+
+#: Sentences.cs
+msgid "Islet can repeat something every day, on days of the week, every month or every year, and nothing else."
+msgstr ""
+
+#: Sentences.cs
+msgid "Which day of that month?"
+msgstr ""
+
+#: Sentences.cs
+msgid "Which day?"
+msgstr ""
+
+#: Sentences.cs
+msgid "There is no such day."
+msgstr ""
+
+#: Sentences.cs
+msgid "There is no such time."
+msgstr ""
+
+#: TodoEngine.cs
+msgid "Undo the change"
+msgstr ""
+
+#: TodoEngine.cs
+msgid "Undo the tick"
+msgstr ""
+
+#: TodoEngine.cs
+msgid "Undo the clearing"
+msgstr ""
+
+#: TodoView.cs
+msgid "What there is to do, and when, such as call the bank tomorrow 4pm"
+msgstr ""
+
+#: TodoView.cs
+msgid "ADD"
+msgstr ""
+
+#: TodoView.cs
+msgid "Add"
+msgstr ""
+
+#: TodoView.cs
+msgid "Add this to-do"
+msgstr ""
+
+#: TodoView.cs
+msgid "Cancel"
+msgstr ""
+
+#: TodoView.cs
+msgid "Cancel the change"
+msgstr ""
+
+#: TodoView.cs
+msgid "LIST"
+msgstr ""
+
+#: TodoView.cs
+msgid "Clear what is done"
+msgstr ""
+
+#: TodoView.cs
+msgid "Such as buy milk, call the bank tomorrow 4pm, or bins every Monday."
+msgstr ""
+
+#: TodoView.cs
+msgid "Adds “{text}”. {when}."
+msgstr ""
+
+#: TodoView.cs
+msgid "Changes it to “{text}”. {when}."
+msgstr ""
+
+#: TodoView.cs
+msgid "As written, with no day"
+msgstr ""
+
+#: TodoView.cs
+msgid "{label}: {text}"
+msgstr ""
+
+#: TodoView.cs
+msgid "Save"
+msgstr ""
+
+#: TodoView.cs
+msgid "Save the change to this to-do"
+msgstr ""
+
+#: TodoView.cs
+msgid "Later"
+msgstr ""
+
+#: TodoView.cs
+msgid "Undo"
+msgstr ""
+
+#: TodoView.cs
+msgid "Nothing with a day after today."
+msgstr ""
+
+#: TodoView.cs
+msgid "Nothing has been ticked off."
+msgstr ""
+
+#: TodoView.cs
+msgid "Nothing for today."
+msgstr ""
+
+#: TodoView.cs
+msgid "The newest {mostDoneShown} of {doneCount}."
+msgstr ""
+
+#: TodoView.cs
+msgid "Late: {under}"
+msgstr ""
+
+#: TodoView.cs
+msgid "Change"
+msgstr ""
+
+#: TodoView.cs
+msgid "Change: {text}"
+msgstr ""
+
+#: TodoView.cs
+msgid "Moved to {to} of {of}."
+msgstr ""
+
+#: TodoView.cs
+msgid "Move {text}: drag it, or press the up and down arrows"
+msgstr ""
+
+#: TodoView.cs
+msgid "Drag, or press the up and down arrows"
+msgstr ""
+
+#: Wording.cs
+msgid "Tomorrow"
+msgstr ""
+
+#: Wording.cs
+msgid "Yesterday"
+msgstr ""
+
+#: Wording.cs
+msgid "Today at {clock}"
+msgstr ""
+
+#: Wording.cs
+msgid "Tomorrow at {clock}"
+msgstr ""
+
+#: Wording.cs
+msgctxt "next to tomorrow, which some languages have the same word for"
+msgid "Yesterday at {clock}"
+msgstr ""
+
+#: Wording.cs
+msgid "{day} at {clock}"
+msgstr ""
+
+#: Wording.cs
+msgid "every day"
+msgstr ""
+
+#: Wording.cs
+msgid "Monday to Friday"
+msgstr ""
+
+#: Wording.cs
+msgid "every {days}"
+msgstr ""
+
+#: Wording.cs
+msgid "every month on day {day}, or the last day of a shorter one"
+msgstr ""
+
+#: Wording.cs
+msgid "every month on day {day}"
+msgstr ""
+
+#: Wording.cs
+msgid "every year on {date}"
+msgstr ""
+
+#: Wording.cs
+msgid "No day, just on the list"
+msgstr ""
+
+#: Wording.cs
+msgid "{when}, then {again}"
+msgstr ""
+
+#: Wording.cs
+msgid "Late: this was due {when}."
+msgstr ""
+
+#: Wording.cs
+msgid "Due today."
+msgstr ""
+
+#: Wording.cs
+msgid "Due {when}."
+msgstr ""
+
+#: Wording.cs
+msgid "It has come round {times} time without being ticked off."
+msgid_plural "It has come round {times} times without being ticked off."
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgctxt "middle of a sentence"
+msgid "today"
+msgstr ""
+
+#: Wording.cs
+msgid "yesterday"
+msgstr ""
+
+#: Wording.cs
+msgid "on {day}"
+msgstr ""
+
+#: Wording.cs
+msgid "today at {clock}"
+msgstr ""
+
+#: Wording.cs
+msgid "yesterday at {clock}"
+msgstr ""
+
+#: Wording.cs
+msgid "on {day} at {clock}"
+msgstr ""

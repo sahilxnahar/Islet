@@ -1,0 +1,871 @@
+# Islet in Hindi: the text of Islet.Modules.Planner.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. Written with everyday words in mind. If something
+# reads oddly, it probably is odd: please change it.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: CalendarReader.cs
+msgid "It is only in the cloud at the moment. In Explorer, choose Always keep on this device."
+msgstr "यह अभी सिर्फ़ क्लाउड में है। Explorer में “Always keep on this device” चुनें।"
+
+#: CalendarReader.cs
+msgid "It is too large to be a calendar."
+msgstr "यह कैलेंडर के लिए बहुत बड़ी फ़ाइल है।"
+
+#: CalendarReader.cs
+msgid "It is not a calendar."
+msgstr "यह कैलेंडर नहीं है।"
+
+#: CalendarReader.cs
+msgid "{unreadable} event in it could not be read, and is not shown."
+msgid_plural "{unreadable} events in it could not be read, and are not shown."
+msgstr[0] "इसका {unreadable} इवेंट पढ़ा नहीं जा सका, इसलिए नहीं दिख रहा।"
+msgstr[1] "इसके {unreadable} इवेंट पढ़े नहीं जा सके, इसलिए नहीं दिख रहे।"
+
+#: CalendarReader.cs
+msgid "{unknownZones} event is in a time zone nobody has explained, and is shown as if it were in yours."
+msgid_plural "{unknownZones} events are in a time zone nobody has explained, and are shown as if they were in yours."
+msgstr[0] "{unknownZones} इवेंट ऐसे टाइम ज़ोन में है जिसके बारे में फ़ाइल कुछ नहीं बताती, इसलिए उसे आपके टाइम ज़ोन में मानकर दिखाया गया है।"
+msgstr[1] "{unknownZones} इवेंट ऐसे टाइम ज़ोन में हैं जिनके बारे में फ़ाइल कुछ नहीं बताती, इसलिए उन्हें आपके टाइम ज़ोन में मानकर दिखाया गया है।"
+
+#: CalendarReader.cs
+msgid "It is not there any more."
+msgstr "यह अब वहाँ नहीं है।"
+
+#: CalendarReader.cs
+msgid "It could not be opened."
+msgstr "इसे खोला नहीं जा सका।"
+
+#: CalendarView.cs
+msgid "MONTH"
+msgstr "महीना"
+
+#: CalendarView.cs
+msgid "The month before"
+msgstr "पिछला महीना"
+
+#: CalendarView.cs
+#: TodoView.cs
+#: Wording.cs
+msgid "Today"
+msgstr "आज"
+
+#: CalendarView.cs
+msgid "Go to today"
+msgstr "आज पर जाएँ"
+
+#: CalendarView.cs
+msgid "The month after"
+msgstr "अगला महीना"
+
+#: CalendarView.cs
+msgid "DAY"
+msgstr "दिन"
+
+#: CalendarView.cs
+msgid "Add a to-do on this day"
+msgstr "इस दिन के लिए काम जोड़ें"
+
+#: CalendarView.cs
+msgid "CALENDAR FILES"
+msgstr "कैलेंडर फ़ाइलें"
+
+#: CalendarView.cs
+msgid "Outlook, Thunderbird, Google and Apple calendars can all save an .ics file. Islet only reads it, never changes it, and never goes online, so it shows what the file said when it was saved."
+msgstr "Outlook, Thunderbird, Google और Apple, सबके कैलेंडर .ics फ़ाइल में सेव हो सकते हैं। Islet उसे सिर्फ़ पढ़ता है, कभी बदलता नहीं और कभी ऑनलाइन नहीं जाता, इसलिए वही दिखता है जो फ़ाइल सेव होते समय उसमें था।"
+
+#: CalendarView.cs
+msgid "Events that last all day are not shown yet."
+msgstr "पूरे दिन चलने वाले इवेंट अभी नहीं दिखाए जाते।"
+
+#: CalendarView.cs
+msgid "Reading the calendar files…"
+msgstr "कैलेंडर फ़ाइलें पढ़ी जा रही हैं…"
+
+#: CalendarView.cs
+msgid "Choose calendar files"
+msgstr "कैलेंडर फ़ाइलें चुनें"
+
+#: CalendarView.cs
+msgid "Calendar files"
+msgstr "कैलेंडर फ़ाइलें"
+
+#: CalendarView.cs
+msgid "{linesCount} more"
+msgstr "{linesCount} और"
+
+#: CalendarView.cs
+msgid "{spoken}, today"
+msgstr "{spoken}, आज"
+
+#: CalendarView.cs
+msgid "{todosCount} to-do"
+msgid_plural "{todosCount} to-dos"
+msgstr[0] "{todosCount} काम"
+msgstr[1] "{todosCount} काम"
+
+#: CalendarView.cs
+msgid "{thereCount} event"
+msgid_plural "{thereCount} events"
+msgstr[0] "{thereCount} इवेंट"
+msgstr[1] "{thereCount} इवेंट"
+
+#: CalendarView.cs
+msgid "Chosen"
+msgstr "चुना हुआ"
+
+#: CalendarView.cs
+msgid "From a calendar file. {place}"
+msgstr "कैलेंडर फ़ाइल से। {place}"
+
+#: CalendarView.cs
+msgid "From a calendar file"
+msgstr "कैलेंडर फ़ाइल से"
+
+#: CalendarView.cs
+msgid "To-do, {repeats}"
+msgstr "काम, {repeats}"
+
+#: CalendarView.cs
+#: PlannerView.cs
+msgid "To-do"
+msgstr "काम"
+
+#: CalendarView.cs
+msgid "Nothing on this day."
+msgstr "इस दिन कुछ नहीं है।"
+
+#: CalendarView.cs
+msgid "Remove"
+msgstr "हटाएँ"
+
+#: CalendarView.cs
+msgid "Remove {name} from the calendar. The file stays where it is"
+msgstr "{name} को कैलेंडर से हटाएँ। फ़ाइल जहाँ है वहीं रहेगी"
+
+#: CalendarView.cs
+msgid "Add calendar files"
+msgstr "कैलेंडर फ़ाइलें जोड़ें"
+
+#: DueNotice.cs
+msgid "Islet: to-dos"
+msgstr "Islet: करने के काम"
+
+#: DueNotice.cs
+msgid "{more} more is on the list."
+msgid_plural "{more} more are on the list."
+msgstr[0] "{more} और सूची में है।"
+msgstr[1] "{more} और सूची में हैं।"
+
+#: DueNotice.cs
+msgid "Close all"
+msgstr "सब बंद करें"
+
+#: DueNotice.cs
+msgid "Close all of these. They stay on the list"
+msgstr "इन सबको बंद करें। ये सूची में रहेंगे"
+
+#: DueNotice.cs
+#: TodoView.cs
+msgid "Done"
+msgstr "हो गया"
+
+#: DueNotice.cs
+msgid "Done: {text}"
+msgstr "हो गया: {text}"
+
+#: DueNotice.cs
+msgid "In ten minutes"
+msgstr "दस मिनट बाद"
+
+#: DueNotice.cs
+msgid "Say it again in ten minutes: {text}"
+msgstr "दस मिनट बाद फिर बताएँ: {text}"
+
+#: DueNotice.cs
+msgid "Close"
+msgstr "बंद करें"
+
+#: DueNotice.cs
+msgid "Close: {text}. It stays on the list"
+msgstr "बंद करें: {text}। यह सूची में रहेगा"
+
+#: NotePaint.cs
+msgid "Green"
+msgstr "हरा"
+
+#: NotePaint.cs
+msgid "Blue"
+msgstr "नीला"
+
+#: NotePaint.cs
+msgid "Pink"
+msgstr "गुलाबी"
+
+#: NotePaint.cs
+msgid "Purple"
+msgstr "बैंगनी"
+
+#: NotePaint.cs
+msgid "Grey"
+msgstr "स्लेटी"
+
+#: NotePaint.cs
+msgid "Yellow"
+msgstr "पीला"
+
+#: NotesView.cs
+msgid "STICKY NOTES"
+msgstr "स्टिकी नोट"
+
+#: NotesView.cs
+msgid "A note stays on the desktop, for something to keep in sight. For something to jot down now and use in a minute, the scratchpad in Shelf opens and closes with a shortcut."
+msgstr "नोट डेस्कटॉप पर रहता है, उस चीज़ के लिए जो नज़र के सामने रहनी चाहिए। जो अभी लिखकर एक मिनट में काम में लेना हो, उसके लिए Shelf का स्क्रैचपैड है, जो शॉर्टकट से खुलता और बंद होता है।"
+
+#: NotesView.cs
+msgid "sticky notes"
+msgstr "स्टिकी नोट"
+
+#: NotesView.cs
+msgid "Hold a note by its strip to move it, and by an edge to change its size. With the keyboard, Alt and the arrows move it, and Alt, Shift and the arrows change its size."
+msgstr "नोट को उसकी ऊपरी पट्टी से पकड़कर हटाएँ और किनारे से पकड़कर उसका आकार बदलें। कीबोर्ड से: Alt और तीर उसे हटाते हैं, और Alt, Shift और तीर उसका आकार बदलते हैं।"
+
+#: NotesView.cs
+msgid "If its monitor is unplugged, a note waits on the main one and goes back when the monitor does. What you type is saved a second after you stop."
+msgstr "मॉनिटर हटा दिया जाए तो नोट मुख्य मॉनिटर पर रुकता है, और उसके लौटने पर वापस चला जाता है। आप जो लिखते हैं, वह रुकने के एक सेकंड बाद सेव हो जाता है।"
+
+#: NotesView.cs
+#: NoteWindow.cs
+msgid "New note"
+msgstr "नया नोट"
+
+#: NotesView.cs
+#: PlannerCommands.cs
+msgid "New sticky note"
+msgstr "नया स्टिकी नोट"
+
+#: NotesView.cs
+msgid "Hide them all"
+msgstr "सब छिपाएँ"
+
+#: NotesView.cs
+msgid "Show them"
+msgstr "दिखाएँ"
+
+#: NotesView.cs
+msgid "Hide all the sticky notes"
+msgstr "सारे स्टिकी नोट छिपाएँ"
+
+#: NotesView.cs
+#: PlannerCommands.cs
+msgid "Show the sticky notes"
+msgstr "स्टिकी नोट दिखाएँ"
+
+#: NotesView.cs
+#: TodoEngine.cs
+msgid "Undo the delete"
+msgstr "मिटाया हुआ वापस लाएँ"
+
+#: NotesView.cs
+#: PlannerCommands.cs
+msgid "Bring back the deleted note"
+msgstr "मिटाया हुआ नोट वापस लाएँ"
+
+#: NotesView.cs
+msgid "{most} notes are as many as Islet keeps. Delete one to make another."
+msgstr "Islet ज़्यादा से ज़्यादा {most} नोट रखता है। नया बनाने के लिए कोई एक मिटाएँ।"
+
+#: NotesView.cs
+msgid "No notes."
+msgstr "कोई नोट नहीं।"
+
+#: NotesView.cs
+msgid "Empty note"
+msgstr "खाली नोट"
+
+#: NotesView.cs
+msgid "Put it back"
+msgstr "वापस रखें"
+
+#: NotesView.cs
+msgid "Go to it"
+msgstr "इस पर जाएँ"
+
+#: NotesView.cs
+msgid "Put it back on the desktop: {heading}"
+msgstr "डेस्कटॉप पर वापस रखें: {heading}"
+
+#: NotesView.cs
+msgid "Go to this note: {heading}"
+msgstr "इस नोट पर जाएँ: {heading}"
+
+#: NotesView.cs
+msgid "Put away"
+msgstr "हटाकर रखें"
+
+#: NotesView.cs
+msgid "Put away: {heading}"
+msgstr "हटाकर रखें: {heading}"
+
+#: NotesView.cs
+#: TodoView.cs
+msgid "Delete"
+msgstr "मिटाएँ"
+
+#: NotesView.cs
+#: TodoView.cs
+msgid "Delete: {heading}"
+msgstr "मिटाएँ: {heading}"
+
+#: NotesView.cs
+msgid "On top of other windows"
+msgstr "बाकी विंडो के ऊपर"
+
+#: NoteWindow.cs
+msgid "Note"
+msgstr "नोट"
+
+#: NoteWindow.cs
+msgid "Put this note away. It stays on the page"
+msgstr "यह नोट हटाकर रखें। यह पेज पर रहेगा"
+
+#: NoteWindow.cs
+msgid "Delete this note"
+msgstr "यह नोट मिटाएँ"
+
+#: NoteWindow.cs
+msgid "Keep this note on top of other windows"
+msgstr "यह नोट बाकी विंडो के ऊपर रखें"
+
+#: NoteWindow.cs
+msgid "Colour of this note"
+msgstr "इस नोट का रंग"
+
+#: NoteWindow.cs
+msgid "Note: {heading}"
+msgstr "नोट: {heading}"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "todo to-do task list planner"
+msgstr "काम सूची टूडू योजना याद"
+
+#: PlannerCommands.cs
+msgid "Tick off what is due"
+msgid_plural "Tick off the {dueCount} things that are due"
+msgstr[0] "जिस काम का समय हो गया है, उसे पूरा करें"
+msgstr[1] "जिन {dueCount} कामों का समय हो गया है, उन्हें पूरा करें"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "done dismiss finish"
+msgstr "हो गया पूरा बंद"
+
+#: PlannerCommands.cs
+msgid "Say it again in ten minutes"
+msgstr "दस मिनट बाद फिर बताएँ"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "later snooze postpone"
+msgstr "बाद में टालें"
+
+#: PlannerCommands.cs
+msgid "To-do list"
+msgstr "कामों की सूची"
+
+#: PlannerCommands.cs
+msgid "What there is to do today, and later"
+msgstr "आज और बाद में क्या करना है"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "today later done open"
+msgstr "आज बाद में हो गया खोलें"
+
+#: PlannerCommands.cs
+msgid "Add a to-do"
+msgstr "काम जोड़ें"
+
+#: PlannerCommands.cs
+msgid "Or type todo and what there is to do, such as todo call the bank tomorrow 4pm"
+msgstr "या todo के बाद काम लिखें, जैसे todo call the bank tomorrow 4pm"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "new add remember"
+msgstr "नया जोड़ें याद"
+
+#: PlannerCommands.cs
+#: PlannerView.cs
+msgid "Calendar"
+msgstr "कैलेंडर"
+
+#: PlannerCommands.cs
+msgid "A month with your to-dos and calendar files"
+msgstr "आपके कामों और कैलेंडर फ़ाइलों वाला महीना"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "month date day events ics planner"
+msgstr "महीना तारीख दिन इवेंट कैलेंडर"
+
+#: PlannerCommands.cs
+msgid "On the to-do list"
+msgstr "कामों की सूची में"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "sticky note notes desktop paper post-it"
+msgstr "स्टिकी नोट डेस्कटॉप पर्ची"
+
+#: PlannerCommands.cs
+msgid "On the desktop, where you put it"
+msgstr "डेस्कटॉप पर, जहाँ आप रखें"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "new add"
+msgstr "नया जोड़ें"
+
+#: PlannerCommands.cs
+msgid "Hide the sticky notes"
+msgstr "स्टिकी नोट छिपाएँ"
+
+#: PlannerCommands.cs
+msgid "All of them, until you ask for them again"
+msgstr "सारे, जब तक आप उन्हें फिर न माँगें"
+
+#: PlannerCommands.cs
+msgid "Where they were"
+msgstr "जहाँ वे थे"
+
+#: PlannerCommands.cs
+msgid "All sticky notes"
+msgstr "सारे स्टिकी नोट"
+
+#: PlannerCommands.cs
+msgid "The ones you put away as well"
+msgstr "वे भी जिन्हें आपने हटाकर रखा है"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "list find open"
+msgstr "सूची ढूँढें खोलें"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: PlannerCommands.cs
+msgctxt "search words"
+msgid "undo delete"
+msgstr "वापस मिटाया"
+
+#: PlannerCommands.cs
+msgid "Add to-do: {text}"
+msgstr "काम जोड़ें: {text}"
+
+#: PlannerCommands.cs
+msgid "{doubt} Press Enter to choose."
+msgstr "{doubt} चुनने के लिए Enter दबाएँ।"
+
+#: PlannerCommands.cs
+msgid "Show or hide the sticky notes"
+msgstr "स्टिकी नोट दिखाएँ या छिपाएँ"
+
+#: PlannerCommands.cs
+msgid "Tick off the to-do that is due"
+msgstr "जिस काम का समय हो गया है, उसे पूरा करें"
+
+#: PlannerCommands.cs
+msgid "Say the to-do that is due again in ten minutes"
+msgstr "जिस काम का समय हो गया है, उसे दस मिनट बाद फिर बताएँ"
+
+#: PlannerModule.cs
+msgid "Planner"
+msgstr "Planner"
+
+#: PlannerModule.cs
+msgid "A to-do list that understands “tomorrow 4pm”, sticky notes, and a month with your calendar files."
+msgstr "कामों की सूची जो “tomorrow 4pm” समझती है, स्टिकी नोट, और आपकी कैलेंडर फ़ाइलों वाला महीना।"
+
+#: PlannerModule.cs
+msgid "Something else has the file open, so Islet cannot read it. Nothing in it is changed, and nothing can be added until it can be read."
+msgstr "फ़ाइल किसी और प्रोग्राम में खुली है, इसलिए Islet उसे पढ़ नहीं पा रहा। उसमें कुछ नहीं बदला गया है, और जब तक वह पढ़ी न जा सके, कुछ जोड़ा नहीं जा सकता।"
+
+#: PlannerModule.cs
+msgid "Islet could not save this. What you see lasts until Islet is closed."
+msgstr "Islet इसे सेव नहीं कर सका। जो दिख रहा है, वह Islet के बंद होने तक ही रहेगा।"
+
+#: PlannerModule.cs
+msgid "The file was damaged, so this is the copy from before the last change. The damaged one is kept as {aside}."
+msgstr "फ़ाइल खराब थी, इसलिए यह आखिरी बदलाव से पहले की कॉपी है। खराब फ़ाइल {aside} नाम से रखी है।"
+
+#: PlannerModule.cs
+msgid "The file was damaged and could not be read. It is kept as {aside}, beside the new one."
+msgstr "फ़ाइल खराब थी और पढ़ी नहीं जा सकी। वह नई फ़ाइल के पास {aside} नाम से रखी है।"
+
+#: PlannerSettingsView.cs
+msgid "WHEN SOMETHING IS DUE"
+msgstr "जब किसी काम का समय हो"
+
+#: PlannerSettingsView.cs
+msgid "A small notice says so once, and stays until you answer it. If the computer was off or asleep, it says so when you are back, and that it is late."
+msgstr "एक छोटी सूचना एक बार बताती है और आपके जवाब तक रुकती है। कंप्यूटर बंद था या स्लीप में था, तो आपके लौटने पर बताती है, और यह भी कि देर हो गई है।"
+
+#: PlannerSettingsView.cs
+msgid "A to-do with a day and no time is said"
+msgstr "जिस काम का दिन है पर समय नहीं, वह बताया जाता है"
+
+#: PlannerSettingsView.cs
+msgid "When a to-do with a day and no time is said"
+msgstr "जिस काम का दिन है पर समय नहीं, वह कब बताया जाए"
+
+#: PlannerSettingsView.cs
+msgid "At {addMinutes}"
+msgstr "{addMinutes} बजे"
+
+#: PlannerSettingsView.cs
+msgid "Never. It is only on the list"
+msgstr "कभी नहीं। वह सिर्फ़ सूची में रहता है"
+
+#: PlannerSettingsView.cs
+msgid "Make a sound, except during Do Not Disturb"
+msgstr "आवाज़ करें, सिवाय जब Do Not Disturb चालू हो"
+
+#: PlannerSettingsView.cs
+msgid "WHERE IT IS KEPT"
+msgstr "यह कहाँ रखा जाता है"
+
+#: PlannerSettingsView.cs
+msgid "To-dos and notes are in two files on this computer, and nowhere else. They are not in Islet's backup, because what you write is yours to move. A file that is damaged is kept beside the new one, never written over."
+msgstr "काम और नोट इसी कंप्यूटर की दो फ़ाइलों में हैं, और कहीं नहीं। वे Islet के बैकअप में नहीं हैं, क्योंकि जो आप लिखते हैं उसे कहाँ ले जाना है, यह आप तय करते हैं। खराब फ़ाइल नई के पास रखी जाती है, उसके ऊपर कभी नहीं लिखा जाता।"
+
+#: PlannerSettingsView.cs
+msgid "Islet could not save this. It lasts until Islet is closed."
+msgstr "Islet इसे सेव नहीं कर सका। यह Islet के बंद होने तक ही रहेगा।"
+
+#: PlannerView.cs
+msgid "Sticky notes"
+msgstr "स्टिकी नोट"
+
+#: PlannerView.cs
+msgid "This is switched off, so nothing here is said or shown. The switch is under Settings, at the top of this page."
+msgstr "यह बंद है, इसलिए यहाँ का कुछ भी बताया या दिखाया नहीं जाता। इसका स्विच इस पेज के ऊपर Settings में है।"
+
+#: PlannerView.cs
+msgid "Try again"
+msgstr "फिर कोशिश करें"
+
+#: PlannerView.cs
+msgid "Try to read the file again"
+msgstr "फ़ाइल को फिर पढ़ने की कोशिश करें"
+
+#: Sentences.cs
+msgid "Which do you mean?"
+msgstr "आपका मतलब कौन सा है?"
+
+#: Sentences.cs
+msgid "That says when, and not what there is to do."
+msgstr "इसमें कब लिखा है, पर क्या करना है यह नहीं।"
+
+#: Sentences.cs
+msgid "Is “{word}” when to do it, or part of what there is to do?"
+msgstr "“{word}” काम का समय है, या काम के शब्दों का हिस्सा?"
+
+#: Sentences.cs
+msgid "That has two times in it."
+msgstr "इसमें दो समय हैं।"
+
+#: Sentences.cs
+msgid "The time and the part of the day do not go together."
+msgstr "समय और दिन का हिस्सा आपस में मेल नहीं खाते।"
+
+#: Sentences.cs
+msgid "That repeats in two ways."
+msgstr "इसमें दोहराने के दो तरीके हैं।"
+
+#: Sentences.cs
+msgid "{written} is a {real}."
+msgstr "{written} को {real} है।"
+
+#: Sentences.cs
+msgid "That has two days in it."
+msgstr "इसमें दो दिन हैं।"
+
+#: Sentences.cs
+msgid "At what time?"
+msgstr "कितने बजे?"
+
+#: Sentences.cs
+msgid "Midnight at the beginning of that day, or at the end of it?"
+msgstr "उस दिन की शुरुआत वाली आधी रात, या अंत वाली?"
+
+#: Sentences.cs
+msgid "That day has gone by."
+msgstr "वह दिन निकल चुका है।"
+
+#: Sentences.cs
+msgid "That time has gone by today."
+msgstr "आज वह समय निकल चुका है।"
+
+#: Sentences.cs
+msgid "That repeats, and has a day in it as well."
+msgstr "यह दोहराया जाता है, और इसमें एक दिन भी है।"
+
+#: Sentences.cs
+msgid "Islet can repeat something every day, on days of the week, every month or every year, and nothing else."
+msgstr "Islet किसी काम को हर दिन, हफ़्ते के चुने हुए दिनों पर, हर महीने या हर साल दोहरा सकता है, और किसी तरह नहीं।"
+
+#: Sentences.cs
+msgid "Which day of that month?"
+msgstr "उस महीने का कौन सा दिन?"
+
+#: Sentences.cs
+msgid "Which day?"
+msgstr "कौन सा दिन?"
+
+#: Sentences.cs
+msgid "There is no such day."
+msgstr "ऐसा कोई दिन नहीं है।"
+
+#: Sentences.cs
+msgid "There is no such time."
+msgstr "ऐसा कोई समय नहीं है।"
+
+#: TodoEngine.cs
+msgid "Undo the change"
+msgstr "बदलाव वापस लें"
+
+#: TodoEngine.cs
+msgid "Undo the tick"
+msgstr "पूरा करना वापस लें"
+
+#: TodoEngine.cs
+msgid "Undo the clearing"
+msgstr "सूची साफ़ करना वापस लें"
+
+#: TodoView.cs
+msgid "What there is to do, and when, such as call the bank tomorrow 4pm"
+msgstr "क्या करना है और कब, जैसे call the bank tomorrow 4pm"
+
+#: TodoView.cs
+msgid "ADD"
+msgstr "जोड़ें"
+
+#: TodoView.cs
+msgid "Add"
+msgstr "जोड़ें"
+
+#: TodoView.cs
+msgid "Add this to-do"
+msgstr "यह काम जोड़ें"
+
+#: TodoView.cs
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: TodoView.cs
+msgid "Cancel the change"
+msgstr "बदलाव रद्द करें"
+
+#: TodoView.cs
+msgid "LIST"
+msgstr "सूची"
+
+#: TodoView.cs
+msgid "Clear what is done"
+msgstr "जो हो गया उसे साफ़ करें"
+
+#: TodoView.cs
+msgid "Such as buy milk, call the bank tomorrow 4pm, or bins every Monday."
+msgstr "जैसे buy milk, call the bank tomorrow 4pm, या bins every Monday."
+
+#: TodoView.cs
+msgid "Adds “{text}”. {when}."
+msgstr "“{text}” जुड़ेगा। {when}।"
+
+#: TodoView.cs
+msgid "Changes it to “{text}”. {when}."
+msgstr "बदलकर “{text}” होगा। {when}।"
+
+#: TodoView.cs
+msgid "As written, with no day"
+msgstr "जैसा लिखा है, बिना दिन के"
+
+#: TodoView.cs
+msgid "{label}: {text}"
+msgstr "{label}: {text}"
+
+#: TodoView.cs
+msgid "Save"
+msgstr "सेव करें"
+
+#: TodoView.cs
+msgid "Save the change to this to-do"
+msgstr "इस काम का बदलाव सेव करें"
+
+#: TodoView.cs
+msgid "Later"
+msgstr "बाद में"
+
+#: TodoView.cs
+msgid "Undo"
+msgstr "पूर्ववत करें"
+
+#: TodoView.cs
+msgid "Nothing with a day after today."
+msgstr "आज के बाद के दिन वाला कोई काम नहीं।"
+
+#: TodoView.cs
+msgid "Nothing has been ticked off."
+msgstr "अभी कुछ पूरा नहीं किया गया है।"
+
+#: TodoView.cs
+msgid "Nothing for today."
+msgstr "आज के लिए कुछ नहीं।"
+
+#: TodoView.cs
+msgid "The newest {mostDoneShown} of {doneCount}."
+msgstr "{doneCount} में से सबसे नए {mostDoneShown}।"
+
+#: TodoView.cs
+msgid "Late: {under}"
+msgstr "देर: {under}"
+
+#: TodoView.cs
+msgid "Change"
+msgstr "बदलें"
+
+#: TodoView.cs
+msgid "Change: {text}"
+msgstr "बदलें: {text}"
+
+#: TodoView.cs
+msgid "Moved to {to} of {of}."
+msgstr "{of} में से {to} नंबर पर आ गया।"
+
+#: TodoView.cs
+msgid "Move {text}: drag it, or press the up and down arrows"
+msgstr "{text} को हटाएँ: खींचें, या ऊपर और नीचे के तीर दबाएँ"
+
+#: TodoView.cs
+msgid "Drag, or press the up and down arrows"
+msgstr "खींचें, या ऊपर और नीचे के तीर दबाएँ"
+
+#: Wording.cs
+msgid "Tomorrow"
+msgstr "कल (आने वाला)"
+
+#: Wording.cs
+msgid "Yesterday"
+msgstr "कल (बीता हुआ)"
+
+#: Wording.cs
+msgid "Today at {clock}"
+msgstr "आज {clock} बजे"
+
+#: Wording.cs
+msgid "Tomorrow at {clock}"
+msgstr "कल (आने वाला) {clock} बजे"
+
+#: Wording.cs
+msgctxt "next to tomorrow, which some languages have the same word for"
+msgid "Yesterday at {clock}"
+msgstr "कल (बीता हुआ) {clock} बजे"
+
+#: Wording.cs
+msgid "{day} at {clock}"
+msgstr "{day}, {clock} बजे"
+
+#: Wording.cs
+msgid "every day"
+msgstr "हर दिन"
+
+#: Wording.cs
+msgid "Monday to Friday"
+msgstr "सोमवार से शुक्रवार"
+
+#: Wording.cs
+msgid "every {days}"
+msgstr "हर {days}"
+
+#: Wording.cs
+msgid "every month on day {day}, or the last day of a shorter one"
+msgstr "हर महीने की {day} तारीख को, या छोटे महीने के आखिरी दिन"
+
+#: Wording.cs
+msgid "every month on day {day}"
+msgstr "हर महीने की {day} तारीख को"
+
+#: Wording.cs
+msgid "every year on {date}"
+msgstr "हर साल {date} को"
+
+#: Wording.cs
+msgid "No day, just on the list"
+msgstr "कोई दिन नहीं, बस सूची में"
+
+#: Wording.cs
+msgid "{when}, then {again}"
+msgstr "{when}, फिर {again}"
+
+#: Wording.cs
+msgid "Late: this was due {when}."
+msgstr "देर: इसका समय {when} था।"
+
+#: Wording.cs
+msgid "Due today."
+msgstr "आज का काम।"
+
+#: Wording.cs
+msgid "Due {when}."
+msgstr "इसका समय {when} है।"
+
+#: Wording.cs
+msgid "It has come round {times} time without being ticked off."
+msgid_plural "It has come round {times} times without being ticked off."
+msgstr[0] "यह बिना पूरा हुए {times} बार आ चुका है।"
+msgstr[1] "यह बिना पूरा हुए {times} बार आ चुका है।"
+
+#: Wording.cs
+msgctxt "middle of a sentence"
+msgid "today"
+msgstr "आज"
+
+#: Wording.cs
+msgid "yesterday"
+msgstr "कल (बीता हुआ)"
+
+#: Wording.cs
+msgid "on {day}"
+msgstr "{day} को"
+
+#: Wording.cs
+msgid "today at {clock}"
+msgstr "आज {clock} बजे"
+
+#: Wording.cs
+msgid "yesterday at {clock}"
+msgstr "कल (बीता हुआ) {clock} बजे"
+
+#: Wording.cs
+msgid "on {day} at {clock}"
+msgstr "{day} को {clock} बजे"
