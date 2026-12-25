@@ -86,6 +86,10 @@ msgid "This only reads names and sizes. Nothing is opened, downloaded or changed
 msgstr "यह केवल नाम और आकार पढ़ता है। न कुछ खोला जाता है, न डाउनलोड होता है, न बदला जाता है। जो मिलता है वह मेमोरी में रहता है, और यह विंडो बंद करते ही भुला दिया जाता है।"
 
 #: DiskView.cs
+msgid "To clear caches and what removed apps left behind, use the Disk space page in Upkeep."
+msgstr "कैश और हटाए गए ऐप की बची चीज़ें साफ़ करने के लिए Upkeep का Disk space पेज इस्तेमाल करें।"
+
+#: DiskView.cs
 msgid "WHAT TAKES THE SPACE"
 msgstr "जगह किसने घेरी है"
 
@@ -618,12 +622,12 @@ msgid "See what is using your disk and your memory, as a map you can click into.
 msgstr "देखें कि आपकी डिस्क और मेमोरी कौन इस्तेमाल कर रहा है, एक नक़्शे पर जिसके अंदर जाया जा सकता है। आप जो हटाते हैं वह रीसायकल बिन में जाता है।"
 
 #: StorageModule.cs
-msgid "What is using the disk"
-msgstr "डिस्क कौन इस्तेमाल कर रहा है"
+msgid "Map a drive or a folder"
+msgstr "किसी ड्राइव या फ़ोल्डर का नक़्शा"
 
 #: StorageModule.cs
-msgid "A map of the biggest folders and files"
-msgstr "सबसे बड़े फ़ोल्डरों और फ़ाइलों का नक़्शा"
+msgid "The biggest folders and files, wherever they are"
+msgstr "सबसे बड़े फ़ोल्डर और फ़ाइलें, चाहे वे कहीं भी हों"
 
 #. Words somebody might search for this by, separated by spaces. The English ones go on working.
 #: StorageModule.cs

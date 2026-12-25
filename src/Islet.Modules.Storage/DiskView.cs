@@ -101,6 +101,9 @@ internal sealed class DiskView : UserControl
         start.Children.Add(_bar);
         start.Children.Add(Look.Hint(Tr("This only reads names and sizes. Nothing is opened, downloaded or changed. What it finds is kept in memory, and forgotten when you close this window.")));
 
+        // Only pointed to: what may be cleared, and what that costs, is decided in one place.
+        start.Children.Add(Look.Hint(Tr("To clear caches and what removed apps left behind, use the Disk space page in Upkeep.")));
+
         // ---- what was found ----
 
         var found = Look.Card(root, Tr("WHAT TAKES THE SPACE"));

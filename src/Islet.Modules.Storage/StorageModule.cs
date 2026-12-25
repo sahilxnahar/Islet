@@ -75,7 +75,8 @@ public sealed class StorageModule : IModule, IWorkspaceModule, IOffersCommands
     /// <summary>What the command palette can ask for. It opens the pages, and changes nothing.</summary>
     public IEnumerable<ModuleCommand> Commands()
     {
-        yield return Opens(StoragePage.Disk, "storage.disk", Tr("What is using the disk"), Tr("A map of the biggest folders and files"), "\uEB05",
+        // Upkeep has "See what is using the disk", which is another page.
+        yield return Opens(StoragePage.Disk, "storage.disk", Tr("Map a drive or a folder"), Tr("The biggest folders and files, wherever they are"), "\uEB05",
             TrKeywords("storage space full drive folder size big largest treemap treesize windirstat wiztree free"));
         yield return Opens(StoragePage.Memory, "storage.memory", Tr("What is using the memory"), Tr("Each program, with all of its processes together"), "\uE950",
             TrKeywords("ram memory slow task manager programs processes browser tabs usage"));

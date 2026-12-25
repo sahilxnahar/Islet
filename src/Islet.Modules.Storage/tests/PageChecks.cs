@@ -103,6 +103,7 @@ internal static partial class Checks
         module.Start();
         var view = (StorageView)module.CreateWorkspaceView();
         Check("nothing is looked at by itself", view.Disk!.Scan is null && !Said(view).Contains("WHAT TAKES THE SPACE", StringComparison.Ordinal));
+        Check("for clearing caches it points to Upkeep", Said(view).Contains("the Disk space page in Upkeep", StringComparison.Ordinal));
         var window = Around(view);
         var disk = Looked(view, box);
         Check("it says what it found", Said(disk).Contains("Done: 4 files in 3 folders, 768 KB.", StringComparison.Ordinal), Said(disk));

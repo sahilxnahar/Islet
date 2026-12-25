@@ -6,6 +6,11 @@ it. Off by default, because it can move files away, and because Upkeep already c
 Switched on, it does nothing by itself: no watcher, no index, no timer. A drive is looked at when a button is
 pressed, and the memory page reads only while it can be seen.
 
+**Not the same as Upkeep's Disk space page.** That one measures a fixed list of known places, such as caches, build
+output and what removed apps left behind, and can clear some of them. This one answers "where did it all go?" for any drive or
+folder, knows nothing about what is safe to clear, and points there for that. The two figures for one folder can
+differ: Upkeep adds up how long the files are, and this what they take on the disk, with hard links counted once.
+
 ---
 
 ## The disk
