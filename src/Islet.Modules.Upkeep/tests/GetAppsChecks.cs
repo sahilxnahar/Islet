@@ -102,6 +102,17 @@ internal static class GetAppsChecks
         check("an app put into a list is in it, once", added is { Ids: ["VideoLAN.VLC", "Git.Git"] });
         check("and what was there stays", added?.Refused == 4);
 
+        // VLC is here and the export did not know. Only what it did not know is asked for.
+        var askedFor = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var told = 0;
+        var here = WingetRunner.InstalledOf(
+            ["Git.Git", "VideoLAN.VLC", "Not.Here"],
+            new HashSet<string>(["git.git", "Other.App"], StringComparer.OrdinalIgnoreCase),
+            id => { askedFor.Add(id); return id == "VideoLAN.VLC"; },
+            (_, of) => { if (of == 2) Interlocked.Increment(ref told); });
+        check("an app the export missed is found by asking", here.SetEquals(["Git.Git", "VideoLAN.VLC"]));
+        check("and only those it missed are asked for", askedFor.Order().SequenceEqual(["Not.Here", "VideoLAN.VLC"]) && told == 2);
+
         check("a list of nothing is a list", AppList.Read("""{"Sources":[]}""") is { Ids.Count: 0, Refused: 0 });
     }
 }

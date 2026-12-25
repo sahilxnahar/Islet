@@ -522,6 +522,8 @@ id once more before it is installed.
 **The saved list** is winget's own export format, so `winget import` reads it too. The
 apps the export gives up on are each asked for by name, and only an exact name counts.
 Here that was 84 names, one app found (VLC), 65 in the list, 14 seconds.
+When a list is opened, the packages the export does not know are asked for by id, a few
+at once, or that same list would offer VLC again on the PC it was saved on.
 
 **A list is a file from somewhere else.** `AppList` takes only ids that look like ids,
 only from winget's own source whatever the file says, and never one that starts with a

@@ -6,7 +6,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
 using Islet.Core;
 using Islet.Shared;
 
@@ -34,7 +33,6 @@ internal sealed class ItemList : ListBox
         {
             if (!_filling) Chosen?.Invoke((SelectedItem as Row)?.Item);
         };
-        AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => FindPointer()));
         MouseDoubleClick += (_, e) =>
         {
             if (e.ChangedButton == MouseButton.Left && (e.OriginalSource as DependencyObject) is { } on && ContainerFromElement(on) is Row row) Open(row);
@@ -68,16 +66,6 @@ internal sealed class ItemList : ListBox
         }
 
         base.OnKeyDown(e);
-    }
-
-    /// <summary>
-    /// Has Windows' pointer looked for again once the rows are in their places. A turn of the wheel is
-    /// given to the row the pointer was last seen on, and with a hand that keeps still that can be one
-    /// that has been scrolled or moved away since. It is in no list any more, and the turn was lost.
-    /// </summary>
-    private void FindPointer()
-    {
-        if (IsVisible) Dispatcher.BeginInvoke(DispatcherPriority.Input, Mouse.Synchronize);
     }
 
     private void Open(Row row)
@@ -140,7 +128,6 @@ internal sealed class ItemList : ListBox
             _filling = false;
         }
 
-        FindPointer();
         if (SelectedItem is null) Chosen?.Invoke(null);
     }
 

@@ -456,7 +456,12 @@ internal sealed class InstallView : UserControl, IRetainsWork, IDisposable
 
             if (list is null) return () => _listStatus.Text = "That file is not a list of apps.";
 
-            var here = Here(token);
+            var here = WingetRunner.InstalledOf(
+                list.Ids,
+                Here(token),
+                id => WingetRunner.IsInstalled(id, token),
+                (at, of) => Dispatcher.BeginInvoke(() => { if (_busy) _listStatus.Text = $"Looking for the apps on this PC: {at} of {of}\u2026"; }),
+                token);
             var offers = list.Ids.Select(id => new Offer(id, id, "", here.Contains(id))).OrderBy(o => o.IsHere).ToList();
 
             return () =>

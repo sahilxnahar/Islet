@@ -60,6 +60,17 @@ internal static class Program
             return 0;
         }
 
+        // What a saved list says of this PC when it is opened again.
+        if (ArgValue(args, "--open-list") is { } saved && AppList.Read(File.ReadAllText(saved)) is { } opened)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var known = WingetRunner.InstalledPackages() ?? [];
+            var here = WingetRunner.InstalledOf(opened.Ids, known, id => WingetRunner.IsInstalled(id), null);
+            Console.WriteLine($"{opened.Ids.Count} apps, {opened.Ids.Count(known.Contains)} known at once, {here.Count} here, {clock.Elapsed.TotalSeconds:F1} s");
+            foreach (var id in opened.Ids.Where(id => !here.Contains(id))) Console.WriteLine($"  not here: {id}");
+            return 0;
+        }
+
         var clean = ArgValue(args, "--clean");
         if (clean is not null) return Clean(clean);
 

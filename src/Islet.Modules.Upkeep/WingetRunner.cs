@@ -331,6 +331,31 @@ internal static class WingetRunner
         AppList.IsPackageId(id) && Confirm(id, "winget", cancel).Exists;
 
     /// <summary>
+    /// Which packages of a list are on this PC. Those the export knew nothing of are asked for
+    /// one by one, a few at once, or a list saved here and opened here would offer VLC again.
+    /// </summary>
+    /// <param name="ask">Whether one package is here, by its id.</param>
+    internal static HashSet<string> InstalledOf(
+        IReadOnlyList<string> ids, IReadOnlySet<string> known, Func<string, bool> ask, Action<int, int>? progress, CancellationToken cancel = default)
+    {
+        var here = new HashSet<string>(ids.Where(known.Contains), StringComparer.OrdinalIgnoreCase);
+        var unknown = ids.Where(id => !here.Contains(id)).ToList();
+        var asked = 0;
+
+        Parallel.ForEach(unknown, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancel }, id =>
+        {
+            if (ask(id))
+            {
+                lock (here) here.Add(id);
+            }
+
+            progress?.Invoke(Interlocked.Increment(ref asked), unknown.Count);
+        });
+
+        return here;
+    }
+
+    /// <summary>
     /// The list for another PC, whole. <c>export</c> says which apps it could not
     /// match; each of those is then asked for by name, a few at once, and the ones
     /// winget does know are put in. Measured here: 64 apps from the export, 84 names it
