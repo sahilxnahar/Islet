@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.FocusGuard</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The checks and the harness are programs of their own. -->
+    <Compile Remove="tests\**;harness\**" />
+    <None Remove="tests\**;harness\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
+    <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
+    <Compile Include="..\Shared\Quiet.cs" Link="Shared\Quiet.cs" />
+
+    <!-- Which program is in front, and what is going on, are asked elsewhere in Islet already. The same
+         source, and not a copy that would come to answer differently. -->
+    <Compile Include="..\Islet.Modules.Usage\Desk.cs;..\Islet.Modules.Usage\ProgramNames.cs" Link="FromUsage\%(Filename)%(Extension)" />
+    <Compile Include="..\Islet.Modules.EyeBreaks\WindowsWorld.cs;..\Islet.Modules.EyeBreaks\BreakEngine.cs;..\Islet.Modules.EyeBreaks\EyeBreakOptions.cs" Link="FromEyeBreaks\%(Filename)%(Extension)" />
+    <Compile Include="..\Islet.Core\Audio\CoreAudio.cs" Link="FromCore\CoreAudio.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
+    <!-- Where a Pomodoro block says that it is on. -->
+    <ProjectReference Include="..\Islet.Modules.DynamicIsland\Islet.Modules.DynamicIsland.csproj" />
+  </ItemGroup>
+
+  <!-- Its text can be translated. Last, because it asks whether this is a WPF project. -->
+  <Import Project="..\Islet.Core\Languages\Languages.targets" />
+
+</Project>

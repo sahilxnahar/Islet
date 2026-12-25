@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: windows of its own put away on a desktop nobody sees, the notice
+    for a second, what it costs, and pictures of the notices and the page drawn off
+    the screen. It changes no setting, and ends by itself.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.FocusGuard.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.FocusGuard.Harness</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.FocusGuard.csproj" />
+  </ItemGroup>
+
+</Project>

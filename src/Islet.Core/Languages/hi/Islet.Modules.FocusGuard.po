@@ -1,0 +1,338 @@
+# Islet in Hindi: the text of Islet.Modules.FocusGuard.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. Written with everyday words in mind. If something
+# reads oddly, it probably is odd: please change it.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: FocusGuardCommands.cs
+#: GuardNotice.cs
+msgid "Back to work"
+msgstr "काम पर वापस"
+
+#: FocusGuardCommands.cs
+msgid "Puts the app that distracts you away. It stays open"
+msgstr "ध्यान भटकाने वाले ऐप को हटाकर रखता है। वह खुला रहता है"
+
+#: FocusGuardCommands.cs
+msgid "Five minutes with this app"
+msgstr "इस ऐप के साथ पाँच मिनट"
+
+#: FocusGuardCommands.cs
+msgid "Then it is asked about again"
+msgstr "फिर इसके बारे में दोबारा पूछा जाएगा"
+
+#: FocusGuardCommands.cs
+msgid "Allow this app for the block"
+msgstr "इस ब्लॉक के लिए यह ऐप चलने दें"
+
+#: FocusGuardCommands.cs
+msgid "Until the block is over"
+msgstr "ब्लॉक खत्म होने तक"
+
+#: FocusGuardCommands.cs
+#: GuardNotice.cs
+msgid "Stop guarding this focus block"
+msgstr "इस फ़ोकस ब्लॉक में नज़र रखना बंद करें"
+
+#: FocusGuardCommands.cs
+msgid "Ends the block"
+msgstr "ब्लॉक खत्म करता है"
+
+#: FocusGuardCommands.cs
+msgid "The Pomodoro goes on"
+msgstr "Pomodoro चलता रहेगा"
+
+#: FocusGuardCommands.cs
+msgid "Choose the apps that distract you"
+msgstr "वे ऐप चुनें जो आपका ध्यान भटकाते हैं"
+
+#: FocusGuardCommands.cs
+msgid "The Focus guard page"
+msgstr "Focus guard का पेज"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: FocusGuardCommands.cs
+msgctxt "search words"
+msgid "focus guard block distraction apps list"
+msgstr "फ़ोकस ध्यान भटकाना ब्लॉक ऐप सूची"
+
+#: FocusGuardCommands.cs
+msgid "Guard my focus for {minutes} minute"
+msgid_plural "Guard my focus for {minutes} minutes"
+msgstr[0] "{minutes} मिनट मेरे फ़ोकस पर नज़र रखें"
+msgstr[1] "{minutes} मिनट मेरे फ़ोकस पर नज़र रखें"
+
+#: FocusGuardCommands.cs
+msgid "Asks about the apps that distract you when one comes to the front"
+msgstr "ध्यान भटकाने वाला ऐप सामने आए तो उसके बारे में पूछता है"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: FocusGuardCommands.cs
+msgctxt "search words"
+msgid "focus guard block distraction apps concentrate work"
+msgstr "फ़ोकस ध्यान भटकाना ब्लॉक ऐप काम एकाग्रता"
+
+#: FocusGuardCommands.cs
+msgid "Start or stop guarding my focus"
+msgstr "मेरे फ़ोकस पर नज़र रखना शुरू या बंद करें"
+
+#: FocusGuardCommands.cs
+msgid "Back to work: put the app that distracts me away"
+msgstr "काम पर वापस: ध्यान भटकाने वाले ऐप को हटाकर रखें"
+
+#: FocusGuardCommands.cs
+msgid "Five minutes with the app that is asked about"
+msgstr "जिस ऐप के बारे में पूछा गया है, उसके साथ पाँच मिनट"
+
+#: FocusGuardCommands.cs
+msgid "Allow the app that is asked about for the block"
+msgstr "जिस ऐप के बारे में पूछा गया है, उसे इस ब्लॉक के लिए चलने दें"
+
+#: FocusGuardModule.cs
+msgid "Focus guard"
+msgstr "Focus guard"
+
+#: FocusGuardModule.cs
+msgid "Pick the apps that distract you. During a focus block it offers to put one away when it comes to the front."
+msgstr "वे ऐप चुनें जो आपका ध्यान भटकाते हैं। फ़ोकस ब्लॉक के दौरान उनमें से कोई सामने आए, तो यह उसे हटाकर रखने के लिए पूछता है।"
+
+#: FocusGuardModule.cs
+msgid "The block is on, but no apps are chosen yet. Choose them on the Focus guard page."
+msgstr "ब्लॉक चालू है, पर अभी कोई ऐप नहीं चुना गया है। Focus guard के पेज पर चुनें।"
+
+#: FocusGuardSettingsView.cs
+msgid "FOCUS BLOCK"
+msgstr "फ़ोकस ब्लॉक"
+
+#: FocusGuardSettingsView.cs
+msgid "APPS THAT DISTRACT YOU"
+msgstr "ध्यान भटकाने वाले ऐप"
+
+#: FocusGuardSettingsView.cs
+msgid "Add one that is open"
+msgstr "खुला हुआ ऐप जोड़ें"
+
+#: FocusGuardSettingsView.cs
+msgid "Show the apps that are open, to choose from"
+msgstr "जो ऐप खुले हैं उन्हें दिखाएँ, ताकि आप चुन सकें"
+
+#: FocusGuardSettingsView.cs
+msgid "Choose a program file"
+msgstr "प्रोग्राम की फ़ाइल चुनें"
+
+#: FocusGuardSettingsView.cs
+msgid "Choose the file of a program that is not open"
+msgstr "जो प्रोग्राम खुला नहीं है, उसकी फ़ाइल चुनें"
+
+#: FocusGuardSettingsView.cs
+msgid "Single websites cannot be blocked. That needs an administrator or an extension in the browser, and Islet is neither. You can choose the whole browser."
+msgstr "अलग-अलग वेबसाइट रोकी नहीं जा सकतीं। उसके लिए एडमिनिस्ट्रेटर या ब्राउज़र का एक्सटेंशन चाहिए, और Islet दोनों में से कुछ नहीं है। आप पूरा ब्राउज़र चुन सकते हैं।"
+
+#: FocusGuardSettingsView.cs
+msgid "WHEN ONE COMES TO THE FRONT"
+msgstr "जब उनमें से कोई सामने आए"
+
+#: FocusGuardSettingsView.cs
+msgid "A small notice offers Back to work, which puts the app on the taskbar, Five minutes, or Allow for this block. Nothing is ever closed, and nothing you typed is lost."
+msgstr "एक छोटी सूचना तीन रास्ते देती है: “काम पर वापस”, जो ऐप को टास्कबार पर रख देता है, “पाँच मिनट”, या “इस ब्लॉक के लिए चलने दें”। कुछ भी बंद नहीं किया जाता, और आपका लिखा हुआ कुछ नहीं खोता।"
+
+#: FocusGuardSettingsView.cs
+msgid "Put it away at once, and say so"
+msgstr "उसे तुरंत हटाकर रखें, और बता दें"
+
+#: FocusGuardSettingsView.cs
+msgid "when it leaves you alone"
+msgstr "यह आपको कब नहीं टोकता"
+
+#: FocusGuardSettingsView.cs
+msgid "It leaves an app alone while you are on a call, while anything has the whole screen, during a presentation, and while the app has a question open. A question that an app draws inside its own window cannot be told apart from the rest of it."
+msgstr "जब आप कॉल पर हों, जब किसी चीज़ ने पूरी स्क्रीन ली हो, जब प्रेज़ेंटेशन चल रहा हो, या जब ऐप कुछ पूछ रहा हो, तब यह ऐप को नहीं छेड़ता। जो सवाल ऐप अपनी ही विंडो के अंदर दिखाता है, उसे बाकी विंडो से अलग नहीं पहचाना जा सकता।"
+
+#: FocusGuardSettingsView.cs
+msgid "It never touches Islet or Windows itself, such as folders, Settings and Task Manager."
+msgstr "यह Islet या Windows के अपने हिस्सों को कभी नहीं छेड़ता, जैसे फ़ोल्डर, Settings और Task Manager।"
+
+#: FocusGuardSettingsView.cs
+msgid "It looks at which app is in front only during a block, and keeps no list of what you opened."
+msgstr "कौन सा ऐप सामने है, यह सिर्फ़ ब्लॉक के दौरान देखा जाता है, और आपने क्या खोला इसकी कोई सूची नहीं रखी जाती।"
+
+#: FocusGuardSettingsView.cs
+msgid "Islet could not save this. It lasts until Islet is closed."
+msgstr "Islet इसे सेव नहीं कर सका। यह Islet के बंद होने तक ही रहेगा।"
+
+#: FocusGuardSettingsView.cs
+#: GuardNotice.cs
+msgid "Stop the block"
+msgstr "ब्लॉक बंद करें"
+
+#: FocusGuardSettingsView.cs
+msgid "Stop for this block"
+msgstr "इस ब्लॉक के लिए बंद करें"
+
+#: FocusGuardSettingsView.cs
+msgid "Stop guarding this Pomodoro block. The Pomodoro goes on"
+msgstr "इस Pomodoro ब्लॉक में नज़र रखना बंद करें। Pomodoro चलता रहेगा"
+
+#: FocusGuardSettingsView.cs
+msgid "Length"
+msgstr "अवधि"
+
+#: FocusGuardSettingsView.cs
+msgid "How long a block started here is"
+msgstr "यहाँ शुरू किया गया ब्लॉक कितना लंबा हो"
+
+#: FocusGuardSettingsView.cs
+msgid "Start a block"
+msgstr "ब्लॉक शुरू करें"
+
+#: FocusGuardSettingsView.cs
+msgid "Start a focus block of this length"
+msgstr "इतनी अवधि का फ़ोकस ब्लॉक शुरू करें"
+
+#: FocusGuardSettingsView.cs
+msgid "None yet. A focus block does nothing until you choose one."
+msgstr "अभी कोई नहीं। जब तक आप कोई ऐप न चुनें, फ़ोकस ब्लॉक कुछ नहीं करता।"
+
+#: FocusGuardSettingsView.cs
+msgid "Remove"
+msgstr "हटाएँ"
+
+#: FocusGuardSettingsView.cs
+msgid "Remove {name} from the list"
+msgstr "{name} को सूची से हटाएँ"
+
+#: FocusGuardSettingsView.cs
+msgid "Nothing else is open that could be added."
+msgstr "जोड़ने लायक और कुछ खुला नहीं है।"
+
+#: FocusGuardSettingsView.cs
+msgid "Add"
+msgstr "जोड़ें"
+
+#: FocusGuardSettingsView.cs
+msgid "Add {name} to the list"
+msgstr "{name} को सूची में जोड़ें"
+
+#: FocusGuardSettingsView.cs
+msgid "Choose a program"
+msgstr "प्रोग्राम चुनें"
+
+#: FocusGuardSettingsView.cs
+msgid "Programs"
+msgstr "प्रोग्राम"
+
+#: FocusGuardSettingsView.cs
+msgid "That cannot be on the list."
+msgstr "इसे सूची में नहीं रखा जा सकता।"
+
+#: FocusGuardSettingsView.cs
+msgid "{mostPrograms} apps are as many as fit on the list."
+msgstr "सूची में {mostPrograms} से ज़्यादा ऐप नहीं आ सकते।"
+
+#: FocusGuardSettingsView.cs
+msgid "{name} is part of Windows or of Islet, and is never put away."
+msgstr "{name} Windows या Islet का हिस्सा है, और उसे कभी हटाकर नहीं रखा जाता।"
+
+#: FocusGuardSettingsView.cs
+msgid "{name} is on the list."
+msgstr "{name} सूची में है।"
+
+#: GuardNotice.cs
+msgid "Islet: focus guard"
+msgstr "Islet: focus guard"
+
+#: GuardNotice.cs
+msgid "{name} is put away"
+msgstr "{name} को हटाकर रख दिया गया है"
+
+#: GuardNotice.cs
+msgid "Back to work: put {name} away. It stays open"
+msgstr "काम पर वापस: {name} को हटाकर रखें। वह खुला रहेगा"
+
+#: GuardNotice.cs
+msgid "Five minutes"
+msgstr "पाँच मिनट"
+
+#: GuardNotice.cs
+msgid "Five minutes with {name}"
+msgstr "{name} के साथ पाँच मिनट"
+
+#: GuardNotice.cs
+msgid "Allow for this block"
+msgstr "इस ब्लॉक के लिए चलने दें"
+
+#: GuardNotice.cs
+msgid "Allow {name} for this block"
+msgstr "{name} को इस ब्लॉक के लिए चलने दें"
+
+#: GuardNotice.cs
+msgid "The focus block is over"
+msgstr "फ़ोकस ब्लॉक खत्म हो गया"
+
+#: GuardNotice.cs
+msgid "Nothing is guarded now."
+msgstr "अब किसी चीज़ पर नज़र नहीं है।"
+
+#: Wording.cs
+msgid "{minutes} minute"
+msgid_plural "{minutes} minutes"
+msgstr[0] "{minutes} मिनट"
+msgstr[1] "{minutes} मिनट"
+
+#: Wording.cs
+msgid "You chose this as a distraction, and a focus block is on."
+msgstr "आपने इसे ध्यान भटकाने वाला ऐप चुना था, और फ़ोकस ब्लॉक चालू है।"
+
+#: Wording.cs
+msgid "You asked for that during a focus block. It is still open, on the taskbar."
+msgstr "आपने फ़ोकस ब्लॉक के लिए यही कहा था। यह अब भी खुला है, टास्कबार पर।"
+
+#: Wording.cs
+msgid "Windows did not let Islet put it away. It may be running as administrator, or have no minimise button."
+msgstr "Windows ने Islet को इसे हटाने नहीं दिया। हो सकता है यह एडमिनिस्ट्रेटर के रूप में चल रहा हो, या इसमें छोटा करने का बटन न हो।"
+
+#: Wording.cs
+msgid "Switch the module on to use this."
+msgstr "इसे काम में लेने के लिए मॉड्यूल चालू करें।"
+
+#: Wording.cs
+msgid "Stopped for this Pomodoro block. It starts again with the next one."
+msgstr "इस Pomodoro ब्लॉक के लिए बंद है। अगले ब्लॉक के साथ फिर शुरू होगा।"
+
+#: Wording.cs
+msgid "No focus block is on, so nothing is watched."
+msgstr "कोई फ़ोकस ब्लॉक चालू नहीं है, इसलिए कुछ नहीं देखा जा रहा।"
+
+#: Wording.cs
+msgid "The Pomodoro block is paused, or another timer hides it, so nothing is watched."
+msgstr "Pomodoro ब्लॉक रुका हुआ है, या कोई और टाइमर उसे छिपा रहा है, इसलिए कुछ नहीं देखा जा रहा।"
+
+#: Wording.cs
+msgid "A block is on. The app in front is left alone, because a program has the whole screen."
+msgstr "ब्लॉक चालू है। सामने वाले ऐप को नहीं छेड़ा जा रहा, क्योंकि किसी प्रोग्राम ने पूरी स्क्रीन ली हुई है।"
+
+#: Wording.cs
+msgid "A block is on. The app in front is left alone, because you are on a call."
+msgstr "ब्लॉक चालू है। सामने वाले ऐप को नहीं छेड़ा जा रहा, क्योंकि आप कॉल पर हैं।"
+
+#: Wording.cs
+msgid "A block is on. The app in front is left alone, because it is asking something."
+msgstr "ब्लॉक चालू है। सामने वाले ऐप को नहीं छेड़ा जा रहा, क्योंकि वह कुछ पूछ रहा है।"
+
+#: Wording.cs
+msgid "A Pomodoro block is on, and the apps below are guarded."
+msgstr "Pomodoro ब्लॉक चालू है, और नीचे के ऐप पर नज़र है।"
+
+#: Wording.cs
+msgid "A block is on until {until}."
+msgstr "ब्लॉक {until} तक चालू है।"
