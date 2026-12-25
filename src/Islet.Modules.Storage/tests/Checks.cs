@@ -38,7 +38,7 @@ internal static partial class Checks
             SeenChecks, KindChecks, ListChecks, RemovedChecks, CompareChecks,
             MapChecks, FoldChecks, WordingChecks, GroupChecks, AddUpChecks, ThisPcChecks, CloseChecks,
             PlaceChecks, BinChecks, RemoverChecks,
-            ModuleChecks, DiskPageChecks, RemovePageChecks, ForgetChecks, MemoryPageChecks, NameChecks, SourceChecks,
+            ModuleChecks, DiskPageChecks, RemovePageChecks, ForgetChecks, MemoryPageChecks, ScrollChecks, NameChecks, SourceChecks,
         ];
 
         foreach (var section in sections) Run(section);

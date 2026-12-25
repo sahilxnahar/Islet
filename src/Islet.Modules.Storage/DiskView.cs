@@ -60,6 +60,9 @@ internal sealed class DiskView : UserControl
 
     private DiskScan? _scan;
     private DriveUse? _drive;
+
+    /// <summary>What was chosen when the looking began, as it is in the box.</summary>
+    private string? _looked;
     private DispatcherTimer? _tick;
     private int _at;
     private DiskList _list = DiskList.Folders;
@@ -190,6 +193,7 @@ internal sealed class DiskView : UserControl
         _pair.List.Opened += Go;
         _pair.List.Up += Up;
         _pair.Map.Opened += Go;
+        _where.SelectionChanged += (_, _) => NameLook();
         ShowState();
     }
 
@@ -270,6 +274,7 @@ internal sealed class DiskView : UserControl
         Clear();
         _drive = Disk.IsDrive(root) ? DriveUse.Of(root) : null;
         _scan = new DiskScan(root);
+        _looked = chosen;
         _at = 0;
         _moved = 0;
         _kind = null;
@@ -311,6 +316,13 @@ internal sealed class DiskView : UserControl
     /// <summary>The window was closed, or the feature switched off.</summary>
     internal void Forget() => Clear();
 
+    /// <summary>Again only for the place that is on show: another one has not been looked at yet.</summary>
+    private void NameLook()
+    {
+        _look.Content = _scan is not null && _where.SelectedItem is ComboBoxItem { Tag: string chosen } && chosen == _looked ? Tr("Look again") : Tr("Look at it");
+        AutomationProperties.SetName(_look, (string)_look.Content);
+    }
+
     private void ShowState()
     {
         var running = _scan is { State: ScanState.Running };
@@ -319,8 +331,7 @@ internal sealed class DiskView : UserControl
         ShowIf(_results, _scan is not null);
         ShowIf(_aside, _scan is not null);
         ShowIf(_bar, running && _drive is not null);
-        _look.Content = _scan is null ? Tr("Look at it") : Tr("Look again");
-        AutomationProperties.SetName(_look, (string)_look.Content);
+        NameLook();
         if (_scan is not { } scan)
         {
             _progress.Visibility = Visibility.Collapsed;
@@ -330,12 +341,13 @@ internal sealed class DiskView : UserControl
         var tally = scan.Tree.Tally;
         if (_drive is { Used: > 0 } drive) _bar.Value = Math.Min(1, (double)tally.Size / drive.Used);
         var files = Wording.Files(tally.Files);
+        var folders = Plural(tally.Folders, "1 folder", $"{Wording.Count(tally.Folders)} folders");
         var text = scan.State switch
         {
             ScanState.Running => Tr($"Looking: {files} so far, {Wording.Size(tally.Size)}. You can use what is below already."),
             ScanState.Stopped => Tr($"Stopped after {files}, {Wording.Size(tally.Size)}. The rest was not looked at, so the figures are too small."),
             ScanState.Failed => Tr("Something went wrong while looking. The figures are not complete."),
-            _ => Tr($"Done: {files} in {Wording.Count(tally.Folders)} folders, {Wording.Size(tally.Size)}."),
+            _ => Tr($"Done: {files} in {folders}, {Wording.Size(tally.Size)}."),
         };
 
         // While it runs a screen reader would say every figure that goes by.
@@ -392,7 +404,7 @@ internal sealed class DiskView : UserControl
         };
         _hint.Text = _list switch
         {
-            DiskList.Folders => Tr("The bigger a piece, the more of the disk it takes up. Press a folder to look inside it."),
+            DiskList.Folders => Tr("The bigger a piece, the more of the disk it takes up. Press a folder to look inside it. In the list, press it twice."),
             DiskList.BigFiles => Tr("The largest files, wherever they are."),
             DiskList.BigFolders => Tr("Each with everything in it. A folder is left out when nearly all of it is in one folder inside, which is here instead. One may be inside another, so they do not add up."),
             DiskList.Old => Tr("The largest files that were not made, changed or opened in that time, as far as Windows noted it."),

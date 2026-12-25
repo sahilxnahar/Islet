@@ -182,6 +182,12 @@ msgid "Look again"
 msgstr "फिर से देखें"
 
 #: DiskView.cs
+msgid "1 folder"
+msgid_plural "{count} folders"
+msgstr[0] "{count} फ़ोल्डर"
+msgstr[1] "{count} फ़ोल्डर"
+
+#: DiskView.cs
 msgid "Looking: {files} so far, {size}. You can use what is below already."
 msgstr "देखा जा रहा है: अब तक {files}, {size}। नीचे जो है उसे आप अभी से इस्तेमाल कर सकते हैं।"
 
@@ -194,8 +200,8 @@ msgid "Something went wrong while looking. The figures are not complete."
 msgstr "देखते समय कुछ गड़बड़ हो गई। आँकड़े पूरे नहीं हैं।"
 
 #: DiskView.cs
-msgid "Done: {files} in {count} folders, {size}."
-msgstr "पूरा हुआ: {count} फ़ोल्डरों में {files}, {size}।"
+msgid "Done: {files} in {folders}, {size}."
+msgstr "पूरा हुआ: {folders} में {files}, {size}।"
 
 #: DiskView.cs
 msgid "Nothing found"
@@ -208,8 +214,8 @@ msgstr[0] "कुल {itemsCount}, {size}"
 msgstr[1] "कुल {itemsCount}, {size}"
 
 #: DiskView.cs
-msgid "The bigger a piece, the more of the disk it takes up. Press a folder to look inside it."
-msgstr "टुकड़ा जितना बड़ा, डिस्क पर उतनी ज़्यादा जगह। किसी फ़ोल्डर के अंदर देखने के लिए उसे दबाएँ।"
+msgid "The bigger a piece, the more of the disk it takes up. Press a folder to look inside it. In the list, press it twice."
+msgstr "टुकड़ा जितना बड़ा, डिस्क पर उतनी ज़्यादा जगह। किसी फ़ोल्डर के अंदर देखने के लिए उसे दबाएँ। सूची में उसे दो बार दबाएँ।"
 
 #: DiskView.cs
 msgid "The largest files, wherever they are."

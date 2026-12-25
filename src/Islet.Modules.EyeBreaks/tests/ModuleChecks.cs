@@ -29,6 +29,18 @@ internal static partial class Checks
             Check("  nor the desktop or Task View", !WindowsWorld.IsFullScreen(screen, screen, 0, "WorkerW") && !WindowsWorld.IsFullScreen(screen, screen, 0, "XamlExplorerHostIslandWindow"));
         }
 
+        // Windows calls every window that covers a screen a full-screen program.
+        var glass = new WholeScreen.Cover(0x14000000, 0x08280028, "Chrome_WidgetWin_1");
+        var film = new WholeScreen.Cover(0x94000000, 0x00000008, "Player");
+        var desktop = new WholeScreen.Cover(0x96000000, 0x00200080, "Progman");
+        var editor = new WholeScreen.Cover(0x14CF0000 | maximised, 0x00000100, "Editor");
+        Check("a sheet that clicks go through is not a full-screen program", WholeScreen.IsOnlyGlass([glass, desktop]));
+        Check("  nor with a maximised window under it", WholeScreen.IsOnlyGlass([glass, editor, desktop]));
+        Check("  but a film under it is one", !WholeScreen.IsOnlyGlass([glass, film, desktop]) && !WholeScreen.IsOnlyGlass([film, glass]));
+        Check("a film alone is one", !WholeScreen.IsOnlyGlass([film, desktop]));
+        Check("and with nothing to explain it Windows is believed", !WholeScreen.IsOnlyGlass([desktop]) && !WholeScreen.IsOnlyGlass([]));
+        Check("the windows here can be asked about", WholeScreen.Covers() is not null && WholeScreen.State() is >= 0 and <= 7);
+
         Check("a screen held on is a film", WindowsWorld.ScreenIsHeldOn(held: true, byIslet: false));
         Check("but not when Islet's own Keep awake holds it", !WindowsWorld.ScreenIsHeldOn(held: true, byIslet: true) && !WindowsWorld.ScreenIsHeldOn(held: false, byIslet: false));
 

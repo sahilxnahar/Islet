@@ -256,8 +256,12 @@ internal static partial class Checks
         rig.Dictation.Press();
         Check("pressed while it is thinking, nothing happens", rig is { Stage: Stage.Working, Microphone: { IsOpen: false, Opened: 1 } });
         rig.Speech.Answer();
-        Thread.Sleep(30);
-        rig.Settle();
+        for (var i = 0; i < 1000 && rig.Desk.Typed.Count == 0; i++)
+        {
+            Thread.Sleep(5);
+            rig.Settle();
+        }
+
         Check("and the text still arrives", rig.Desk.Typed.Count == 1);
     }
 

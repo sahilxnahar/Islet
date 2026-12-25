@@ -152,7 +152,7 @@ internal sealed partial class WindowsWorld : IWorld
         return IsFullScreen(new ScreenRect(r.Left, r.Top, r.Right, r.Bottom), screen.Bounds, (uint)GetWindowLong(window, style), new string(name, 0, Math.Max(0, length)));
     }
 
-    internal static int ShellState() => SHQueryUserNotificationState(out var state) == 0 ? state : 0;
+    internal static int ShellState() => WholeScreen.State();
 
     [StructLayout(LayoutKind.Sequential)]
     private struct LastInput
@@ -172,9 +172,6 @@ internal sealed partial class WindowsWorld : IWorld
 
     [LibraryImport("powrprof.dll")]
     private static partial uint CallNtPowerInformation(int level, IntPtr input, uint inputSize, out uint output, uint outputSize);
-
-    [LibraryImport("shell32.dll")]
-    private static partial int SHQueryUserNotificationState(out int state);
 
     [LibraryImport("user32.dll")]
     private static partial IntPtr GetForegroundWindow();

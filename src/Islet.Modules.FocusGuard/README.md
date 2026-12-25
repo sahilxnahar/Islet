@@ -55,8 +55,9 @@ A call is a program that listens to a microphone and plays something at the same
 system says is going on. The app in front is also left alone when it only listens. Dictation listens and plays
 nothing, so it does not stop the guard.
 
-Eye breaks uses the same code (`src/Shared/Calls.cs`). It used to ask the registry list that Windows' own microphone
-symbol went by. On the newest Windows (build 26300) that list had no times in it at all, so it was of no use.
+Eye breaks uses the same code (`src/Shared/Calls.cs`). Until then it only asked the registry list that Windows' own
+microphone symbol went by, and on the newest Windows (build 26300) that list had no times in it at all. It still asks
+that too, for the Windows where it works.
 
 ## What it costs
 

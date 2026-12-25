@@ -15,6 +15,7 @@
   <ItemGroup>
     <!-- The calendar reader, which the Planner has as well. -->
     <Compile Include="..\Shared\Calendar\*.cs" LinkBase="Shared\Calendar" />
+    <Compile Include="..\Shared\WholeScreen.cs" Link="Shared\WholeScreen.cs" />
   </ItemGroup>
 
   <ItemGroup>

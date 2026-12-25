@@ -44,9 +44,9 @@ internal static partial class Checks
         module.Tools.Do(s => s.Dim(true));
         Check("the first tool brings the thread", HasThread() && Until(() => module.Tools.State.Dimmed));
 
-        // The app is busy: this thread does nothing but wait.
+        // The app is busy: this thread does nothing but wait, and runs nothing that was sent to it.
         module.Tools.Do(_ => windows.EscapePressed!());
-        Thread.Sleep(300);
+        SpinWait.SpinUntil(() => { Thread.Sleep(5); return !HasThread() && windows.On.Count == 0; }, TimeSpan.FromSeconds(10));
         Check("Escape works while the app itself is busy, and the thread goes with the last tool", !HasThread() && windows.On.Count == 0);
 
         module.Tools.Do(AllOn);

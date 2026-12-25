@@ -3,6 +3,7 @@
 
 using System.Runtime.InteropServices;
 using Islet.Core;
+using Islet.Shared;
 
 namespace Islet.Modules.DynamicIsland;
 
@@ -66,8 +67,7 @@ internal static partial class QuietMoment
                window.Right >= screen.Right && window.Bottom >= screen.Bottom;
     }
 
-    private static int ShellState() =>
-        SHQueryUserNotificationState(out var state) == 0 ? state : 0;
+    private static int ShellState() => WholeScreen.State();
 
     private static bool FullScreenInFront()
     {
@@ -185,9 +185,6 @@ internal static partial class QuietMoment
         public Edges Work;
         public uint Flags;
     }
-
-    [LibraryImport("shell32.dll")]
-    private static partial int SHQueryUserNotificationState(out int state);
 
     [LibraryImport("user32.dll")]
     private static partial IntPtr GetForegroundWindow();

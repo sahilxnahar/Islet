@@ -159,9 +159,13 @@ internal static partial class Checks
         Check("and for how long", Texts(notice).Contains("1:07"), string.Join(" | ", Texts(notice)));
         ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(Controls(notice).OfType<Button>().First()).GetPattern(PatternInterface.Invoke)).Invoke();
         Turn();
-        Thread.Sleep(30);
-        rig.Settle();
-        notice.Refresh();
+        for (var i = 0; i < 1000 && !Controls(notice).OfType<TextBox>().Any(); i++)
+        {
+            Thread.Sleep(5);
+            rig.Settle();
+            notice.Refresh();
+        }
+
         Check("text that could not be typed is in it, to copy", Controls(notice).OfType<TextBox>().Single() is { Text: "The quick brown fox", IsReadOnly: true } && Texts(notice).Any(t => t.Contains("has closed", StringComparison.Ordinal)));
         Check("its controls have names", Controls(notice).TrueForAll(c => Name(c).Length > 0));
         Check("it never takes the keyboard when it opens", !notice.ShowActivated && !notice.ShowInTaskbar);

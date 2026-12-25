@@ -24,7 +24,7 @@ not use a mouse. None has a key to begin with. The page says nothing about healt
 
 | | How |
 |---|---|
-| A full-screen program, a game, presentation settings | `SHQueryUserNotificationState`, and the size of the window in front |
+| A full-screen program, a game, presentation settings | `SHQueryUserNotificationState`, and the size of the window in front. A sheet over the screen that clicks go through, as some overlays keep up, is not one |
 | A film or a call that keeps the screen on | `CallNtPowerInformation`: Windows says *that* something holds it on, not what |
 | A call in a window | one program both listens to a microphone and plays something, by asking the sound system; and the list Windows' own microphone symbol used to go by, which is empty on the newest Windows |
 | Do Not Disturb | the question `Quiet` in `src/Shared` asks |

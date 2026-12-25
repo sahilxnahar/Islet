@@ -5,6 +5,8 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Islet.Core;
 using Islet.Shared;
 
@@ -32,6 +34,7 @@ internal sealed class ItemList : ListBox
         {
             if (!_filling) Chosen?.Invoke((SelectedItem as Row)?.Item);
         };
+        AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) => FindPointer()));
         MouseDoubleClick += (_, e) =>
         {
             if (e.ChangedButton == MouseButton.Left && (e.OriginalSource as DependencyObject) is { } on && ContainerFromElement(on) is Row row) Open(row);
@@ -67,6 +70,16 @@ internal sealed class ItemList : ListBox
         base.OnKeyDown(e);
     }
 
+    /// <summary>
+    /// Has Windows' pointer looked for again once the rows are in their places. A turn of the wheel is
+    /// given to the row the pointer was last seen on, and with a hand that keeps still that can be one
+    /// that has been scrolled or moved away since. It is in no list any more, and the turn was lost.
+    /// </summary>
+    private void FindPointer()
+    {
+        if (IsVisible) Dispatcher.BeginInvoke(DispatcherPriority.Input, Mouse.Synchronize);
+    }
+
     private void Open(Row row)
     {
         if (row.Item.Opens) Opened?.Invoke(row.Item);
@@ -87,6 +100,10 @@ internal sealed class ItemList : ListBox
         try
         {
             items = Item.Fold(items, Most, 0);
+
+            // Under a pointer or a keyboard the row at the top stays there. Otherwise the place in the list does.
+            var scroll = Scroller;
+            var top = !mayMove && scroll is { VerticalOffset: > 0 } && (int)scroll.VerticalOffset < Items.Count ? Items[(int)scroll.VerticalOffset] as Row : null;
             var had = SelectedItem as Row;
             var hadKeyboard = IsKeyboardFocusWithin;
             var wanted = items.Select(static i => i.Key).ToHashSet();
@@ -115,6 +132,7 @@ internal sealed class ItemList : ListBox
 
             // Moving a row lets go of it.
             if (had is not null && _rows.ContainsValue(had)) SelectedItem = had;
+            if (top is not null && Items.IndexOf(top) is >= 0 and var at && at != (int)scroll!.VerticalOffset) scroll.ScrollToVerticalOffset(at);
             if (hadKeyboard && !IsKeyboardFocusWithin) ((SelectedItem as Row) ?? (IInputElement)this).Focus();
         }
         finally
@@ -122,7 +140,28 @@ internal sealed class ItemList : ListBox
             _filling = false;
         }
 
+        FindPointer();
         if (SelectedItem is null) Chosen?.Invoke(null);
+    }
+
+    /// <summary>Null until the list has been drawn.</summary>
+    private ScrollViewer? Scroller
+    {
+        get
+        {
+            return Find(this);
+
+            static ScrollViewer? Find(DependencyObject under)
+            {
+                for (var i = 0; i < VisualTreeHelper.GetChildrenCount(under); i++)
+                {
+                    var child = VisualTreeHelper.GetChild(under, i);
+                    if ((child as ScrollViewer ?? Find(child)) is { } found) return found;
+                }
+
+                return null;
+            }
+        }
     }
 
     internal sealed class Row : ListBoxItem

@@ -290,7 +290,9 @@ internal static class RenameChecks
 
         using var child = Helpers.Start("--rename-slowly", work.Root, box.At("undo"));
         child.StandardOutput.ReadLine();
-        Thread.Sleep(300);
+
+        // Until some have a new name, however long a slow machine takes to begin.
+        SpinWait.SpinUntil(() => { Thread.Sleep(5); return Directory.GetFiles(work.Root).Count(static f => Path.GetFileName(f)[0] != 'f') >= 5; }, TimeSpan.FromSeconds(30));
         child.Kill();
         child.WaitForExit();
 

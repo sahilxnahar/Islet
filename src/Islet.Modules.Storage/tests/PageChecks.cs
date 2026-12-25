@@ -106,6 +106,11 @@ internal static partial class Checks
         Check("for clearing caches it points to Upkeep", Said(view).Contains("the Disk space page in Upkeep", StringComparison.Ordinal));
         var window = Around(view);
         var disk = Looked(view, box);
+        var again = All<Button>(disk).Single(static b => (string)b.Content == "Look again");
+        disk.Choose(Path.GetTempPath());
+        Is("another place has not been looked at yet, and the button says so", (string)again.Content, "Look at it");
+        disk.Choose(box);
+        Is("back at the one on show it is again", (string)again.Content, "Look again");
         Check("it says what it found", Said(disk).Contains("Done: 4 files in 3 folders, 768 KB.", StringComparison.Ordinal), Said(disk));
         Is("folders and files, biggest first", Shown(disk.Pair), "films, photos, notes.txt");
         Is("the map has the same", string.Join(", ", disk.Pair.Map.Places.Select(static p => p.Item.Name)), "films, photos, notes.txt");
@@ -299,6 +304,80 @@ internal static partial class Checks
         view.Show(StoragePage.Memory);
         window = Around(view);
         Check("a reading that breaks stops the page and nothing else", PumpUntil(() => !view.Memory!.IsFollowing));
+        window.Close();
+    }
+
+    /// <summary>The figures come again every second or two, under somebody who has scrolled down to look for one.</summary>
+    private static void ScrollChecks()
+    {
+        static List<Item> Sixty(Func<int, long> weight) => [.. Enumerable.Range(0, 60).Select(i => new Item($"k{i}", $"n{i}", weight(i), "")).OrderByDescending(static i => i.Weight)];
+
+        var list = new ItemList("a list") { Height = 300 };
+        var window = Around(list);
+        list.Show(Sixty(static i => 1000 - i));
+        Pump();
+        var scroll = Scroller(list)!;
+        scroll.ScrollToVerticalOffset(20);
+        Pump();
+        Is("scrolled down to the twentieth", scroll.VerticalOffset, 20.0);
+
+        for (var round = 0; round < 6; round++)
+        {
+            var now = round;
+            list.Show(Sixty(i => 1000 - i + ((i * 7 + now * 13) % 5 * 3)));
+            Pump();
+        }
+
+        void Wheel()
+        {
+            var over = (UIElement)list.Items[(int)scroll.VerticalOffset + 1];
+            over.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, -120) { RoutedEvent = UIElement.MouseWheelEvent });
+            Pump();
+        }
+
+        scroll.ScrollToTop();
+        Pump();
+        var places = new List<double>();
+        for (var turn = 0; turn < 4; turn++)
+        {
+            Wheel();
+            places.Add(scroll.VerticalOffset);
+            list.Show(Sixty(i => 1000 - i + turn), mayMove: turn % 2 == 0);
+            Pump();
+        }
+
+        Is("every turn of the wheel moves it", string.Join(" ", places), "3 6 9 12");
+        scroll.ScrollToVerticalOffset(20);
+        Pump();
+        Is("figures that change places above do not scroll the list", scroll.VerticalOffset, 20.0);
+
+        list.Show([new Item("new", "new", 5000, ""), .. Sixty(static i => 1000 - i)]);
+        Pump();
+        Is("nor does one that is new at the top", scroll.VerticalOffset, 20.0);
+
+        // Part of how the list is drawn, and so not among what is in it.
+        static ScrollViewer? Scroller(DependencyObject under)
+        {
+            for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(under); i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(under, i);
+                if ((child as ScrollViewer ?? Scroller(child)) is { } found) return found;
+            }
+
+            return null;
+        }
+
+        string Top() => ((ItemList.Row)list.Items[(int)scroll.VerticalOffset]).Item.Key;
+        var top = Top();
+        list.Show(Sixty(static i => 1000 - i), mayMove: false);
+        Pump();
+        Is("with the pointer on it, the row at the top stays there when one above goes", Top(), top);
+        list.Show([new Item("new", "new", 5000, ""), new Item("too", "too", 4000, ""), .. Sixty(static i => 1000 - i)], mayMove: false);
+        Pump();
+        Is("  and when two come", Top(), top);
+        list.Show([new Item("a", "a", 2, ""), new Item("b", "b", 1, "")]);
+        Pump();
+        Check("a list that is short now begins at its beginning", scroll.VerticalOffset == 0, $"{scroll.VerticalOffset}");
         window.Close();
     }
 

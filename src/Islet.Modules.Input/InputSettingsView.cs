@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using Islet.Core;
 
@@ -348,7 +349,12 @@ internal sealed class InputSettingsView : UserControl
     /// </summary>
     private void OfferOpenPrograms(Button from, TextBox box)
     {
-        var menu = new ContextMenu { PlacementTarget = from };
+        // Under its button. Where the pointer is would be anywhere for somebody at the keyboard.
+        var menu = new ContextMenu { PlacementTarget = from, Placement = PlacementMode.Bottom };
+
+        // The app's own look, which follows the dark theme. Not there in the checks, where Windows' will do.
+        if (TryFindResource("MenuPanel") is Style panel) menu.Style = panel;
+        var look = TryFindResource("MenuRow") as Style;
         var already = ScrollExclusions.Parse(box.Text);
 
         foreach (var program in OpenPrograms.Now())
@@ -356,6 +362,7 @@ internal sealed class InputSettingsView : UserControl
             if (already.Contains(program.Name)) continue;
 
             var item = new MenuItem { Header = new TextBlock { Text = program.Label } };
+            if (look is not null) item.Style = look;
             AutomationProperties.SetName(item, program.Label);
             item.Click += (_, _) =>
             {
@@ -367,7 +374,12 @@ internal sealed class InputSettingsView : UserControl
             menu.Items.Add(item);
         }
 
-        if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = "Nothing else is open", IsEnabled = false });
+        if (menu.Items.Count == 0)
+        {
+            var none = new MenuItem { Header = "Nothing else is open", IsEnabled = false };
+            if (look is not null) none.Style = look;
+            menu.Items.Add(none);
+        }
 
         menu.IsOpen = true;
     }

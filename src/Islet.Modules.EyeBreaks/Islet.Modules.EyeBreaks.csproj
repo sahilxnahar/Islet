@@ -16,6 +16,7 @@
     <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
     <Compile Include="..\Shared\Quiet.cs" Link="Shared\Quiet.cs" />
     <Compile Include="..\Shared\Calls.cs" Link="Shared\Calls.cs" />
+    <Compile Include="..\Shared\WholeScreen.cs" Link="Shared\WholeScreen.cs" />
     <Compile Include="..\Islet.Core\Audio\CoreAudio.cs" Link="FromCore\CoreAudio.cs" />
   </ItemGroup>
 
