@@ -502,9 +502,42 @@ everything."* rather than appearing to hang.
 Cancelling stops us watching. It does not kill winget: killing an installer
 part-way through is how a package ends up in pieces.
 
+## Get apps
+
+Search, tick, install. And the same for a list saved on another PC.
+
+- winget does the looking and the downloading, from its own source only, and only
+  when a button is pressed. Islet opens no connection.
+- Installing accepts the publisher's licence, because winget otherwise waits for a
+  key nobody can press. The page says so under the button.
+- Nothing is ticked, not even in a list the user opened.
+
+**Knowing what is here already is harder than it looks.** `winget list` and
+`winget export` both missed VLC on the machine this was written on, because it had
+come from VideoLAN's own site, and the page offered to install it again. winget only
+matches such an app to its package when it is **asked for by name or id**. So a search
+also asks which installed apps match the same words, and each package is asked for by
+id once more before it is installed.
+
+**The saved list** is winget's own export format, so `winget import` reads it too. The
+apps the export gives up on are each asked for by name, and only an exact name counts.
+Here that was 84 names, one app found (VLC), 65 in the list, 14 seconds.
+
+**A list is a file from somewhere else.** `AppList` takes only ids that look like ids,
+only from winget's own source whatever the file says, and never one that starts with a
+hyphen, which winget would read as an option.
+
+**The search table** is read more strictly than the others. winget pads by how wide a
+name looks, so a name in Japanese pushes the columns after it out of line, and the id
+would be cut in the middle and still look like one. A row whose columns do not start
+under their headings is left out and counted.
+
+Not tried: an install from this page, start to finish. The search, the list and the
+page have been run against the real winget; nothing was installed to test it.
+
 ## The page
 
-Two pages behind a segmented switch, each built on first use rather than at startup.
+Five pages behind a segmented switch, each built on first use rather than at startup.
 `IsRetainsWork` is true while a scan or an upgrade is running, so the app window does
 not drop a half-finished walk of several large trees.
 

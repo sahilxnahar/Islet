@@ -82,7 +82,7 @@ already in Windows, and a handful are the real opportunities.
 | Side buttons | Back/Forward in more apps | ✅ **Built.** Back and forward buttons are bindable |
 | Mouse button shortcuts | Bind extra buttons | ✅ **Built.** `What the mouse's back button does` |
 | Middle click | Three-finger press as middle click | ✅ **Built.** A held key turns a click into a middle click |
-| Apps to leave alone | Exclusions for mouse features | ✅ **Built**, for smooth scrolling only (`SmoothExclusions`); the other mouse features have no exclusions yet |
+| Apps to leave alone | Exclusions for mouse features | ✅ **Built**: one list for every mouse feature, and a shorter one for smooth scrolling alone |
 | Extra click filter | Ignore accidental double clicks | ✅ **Built.** Ignores a second click within a set time, and counts what it ignored |
 | Key debounce | Filter repeats from a worn keyboard | ✅ **Built.** Same, for a failing key |
 | Super key | Caps Lock as a modifier combo | ✅ **Built.** A tap of the Windows key can open something else |
@@ -134,7 +134,7 @@ already in Windows, and a handful are the real opportunities.
 | Cleaner | Caches, logs, leftovers | ✅ **Built.** `CleanupCatalog.cs`, `FolderSize.cs`, `Recycler.cs` |
 | Messaging downloads | Organise by retention rules | ✅ **Built.** Upkeep's Chat downloads tab: measure, preview, then the Recycle Bin and nothing else |
 | Uninstaller | App plus its leftovers | ✅ **Built.** `UninstallRunner.cs`, plus registry, service and scheduled-task leftovers |
-| Homebrew manager | Install packages without a terminal | 🪟 winget does this; Islet drives it for upgrades, not fresh installs |
+| Homebrew manager | Install packages without a terminal | ✅ **Built** on winget: search and install, updates, and a list of your apps to take to another PC |
 | Port manager | Find and kill processes on ports | ✅ **Built.** Tray → Ports |
 
 ## Energy and display (4)

@@ -29,7 +29,8 @@ Islet.Modules.Input.csproj      the module
   KeyInjector.cs                sends keystrokes, off the hook thread
   InjectionMark.cs              the signature both injectors stamp, in one place
   ScrollShaper.cs               linear and smooth scrolling, as pure arithmetic
-  ScrollExclusions.cs           who keeps their own smoothing, and which window is theirs
+  ScrollExclusions.cs           a list of programs, and which window is theirs
+  OpenPrograms.cs               the programs open now, for the page's "add" menu
   ClickFilter.cs                the extra-click filter for a worn switch
   KeyDebounce.cs                the same for a failing key
   SuperKeyWatcher.cs            the Windows-key state machine, with no Win32 in it
@@ -42,7 +43,7 @@ Islet.Modules.Input.csproj      the module
   InputOptions.cs               %APPDATA%\Islet\input-settings.json
   InputSettingsView.cs          the settings page
   InputModule.cs                the IModule
-tests\                          559 headless checks, no hardware
+tests\                          601 headless checks, no hardware
 probe\                          what this machine actually reports
 harness\                        drives the real desktop — read the warning below
 run-checks.ps1
@@ -404,6 +405,23 @@ range 1–100. Auto-repeat — a key-down while that key is already down — alw
 passes, because holding a key down is not chatter. Out-of-range virtual key codes
 pass untouched.
 
+### Programs to leave alone
+
+One list, one program a line, for every mouse feature on this page: reversing,
+smooth, linear and sideways scrolling, the side buttons, the middle click and the
+extra-click filter. Games are the reason. It is separate from the shorter list under
+smooth scrolling, which is for programs that smooth the wheel themselves and should
+still have it reversed.
+
+- What counts is the window **under the pointer**, not the one in front.
+- For a button it is decided on the **press** and kept for the release, so a drag
+  that starts in a game and ends outside it is let through whole.
+- The super key still hears about the press. It has to, or a click made while the
+  Windows key is held would look like a tap of that key on its own.
+- Speed, acceleration and focus-follows-mouse are Windows' own settings for the whole
+  desktop. They cannot be left alone for one program, and the list does not say so
+  about them.
+
 ---
 
 ## 6. The Windows key on its own
@@ -497,7 +515,7 @@ limitation of the approach and not something that was fixed.
 ## Running the parts
 
 ```powershell
-.\run-checks.ps1                      # 559 headless checks — read its warning first
+.\run-checks.ps1                      # 601 headless checks — read its warning first
 .\probe\…\Islet.Modules.Input.Probe.exe devices      # what Islet makes of each device
 .\probe\…\Islet.Modules.Input.Probe.exe watch        # scroll, then press Enter
 .\probe\…\Islet.Modules.Input.Probe.exe blockinput   # does BlockInput work here
