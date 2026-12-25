@@ -7,3 +7,6 @@ using System.Runtime.CompilerServices;
 // Islet.Core\tests look at what this machine actually reports rather than at a
 // list of formats someone assumed.
 [assembly: InternalsVisibleTo("Islet.Core.Tests")]
+
+// Every step a picture goes through is internal too.
+[assembly: InternalsVisibleTo("Islet.Modules.Convert.Tests")]

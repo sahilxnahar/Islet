@@ -16,7 +16,14 @@ namespace Islet.Modules.Convert;
 /// </summary>
 public partial class ConvertWindow : Window
 {
-    public ConvertWindow() => InitializeComponent();
+    public ConvertWindow()
+    {
+        InitializeComponent();
+        PageText.Translate(this);
+    }
+
+    /// <summary>Sets the page up for something in particular.</summary>
+    internal void Prepare(ConvertWish wish) => View.Prepare(wish);
 
     /// <summary>
     /// 600×780 is the one window in the suite that does not fit an ordinary laptop

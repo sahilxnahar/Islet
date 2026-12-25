@@ -23,6 +23,21 @@
          it is one file, Islet.Core is not a WPF assembly, and a new project would
          be a build-graph change for thirty lines of code. -->
     <Compile Include="..\Shared\SpokenValueSlider.cs" Link="SpokenValueSlider.cs" />
+    <Compile Include="..\Shared\Look.cs" Link="Look.cs" />
+
+    <!-- The preview's way of drawing a PDF page without the graphics card. The usual way
+         hangs Islet at exit on some computers; the file says why. Two copies of something
+         that delicate would be two things to get wrong. -->
+    <Compile Include="..\Islet.Modules.Preview\PdfPainter.cs" Link="PdfPainter.cs" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- The checks are a program of their own. -->
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+
+  <!-- Its text can be translated. Last, because it asks whether this is a WPF project. -->
+  <Import Project="..\Islet.Core\Languages\Languages.targets" />
 
 </Project>

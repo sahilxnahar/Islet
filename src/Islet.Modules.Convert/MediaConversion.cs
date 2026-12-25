@@ -71,17 +71,15 @@ public static class MediaConversion
     ];
 
     public static ConvertOutcome Run(
-        string source, MediaFormat target, ConvertOptions options, CancellationToken cancellation)
+        string source, MediaFormat target, ConvertOptions options, string folder, string stem, CancellationToken cancellation)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(options);
 
-        var ffmpeg = FfmpegPath ?? throw new InvalidOperationException("ffmpeg is not on this machine");
+        var ffmpeg = FfmpegPath ?? throw new NotDoneException(Tr("ffmpeg is not on this computer"));
         var started = DateTime.UtcNow;
 
-        var directory = options.OutputDirectory ?? Path.GetDirectoryName(source) ?? ".";
-        var preferred = Path.Combine(
-            directory, Path.GetFileNameWithoutExtension(source) + target.Extension);
+        var preferred = Path.Combine(folder, stem + target.Extension);
 
         // Reserve the name by creating the file here rather than letting ffmpeg pick
         // it: that is what guarantees an existing file is never overwritten. ffmpeg
@@ -135,11 +133,10 @@ public static class MediaConversion
         if (process.ExitCode != 0)
         {
             TryDelete(destination);
-            throw new InvalidOperationException(LastMeaningfulLine(errors.ToString()));
+            throw new NotDoneException(LastMeaningfulLine(errors.ToString()));
         }
 
-        return ConvertOutcome.Success(
-            source, destination, 0, 0, DateTime.UtcNow - started, target.Name);
+        return ConvertOutcome.Success(source, destination, 0, 0, target.Name) with { Elapsed = DateTime.UtcNow - started };
     }
 
     /// <summary>
@@ -233,17 +230,18 @@ public static class MediaConversion
 
         if (target.IsVideo && (options.MaxWidth > 0 || options.MaxHeight > 0))
         {
-            // -2 keeps the aspect ratio and rounds to an even number, which every
-            // H.264 and VP9 encoder insists on. min() stops it enlarging a small clip.
+            // "decrease" fits the picture inside both limits and keeps its shape: without it a film
+            // limited both ways was squashed into the box. min() stops it enlarging a small clip,
+            // and every H.264 and VP9 encoder insists on an even number.
             var width = options.MaxWidth > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"min(iw\\,{options.MaxWidth})")
-                : "-2";
+                : "iw";
             var height = options.MaxHeight > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"min(ih\\,{options.MaxHeight})")
-                : "-2";
+                : "ih";
 
             yield return "-vf";
-            yield return string.Create(CultureInfo.InvariantCulture, $"scale={width}:{height}");
+            yield return string.Create(CultureInfo.InvariantCulture, $"scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2");
         }
 
         yield return destination;
@@ -260,7 +258,7 @@ public static class MediaConversion
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .LastOrDefault();
 
-        return string.IsNullOrEmpty(line) ? "ffmpeg refused the file" : line;
+        return string.IsNullOrEmpty(line) ? Tr("ffmpeg refused the file") : line;
     }
 
     private static void TryDelete(string path)

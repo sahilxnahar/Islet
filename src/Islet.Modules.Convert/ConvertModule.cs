@@ -22,11 +22,11 @@ public sealed partial class ConvertModule : IModule, IWorkspaceModule
 
     public string Id => "convert";
 
-    public string Name => "Convert";
+    public string Name => Tr("Convert");
 
-    public string Description =>
-        "Drag pictures in, get them out as PNG, JPEG or whatever else Windows can write. " +
-        "Audio and video too, if you have ffmpeg.";
+    public string Description => Tr(
+        "Drag pictures in, get them out as PNG, JPEG or whatever else Windows can write: smaller, cropped, " +
+        "watermarked, without private details, or joined into a PDF. Audio and video too, if you have ffmpeg.");
 
     /// <summary>
     /// Always available. Windows has shipped codecs for PNG, JPEG, BMP, GIF and TIFF
@@ -69,6 +69,13 @@ public sealed partial class ConvertModule : IModule, IWorkspaceModule
 
         _window.Show();
         _window.Activate();
+    }
+
+    /// <summary>The window, set up for what was asked for in the command palette.</summary>
+    internal void Show(ConvertWish wish)
+    {
+        Show();
+        _window?.Prepare(wish);
     }
 
     public string Glyph => "\uE8B5";

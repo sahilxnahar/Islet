@@ -1,0 +1,989 @@
+# Islet in Hindi: the text of Islet.Modules.Convert.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. If something reads oddly, it probably is odd:
+# please change it.
+#
+# A picture is तस्वीर all through. The short results stand beside the name of a file, so they
+# are not whole sentences in English either.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: ConvertCommands.cs
+msgid "Convert a file"
+msgstr "फ़ाइल को बदलें"
+
+#: ConvertCommands.cs
+msgid "Drop pictures in, get them out as something else"
+msgstr "तस्वीरें यहाँ छोड़ें और उन्हें किसी दूसरे रूप में पाएँ"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: ConvertCommands.cs
+msgctxt "search words"
+msgid "picture image photo heic webp png jpeg jpg video audio format export"
+msgstr "तस्वीर फ़ोटो चित्र वीडियो ऑडियो फ़ॉर्मेट बदलना"
+
+#: ConvertCommands.cs
+msgid "Make pictures smaller"
+msgstr "तस्वीरें छोटी करें"
+
+#: ConvertCommands.cs
+msgid "Many at once: by size, or until each file is small enough"
+msgstr "एक साथ कई: आकार के अनुसार, या जब तक हर फ़ाइल काफ़ी छोटी न हो जाए"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: ConvertCommands.cs
+msgctxt "search words"
+msgid "resize shrink compress reduce batch photos kb mb email upload"
+msgstr "छोटा आकार घटाना कम फ़ोटो ईमेल अपलोड केबी"
+
+#: ConvertCommands.cs
+msgid "Join pictures into one PDF"
+msgstr "तस्वीरों को एक PDF में जोड़ें"
+
+#: ConvertCommands.cs
+msgid "One on each page, in the order you choose"
+msgstr "हर पन्ने पर एक, आपके चुने हुए क्रम में"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: ConvertCommands.cs
+msgctxt "search words"
+msgid "combine merge scan document pages images to pdf"
+msgstr "जोड़ना मिलाना स्कैन दस्तावेज़ पन्ने पेज पीडीएफ़"
+
+#: ConvertCommands.cs
+msgid "Take private details out of pictures"
+msgstr "तस्वीरों से निजी जानकारी हटाएँ"
+
+#: ConvertCommands.cs
+msgid "The place, the camera and the dates stored inside"
+msgstr "अंदर दर्ज जगह, कैमरा और तारीखें"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: ConvertCommands.cs
+msgctxt "search words"
+msgid "remove strip exif metadata gps location privacy photo"
+msgstr "हटाना जगह लोकेशन निजता जानकारी फ़ोटो"
+
+#: ConvertCommands.cs
+msgid "Put a watermark on pictures"
+msgstr "तस्वीरों पर वॉटरमार्क लगाएँ"
+
+#: ConvertCommands.cs
+msgid "Your name or logo on many pictures at once"
+msgstr "एक साथ कई तस्वीरों पर आपका नाम या लोगो"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: ConvertCommands.cs
+msgctxt "search words"
+msgid "logo copyright signature stamp text photo batch"
+msgstr "लोगो कॉपीराइट हस्ताक्षर मुहर नाम फ़ोटो"
+
+#: ConvertJob.cs
+msgid "this is a PDF already; only pictures can be joined"
+msgstr "यह पहले से PDF है; केवल तस्वीरें जोड़ी जा सकती हैं"
+
+#: ConvertJob.cs
+msgid "{pdfCount} page"
+msgid_plural "{pdfCount} pages"
+msgstr[0] "{pdfCount} पन्ना"
+msgstr[1] "{pdfCount} पन्ने"
+
+#: ConvertJob.cs
+msgid "the file is no longer there"
+msgstr "फ़ाइल अब वहाँ नहीं है"
+
+#: ConvertJob.cs
+msgid "no permission to write there"
+msgstr "वहाँ लिखने की अनुमति नहीं है"
+
+#: ConvertJob.cs
+msgid "Windows cannot read this, or it is not a picture"
+msgstr "Windows इसे पढ़ नहीं सकता, या यह तस्वीर नहीं है"
+
+#: ConvertJob.cs
+msgid "there is not enough free memory for this picture"
+msgstr "इस तस्वीर के लिए पर्याप्त खाली मेमोरी नहीं है"
+
+#: ConvertJob.cs
+msgid "the picture is damaged, or is not what its name says"
+msgstr "तस्वीर ख़राब है, या वह नहीं है जो उसका नाम बताता है"
+
+#: ConvertModule.cs
+#: ConvertView.xaml
+msgid "Convert"
+msgstr "बदलें"
+
+#: ConvertModule.cs
+msgid "Drag pictures in, get them out as PNG, JPEG or whatever else Windows can write: smaller, cropped, watermarked, without private details, or joined into a PDF. Audio and video too, if you have ffmpeg."
+msgstr "तस्वीरें खींचकर लाएँ और उन्हें PNG, JPEG या Windows जो भी लिख सके उस रूप में पाएँ: छोटी, काटी हुई, वॉटरमार्क के साथ, निजी जानकारी के बिना, या एक PDF में जुड़ी हुई। ffmpeg हो तो ऑडियो और वीडियो भी।"
+
+#: ConvertView.Steps.cs
+msgid "percent"
+msgstr "प्रतिशत"
+
+#: ConvertView.Steps.cs
+#: ConvertView.xaml
+msgid "pixels"
+msgstr "पिक्सेल"
+
+#: ConvertView.Steps.cs
+msgid "Width, pixels"
+msgstr "चौड़ाई, पिक्सेल"
+
+#: ConvertView.Steps.cs
+msgid "Height, pixels"
+msgstr "ऊँचाई, पिक्सेल"
+
+#: ConvertView.Steps.cs
+msgid "Largest width, pixels"
+msgstr "ज़्यादा से ज़्यादा चौड़ाई, पिक्सेल"
+
+#: ConvertView.Steps.cs
+msgid "New size, percent"
+msgstr "नया आकार, प्रतिशत"
+
+#: ConvertView.Steps.cs
+#: ConvertView.xaml
+msgid "Longest side, pixels"
+msgstr "सबसे लंबी भुजा, पिक्सेल"
+
+#: ConvertView.Steps.cs
+msgid "Size: {markSize}%"
+msgstr "आकार: {markSize}%"
+
+#: ConvertView.Steps.cs
+msgid "How solid: {markStrength}%"
+msgstr "कितना गहरा: {markStrength}%"
+
+#: ConvertView.Steps.cs
+msgid "The picture to use as a watermark"
+msgstr "वॉटरमार्क के लिए तस्वीर"
+
+#: ConvertView.Steps.cs
+msgid "Type a percentage from 1 to 1000 for the new size."
+msgstr "नए आकार के लिए 1 से 1000 तक का प्रतिशत लिखें।"
+
+#: ConvertView.Steps.cs
+msgid "Type a number of pixels for the new size, such as 1920."
+msgstr "नए आकार के लिए पिक्सेल की संख्या लिखें, जैसे 1920।"
+
+#: ConvertView.Steps.cs
+msgid "Type how many KB each file may have, such as 500."
+msgstr "लिखें कि हर फ़ाइल कितने KB तक हो सकती है, जैसे 500।"
+
+#: ConvertView.Steps.cs
+msgid "Choose the picture for the watermark."
+msgstr "वॉटरमार्क के लिए तस्वीर चुनें।"
+
+#: ConvertView.Steps.cs
+msgid "Type the words of the watermark."
+msgstr "वॉटरमार्क के शब्द लिखें।"
+
+#: ConvertView.Steps.cs
+msgid "Preview of {name}"
+msgstr "{name} की झलक"
+
+#: ConvertView.Steps.cs
+msgid "{name}: {width} x {height} pixels"
+msgstr "{name}: {width} x {height} पिक्सेल"
+
+#: ConvertView.Steps.cs
+#: Wording.cs
+msgid "{name}: {explain}"
+msgstr "{name}: {explain}"
+
+#: ConvertView.Steps.cs
+msgid "Looking at what the pictures say…"
+msgstr "देखा जा रहा है कि तस्वीरों में क्या दर्ज है…"
+
+#: ConvertView.Steps.cs
+msgid "Add pictures to see what is stored in them."
+msgstr "तस्वीरें जोड़ें, ताकि दिखे कि उनमें क्या दर्ज है।"
+
+#: ConvertView.Steps.cs
+msgid "There is nothing private in the picture."
+msgid_plural "There is nothing private in any of the {allCount} pictures."
+msgstr[0] "तस्वीर में कुछ भी निजी नहीं है।"
+msgstr[1] "{allCount} तस्वीरों में से किसी में भी कुछ निजी नहीं है।"
+
+#: ConvertView.Steps.cs
+msgid "Of {allCount} picture: {join}."
+msgid_plural "Of {allCount} pictures: {join}."
+msgstr[0] "{allCount} तस्वीर में से: {join}।"
+msgstr[1] "{allCount} तस्वीरों में से: {join}।"
+
+#: ConvertView.Steps.cs
+msgid "In {name}:"
+msgstr "{name} में:"
+
+#: ConvertView.Steps.cs
+msgid "and {more} more"
+msgid_plural "and {more} more"
+msgstr[0] "और {more}"
+msgstr[1] "और {more}"
+
+#: ConvertView.Steps.cs
+msgid "Add files to see their new names."
+msgstr "फ़ाइलें जोड़ें, ताकि उनके नए नाम दिखें।"
+
+#: ConvertView.Steps.cs
+msgid "{old} becomes {new}"
+msgstr "{old} का नया नाम {new}"
+
+#: ConvertView.xaml
+msgid "Drop files here"
+msgstr "फ़ाइलें यहाँ छोड़ें"
+
+#: ConvertView.xaml
+msgid "Choose files…"
+msgstr "फ़ाइलें चुनें…"
+
+#: ConvertView.xaml
+#: ConvertView.xaml.cs
+msgid "Files to convert"
+msgstr "बदलने के लिए फ़ाइलें"
+
+#: ConvertView.xaml
+msgid "Clear the list"
+msgstr "सूची ख़ाली करें"
+
+#: ConvertView.xaml
+msgid "Take off the list"
+msgstr "सूची से हटाएँ"
+
+#: ConvertView.xaml
+msgid "CONVERT TO"
+msgstr "इस रूप में बदलें"
+
+#: ConvertView.xaml
+msgid "Images"
+msgstr "तस्वीरें"
+
+#: ConvertView.xaml
+msgid "Audio"
+msgstr "ऑडियो"
+
+#: ConvertView.xaml
+msgid "Video"
+msgstr "वीडियो"
+
+#: ConvertView.xaml
+msgid "This computer cannot read HEIC. Windows leaves that codec out of the box. The free HEIF Image Extensions from the Microsoft Store add it, and HEIC appears here once they are installed."
+msgstr "यह कंप्यूटर HEIC नहीं पढ़ सकता। Windows में यह शुरू से शामिल नहीं होता। Microsoft Store की मुफ़्त HEIF Image Extensions इसे जोड़ देती हैं, और उनके इंस्टॉल होते ही HEIC यहाँ दिखने लगेगा।"
+
+#: ConvertView.xaml
+msgid "Show it in the Store"
+msgstr "Store में दिखाएँ"
+
+#: ConvertView.xaml
+msgid "THE PDF"
+msgstr "PDF"
+
+#: ConvertView.xaml
+msgid "One picture on each page, in the order of the list. A photo goes in as it is, with nothing lost and without its private details."
+msgstr "हर पन्ने पर एक तस्वीर, सूची के क्रम में। फ़ोटो जैसी है वैसी ही जाती है, कुछ खोए बिना और निजी जानकारी के बिना।"
+
+#: ConvertView.xaml
+msgid "Move up"
+msgstr "ऊपर करें"
+
+#: ConvertView.xaml
+msgid "Move the chosen picture up"
+msgstr "चुनी हुई तस्वीर को ऊपर करें"
+
+#: ConvertView.xaml
+msgid "Move down"
+msgstr "नीचे करें"
+
+#: ConvertView.xaml
+msgid "Move the chosen picture down"
+msgstr "चुनी हुई तस्वीर को नीचे करें"
+
+#: ConvertView.xaml
+msgid "Sort by name"
+msgstr "नाम से क्रम में लगाएँ"
+
+#: ConvertView.xaml
+msgid "Sort by date taken"
+msgstr "खींचने की तारीख से क्रम में लगाएँ"
+
+#: ConvertView.xaml
+msgid "Page size"
+msgstr "पन्ने का आकार"
+
+#: ConvertView.xaml
+msgid "A4"
+msgstr "A4"
+
+#: ConvertView.xaml
+msgid "US Letter"
+msgstr "US Letter"
+
+#: ConvertView.xaml
+msgid "Like the picture"
+msgstr "तस्वीर जैसा"
+
+#: ConvertView.xaml
+msgid "Margins"
+msgstr "हाशिये"
+
+#: ConvertView.xaml
+msgid "None"
+msgstr "कोई नहीं"
+
+#: ConvertView.xaml
+msgid "Narrow"
+msgstr "पतले"
+
+#: ConvertView.xaml
+msgid "Ordinary"
+msgstr "सामान्य"
+
+#: ConvertView.xaml
+msgid "Name of the file"
+msgstr "फ़ाइल का नाम"
+
+#: ConvertView.xaml
+msgid "Name of the PDF"
+msgstr "PDF का नाम"
+
+#: ConvertView.xaml
+msgid "Without a name it is called like the first picture."
+msgstr "नाम न देने पर इसे पहली तस्वीर का नाम मिलता है।"
+
+#: ConvertView.xaml
+msgid "PAGES OF A PDF"
+msgstr "PDF के पन्ने"
+
+#: ConvertView.xaml
+msgid "How sharp the pages are"
+msgstr "पन्ने कितने साफ़ हों"
+
+#: ConvertView.xaml
+msgid "For a screen, 96 dots to the inch"
+msgstr "स्क्रीन के लिए, 96 बिंदु प्रति इंच"
+
+#: ConvertView.xaml
+msgid "Ordinary, 150 dots to the inch"
+msgstr "सामान्य, 150 बिंदु प्रति इंच"
+
+#: ConvertView.xaml
+msgid "For printing, 300 dots to the inch"
+msgstr "छपाई के लिए, 300 बिंदु प्रति इंच"
+
+#: ConvertView.xaml
+msgid "Each page becomes a picture, numbered in the order of the document."
+msgstr "हर पन्ना एक तस्वीर बन जाता है, जिस पर दस्तावेज़ के क्रम में नंबर होता है।"
+
+#: ConvertView.xaml
+msgid "QUALITY"
+msgstr "गुणवत्ता"
+
+#: ConvertView.xaml
+msgid "Quality"
+msgstr "गुणवत्ता"
+
+#: ConvertView.xaml
+msgid "Higher keeps more detail and makes a bigger file. Around 85 is where most people stop seeing a difference. Formats that lose nothing do not use it."
+msgstr "ज़्यादा रखने पर बारीकियाँ ज़्यादा बचती हैं और फ़ाइल बड़ी बनती है। लगभग 85 के बाद ज़्यादातर लोगों को फ़र्क नहीं दिखता। जिन फ़ॉर्मेट में कुछ नहीं खोता, वे इसका उपयोग नहीं करते।"
+
+#: ConvertView.xaml
+msgid "ALSO DO THIS"
+msgstr "यह भी करें"
+
+#: ConvertView.xaml
+msgid "Change the size"
+msgstr "आकार बदलें"
+
+#: ConvertView.xaml
+msgid "What the size is for"
+msgstr "आकार किसका है"
+
+#: ConvertView.xaml
+msgid "Longest side"
+msgstr "सबसे लंबी भुजा"
+
+#: ConvertView.xaml
+msgid "Width"
+msgstr "चौड़ाई"
+
+#: ConvertView.xaml
+msgid "Height"
+msgstr "ऊँचाई"
+
+#: ConvertView.xaml
+msgid "Fit inside a box"
+msgstr "एक चौखटे के अंदर"
+
+#: ConvertView.xaml
+msgid "Percentage"
+msgstr "प्रतिशत"
+
+#: ConvertView.xaml
+msgid "Largest height, pixels"
+msgstr "ज़्यादा से ज़्यादा ऊँचाई, पिक्सेल"
+
+#: ConvertView.xaml
+msgid "Make smaller pictures bigger too"
+msgstr "छोटी तस्वीरों को बड़ा भी करें"
+
+#: ConvertView.xaml
+msgid "The shape is always kept. A picture that is smaller already is left alone, unless you tick this: bigger is only blurrier."
+msgstr "आकृति हमेशा वही रहती है। जो तस्वीर पहले से छोटी है उसे छोड़ दिया जाता है, जब तक आप इस पर निशान न लगाएँ: बड़ा करने से वह केवल धुंधली होती है।"
+
+#: ConvertView.xaml
+msgid "Keep each file under a size"
+msgstr "हर फ़ाइल को एक सीमा से छोटा रखें"
+
+#: ConvertView.xaml
+msgid "Largest file, kilobytes"
+msgstr "सबसे बड़ी फ़ाइल, किलोबाइट"
+
+#: ConvertView.xaml
+msgid "KB"
+msgstr "KB"
+
+#: ConvertView.xaml
+msgid "Use fewer pixels when a lower quality is not enough"
+msgstr "गुणवत्ता घटाना काफ़ी न हो तो पिक्सेल कम करें"
+
+#: ConvertView.xaml
+msgid "The best quality that fits is found for each picture. One that cannot be made small enough is not saved, and its line says so."
+msgstr "हर तस्वीर के लिए सीमा में आने वाली सबसे अच्छी गुणवत्ता खोजी जाती है। जो काफ़ी छोटी नहीं हो सकती उसे सहेजा नहीं जाता, और उसकी पंक्ति में यह लिखा होता है।"
+
+#: ConvertView.xaml
+msgid "Turn or crop"
+msgstr "घुमाएँ या काटें"
+
+#: ConvertView.xaml
+msgid "Turn"
+msgstr "घुमाएँ"
+
+#: ConvertView.xaml
+msgid "Do not turn"
+msgstr "न घुमाएँ"
+
+#: ConvertView.xaml
+msgid "A quarter to the right"
+msgstr "दाईं ओर चौथाई"
+
+#: ConvertView.xaml
+msgid "Upside down"
+msgstr "उल्टा"
+
+#: ConvertView.xaml
+msgid "A quarter to the left"
+msgstr "बाईं ओर चौथाई"
+
+#: ConvertView.xaml
+msgid "Crop to a shape"
+msgstr "एक आकृति में काटें"
+
+#: ConvertView.xaml
+msgid "Do not crop"
+msgstr "न काटें"
+
+#: ConvertView.xaml
+msgid "Square"
+msgstr "वर्ग"
+
+#: ConvertView.xaml
+msgid "Photos are put upright first, the way the camera was held. The middle is kept, and a tall picture gets a tall shape."
+msgstr "फ़ोटो पहले सीधी की जाती हैं, जैसे कैमरा पकड़ा गया था। बीच का हिस्सा रखा जाता है, और खड़ी तस्वीर को खड़ी आकृति मिलती है।"
+
+#: ConvertView.xaml
+msgid "Put a watermark on"
+msgstr "वॉटरमार्क लगाएँ"
+
+#: ConvertView.xaml
+msgid "Text"
+msgstr "टेक्स्ट"
+
+#: ConvertView.xaml
+msgid "A watermark of text"
+msgstr "टेक्स्ट का वॉटरमार्क"
+
+#: ConvertView.xaml
+msgid "A picture"
+msgstr "तस्वीर"
+
+#: ConvertView.xaml
+msgid "A picture as the watermark"
+msgstr "वॉटरमार्क के रूप में तस्वीर"
+
+#: ConvertView.xaml
+msgid "The words of the watermark"
+msgstr "वॉटरमार्क के शब्द"
+
+#: ConvertView.xaml
+msgid "Choose a picture…"
+msgstr "तस्वीर चुनें…"
+
+#: ConvertView.xaml
+msgid "Where"
+msgstr "कहाँ"
+
+#: ConvertView.xaml
+msgid "Where the watermark goes"
+msgstr "वॉटरमार्क कहाँ लगे"
+
+#: ConvertView.xaml
+msgid "Top left"
+msgstr "ऊपर बाएँ"
+
+#: ConvertView.xaml
+msgid "Top"
+msgstr "ऊपर"
+
+#: ConvertView.xaml
+msgid "Top right"
+msgstr "ऊपर दाएँ"
+
+#: ConvertView.xaml
+msgid "Left"
+msgstr "बाएँ"
+
+#: ConvertView.xaml
+msgid "Middle"
+msgstr "बीच में"
+
+#: ConvertView.xaml
+msgid "Right"
+msgstr "दाएँ"
+
+#: ConvertView.xaml
+msgid "Bottom left"
+msgstr "नीचे बाएँ"
+
+#: ConvertView.xaml
+msgid "Bottom"
+msgstr "नीचे"
+
+#: ConvertView.xaml
+msgid "Bottom right"
+msgstr "नीचे दाएँ"
+
+#: ConvertView.xaml
+msgid "Size of the watermark, percent"
+msgstr "वॉटरमार्क का आकार, प्रतिशत"
+
+#: ConvertView.xaml
+msgid "How solid the watermark is, percent"
+msgstr "वॉटरमार्क कितना गहरा हो, प्रतिशत"
+
+#: ConvertView.xaml
+msgid "It gets a soft edge in the opposite tone, so that it can be read on light and on dark pictures."
+msgstr "इसके चारों ओर उलटे रंग का हल्का किनारा होता है, ताकि यह हल्की और गहरी दोनों तस्वीरों पर पढ़ा जा सके।"
+
+#: ConvertView.xaml
+msgid "Take out private details"
+msgstr "निजी जानकारी हटाएँ"
+
+#: ConvertView.xaml
+msgid "The place, the camera, dates, names and notes go. The colours and the right way up stay. What is written in the name of a file, or can be seen in the picture, stays too."
+msgstr "जगह, कैमरा, तारीखें, नाम और टिप्पणियाँ हट जाती हैं। रंग और सीधी दिशा बनी रहती है। जो फ़ाइल के नाम में लिखा है या तस्वीर में दिखता है, वह भी बना रहता है।"
+
+#: ConvertView.xaml
+msgid "Always in this order, whichever you tick first: upright, turned, cropped, resized, watermarked, saved. Each picture is opened once and saved once, so doing it all together costs the least quality."
+msgstr "हमेशा इसी क्रम में, चाहे आप पहले किसी पर भी निशान लगाएँ: सीधा करना, घुमाना, काटना, आकार बदलना, वॉटरमार्क, सहेजना। हर तस्वीर एक बार खुलती और एक बार सहेजी जाती है, इसलिए सब कुछ एक साथ करने पर गुणवत्ता सबसे कम घटती है।"
+
+#: ConvertView.xaml
+msgid "HOW IT WILL LOOK"
+msgstr "यह ऐसा दिखेगा"
+
+#: ConvertView.xaml
+msgid "Previous"
+msgstr "पिछली"
+
+#: ConvertView.xaml
+msgid "Preview the previous picture"
+msgstr "पिछली तस्वीर की झलक"
+
+#: ConvertView.xaml
+msgid "Next"
+msgstr "अगली"
+
+#: ConvertView.xaml
+msgid "Preview the next picture"
+msgstr "अगली तस्वीर की झलक"
+
+#: ConvertView.xaml
+msgid "WHERE THEY GO AND WHAT THEY ARE CALLED"
+msgstr "ये कहाँ जाएँगी और इनके नाम"
+
+#: ConvertView.xaml
+msgid "Beside the original"
+msgstr "मूल फ़ाइल के पास"
+
+#: ConvertView.xaml
+msgid "Put converted files beside the original"
+msgstr "बदली हुई फ़ाइलें मूल फ़ाइल के पास रखें"
+
+#: ConvertView.xaml
+msgid "A folder I choose"
+msgstr "मेरा चुना फ़ोल्डर"
+
+#: ConvertView.xaml
+msgid "Put converted files in a folder I choose"
+msgstr "बदली हुई फ़ाइलें मेरे चुने फ़ोल्डर में रखें"
+
+#: ConvertView.xaml
+msgid "Choose…"
+msgstr "चुनें…"
+
+#: ConvertView.xaml
+msgid "Give them new names"
+msgstr "इन्हें नए नाम दें"
+
+#: ConvertView.xaml
+msgid "Pattern for the new names"
+msgstr "नए नामों का ढाँचा"
+
+#: ConvertView.xaml
+msgid "Add the old name"
+msgstr "पुराना नाम जोड़ें"
+
+#: ConvertView.xaml
+msgid "Add a number"
+msgstr "नंबर जोड़ें"
+
+#: ConvertView.xaml
+msgid "Add the date taken"
+msgstr "खींचने की तारीख जोड़ें"
+
+#: ConvertView.xaml
+msgid "The originals are never changed. A file that is already there is never overwritten: the new one gets (1), (2) and so on."
+msgstr "मूल फ़ाइलें कभी नहीं बदलतीं। पहले से मौजूद फ़ाइल के ऊपर कभी नहीं लिखा जाता: नई फ़ाइल को (1), (2) आदि मिलता है।"
+
+#: ConvertView.xaml
+msgid "Show in the folder"
+msgstr "फ़ोल्डर में दिखाएँ"
+
+#: ConvertView.xaml
+msgid "Stop"
+msgstr "बंद करें"
+
+#: ConvertView.xaml.cs
+msgid "Same as now"
+msgstr "जैसा अभी है"
+
+#: ConvertView.xaml.cs
+msgid "Keep the format each picture has"
+msgstr "हर तस्वीर का अपना फ़ॉर्मेट रखें"
+
+#: ConvertView.xaml.cs
+msgid "Convert to {name}"
+msgstr "{name} में बदलें"
+
+#: ConvertView.xaml.cs
+msgid "One PDF"
+msgstr "एक PDF"
+
+#: ConvertView.xaml.cs
+msgid "Join the pictures into one PDF"
+msgstr "तस्वीरों को एक PDF में जोड़ें"
+
+#: ConvertView.xaml.cs
+msgid "Audio and video go through ffmpeg, which is already on this computer."
+msgstr "ऑडियो और वीडियो ffmpeg से बदले जाते हैं, जो इस कंप्यूटर पर पहले से है।"
+
+#: ConvertView.xaml.cs
+msgid "Audio and video need ffmpeg, and there is none on this computer. Islet will not fetch it for you: if you install it yourself and put it on your PATH, those formats appear here next time."
+msgstr "ऑडियो और वीडियो के लिए ffmpeg चाहिए, और वह इस कंप्यूटर पर नहीं है। Islet उसे आपके लिए नहीं लाएगा: आप उसे खुद इंस्टॉल करके PATH में रखें, तो वे फ़ॉर्मेट अगली बार यहाँ दिखेंगे।"
+
+#: ConvertView.xaml.cs
+msgid "Drop more here"
+msgstr "और यहाँ छोड़ें"
+
+#: ConvertView.xaml.cs
+msgid "Drop files or a folder here"
+msgstr "फ़ाइलें या फ़ोल्डर यहाँ छोड़ें"
+
+#: ConvertView.xaml.cs
+msgid "{rowsCount} file"
+msgid_plural "{rowsCount} files"
+msgstr[0] "{rowsCount} फ़ाइल"
+msgstr[1] "{rowsCount} फ़ाइलें"
+
+#: ConvertView.xaml.cs
+msgid "Pictures"
+msgstr "तस्वीरें"
+
+#: ConvertView.xaml.cs
+msgid "Audio and video"
+msgstr "ऑडियो और वीडियो"
+
+#: ConvertView.xaml.cs
+msgid "Every file"
+msgstr "हर फ़ाइल"
+
+#: ConvertView.xaml.cs
+msgid "Where the converted files go"
+msgstr "बदली हुई फ़ाइलें कहाँ जाएँ"
+
+#: ConvertView.xaml.cs
+msgid "No PDF was made, because none of the pictures could be used."
+msgstr "कोई PDF नहीं बनी, क्योंकि किसी भी तस्वीर का उपयोग नहीं हो सका।"
+
+#: ConvertView.xaml.cs
+msgid "{queueCount} file is done."
+msgid_plural "All {queueCount} files are done."
+msgstr[0] "{queueCount} फ़ाइल हो गई।"
+msgstr[1] "सभी {queueCount} फ़ाइलें हो गईं।"
+
+#: ConvertView.xaml.cs
+msgid "{done} of {queueCount} files is done."
+msgid_plural "{done} of {queueCount} files are done."
+msgstr[0] "{queueCount} में से {done} फ़ाइल हो गई।"
+msgstr[1] "{queueCount} में से {done} फ़ाइलें हो गईं।"
+
+#: ConvertView.xaml.cs
+msgid "{failed} could not be done; its line says why."
+msgid_plural "{failed} could not be done; their lines say why."
+msgstr[0] "{failed} नहीं हो सकी; कारण उसकी पंक्ति में है।"
+msgstr[1] "{failed} नहीं हो सकीं; कारण उनकी पंक्तियों में हैं।"
+
+#: ConvertView.xaml.cs
+msgid "Stopped. No PDF was made."
+msgstr "रोक दिया गया। कोई PDF नहीं बनी।"
+
+#: ConvertView.xaml.cs
+msgid "Stopped after {finished} of {queueCount}. The files that were done are kept."
+msgstr "{queueCount} में से {finished} के बाद रोक दिया गया। जो फ़ाइलें हो चुकी थीं वे रखी गई हैं।"
+
+#: ConvertView.xaml.cs
+msgid "{done} picture is in {name}."
+msgid_plural "{done} pictures are in {name}."
+msgstr[0] "{done} तस्वीर {name} में है।"
+msgstr[1] "{done} तस्वीरें {name} में हैं।"
+
+#: ConvertView.xaml.cs
+msgid "{failed} could not be used; its line says why."
+msgid_plural "{failed} could not be used; their lines say why."
+msgstr[0] "{failed} का उपयोग नहीं हो सका; कारण उसकी पंक्ति में है।"
+msgstr[1] "{failed} का उपयोग नहीं हो सका; कारण उनकी पंक्तियों में हैं।"
+
+#: ConvertView.xaml.cs
+msgid "A percentage works for pictures only. For a film, choose a width or a height."
+msgstr "प्रतिशत केवल तस्वीरों के लिए है। वीडियो के लिए चौड़ाई या ऊँचाई चुनें।"
+
+#: ConvertWindow.xaml
+msgid "Convert — Islet"
+msgstr "बदलें — Islet"
+
+#: FileRow.cs
+msgid "waiting"
+msgstr "इंतज़ार में"
+
+#: FileRow.cs
+msgid "working…"
+msgstr "हो रहा है…"
+
+#: FileRow.cs
+msgid "done"
+msgstr "हो गया"
+
+#: ImageConversion.cs
+#: OutputFile.cs
+msgid "a thousand files are already named like {getFileName}"
+msgstr "{getFileName} जैसे नाम की एक हज़ार फ़ाइलें पहले से हैं"
+
+#: MediaConversion.cs
+msgid "ffmpeg is not on this computer"
+msgstr "ffmpeg इस कंप्यूटर पर नहीं है"
+
+#: MediaConversion.cs
+msgid "ffmpeg refused the file"
+msgstr "ffmpeg ने फ़ाइल नहीं ली"
+
+#: PdfJoin.cs
+msgid "page {pageCount}"
+msgstr "पन्ना {pageCount}"
+
+#: PdfJoin.cs
+#: PictureJob.cs
+msgid "first frame of {frameCount}"
+msgstr "{frameCount} में से पहला फ़्रेम"
+
+#: PdfJoin.cs
+#: PictureJob.cs
+msgid "the file breaks off, so part of the picture may be missing"
+msgstr "फ़ाइल बीच में टूट जाती है, इसलिए तस्वीर का कुछ हिस्सा गायब हो सकता है"
+
+#: PdfSource.cs
+msgid "there are no pages in the document"
+msgstr "दस्तावेज़ में कोई पन्ना नहीं है"
+
+#: PdfSource.cs
+msgid "the document is locked with a password"
+msgstr "दस्तावेज़ पासवर्ड से बंद है"
+
+#: PdfSource.cs
+msgid "the document is damaged, or is not a PDF"
+msgstr "दस्तावेज़ ख़राब है, या PDF नहीं है"
+
+#: Picture.cs
+msgid "the file is empty"
+msgstr "फ़ाइल ख़ाली है"
+
+#: Picture.cs
+msgid "there is no picture in the file"
+msgstr "फ़ाइल में कोई तस्वीर नहीं है"
+
+#: PictureJob.cs
+msgid "saved as {name}, because Windows cannot write this kind well"
+msgstr "{name} के रूप में सहेजा गया, क्योंकि Windows इस तरह की फ़ाइल ठीक से नहीं लिख सकता"
+
+#: PictureJob.cs
+msgid "{of}, quality {quality}"
+msgstr "{of}, गुणवत्ता {quality}"
+
+#: PictureJob.cs
+msgid "copied as it was, because nothing had to change"
+msgstr "जैसी थी वैसी कॉपी की गई, क्योंकि कुछ बदलना नहीं था"
+
+#: PictureJob.cs
+msgid "not saved, because these would still have been in it: {kinds}"
+msgstr "सहेजा नहीं गया, क्योंकि ये फिर भी उसमें रह जाते: {kinds}"
+
+#: Pixels.cs
+msgid "the picture is too large to change ({width} x {height})"
+msgstr "तस्वीर बदलने के लिए बहुत बड़ी है ({width} x {height})"
+
+#: SizeSearch.cs
+msgid "cannot be made as small as {of}; {of2} is the least"
+msgstr "{of} तक छोटी नहीं हो सकती; कम से कम {of2} है"
+
+#: SizeSearch.cs
+msgid "cannot be made as small as {of} without fewer pixels; {of2} is the least"
+msgstr "पिक्सेल कम किए बिना {of} तक छोटी नहीं हो सकती; कम से कम {of2} है"
+
+#: SizeSearch.cs
+msgid "{bytes} byte"
+msgid_plural "{bytes} bytes"
+msgstr[0] "{bytes} बाइट"
+msgstr[1] "{bytes} बाइट"
+
+#: SizeSearch.cs
+msgid "{bytes} KB"
+msgstr "{bytes} KB"
+
+#: SizeSearch.cs
+msgid "{bytes} MB"
+msgstr "{bytes} MB"
+
+#: Wording.cs
+msgctxt "private detail"
+msgid "place"
+msgstr "जगह"
+
+#: Wording.cs
+msgctxt "private detail"
+msgid "dates"
+msgstr "तारीखें"
+
+#: Wording.cs
+msgctxt "private detail"
+msgid "camera"
+msgstr "कैमरा"
+
+#: Wording.cs
+msgctxt "private detail"
+msgid "names of people"
+msgstr "लोगों के नाम"
+
+#: Wording.cs
+msgctxt "private detail"
+msgid "words"
+msgstr "शब्द"
+
+#: Wording.cs
+msgctxt "private detail"
+msgid "program"
+msgstr "प्रोग्राम"
+
+#: Wording.cs
+msgctxt "private detail"
+msgid "small copy of the picture"
+msgstr "तस्वीर की छोटी कॉपी"
+
+#: Wording.cs
+msgctxt "private detail"
+msgid "film or second picture behind it"
+msgstr "उसके पीछे फ़िल्म या दूसरी तस्वीर"
+
+#: Wording.cs
+msgctxt "private detail"
+msgid "other notes"
+msgstr "अन्य टिप्पणियाँ"
+
+#: Wording.cs
+msgid "no private details in it"
+msgstr "इसमें कोई निजी जानकारी नहीं"
+
+#: Wording.cs
+msgid "removed: {kinds}"
+msgstr "हटाया गया: {kinds}"
+
+#: Wording.cs
+msgid "{count} says where it was taken"
+msgid_plural "{count} say where they were taken"
+msgstr[0] "{count} बताती है कि कहाँ खींची गई"
+msgstr[1] "{count} बताती हैं कि कहाँ खींची गईं"
+
+#: Wording.cs
+msgid "{count} has a date"
+msgid_plural "{count} have a date"
+msgstr[0] "{count} में तारीख है"
+msgstr[1] "{count} में तारीख है"
+
+#: Wording.cs
+msgid "{count} names the camera"
+msgid_plural "{count} name the camera"
+msgstr[0] "{count} में कैमरे का नाम है"
+msgstr[1] "{count} में कैमरे का नाम है"
+
+#: Wording.cs
+msgid "{count} names a person"
+msgid_plural "{count} name a person"
+msgstr[0] "{count} में किसी व्यक्ति का नाम है"
+msgstr[1] "{count} में किसी व्यक्ति का नाम है"
+
+#: Wording.cs
+msgid "{count} has words in it, such as a title"
+msgid_plural "{count} have words in them, such as a title"
+msgstr[0] "{count} में शब्द हैं, जैसे शीर्षक"
+msgstr[1] "{count} में शब्द हैं, जैसे शीर्षक"
+
+#: Wording.cs
+msgid "{count} names the program it came from"
+msgid_plural "{count} name the program they came from"
+msgstr[0] "{count} में उस प्रोग्राम का नाम है जिससे वह बनी"
+msgstr[1] "{count} में उस प्रोग्राम का नाम है जिससे वे बनीं"
+
+#: Wording.cs
+msgid "{count} has a small copy of itself inside"
+msgid_plural "{count} have a small copy of themselves inside"
+msgstr[0] "{count} के अंदर उसकी छोटी कॉपी है"
+msgstr[1] "{count} के अंदर उनकी छोटी कॉपी है"
+
+#: Wording.cs
+msgid "{count} has a film or a second picture behind it"
+msgid_plural "{count} have a film or a second picture behind them"
+msgstr[0] "{count} के पीछे फ़िल्म या दूसरी तस्वीर है"
+msgstr[1] "{count} के पीछे फ़िल्म या दूसरी तस्वीर है"
+
+#: Wording.cs
+msgid "{count} has other notes"
+msgid_plural "{count} have other notes"
+msgstr[0] "{count} में अन्य टिप्पणियाँ हैं"
+msgstr[1] "{count} में अन्य टिप्पणियाँ हैं"

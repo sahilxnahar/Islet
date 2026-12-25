@@ -16,7 +16,7 @@ namespace Islet.Modules.Convert;
 /// </summary>
 public sealed class FileRow : INotifyPropertyChanged
 {
-    private string _status = "waiting";
+    private string _status = Tr("waiting");
     private string _statusKey = "Faint";
 
     public FileRow(string path)
@@ -37,8 +37,12 @@ public sealed class FileRow : INotifyPropertyChanged
             if (_status == value) return;
             _status = value;
             Changed(nameof(Status));
+            Changed(nameof(Spoken));
         }
     }
+
+    /// <summary>What a screen reader says for the row.</summary>
+    public string Spoken => $"{Name}, {Status}";
 
     /// <summary>
     /// The palette key the status is drawn in, not the brush itself.
@@ -64,19 +68,19 @@ public sealed class FileRow : INotifyPropertyChanged
 
     public void MarkWaiting()
     {
-        Status = "waiting";
+        Status = Tr("waiting");
         StatusKey = "Faint";
     }
 
     public void MarkWorking()
     {
-        Status = "converting…";
+        Status = Tr("working…");
         StatusKey = "Accent";
     }
 
     public void MarkDone(string detail)
     {
-        Status = string.IsNullOrEmpty(detail) ? "done" : detail;
+        Status = string.IsNullOrEmpty(detail) ? Tr("done") : detail;
         StatusKey = "Good";
     }
 
