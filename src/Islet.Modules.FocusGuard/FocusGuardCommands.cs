@@ -29,7 +29,7 @@ public sealed partial class FocusGuardModule : IOffersCommands, IAnswersTyping
         // One id for both, so that an automation or a key can do either.
         yield return engine.CanStop
             ? Command("focus-guard.toggle", Tr("Stop guarding this focus block"), engine.IsOwn ? Tr("Ends the block") : Tr("The Pomodoro goes on"), engine.Stop)
-            : Start(Options.Minutes);
+            : Command("focus-guard.toggle", Tr("Guard my focus"), Plural(Options.Minutes, $"For a block of {Options.Minutes} minute", $"For a block of {Options.Minutes} minutes"), () => StartBlock());
 
         yield return new ModuleCommand
         {
@@ -51,7 +51,11 @@ public sealed partial class FocusGuardModule : IOffersCommands, IAnswersTyping
     public ModuleCommand? Answer(string typed)
     {
         if (Engine is null || typed is null || Minutes(typed) is not { } minutes) return null;
-        return Start(minutes) with { Id = "focus-guard.typed" };
+        return Command(
+            "focus-guard.typed",
+            Plural(minutes, $"Guard my focus for {minutes} minute", $"Guard my focus for {minutes} minutes"),
+            Tr("Asks about the apps that distract you when one comes to the front"),
+            () => StartBlock(minutes));
     }
 
     internal static int? Minutes(string typed)
@@ -64,12 +68,6 @@ public sealed partial class FocusGuardModule : IOffersCommands, IAnswersTyping
 
     [GeneratedRegex(@"^focus(?:\s+for)?\s+([0-9]{1,3})\s*(m|min|mins|minutes?|h|hrs?|hours?)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Typed();
-
-    private ModuleCommand Start(int minutes) => Command(
-        "focus-guard.toggle",
-        Plural(minutes, $"Guard my focus for {minutes} minute", $"Guard my focus for {minutes} minutes"),
-        Tr("Asks about the apps that distract you when one comes to the front"),
-        () => StartBlock(minutes));
 
     private static ModuleCommand Command(string id, string title, string subtitle, Action run) => Command(id, title, subtitle, () =>
     {

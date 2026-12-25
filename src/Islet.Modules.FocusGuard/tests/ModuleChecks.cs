@@ -179,7 +179,7 @@ internal static partial class Checks
         module.Start();
         string Ids() => string.Join(" ", module.Commands().Select(static c => c.Id));
         string Title() => module.Commands().Single(static c => c.Id == "focus-guard.toggle").Title;
-        Check("no block", Ids() == "focus-guard.toggle focus-guard.show" && Title() == "Guard my focus for 25 minutes", Title());
+        Check("no block", Ids() == "focus-guard.toggle focus-guard.show" && Title() == "Guard my focus", Title());
         Run("focus-guard.toggle");
         Check("on", module.Engine!.IsOwn && Title() == "Stop guarding this focus block");
         world.To(Chat);
@@ -190,6 +190,7 @@ internal static partial class Checks
         Did("back to work, from the palette", world, "put away chat.exe");
         Run("focus-guard.toggle");
         Check("off", !module.Engine.CanStop);
+        Check("a typed one says for how long", module.Answer("focus 45") is { Title: "Guard my focus for 45 minutes" });
         module.Answer("focus 45")!.Run(default);
         Check("typed", module.Engine.Left == Minutes(45));
         module.Engine.Stop();

@@ -48,6 +48,16 @@ msgid "The Pomodoro goes on"
 msgstr ""
 
 #: FocusGuardCommands.cs
+msgid "Guard my focus"
+msgstr ""
+
+#: FocusGuardCommands.cs
+msgid "For a block of {minutes} minute"
+msgid_plural "For a block of {minutes} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: FocusGuardCommands.cs
 msgid "Choose the apps that distract you"
 msgstr ""
 
