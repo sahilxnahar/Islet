@@ -378,14 +378,15 @@ Islet — Copyright (c) 2026 Sahil Nahar. Released under the MIT licence.
 
 ## A clean local build is not proof that CI will pass
 
-The GitHub runner installs a newer .NET SDK than the 10.0.405 pinned on the
-machine this project was written on, and a newer SDK ships analyser rules the
-older one does not have. `Directory.Build.props` sets `TreatWarningsAsErrors`,
-so a rule that exists only on the runner turns into a build failure there and
-nothing at all here.
+The GitHub runner builds with a newer .NET SDK than the 10.0.405 on the machine
+this project was written on. `build.yml` asks for 10.0.x, but the runner has
+.NET 11 as well, and with no `global.json` the newest one is used: 11.0.101 on
+25 December 2026. A newer SDK ships analyser rules the older one does not have.
+`Directory.Build.props` sets `TreatWarningsAsErrors`, so a rule that exists
+only on the runner turns into a build failure there and nothing at all here.
 
-This has happened twice in one day, and both times it was a real defect rather
-than a pedantic rule:
+This keeps happening, twice on the first day alone and then again with the same
+two rules, and each time it was a real defect rather than a pedantic rule:
 
 - **CA2027** in the Watch module — `Task.WhenAny` raced against a `Task.Delay`,
   so every still that arrived promptly, which is nearly all of them, left a

@@ -157,6 +157,11 @@ $publishArgs = @(
     '-v', 'minimal'
     '-p:PublishReadyToRun=true'
 
+    # One project at a time. Islet.Dictation is reached twice, from Islet.App and from its
+    # module, with different settings and the same obj folder, and side by side the two
+    # compilers stop each other: CS2012, the file is being used by another process.
+    '-m:1'
+
     # Stops the build stamping a different informational version than the one being
     # shipped, which otherwise shows up in the About box as "0.1.0+<commit sha>".
     "-p:Version=$Version"
