@@ -307,29 +307,24 @@ internal static class OrderChecks
         check("what the history does with its own does not matter", desk.All == "as copied");
     }
 
-    /// <summary>What Windows is told to press, and how it leaves the keys that are held.</summary>
+    /// <summary>Nothing is pressed while somebody still holds one of the keys, whichever they let go of last.</summary>
     private static void Keys(Action<string, bool> check)
     {
-        const int Shift = 0xA0, Control = 0xA2, RightControl = 0xA3, Alt = 0xA4, RightAlt = 0xA5, Win = 0x5B, V = 0x56;
-        foreach (var held in (int[][])[[], [Control], [Shift], [Alt], [Win], [Shift, Control, Alt], [RightControl, RightAlt], [Control, RightAlt], [Win, Shift], [Shift, Control, Alt, Win]])
+        const int Shift = 0x10, Control = 0x11, Alt = 0x12, V = 0x56, LeftWindows = 0x5B, RightWindows = 0x5C, Enter = 0x0D;
+        var down = new HashSet<int> { Control, Alt, Shift, V };
+        var hands = new Paster.Hands(down.Contains);
+        check("with the shortcut held, it waits", !hands.AreOff);
+        foreach (var last in (int[])[Shift, Control, Alt, V, LeftWindows, RightWindows])
         {
-            var down = new HashSet<int>(held);
-            var pastes = 0;
-            var typed = 0;
-            foreach (var (key, isDown) in Paster.KeysFor(held))
-            {
-                if (key == V && isDown)
-                {
-                    if (down.All(static k => k is Control or RightControl) && down.Count > 0) pastes++;
-                    else typed++;
-                }
-
-                if (isDown) down.Add(key);
-                else down.Remove(key);
-            }
-
-            check($"held {string.Join('+', held.Select(static k => k.ToString("X2", null)))}: one paste, nothing typed, and the keys are held as before", pastes == 1 && typed == 0 && down.SetEquals(held.Where(static k => k != Win)));
+            down.Clear();
+            down.Add(last);
+            check($"with only {last:X2} still down, it waits", !hands.AreOff);
         }
+
+        down.Clear();
+        check("with all of them up, it pastes", hands.AreOff);
+        down.Add(Enter);
+        check("and no other key matters", hands.AreOff);
     }
 
     private static void TheModule(Action<string, bool> check)

@@ -59,6 +59,23 @@ internal static partial class Lengths
         return Sane(seconds);
     }
 
+    /// <summary>
+    /// The length in "timer 5 min", "set a timer for 90s" or "20 minute timer". Null without the
+    /// word, or with anything else there: it has to be certain.
+    /// </summary>
+    internal static TimeSpan? AskedFor(string? typed)
+    {
+        if (typed is null or { Length: > 80 } || Asked().Match(typed.Trim()) is not { Success: true } asked) return null;
+        if (asked.Groups[1].Success) return Parse(asked.Groups[1].Value);
+
+        // "20-minute timer", which is how it is written, and not "-5 timer".
+        var before = asked.Groups[2].Value;
+        return Parse(before[..1] + before[1..].Replace('-', ' '));
+    }
+
+    [GeneratedRegex(@"^(?:(?:start|set)\s+)?(?:an?\s+)?(?:(?:timer|countdown)\s+(?:for\s+|of\s+)?(.+)|(.+?)[\s-]+(?:timer|countdown))$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Asked();
+
     private static TimeSpan? Sane(double seconds)
     {
         if (!double.IsFinite(seconds) || seconds > Longest.TotalSeconds) return null;

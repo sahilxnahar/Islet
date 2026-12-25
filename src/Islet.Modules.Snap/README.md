@@ -14,10 +14,10 @@ first run must do neither without being asked.
 
 | Position | Default shortcut |
 |---|---|
-| Left half | `Ctrl+Alt+←` |
-| Right half | `Ctrl+Alt+→` |
-| Top half | `Ctrl+Alt+↑` |
-| Bottom half | `Ctrl+Alt+↓` |
+| Left half | `Ctrl+Alt+Shift+←` |
+| Right half | `Ctrl+Alt+Shift+→` |
+| Top half | `Ctrl+Alt+Shift+↑` |
+| Bottom half | `Ctrl+Alt+Shift+↓` |
 | Top left quarter | `Ctrl+Alt+Num 7` |
 | Top right quarter | `Ctrl+Alt+Num 9` |
 | Bottom left quarter | `Ctrl+Alt+Num 1` |
@@ -134,8 +134,8 @@ cd src\Islet.Modules.Snap
 
 **This moves real windows.** It opens Notepad and a File Explorer window, snaps
 each to every position, measures where they landed against the work area with
-`DWMWA_EXTENDED_FRAME_BOUNDS`, and closes them. It presses a real `Ctrl+Alt+←` and
-`Ctrl+Alt+→` through `SendInput` to prove the keystroke path, drives the minimised,
+`DWMWA_EXTENDED_FRAME_BOUNDS`, and closes them. It presses a real `Ctrl+Alt+Shift+←` and
+`Ctrl+Alt+Shift+→` through `SendInput` to prove the keystroke path, drives the minimised,
 maximised and restore cases, checks that the desktop and the task bar are refused,
 and renders the settings page to PNG — XAML is parsed at run time, so a mistyped
 resource compiles perfectly and throws the first time a user opens the window.

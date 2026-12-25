@@ -74,10 +74,13 @@ internal static partial class Checks
 
         var (module, clock, bell) = Module();
         Check("on for a new install, off it offers nothing", module.EnabledByDefault && !module.Commands().Any());
+        Check("and answers nothing", module.Answer("timer 1 min") is null);
         module.Start();
         Check("started with nothing set, it waits for nothing and writes nothing", clock.Due is null && !clock.Listening && !File.Exists(BookFile.FilePath));
 
         var ids = module.Commands().Select(c => c.Id).ToList();
+        Check("a length that is typed gets a timer of that length, and not the ten-minute one", module.Answer("timer 1 min") is { Id: "timers.start-typed", Title: "Start a timer for 1 minute" });
+        Check("one that is in the list already is the one in the list", module.Answer("timer 5 min") is { Id: "timers.start-5" } five && five.Title == module.Commands().Single(c => c.Id == "timers.start-5").Title);
         Check("the palette can start each quick timer, the stopwatch, and open the page",
             ids.SequenceEqual(["timers.start-5", "timers.start-10", "timers.start-25", "timers.stopwatch", "timers.show"]), string.Join(' ', ids));
         string? opened = null;

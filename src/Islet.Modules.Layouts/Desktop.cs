@@ -275,8 +275,7 @@ internal sealed class Desktop(Func<uint, bool>? only = null) : IDesktop
 
             try
             {
-                if (FileVersionInfo.GetVersionInfo(path).FileDescription is { } text && !string.IsNullOrWhiteSpace(text))
-                    return text.Trim();
+                if (DescribedName.FromDescription(FileVersionInfo.GetVersionInfo(path).FileDescription) is { } text) return text;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
             {

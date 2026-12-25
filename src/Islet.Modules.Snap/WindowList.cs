@@ -304,8 +304,7 @@ internal static class WindowList
         {
             try
             {
-                var description = FileVersionInfo.GetVersionInfo(path).FileDescription;
-                if (!string.IsNullOrWhiteSpace(description)) return description.Trim();
+                if (DescribedName.FromDescription(FileVersionInfo.GetVersionInfo(path).FileDescription) is { } description) return description;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
             {

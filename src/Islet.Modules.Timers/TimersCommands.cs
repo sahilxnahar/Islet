@@ -9,7 +9,7 @@ namespace Islet.Modules.Timers;
 /// What the command palette and the shortcuts can ask for. What somebody called a timer or
 /// asked to be reminded of is never in a title: other people may be looking at the screen.
 /// </summary>
-public sealed partial class TimersModule : IOffersCommands
+public sealed partial class TimersModule : IOffersCommands, IAnswersTyping
 {
     private const string Watch = "\uE916";
     private const string Words = "timer countdown alarm clock stopwatch reminder remind";
@@ -51,6 +51,21 @@ public sealed partial class TimersModule : IOffersCommands
                 return null;
             },
         };
+    }
+
+    /// <summary>
+    /// "timer 90s", "1 hour timer". Without this, "timer 1 min" found the ten-minute timer,
+    /// and Enter started it.
+    /// </summary>
+    public ModuleCommand? Answer(string typed)
+    {
+        if (Engine is not { } engine || Lengths.AskedFor(typed) is not { } length) return null;
+
+        var minutes = (int)length.TotalMinutes;
+        var quick = length == TimeSpan.FromMinutes(minutes) && TimersOptions.Quick.Contains(minutes);
+        return Command(quick ? $"timers.start-{minutes}" : "timers.start-typed",
+            quick ? $"Start a {minutes}-minute timer" : $"Start a timer for {Lengths.Say(length)}",
+            "Counts down, then says so", Watch, typed, () => engine.StartTimer(length));
     }
 
     private static ModuleCommand Command(string id, string title, string subtitle, string glyph, string words, Action run) => new()

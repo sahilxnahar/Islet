@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using System.IO;
+using Islet.Core;
 
 namespace Islet.Modules.Usage;
 
@@ -61,7 +62,7 @@ internal sealed class ProgramNames
 
         try
         {
-            return FileVersionInfo.GetVersionInfo(path).FileDescription;
+            return DescribedName.FromDescription(FileVersionInfo.GetVersionInfo(path).FileDescription);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {

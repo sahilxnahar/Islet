@@ -251,6 +251,8 @@ internal static partial class Program
             stage.Use(Tool.Pen);
             var window = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<ToolbarWindow>().Single();
             window.UpdateLayout();
+            var work = SystemParameters.WorkArea;
+            See("the toolbar opens in the middle at the bottom", Math.Abs(window.Left + (window.ActualWidth / 2) - (work.Left + (work.Width / 2))) < 3 && window.Top + window.ActualHeight > work.Bottom - 60 && window.Top + window.ActualHeight <= work.Bottom);
             var bitmap = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
             bitmap.Render((Visual)window.Content);
             Save(bitmap, Path.Combine(folder, "toolbar-on-its-thread.png"));

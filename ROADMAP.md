@@ -148,6 +148,23 @@ already in Windows, and a handful are the real opportunities.
 
 ---
 
+## What Islet has besides
+
+Not on Vorssaint's list, and each of them off until somebody switches it on.
+
+| Feature | What it does | Where |
+|---|---|---|
+| Text tools | A small bar for the selected words: change the case, tidy the spaces, count, read aloud | `src/Islet.Modules.TextTools` |
+| Paste in order | Copy several things, then paste them one after another | `PasteOrder.cs` in the clipboard module |
+| Quick preview | Space on a file in File Explorer shows what is in it | `src/Islet.Modules.Preview` |
+| Folder rules | Moves new files out of a folder by rules, after showing what it would do, and can undo it | `src/Islet.Modules.FolderRules` |
+| Presenter tools | Draw on the screen, zoom in, dim it, show the keys that are pressed | `src/Islet.Modules.Presenter` |
+| Eye breaks | A reminder to look away from the screen, which waits for a call or a full-screen program | `src/Islet.Modules.EyeBreaks` |
+| Automations | When this happens, do that: an app, a time, a charger, a network | `src/Islet.Modules.Automations` |
+| Setups | One click switches on what goes together, and one more puts it back | `Setups.cs`, on the Features page |
+
+---
+
 ## Things you asked for that Vorssaint does **not** have
 
 Worth saying plainly, because they were framed as ports:

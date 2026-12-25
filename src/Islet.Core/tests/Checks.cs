@@ -58,6 +58,7 @@ internal static class Checks
         HotKeyRoundTripChecks();
         ThrottlingChecks();
 
+        DescribedNameChecks();
         AbsenceChecks.Run();
         AccessoryChecks.Run();
         ModuleChecks.Run();
@@ -594,6 +595,15 @@ internal static class Checks
         Known("FormatRate just below a unit boundary",
               string.Equals(DiskAndNetwork.FormatRate(Mb - 1), "1024 KB/s", StringComparison.Ordinal),
               "1 byte under 1 MB/s prints \"1024 KB/s\" rather than \"1.0 MB/s\"");
+    }
+
+    private static void DescribedNameChecks()
+    {
+        Section("What a program is called");
+
+        Eq("its description", "Paint", DescribedName.FromDescription(" Paint "));
+        foreach (var none in (string?[])[null, "", "  ", "Notepad.exe", "SOMETHING.EXE "])
+            Check($"\"{none}\" is no name for people", DescribedName.FromDescription(none) is null);
     }
 
     private static void FormattingCultureChecks()

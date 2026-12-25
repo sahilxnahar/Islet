@@ -60,6 +60,7 @@ internal static class Checks
         SwitchChecks();
         ConfirmationChecks();
         WindowCommandChecks();
+        TypedChecks();
         RealModuleChecks();
         AnswerChecks.Run(Everything());
         SearchChecks.Run(Everything());
@@ -418,6 +419,51 @@ internal static class Checks
         window.Close();
     }
 
+    private static void TypedChecks()
+    {
+        Section("What a module makes of what is typed");
+
+        var typed = new List<string>();
+        var ran = new List<string>();
+        var answering = new Fake("clock", () => [Offer("clock.10", "Start a 10-minute timer", run: _ => { ran.Add("10"); return null; }), Offer("clock.5", "Start a 5-minute timer")])
+        {
+            Answers = text =>
+            {
+                typed.Add(text);
+                return text switch
+                {
+                    "timer 1 min" => Offer("clock.typed", "Start a timer for 1 minute", run: _ => { ran.Add("1"); return null; }),
+                    "timer 5 min" => Offer("clock.5", "Start a 5-minute timer"),
+                    "timer oops" => throw new InvalidOperationException("on purpose"),
+                    _ => null,
+                };
+            },
+        };
+
+        var settings = new PaletteSettings();
+        var window = Open(Host(answering), settings);
+        window.Query.Text = "timer 1 min";
+        Check("the answer is first", Shown(window) is [{ Id: "clock.typed" }, ..], string.Join(", ", Shown(window).Select(c => c.Id)));
+        window.Accept();
+        Check("and Enter does that one", ran is ["1"], string.Join(", ", ran));
+        Check("which is not remembered", settings.RecencyOf("clock.typed") < 0);
+        window.Close();
+
+        window = Open(Host(answering), settings);
+        window.Query.Text = "timer 5 min";
+        Check("an answer that is in the list as well is there once", Shown(window).Count(c => c.Id == "clock.5") == 1 && Shown(window)[0].Id == "clock.5");
+        window.Query.Text = "timer oops";
+        Check("one that fails does not take the palette with it", window.Query.Text == "timer oops");
+        typed.Clear();
+        window.Query.Text = "12*3";
+        Check("a sum is a sum, and no module is asked", Shown(window) is [{ Id: "answer" }, ..] && typed.Count == 0);
+        window.Close();
+
+        var off = new ModuleHost();
+        off.Register(answering);
+        Check("and none that is off", new PaletteHost(off, _ => { }, (_, _) => { }).Answers("timer 1 min", IntPtr.Zero).Count == 0);
+    }
+
     // ---- the modules themselves ----
 
     private static void RealModuleChecks()
@@ -508,8 +554,10 @@ internal static class Checks
 
     // ---- helpers ----
 
-    private sealed class Fake(string id, Func<IEnumerable<ModuleCommand>> commands) : IOffersCommands
+    private sealed class Fake(string id, Func<IEnumerable<ModuleCommand>> commands) : IOffersCommands, IAnswersTyping
     {
+        public Func<string, ModuleCommand?> Answers { get; init; } = _ => null;
+        public ModuleCommand? Answer(string typed) => Answers(typed);
         public string Id => id;
         public string Name { get; init; } = "Fake " + id;
         public string Description { get; init; } = "A stand-in.";

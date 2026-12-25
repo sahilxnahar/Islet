@@ -146,9 +146,10 @@ Two things had to be got right:
   say when it has. One that found the next thing there already would put that in twice.
   There are at least 300 ms between two pastes, and presses that come faster wait their
   turn. A program that takes longer than that to read is one this can get wrong.
-- **Held keys.** Somebody holds Ctrl, Alt and Shift and taps V five times. Those keys have
-  to be up for a Ctrl+V and down again afterwards, or the second tap types a letter.
-  `Paster.KeysFor` does both in one call to Windows. If V is still down, it waits.
+- **Held keys.** Somebody holds Ctrl, Alt and Shift and taps V five times. Ctrl+V needs Alt
+  and Shift up, so all five are pasted when the keys are let go, in order. It used to let go
+  of them itself and press them again afterwards. Windows hears of a key coming up a little
+  late, so whoever let go in that moment was left with three keys down that nobody held.
 
 It cannot paste into a program that runs as administrator. Windows drops the keys without
 saying so, and the count goes down all the same: go back one.

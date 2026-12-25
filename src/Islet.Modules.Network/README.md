@@ -236,40 +236,9 @@ record of this user's own line and carry nothing about the computer:
 Keep("network.json", "Past speed test results"),
 ```
 
-**The three sentences that say Islet only ever contacts GitHub.** All three are now false
-and each needs the same correction. Suggested replacements:
-
-*`README.md`, in "What it does not do" (about line 142):*
-
-> No account. No sign-up. No telemetry of any kind. Islet contacts exactly two hosts, both
-> only when you ask it to: GitHub, to see whether a newer release exists and to fetch it if
-> you say so, with the automatic half off until you switch it on; and
-> `speed.cloudflare.com`, only while you are watching a speed test you pressed Run on. Both
-> send the bare word "Islet" as their user agent and nothing else — no account, no
-> identifier, nothing about your computer.
-
-*`src/Islet.App/WelcomeWindow.xaml`, the "What it does not do" card (line 136):*
-
-> No account, no sign-up, no telemetry, no analytics, no ads. It does not read your files,
-> your keystrokes or your browsing. Two things can go over the network and both wait for
-> you: an optional check against the GitHub releases page for a newer version, off until you
-> switch it on, and the speed test on the Connection page, which runs only while you are
-> watching it.
-
-*`CONTRIBUTING.md`, rule 3 (line 234):* the heading and the first paragraph:
-
-> ### 3. Offline. Two network calls, and both wait for you.
->
-> Islet makes **exactly two** network calls in the entire codebase. `Updater.cs` asks GitHub
-> whether a newer release exists; it is off until the user switches it on, and when it is off
-> the method returns immediately without touching a socket. `SpeedTest.cs` contacts
-> `speed.cloudflare.com` while the user is watching a speed test they pressed Run on; there
-> is no timer, no start-up path and no setting that can start it, and the page names the host
-> and the size before the first press.
-
-The paragraph beginning "A feature that genuinely needs the network" should keep its last
-sentence — "Open an issue before you write it" — and may gain the speed test as its worked
-example of the answer being yes.
+**What Islet says about the network** is in `README.md`, on the welcome page and in rule 3 of
+`CONTRIBUTING.md`. The speed test is one of the calls listed there. Change those when a call is
+added, and not a copy here.
 
 **Nothing in this module hides another module's switches.** The capability service in
 `Islet.Core/Capabilities` is where that belongs, and `MachineQuestions.Network` already

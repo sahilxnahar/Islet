@@ -77,6 +77,12 @@ public partial class QuickWindow : Window
 
         Activated += (_, _) => _hasBeenFocused = true;
         Deactivated += (_, _) => { if (_hasBeenFocused) Hide(); };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Escape) return;
+            e.Handled = true;
+            Hide();
+        };
         Closed += (_, _) => _tick.Stop();
 
         SizeChanged += (_, _) => { if (IsVisible) Reposition(); };

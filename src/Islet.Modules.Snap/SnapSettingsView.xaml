@@ -132,7 +132,7 @@
                                        Text="Pixels. 0 makes neighbours meet exactly." />
                         </StackPanel>
 
-                        <TextBox x:Name="GapBox" Grid.Column="1" Width="64" Height="30"
+                        <TextBox x:Name="GapBox" Grid.Column="1" Width="64" VerticalAlignment="Center"
                                  AutomationProperties.Name="Gap between snapped windows, in pixels"
                                  VerticalContentAlignment="Center" TextAlignment="Center"
                                  Style="{StaticResource Field}"

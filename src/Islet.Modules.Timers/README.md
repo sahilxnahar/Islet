@@ -15,6 +15,9 @@ until something is set: it reads no file, sets no timer and listens for nothing.
   `5pm` or `noon`, and `tomorrow`, `Friday` or `31 December`. The line under the form says exactly
   when it will come, before it is added. Anything unclear is refused rather than guessed at.
 
+In the command palette, a length can be typed: "timer 90s", "set a timer for 1h 20m", "20 minute
+timer". Only when all of it is understood; anything else is an ordinary search.
+
 ## When something is due
 
 A notice comes up in the bottom corner and **stays until it is answered**: Stop (Done, for a

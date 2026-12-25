@@ -186,6 +186,7 @@ public partial class PaletteWindow : Window
         Show();
         UpdateLayout();
         PlaceOnTheScreenInUse();
+        LeaveOutOfPictures(false);
         Opacity = 1;
 
         Activate();
@@ -312,7 +313,11 @@ public partial class PaletteWindow : Window
         NotAsking();
 
         var live = Commands.ForQuery(query, _settings.ConfirmRiskyCommands, _ports.Read);
-        var results = Ranking.Rank(live, _catalogue, query, _settings.RecencyOf, _settings.MaxResults, AppsFor(query));
+        if (live.Count == 0 && _host() is { } answering) live = answering.Answers(query, _windowInFront);
+
+        // "timer 5" is answered by what is also in the list, and it is not to be there twice.
+        var others = live.Count == 0 ? _catalogue : [.. _catalogue.Where(command => live.TrueForAll(answer => answer.Id != command.Id))];
+        var results = Ranking.Rank(live, others, query, _settings.RecencyOf, _settings.MaxResults, AppsFor(query));
 
         var wanted = _files is not null && _settings.SearchFiles && !Commands.IsAnswered(query, live) ? FileQuery.From(query) : null;
         var atOnce = wanted is null ? results.Count : Math.Min(results.Count, Math.Max(1, _settings.MaxResults - RoomForFiles));
@@ -626,7 +631,7 @@ public partial class PaletteWindow : Window
         // And after this key press has been dealt with, not during it: two of these
         // commands do not come back until somebody has finished with a dialog.
         _handingOver = true;
-        Opacity = 0;
+        OutOfSight();
         Dispatcher.BeginInvoke(DispatcherPriority.Normal, () =>
         {
             var outcome = RunSafely(command, run);
@@ -643,13 +648,30 @@ public partial class PaletteWindow : Window
     }
 
     /// <summary>
+    /// Not to be seen, and still in front. Windows draws that in its own time, and one of the
+    /// commands copies the screen: the palette was in the picture, over what somebody wanted
+    /// a colour from. So it is left out of pictures as well, which does not wait for a drawing.
+    /// </summary>
+    private void OutOfSight()
+    {
+        Opacity = 0;
+        LeaveOutOfPictures(true);
+    }
+
+    /// <summary>For this moment only. Somebody may want a picture of the palette itself.</summary>
+    private void LeaveOutOfPictures(bool leaveOut) =>
+        _ = SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, leaveOut ? LeftOutOfPictures : 0);
+
+    private const uint LeftOutOfPictures = 0x11;
+
+    /// <summary>
     /// Opens something of somebody else's, on a thread of its own and out of sight. Out of
     /// sight rather than hidden, for the same reason as above.
     /// </summary>
     private void OpenAside(PaletteCommand command, Func<CommandOutcome> run)
     {
         _handingOver = true;
-        Opacity = 0;
+        OutOfSight();
         var opening = _openings;
 
         var thread = new Thread(() =>
@@ -864,4 +886,8 @@ public partial class PaletteWindow : Window
 
     [LibraryImport("user32.dll")]
     private static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
 }

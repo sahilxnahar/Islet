@@ -27,8 +27,8 @@ public sealed partial class SnapModule : IModule, IConfigurableModule, IDisposab
     public string Name => "Window snapping";
 
     public string Description =>
-        "Hold Ctrl+Alt and press an arrow to put the window in front into half the screen, " +
-        "or a numpad key for a corner. Ctrl+Alt+Backspace puts it back.";
+        "Shortcuts that put the window in front into half the screen, a third or a corner, " +
+        "and one that puts it back.";
 
     /// <summary>
     /// Off until asked for. This module claims shortcuts across the whole machine

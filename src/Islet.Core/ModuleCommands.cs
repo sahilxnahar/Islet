@@ -31,6 +31,20 @@ public interface IOffersCommands : IModule
     IEnumerable<ModuleCommand> Commands();
 }
 
+/// <summary>
+/// A module that understands something typed as it stands: "timer 90s". Optional, like
+/// <see cref="IOffersCommands"/>, and for what no list could hold.
+/// </summary>
+public interface IAnswersTyping : IModule
+{
+    /// <summary>
+    /// What to do about it, or null, which is nearly always the answer. Asked on the UI thread
+    /// for every letter, so as quick as reading the text. Only for something that is certain:
+    /// this comes first in the list, and Enter does it.
+    /// </summary>
+    ModuleCommand? Answer(string typed);
+}
+
 /// <summary>One thing a module offers to do.</summary>
 public sealed record ModuleCommand
 {
@@ -88,6 +102,31 @@ public static class ModuleCommands
 {
     /// <summary>Slower than this and somebody is waiting for a window because of it.</summary>
     private const double SlowMs = 25;
+
+    /// <summary>What the running modules make of something typed.</summary>
+    public static List<ModuleCommand> Answers(IEnumerable<IModule> modules, Func<string, bool> isRunning, string typed)
+    {
+        ArgumentNullException.ThrowIfNull(modules);
+        ArgumentNullException.ThrowIfNull(isRunning);
+
+        var found = new List<ModuleCommand>();
+        foreach (var module in modules)
+        {
+            if (module is not IAnswersTyping answering || !isRunning(module.Id)) continue;
+
+            try
+            {
+                if (answering.Answer(typed) is { } answer) found.Add(answer);
+            }
+            catch (Exception ex)
+            {
+                // The sort of mistake and no more: its message may have what was typed in it.
+                Log.Write($"commands: {module.Id} could not answer ({ex.GetType().Name})");
+            }
+        }
+
+        return found;
+    }
 
     /// <summary>
     /// Every command the running modules offer. A module that throws loses the ones

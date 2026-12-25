@@ -57,20 +57,7 @@ public sealed class PaletteHost
         var context = new ModuleCommandContext(windowInFront, _openPage);
         var found = new List<PaletteCommand>();
 
-        foreach (var command in ModuleCommands.From(_modules.Modules, _modules.IsRunning))
-        {
-            found.Add(new PaletteCommand
-            {
-                Id = command.Id,
-                Title = command.Title,
-                Subtitle = command.Subtitle,
-                Glyph = command.Glyph,
-                Keywords = command.Keywords,
-                Confirm = command.Confirm,
-                OpensWindow = command.OpensWindow,
-                Run = () => Said(command.Run(context)),
-            });
-        }
+        foreach (var command in ModuleCommands.From(_modules.Modules, _modules.IsRunning)) found.Add(ToRow(command, context));
 
         // There when it is off as well, which is when somebody most needs telling.
         if (History is not null) found.Add(Clips.WayIn);
@@ -89,6 +76,25 @@ public sealed class PaletteHost
 
         return found;
     }
+
+    /// <summary>What the modules make of the words as they stand: "timer 90s".</summary>
+    internal List<PaletteCommand> Answers(string typed, IntPtr windowInFront)
+    {
+        var context = new ModuleCommandContext(windowInFront, _openPage);
+        return [.. ModuleCommands.Answers(_modules.Modules, _modules.IsRunning, typed).Select(answer => ToRow(answer, context) with { KeptOutOfRecent = true })];
+    }
+
+    private static PaletteCommand ToRow(ModuleCommand command, ModuleCommandContext context) => new()
+    {
+        Id = command.Id,
+        Title = command.Title,
+        Subtitle = command.Subtitle,
+        Glyph = command.Glyph,
+        Keywords = command.Keywords,
+        Confirm = command.Confirm,
+        OpensWindow = command.OpensWindow,
+        Run = () => Said(command.Run(context)),
+    };
 
     private PaletteCommand Page(string title, string subtitle, string glyph, int weight) => new()
     {

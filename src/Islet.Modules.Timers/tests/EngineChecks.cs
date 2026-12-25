@@ -43,6 +43,11 @@ internal static partial class Checks
         }
 
         string?[] refused = [null, "", "tea", "5m 1h", "5m 5m", "0", "0s", "1:75", "-5", "100h", "999999h", "5 x", "h", "1h tea", "1 2 3", "5..5", new string('9', 500), "90s 5"];
+        foreach (var (typed, seconds) in ((string, int)[])[("timer 1 min", 60), ("timer 5", 300), ("Timer for 90s", 90), ("set a timer for 1h 20m", 4800), ("1 minute timer", 60), ("20-minute timer", 1200), ("start a 2:30 timer", 150), ("countdown 45 seconds", 45)])
+            Check($"\"{typed}\" asks for {seconds} seconds", Lengths.AskedFor(typed) == TimeSpan.FromSeconds(seconds), $"{Lengths.AskedFor(typed)}");
+        foreach (var typed in (string?[])[null, "", "timer", "timers", "5 min", "timer tomato", "timer 5 min tea", "stop the timer", "egg timer", "timer 0", "timer for", "-5 timer", "2-5 timer", "timer -5"])
+            Check($"\"{typed}\" is not asking for a length", Lengths.AskedFor(typed) is null, $"{Lengths.AskedFor(typed)}");
+
         foreach (var typed in refused) Check($"\"{typed?[..Math.Min(typed.Length, 12)]}\" is refused and not guessed at", Lengths.Parse(typed) is null, $"{Lengths.Parse(typed)}");
 
         Check("a countdown shows nought only when it is over", Lengths.CountingDown(M(0.001)) == "0:01" && Lengths.CountingDown(TimeSpan.Zero) == "0:00");

@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using Islet.Core;
 
 namespace Islet.Modules.Automations;
 
@@ -44,7 +45,7 @@ internal sealed partial class Apps
         try
         {
             // Another computer may take seconds to answer, and somebody is waiting for a list.
-            if (!path.StartsWith(@"\\", StringComparison.Ordinal)) name = FileVersionInfo.GetVersionInfo(path).FileDescription;
+            if (!path.StartsWith(@"\\", StringComparison.Ordinal)) name = DescribedName.FromDescription(FileVersionInfo.GetVersionInfo(path).FileDescription);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {

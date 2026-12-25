@@ -251,6 +251,9 @@ internal sealed class ToolbarWindow : Window, IToolbar
         SizeChanged += (_, _) => Place();
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(Place);
         Show();
+
+        // Its size is known before SourceInitialized, which moves it to the corner of its screen.
+        Place();
     }
 
     internal ToolbarView View => _view;
