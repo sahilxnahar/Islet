@@ -15,6 +15,7 @@
     <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
     <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
     <Compile Include="..\Shared\Quiet.cs" Link="Shared\Quiet.cs" />
+    <Compile Include="..\Shared\Calls.cs" Link="Shared\Calls.cs" />
 
     <!-- Which program is in front, and what is going on, are asked elsewhere in Islet already. The same
          source, and not a copy that would come to answer differently. -->

@@ -52,6 +52,7 @@
     <ProjectReference Include="..\Islet.Modules.TextReplace\Islet.Modules.TextReplace.csproj" />
     <ProjectReference Include="..\Islet.Modules.TrayTidy\Islet.Modules.TrayTidy.csproj" />
     <ProjectReference Include="..\Islet.Modules.Upkeep\Islet.Modules.Upkeep.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Storage\Islet.Modules.Storage.csproj" />
     <ProjectReference Include="..\Islet.Modules.Watch\Islet.Modules.Watch.csproj" />
     <ProjectReference Include="..\Islet.Modules.Machine\Islet.Modules.Machine.csproj" />
     <ProjectReference Include="..\Islet.Modules.Pomodoro\Islet.Modules.Pomodoro.csproj" />
@@ -65,6 +66,8 @@
     <ProjectReference Include="..\Islet.Modules.TextTools\Islet.Modules.TextTools.csproj" />
     <ProjectReference Include="..\Islet.Modules.Presenter\Islet.Modules.Presenter.csproj" />
     <ProjectReference Include="..\Islet.Modules.EyeBreaks\Islet.Modules.EyeBreaks.csproj" />
+    <ProjectReference Include="..\Islet.Modules.Planner\Islet.Modules.Planner.csproj" />
+    <ProjectReference Include="..\Islet.Modules.FocusGuard\Islet.Modules.FocusGuard.csproj" />
     <ProjectReference Include="..\Islet.Modules.Automations\Islet.Modules.Automations.csproj" />
     <ProjectReference Include="..\Islet.Modules.Dictation\Islet.Modules.Dictation.csproj" />
     <ProjectReference Include="..\Islet.Modules.Usage\Islet.Modules.Usage.csproj" />

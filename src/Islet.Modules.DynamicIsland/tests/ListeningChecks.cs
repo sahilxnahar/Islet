@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Shared;
 
 namespace Islet.Modules.DynamicIsland.Tests;
 

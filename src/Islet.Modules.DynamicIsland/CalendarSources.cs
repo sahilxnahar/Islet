@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using System.IO;
+using Islet.Shared;
 using Windows.ApplicationModel.Appointments;
 
 namespace Islet.Modules.DynamicIsland;

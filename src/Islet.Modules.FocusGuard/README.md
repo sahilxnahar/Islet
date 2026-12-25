@@ -70,7 +70,7 @@ that list had no times in it at all, so it was of no use here.
 ## How it is made
 
 `GuardEngine.cs` is all of the rules, with no window, timer or Windows in it. `WindowsGuardWorld.cs` is what Windows
-is asked and the only place that does anything to a window; there is one only during a block. `Calls.cs` is the
+is asked and the only place that does anything to a window; there is one only during a block. `Calls.cs`, in `src/Shared`, is the
 question about calls, and `FocusSource.cs` is how a Pomodoro is heard of. Which program is in front comes from Usage
 and what has the whole screen from Eye breaks, by the same source files and not copies.
 

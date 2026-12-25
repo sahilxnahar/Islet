@@ -1,6 +1,7 @@
 // Islet — a Dynamic Island and utility suite for Windows.
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation.Peers;
@@ -56,20 +57,60 @@ internal static partial class Checks
         return path;
     }
 
+    private static string Whole(string name, string from, string to, params string[] events)
+    {
+        var body = string.Join("\n", events.Select((e, n) => $"BEGIN:VEVENT\n{(e.Contains("UID:", StringComparison.Ordinal) ? "" : $"UID:w{n}\n")}{e.Replace(' ', '\n')}\nEND:VEVENT"));
+        var path = Calendar(name, $"BEGIN:VCALENDAR\n{body}\nEND:VCALENDAR\n");
+        static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyyMMdd", CultureInfo.InvariantCulture);
+        return string.Join(" ", CalendarReader.Read([path], Day(from), Day(to), Kolkata).Events
+            .Select(e => e.Day.ToString("MMdd", CultureInfo.InvariantCulture) + (e.Time?.ToString("'@'HHmm", CultureInfo.InvariantCulture) ?? "") + e.Title));
+    }
+
+    private static void WholeDayChecks()
+    {
+        const string Date = "DTSTART;VALUE=DATE:";
+
+        Same("a day off", "0815a", Whole("w1.ics", "20260801", "20260831", Date + "20260815 SUMMARY:a"));
+        Same("the end that is written is the day after the last", "0810a 0811a 0812a", Whole("w2.ics", "20260801", "20260831", Date + "20260810 DTEND;VALUE=DATE:20260813 SUMMARY:a"));
+        Same("one that began in the month before, and goes on after", "0801a 0802a", Whole("w3.ics", "20260801", "20260802", Date + "20260620 DTEND;VALUE=DATE:20260910 SUMMARY:a"));
+        Same("one that was over in the month before", "", Whole("w4.ics", "20260801", "20260831", Date + "20260720 DTEND;VALUE=DATE:20260801 SUMMARY:a"));
+        Same("a length instead of an end", "0810a 0811a", Whole("w5.ics", "20260801", "20260831", Date + "20260810 DURATION:P2D SUMMARY:a"));
+        Same("a length in weeks", "7", Whole("w6.ics", "20260801", "20260831", Date + "20260810 DURATION:P1W SUMMARY:a").Split(' ').Length.ToString(CultureInfo.InvariantCulture));
+        Same("an end before the start is one day", "0810a", Whole("w7.ics", "20260801", "20260831", Date + "20260810 DTEND;VALUE=DATE:20260801 SUMMARY:a"));
+        Same("a length nobody could mean is not a list without an end", "31", Whole("w8.ics", "20260801", "20260831", Date + "20260701 DURATION:P2147483647W SUMMARY:a").Split(' ').Length.ToString(CultureInfo.InvariantCulture));
+        Same("a birthday, long after", "0815a", Whole("w9.ics", "20260801", "20260831", Date + "19900815 RRULE:FREQ=YEARLY SUMMARY:a"));
+        Same("one that repeats, with a day taken out", "0803a 0817a", Whole("w10.ics", "20260801", "20260820", Date + "20260803 RRULE:FREQ=WEEKLY EXDATE;VALUE=DATE:20260810 SUMMARY:a"));
+        Same("and until a day, which is included", "0803a 0810a", Whole("w11.ics", "20260801", "20260831", Date + "20260803 RRULE:FREQ=WEEKLY;UNTIL=20260810 SUMMARY:a"));
+        Same("a day added to it", "0803a 0806a", Whole("w12.ics", "20260801", "20260831", Date + "20260803 RDATE;VALUE=DATE:20260806 SUMMARY:a"));
+        Same("one of a series moved to another day", "0803a 0811b", Whole("w13.ics", "20260801", "20260812",
+            "UID:s " + Date + "20260803 RRULE:FREQ=WEEKLY SUMMARY:a", "UID:s RECURRENCE-ID;VALUE=DATE:20260810 " + Date + "20260811 SUMMARY:b"));
+        Same("one of a series called off", "0803a", Whole("w14.ics", "20260801", "20260812",
+            "UID:s " + Date + "20260803 RRULE:FREQ=WEEKLY SUMMARY:a", "UID:s RECURRENCE-ID;VALUE=DATE:20260810 " + Date + "20260810 STATUS:CANCELLED SUMMARY:a"));
+        Same("one of a series given a time", "0803a 0810@1530b", Whole("w15.ics", "20260801", "20260812",
+            "UID:s " + Date + "20260803 RRULE:FREQ=WEEKLY SUMMARY:a", "UID:s RECURRENCE-ID;VALUE=DATE:20260810 DTSTART:20260810T100000Z SUMMARY:b"));
+        Same("a meeting that became a whole day", "0803@1530a 0810b", Whole("w16.ics", "20260801", "20260812",
+            "UID:s DTSTART:20260803T100000Z RRULE:FREQ=WEEKLY SUMMARY:a", "UID:s RECURRENCE-ID:20260810T100000Z " + Date + "20260810 SUMMARY:b"));
+        Same("cancelled altogether", "", Whole("w17.ics", "20260801", "20260831", Date + "20260815 STATUS:CANCELLED SUMMARY:a"));
+        Same("the whole day comes before what has a time", "0815z 0815@1530a", Whole("w18.ics", "20260801", "20260831", "DTSTART:20260815T100000Z SUMMARY:a", Date + "20260815 SUMMARY:z"));
+        Same("across the clocks changing it stays one day", "0329a", Whole("w19.ics", "20260301", "20260331", Date + "20260329 SUMMARY:a"));
+    }
+
     private static void CalendarChecks()
     {
         var path = Calendar("own.ics", Ics);
-        static string Say(CalendarDays days) => string.Join("; ", days.Events.Select(e => $"{e.Day.Day}/{e.Day.Month} {e.Time:HH:mm} {e.Title}"));
+        static string Say(CalendarDays days) => string.Join("; ", days.Events.Select(e => $"{e.Day.Day}/{e.Day.Month} {(e.Time is { } time ? $"{time:HH:mm} " : "")}{e.Title}"));
         var (first, last) = (new DateOnly(2026, 6, 29), new DateOnly(2026, 8, 9));
         var july = CalendarReader.Read([path], first, last, London);
         Same("a month from a file, on this computer's clock",
-            "30/6 04:30 Call with Pune; 3/7 14:00 Dentist; 7/7 04:30 Call with Pune; 14/7 04:30 Call with Pune; 21/7 04:30 Call with Pune; 28/7 04:30 Call with Pune; 1/8 00:30 Late show; 4/8 04:30 Call with Pune", Say(july));
+            "30/6 04:30 Call with Pune; 3/7 14:00 Dentist; 7/7 04:30 Call with Pune; 10/7 Holiday; 14/7 04:30 Call with Pune; 21/7 04:30 Call with Pune; 28/7 04:30 Call with Pune; 1/8 00:30 Late show; 4/8 04:30 Call with Pune", Say(july));
         Check("what could not be read is counted", july.Problems is [(_, var problem)] && problem.StartsWith("1 event", StringComparison.Ordinal), string.Join("; ", july.Problems));
         Check("one in the past is there in its own month, long after", CalendarReader.Read([path], first, last, London).Events.Count == july.Events.Count);
         Same("the same file on a computer in Kolkata", "3/7 18:30 Dentist", Say(CalendarReader.Read([path], new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 6), Kolkata)));
         Same("across the clocks going back the call moves with Pune, and not with London", "20/10 04:30 Call with Pune; 27/10 03:30 Call with Pune",
             Say(CalendarReader.Read([path], new DateOnly(2026, 10, 19), new DateOnly(2026, 10, 30), London)));
         Check("the same file twice is not twice the events", CalendarReader.Read([path, path], first, last, London).Events.Count == july.Events.Count);
+
+        WholeDayChecks();
 
         var before = File.ReadAllBytes(path);
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete))

@@ -57,9 +57,9 @@ internal static class ModuleCatalogue
         "dynamic-island" or "menu-bar" or "quick-panel" or "palette" or "radial" or "tray-tidy" or "watch" => OnScreen,
         "snap" or "layouts" or "desk" or "input" => Windows,
         "mixer" or "audio" or "display" or "camera" or "capture" or "presenter" or "wallpaper" => Sound,
-        "pomodoro" or "timers" or "eye-breaks" or "alerts" or "automations" or "usage" or "game-mode" => Focus,
+        "pomodoro" or "timers" or "eye-breaks" or "planner" or "focus-guard" or "alerts" or "automations" or "usage" or "game-mode" => Focus,
         "clipboard" or "shelf" or "text-replace" or "text-tools" or "dictation" or "convert" or "files" or "folder-rules" or "preview" => Files,
-        "power" or "bluetooth" or "startup" or "machine" or "network" or "upkeep" or "agents" => ThisPc,
+        "power" or "bluetooth" or "startup" or "machine" or "network" or "upkeep" or "storage" or "agents" => ThisPc,
         _ => Other,
     };
 
@@ -94,7 +94,7 @@ internal static class ModuleCatalogue
         "text-replace" => TrKeywords("snippets expander autocorrect abbreviations typing"),
         "clipboard" => TrKeywords("copy paste history queue order several one after another"),
         "text-tools" => TrKeywords("selected selection popup bar uppercase lowercase capitals case count words read aloud speak voice tts search"),
-        "convert" => TrKeywords("heic jpg png pdf image video format files"),
+        "convert" => TrKeywords("heic jpg png pdf image picture photo video format files resize compress shrink kb crop rotate watermark metadata exif gps location privacy join merge batch"),
         "quick-panel" => TrKeywords("toggles wifi settings"),
         "palette" => TrKeywords("launcher search commands run spotlight"),
         "radial" => TrKeywords("pie wheel ring"),
@@ -109,6 +109,8 @@ internal static class ModuleCatalogue
         "timers" => TrKeywords("countdown stopwatch lap alarm clock reminder remind snooze"),
         "presenter" => TrKeywords("draw annotate pen marker arrow zoom magnify spotlight focus clicks pointer cursor keystrokes teach lesson demo presentation zoomit"),
         "eye-breaks" => TrKeywords("eyes rest look away pause reminder 20 minutes stretch"),
+        "planner" => TrKeywords("todo to-do task list tasks sticky note notes post-it calendar month ics agenda due repeat reminder"),
+        "focus-guard" => TrKeywords("distraction distracting apps block blocker social concentrate focus session deep work minimise"),
         "usage" => TrKeywords("screen time usage how long spent apps programs hours limit week"),
         "power" => TrKeywords("battery saver unplugged laptop brightness plan light dark night schedule"),
         "desk" => TrKeywords("corner minimise minimize hide windows tray show desktop mac always on top pin topmost front"),
@@ -122,6 +124,7 @@ internal static class ModuleCatalogue
         "wallpaper" => TrKeywords("background desktop picture"),
         "input" => TrKeywords("mouse keyboard scroll scrolling acceleration trackpad debounce super key"),
         "upkeep" => TrKeywords("clean cleaner cache junk storage space disk uninstall apps"),
+        "storage" => TrKeywords("space full drive folder size big largest files treemap treesize windirstat wiztree ram memory task manager processes"),
         "shelf" => TrKeywords("drop files notes scratchpad"),
         "watch" => TrKeywords("follow window changes region"),
         "bluetooth" => TrKeywords("headphones sleep wireless"),
@@ -164,6 +167,8 @@ internal static class ModuleCatalogue
         "radial" => "\uEA3A",         // a ring
         "pomodoro" => "\uE916",       // a stopwatch
         "eye-breaks" => "\uE7B3",     // an eye with rays; watch has the plain one
+        "planner" => "\uE9D5",        // a list with ticks
+        "focus-guard" => "\uEA18",    // a shield
         "presenter" => "\uE76D",      // a pen on a screen
         "bluetooth" => "\uE702",
         "agents" => "\uE756",

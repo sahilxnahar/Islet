@@ -22,7 +22,7 @@ namespace Islet.Modules.Planner.Harness;
 /// <summary>What only a real Windows can answer.</summary>
 internal static partial class Program
 {
-    private const string Usage = "pictures FOLDER | notes | notice | kill | idle | memory";
+    private const string Usage = "pictures FOLDER | notes | notice | kill | idle | memory [ROUNDS] | plain [ROUNDS]";
 
     private static int _wrong;
 
@@ -36,7 +36,7 @@ internal static partial class Program
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
         // Whatever happens, nothing of this is on a screen for longer than this.
-        using var end = new Timer(_ => Environment.Exit(9), null, args is ["child"] ? 6000 : 58_000, Timeout.Infinite);
+        using var end = new Timer(_ => Environment.Exit(9), null, args switch { ["child"] => 6000, [_, _] when args[0] is "memory" or "plain" => 600_000, _ => 58_000 }, Timeout.Infinite);
         switch (args)
         {
             case ["pictures", var folder]: Pictures(folder); break;
@@ -45,7 +45,9 @@ internal static partial class Program
             case ["kill"]: Kill(); break;
             case ["child"]: Child(); break;
             case ["idle"]: Idle(); break;
-            case ["memory"]: Memory(); break;
+            case ["memory"]: Memory(28); break;
+            case ["memory", var rounds]: Memory(int.Parse(rounds, CultureInfo.InvariantCulture)); break;
+            case ["plain", var rounds]: Plain(int.Parse(rounds, CultureInfo.InvariantCulture)); break;
             default:
                 Console.WriteLine(Usage);
                 return 2;
@@ -142,6 +144,12 @@ internal static partial class Program
             UID:4
             DTSTART:20260703T190000Z
             SUMMARY:Film
+            END:VEVENT
+            BEGIN:VEVENT
+            UID:5
+            DTSTART;VALUE=DATE:20260703
+            DTEND;VALUE=DATE:20260706
+            SUMMARY:Asha is visiting
             END:VEVENT
             END:VCALENDAR
             """);
@@ -412,11 +420,32 @@ internal static partial class Program
     }
 
     /// <summary>Notes and the page, opened and closed again and again.</summary>
-    private static void Memory()
+    /// <summary>
+    /// The same windows, as often, with nothing of the planner's in them. What this costs is what
+    /// WPF costs, and only what <see cref="Memory"/> costs over it is the planner's own.
+    /// </summary>
+    private static void Plain(int rounds)
+    {
+        App();
+        for (var round = 1; round <= rounds; round++)
+        {
+            for (var page = 0; page < 9; page++)
+            {
+                var rows = new StackPanel();
+                for (var i = 0; i < 40; i++) rows.Children.Add(new Button { Content = $"row {i}" });
+                using var source = new HwndSource(new HwndSourceParameters("page", 800, 1000) { WindowStyle = unchecked((int)0x80000000), PositionX = -30000 }) { RootVisual = new ScrollViewer { Content = rows } };
+                Wait(60);
+            }
+
+            if (round == 1 || round % (rounds / 4) == 0) Report($"closed, {round} times");
+        }
+    }
+
+    private static void Memory(int rounds)
     {
         App();
         Report("before");
-        for (var round = 1; round <= 28; round++)
+        for (var round = 1; round <= rounds; round++)
         {
             NotesFile.Open().Save(new NoteBook { Notes = [.. Enumerable.Range(1, 5).Select(n => new Note { Text = $"note {n}" })] });
             var module = new PlannerModule { ShowsNotice = false };
@@ -432,7 +461,7 @@ internal static partial class Program
             if (round == 1) Report("after the page as well");
             module.Stop();
             Wait(150);
-            if (round % 7 is 0 or 1) Report($"closed, {round} times");
+            if (round == 1 || round % (rounds / 4) == 0) Report($"closed, {round} times");
         }
 
         // What one more costs, in a process that has had a window before.

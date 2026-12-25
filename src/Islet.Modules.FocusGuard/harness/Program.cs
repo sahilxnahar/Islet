@@ -16,6 +16,7 @@ using System.Windows.Threading;
 using Islet.Core;
 using Islet.Modules.EyeBreaks;
 using Islet.Modules.Usage;
+using Islet.Shared;
 
 namespace Islet.Modules.FocusGuard.Harness;
 

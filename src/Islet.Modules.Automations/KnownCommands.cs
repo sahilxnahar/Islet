@@ -29,7 +29,9 @@ internal static class KnownCommands
         ["dictation.press"] = ["Start dictating", "Finish dictating and type it"],
         ["display.dim"] = ["Dim every screen", "Stop dimming the screens"],
         ["eye-breaks.pause"] = ["Pause eye breaks", "Carry on with eye breaks"],
+        ["focus-guard.toggle"] = ["Guard my focus", "Stop guarding this focus block"],
         ["mixer.toggle"] = ["Show the volume mixer", "Hide the volume mixer"],
+        ["planner.notes"] = ["Show the sticky notes", "Hide the sticky notes"],
         ["pomodoro.toggle"] = ["Start a focus block", "Pause the focus block", "Carry on with the focus block"],
         ["power.battery-mode"] = ["Turn battery mode on", "Turn battery mode off"],
         ["presenter.dim"] = ["Dim everything but the window in use", "Stop dimming the other windows"],
@@ -48,7 +50,7 @@ internal static class KnownCommands
     /// <summary>Has a number or a name in its title. The words change and what it does does not.</summary>
     private static readonly HashSet<string> SameWhateverItSays = new(StringComparer.Ordinal)
     {
-        "desk.show-hidden-windows", "layouts.open-stop", "layouts.undo", "timers.answer", "timers.snooze",
+        "desk.show-hidden-windows", "layouts.open-stop", "layouts.undo", "planner.done-due", "timers.answer", "timers.snooze",
     };
 
     /// <summary>The same, for an id that ends in which one it is.</summary>

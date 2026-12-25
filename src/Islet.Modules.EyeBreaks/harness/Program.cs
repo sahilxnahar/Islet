@@ -285,7 +285,8 @@ internal static partial class Program
         Each("  of that: what Windows calls the state of the shell", 300, () => _ = WindowsWorld.ShellState());
         Each("  the window in front", 300, () => _ = WindowsWorld.FullScreenInFront());
         Each("  whether the screen is held on", 300, () => _ = WindowsWorld.HeldOn());
-        Each("  the microphone", 300, () => _ = WindowsWorld.MicrophoneInUse());
+        Each("  the microphone, by Windows' list", 300, () => _ = WindowsWorld.MicrophoneInUse());
+        Each("  the microphone, by the sound system", 100, () => _ = Islet.Shared.Calls.IsOn("", _ => null));
         Each("  Do Not Disturb", 300, () => _ = Quiet.IsOn());
         module.Stop();
         See("switched off again there is no timer", module.TimerInterval is null);

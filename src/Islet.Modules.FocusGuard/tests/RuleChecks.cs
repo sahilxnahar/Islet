@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Sahil Nahar. MIT licence; see LICENSE in the repository root.
 
 using Islet.Modules.Usage;
+using Islet.Shared;
 
 namespace Islet.Modules.FocusGuard.Tests;
 

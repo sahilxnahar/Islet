@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows.Threading;
 using Islet.Core;
+using Islet.Shared;
 
 namespace Islet.Modules.DynamicIsland;
 
@@ -206,7 +207,7 @@ internal sealed class MeetingWatcher : IDisposable
         }
     }
 
-    private static CalendarFile CalendarFileReader(string file) => DynamicIsland.CalendarFile.Load(file);
+    private static Shared.CalendarFile CalendarFileReader(string file) => Shared.CalendarFile.Load(file);
 
     private static string Count(int number, string one, string many) =>
         number.ToString(CultureInfo.CurrentCulture) + " " + (number == 1 ? one : many);

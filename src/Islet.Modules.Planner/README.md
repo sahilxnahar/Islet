@@ -60,9 +60,8 @@ when a month is looked at and not otherwise, off the thread that draws, and only
 kept. A file that is only in the cloud is not fetched, because that would be using the network: the page says
 how to keep it on this device.
 
-It uses the reader the Dynamic Island has (`CalendarFile.cs`, `RecurrenceRule.cs`, `CalendarZone.cs`), linked
-from there rather than copied. **Events that last all day are not shown**: that reader leaves them out, because
-the Island counts down to a time. The page says so.
+It uses the reader the Dynamic Island has, in `src/Shared/Calendar`. An event that lasts all day is on each of
+its days, before anything with a time. The Island does not ask for those, because it counts down to a time.
 
 ## Nothing is lost
 
@@ -85,7 +84,7 @@ ever in the log.
 | When something is due | 19 µs to find it among a hundred |
 | While the page is open | a look once a minute whether it is another day |
 | A sticky note | an ordinary window: about 0.1 MB of objects and 4 of Windows' drawing objects each |
-| Memory | after 28 rounds of five notes and all the pages opened and closed: the same objects, handles and Windows objects as after the 7th. Private memory went on creeping, 0.4 MB a round and less each time |
+| Memory | five notes and all the pages opened and closed 120 times: private memory was 52 MB after the first, 91 after 30, 76 after 60, 71 after 90 and 72 after 120, so it levels off. Objects, handles and Windows objects stayed the same. Plain windows with nothing of the planner's in them went between 55 and 64 MB over the same rounds |
 
 ## How it is made
 

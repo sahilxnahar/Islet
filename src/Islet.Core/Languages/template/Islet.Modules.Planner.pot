@@ -80,10 +80,6 @@ msgid "Outlook, Thunderbird, Google and Apple calendars can all save an .ics fil
 msgstr ""
 
 #: CalendarView.cs
-msgid "Events that last all day are not shown yet."
-msgstr ""
-
-#: CalendarView.cs
 msgid "Reading the calendar files…"
 msgstr ""
 

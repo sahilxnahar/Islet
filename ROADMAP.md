@@ -124,7 +124,7 @@ already in Windows, and a handful are the real opportunities.
 | Camera preview | Floating mirror | ✅ **Built.** `src/Islet.Modules.Camera` |
 | Copy text from screen | Offline OCR | ✅ **Built** in `src/Islet.Modules.Capture`, in the languages Windows can read. Hindi is not one of them |
 | Colour picker | HEX, RGB, HSL | ✅ **Built** in `src/Islet.Modules.Capture` |
-| Media tools | Compress video, batch images, watermarks | ✅ **Built**, as format conversion through ffmpeg; no watermarking or image batches |
+| Media tools | Compress video, batch images, watermarks | ✅ **Built** in `src/Islet.Modules.Convert`. Pictures in batches: format, size, a limit in KB, turn, crop, watermark, private details out, one PDF, PDF pages to pictures. Audio and video change format and size through `ffmpeg`, with no limit in KB and no watermark |
 
 ## App management (6)
 
@@ -160,6 +160,8 @@ Not on Vorssaint's list, and each of them off until somebody switches it on.
 | Folder rules | Moves new files out of a folder by rules, after showing what it would do, and can undo it | `src/Islet.Modules.FolderRules` |
 | Presenter tools | Draw on the screen, zoom in, dim it, show the keys that are pressed | `src/Islet.Modules.Presenter` |
 | Eye breaks | A reminder to look away from the screen, which waits for a call or a full-screen program | `src/Islet.Modules.EyeBreaks` |
+| Planner | To-dos typed in plain words, sticky notes, and a month with calendar files | `src/Islet.Modules.Planner` |
+| Focus guard | Offers to put a distracting app away during a focus block | `src/Islet.Modules.FocusGuard` |
 | Automations | When this happens, do that: an app, a time, a charger, a network | `src/Islet.Modules.Automations` |
 | Setups | One click switches on what goes together, and one more puts it back | `Setups.cs`, on the Features page |
 

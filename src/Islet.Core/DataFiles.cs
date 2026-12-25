@@ -141,6 +141,11 @@ public static class DataFiles
         Keep("menubar-settings.json", "Menu bar"),
         Keep("messaging-downloads.json", "Messaging download rules"),
         Keep("eye-breaks.json", "Eye breaks, not how long the computer was used"),
+        Keep("planner.json", "Planner choices, not the to-dos or the notes") with
+        {
+            Paths = ["Calendars"],
+        },
+        Keep("focus-guard.json", "Focus guard, with the apps you chose"),
         Keep("presenter.json", "Presenter tools, never what was drawn"),
         Keep("palette-settings.json", "Command palette") with
         {
@@ -182,6 +187,8 @@ public static class DataFiles
         Leave("plugins", "Plug-ins for the palette. Programs other people wrote, not settings."),
         Leave("plugins.dat", "Which plug-ins were looked at and turned on, on this computer. A backup must never turn one on."),
         Leave("scratchpad.txt", "Notes. Something the user wrote, not a setting."),
+        Leave("todos.json", "To-dos. Something the user wrote, not a setting."),
+        Leave("notes.json", "Sticky notes. Something the user wrote, not a setting."),
         Leave("shelf.json", "Where files on this computer are. Those files are not on the other one."),
         Leave("log.txt", "The log."),
         Leave("taskbar-hint-shown", "Remembers that a hint was shown once on this computer."),

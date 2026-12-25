@@ -5,10 +5,13 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace Islet.Modules.DynamicIsland;
+namespace Islet.Shared;
 
 /// <summary>Something in a calendar with a time it starts at.</summary>
 internal sealed record Meeting(DateTimeOffset Start, string Title, string Place);
+
+/// <summary>One of the days that something in a calendar lasts all of. It has a date and no moment.</summary>
+internal sealed record WholeDay(DateOnly Day, string Title, string Place);
 
 /// <summary>A date from a calendar file, before anybody has said what zone it is in.</summary>
 internal readonly record struct CalendarWhen(DateTime Value, bool IsUtc, bool IsDate);
@@ -17,8 +20,8 @@ internal readonly record struct CalendarWhen(DateTime Value, bool IsUtc, bool Is
 /// Reads an iCalendar (.ics) file, as much of RFC 5545 as says when things start.
 ///
 /// Repeating events, the dates taken out of a series, single ones that were moved or
-/// cancelled, and time zones. All-day events are left out: there is nothing to count
-/// down to. What it cannot make sense of is counted and skipped, and the settings page
+/// cancelled, and time zones. All-day events are left out unless somebody asks for them:
+/// the island has nothing to count down to. What it cannot make sense of is counted and skipped, and the settings page
 /// says how much that was, because a calendar quietly missing one meeting is the worst
 /// way for this to fail.
 /// </summary>
@@ -55,14 +58,15 @@ internal sealed class CalendarFile
     }
 
     /// <param name="now">What is over by then is not kept, which is most of an old calendar.</param>
-    internal static CalendarFile Read(TextReader reader, DateTime now)
+    /// <param name="wholeDays">Whether to keep what lasts all day, for <see cref="Days"/>.</param>
+    internal static CalendarFile Read(TextReader reader, DateTime now, bool wholeDays = false)
     {
         var file = new CalendarFile();
         var raw = new List<RawEvent>();
         var zones = new Dictionary<string, List<ZoneChange>>(StringComparer.OrdinalIgnoreCase);
 
         file.Collect(reader, raw, zones);
-        file.Resolve(raw, zones, now);
+        file.Resolve(raw, zones, now, wholeDays);
         return file;
     }
 
@@ -80,7 +84,7 @@ internal sealed class CalendarFile
 
         foreach (var e in _events)
         {
-            if (e.Cancelled) continue;
+            if (e.Cancelled || e.AllDay) continue;
 
             foreach (var start in e.Starts(to))
             {
@@ -94,11 +98,37 @@ internal sealed class CalendarFile
         return [.. found.OrderBy(m => m.Start).ThenBy(m => m.Title, StringComparer.CurrentCulture)];
     }
 
+    /// <summary>
+    /// The days between two, both of them included, that something lasts all of. One that
+    /// lasts a week is there seven times.
+    /// </summary>
+    internal List<WholeDay> Days(DateOnly from, DateOnly to)
+    {
+        var replaced = _events.Where(e => e.ReplacesDay is not null).Select(e => (e.Uid, e.ReplacesDay!.Value)).ToHashSet();
+        var found = new HashSet<WholeDay>();
+
+        foreach (var e in _events)
+        {
+            if (e.Cancelled || !e.AllDay) continue;
+
+            foreach (var start in e.StartDays(to.ToDateTime(TimeOnly.MinValue)))
+            {
+                if (e.ReplacesDay is null && replaced.Contains((e.Uid, start))) continue;
+
+                var first = DateOnly.FromDateTime(start);
+                for (var n = Math.Max(0, from.DayNumber - first.DayNumber); n < e.Length && first.DayNumber + n <= to.DayNumber; n++)
+                    found.Add(new WholeDay(first.AddDays(n), e.Title, e.Place));
+            }
+        }
+
+        return [.. found.OrderBy(d => d.Day).ThenBy(d => d.Title, StringComparer.CurrentCulture)];
+    }
+
     // ------------------------------------------------------------------
 
     private sealed class RawEvent
     {
-        internal Line? Start, Replaces, Rule;
+        internal Line? Start, End, Lasts, Replaces, Rule;
         internal readonly List<Line> Except = [], Also = [];
         internal string Uid = "", Title = "", Place = "";
         internal bool Cancelled;
@@ -107,14 +137,27 @@ internal sealed class CalendarFile
     private sealed class Event
     {
         internal string Uid = "", Title = "", Place = "";
-        internal bool Cancelled;
+        internal bool Cancelled, AllDay;
         internal DateTime Start;
+
+        /// <summary>In days, for one that lasts all day.</summary>
+        internal int Length = 1;
+
         internal required CalendarZone Zone;
         internal RecurrenceRule? Rule;
         internal DateTimeOffset? Replaces;
+        internal DateTime? ReplacesDay;
         internal readonly HashSet<DateTime> ExceptMoments = [];
         internal readonly HashSet<DateTime> ExceptDays = [];
         internal readonly List<DateTimeOffset> Also = [];
+        internal readonly List<DateTime> AlsoDays = [];
+
+        /// <summary>The days it begins on, for one that lasts all day. A date is the same date in every zone.</summary>
+        internal IEnumerable<DateTime> StartDays(DateTime last)
+        {
+            IEnumerable<DateTime> days = Rule is null ? [Start] : Rule.From(Start, last).TakeWhile(d => !(d > Rule.Until));
+            return days.Concat(AlsoDays).Where(d => d <= last && !ExceptDays.Contains(d));
+        }
 
         internal IEnumerable<DateTimeOffset> Starts(DateTimeOffset last)
         {
@@ -275,6 +318,8 @@ internal sealed class CalendarFile
             case "SUMMARY": e.Title = Unescape(line.Value); break;
             case "LOCATION": e.Place = Unescape(line.Value); break;
             case "DTSTART": e.Start = line; break;
+            case "DTEND": e.End = line; break;
+            case "DURATION": e.Lasts = line; break;
             case "RRULE": e.Rule = line; break;
             case "RECURRENCE-ID": e.Replaces = line; break;
             case "EXDATE": e.Except.Add(line); break;
@@ -285,7 +330,7 @@ internal sealed class CalendarFile
         }
     }
 
-    private void Resolve(List<RawEvent> raw, Dictionary<string, List<ZoneChange>> described, DateTime now)
+    private void Resolve(List<RawEvent> raw, Dictionary<string, List<ZoneChange>> described, DateTime now, bool wholeDays)
     {
         var known = new Dictionary<string, CalendarZone?>(StringComparer.OrdinalIgnoreCase);
 
@@ -316,7 +361,7 @@ internal sealed class CalendarFile
 
             // All day. Nothing starts, so there is nothing to count down to — but one
             // that moved a timed event still has to take the old time away.
-            if (start.IsDate && r.Replaces is null) continue;
+            if (start.IsDate && r.Replaces is null && !wholeDays) continue;
 
             var zone = start.IsUtc ? CalendarZone.Utc : CalendarZone.Here;
             var lost = false;
@@ -329,9 +374,11 @@ internal sealed class CalendarFile
             var e = new Event
             {
                 Uid = r.Uid,
-                Title = NotificationSieve.OneLine(r.Title),
-                Place = NotificationSieve.OneLine(r.Place),
-                Cancelled = r.Cancelled || start.IsDate,
+                Title = OneLine.Of(r.Title),
+                Place = OneLine.Of(r.Place),
+                Cancelled = r.Cancelled,
+                AllDay = start.IsDate,
+                Length = start.IsDate ? DaysLong(r, start.Value) : 1,
                 Start = start.Value,
                 Zone = zone,
             };
@@ -343,14 +390,17 @@ internal sealed class CalendarFile
             }
 
             if (r.Replaces is not null && ParseWhen(r.Replaces.Value) is { } replaced)
+            {
                 e.Replaces = At(replaced, r.Replaces, zone);
+                if (replaced.IsDate) e.ReplacesDay = replaced.Value;
+            }
 
             foreach (var line in r.Except)
             {
                 foreach (var item in line.Value.Split(','))
                 {
                     if (ParseWhen(item) is not { } when) continue;
-                    if (when.IsDate) e.ExceptDays.Add(when.Value);
+                    if (when.IsDate || e.AllDay) e.ExceptDays.Add(when.Value.Date);
                     else e.ExceptMoments.Add(At(when, line, zone).UtcDateTime);
                 }
             }
@@ -360,14 +410,17 @@ internal sealed class CalendarFile
                 foreach (var item in line.Value.Split(','))
                 {
                     // A period is a start and an end or a length; the start is enough.
-                    if (ParseWhen(item.Split('/')[0]) is { IsDate: false } when) e.Also.Add(At(when, line, zone));
+                    if (ParseWhen(item.Split('/')[0]) is not { } when) continue;
+                    if (e.AllDay) e.AlsoDays.Add(when.Value.Date);
+                    else if (!when.IsDate) e.Also.Add(At(when, line, zone));
                 }
             }
 
             // Over, and not coming back. An old calendar is nearly all of these. The
             // ones that replace a date are kept: they say what the series must not.
-            var over = now.AddDays(-2);
-            if (e.Rule is null && e.Replaces is null && e.Start < over && e.Also.TrueForAll(d => d.UtcDateTime < over))
+            var over = now.AddDays(-1 - e.Length);
+            if (e.Rule is null && e.Replaces is null && e.Start < over &&
+                e.Also.TrueForAll(d => d.UtcDateTime < over) && e.AlsoDays.TrueForAll(d => d < over))
                 continue;
 
             if (e.Rule?.Until < over) continue;
@@ -375,6 +428,27 @@ internal sealed class CalendarFile
             if (lost) UnknownZones++;
             _events.Add(e);
         }
+    }
+
+    /// <summary>
+    /// How many days it lasts. The end that is written is the day after the last one. More
+    /// than ten years is a mistake in the file, and would be a very long list.
+    /// </summary>
+    private static int DaysLong(RawEvent e, DateTime start)
+    {
+        var days = 1;
+
+        if (e.End is not null && ParseWhen(e.End.Value) is { } end)
+        {
+            days = (end.Value.Date - start).Days;
+        }
+        else if (e.Lasts?.Value.Trim() is ['P', .. var number, 'D' or 'W'] &&
+                 int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var written))
+        {
+            days = (int)Math.Min((long)written * (e.Lasts.Value.Trim()[^1] == 'W' ? 7 : 1), int.MaxValue);
+        }
+
+        return Math.Clamp(days, 1, 3660);
     }
 
     internal static CalendarWhen? ParseWhen(string text)

@@ -15,6 +15,9 @@
     <Compile Include="..\Shared\Look.cs" Link="Shared\Look.cs" />
     <Compile Include="..\Shared\Quiet.cs" Link="Shared\Quiet.cs" />
     <Compile Include="..\Shared\CornerNotice.cs" Link="Shared\CornerNotice.cs" />
+
+    <!-- The calendar reader, which the Dynamic Island has as well. -->
+    <Compile Include="..\Shared\Calendar\*.cs" LinkBase="Shared\Calendar" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,14 +25,6 @@
          same files and not copies of them, so that the two cannot come to differ. -->
     <Compile Include="..\Islet.Modules.Timers\Clock.cs" Link="FromTimers\Clock.cs" />
     <Compile Include="..\Islet.Modules.Timers\Alert.cs" Link="FromTimers\Alert.cs" />
-
-    <!-- The island's calendar reader, for the same reason. The last two are there because the
-         reader borrows one small function from the first of them. -->
-    <Compile Include="..\Islet.Modules.DynamicIsland\CalendarFile.cs" Link="FromIsland\CalendarFile.cs" />
-    <Compile Include="..\Islet.Modules.DynamicIsland\CalendarZone.cs" Link="FromIsland\CalendarZone.cs" />
-    <Compile Include="..\Islet.Modules.DynamicIsland\RecurrenceRule.cs" Link="FromIsland\RecurrenceRule.cs" />
-    <Compile Include="..\Islet.Modules.DynamicIsland\NotificationSieve.cs" Link="FromIsland\NotificationSieve.cs" />
-    <Compile Include="..\Islet.Modules.DynamicIsland\IslandNotice.cs" Link="FromIsland\IslandNotice.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -3,7 +3,7 @@
 
 using System.Globalization;
 
-namespace Islet.Modules.DynamicIsland;
+namespace Islet.Shared;
 
 /// <summary>
 /// How a calendar event repeats: an RRULE from RFC 5545, and the dates it comes to.

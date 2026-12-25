@@ -33,6 +33,8 @@
     <Project Path="src/Islet.Modules.TextTools/Islet.Modules.TextTools.csproj" />
     <Project Path="src/Islet.Modules.Presenter/Islet.Modules.Presenter.csproj" />
     <Project Path="src/Islet.Modules.EyeBreaks/Islet.Modules.EyeBreaks.csproj" />
+    <Project Path="src/Islet.Modules.Planner/Islet.Modules.Planner.csproj" />
+    <Project Path="src/Islet.Modules.FocusGuard/Islet.Modules.FocusGuard.csproj" />
     <Project Path="src/Islet.Modules.Automations/Islet.Modules.Automations.csproj" />
     <Project Path="src/Islet.Modules.Dictation/Islet.Modules.Dictation.csproj" />
     <Project Path="src/Islet.Modules.Dictation/worker/Islet.Dictation.csproj" />
@@ -41,6 +43,7 @@
     <Project Path="src/Islet.Modules.Snap/Islet.Modules.Snap.csproj" />
     <Project Path="src/Islet.Modules.TextReplace/Islet.Modules.TextReplace.csproj" />
     <Project Path="src/Islet.Modules.TrayTidy/Islet.Modules.TrayTidy.csproj" />
+    <Project Path="src/Islet.Modules.Storage/Islet.Modules.Storage.csproj" />
     <Project Path="src/Islet.Modules.Upkeep/Islet.Modules.Upkeep.csproj" />
     <Project Path="src/Islet.Modules.Watch/Islet.Modules.Watch.csproj" />
     <Project Path="src/Islet.Modules.Wallpaper/Islet.Modules.Wallpaper.csproj" />

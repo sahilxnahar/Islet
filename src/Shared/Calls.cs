@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using Islet.Core;
 using Islet.Core.Audio;
 
-namespace Islet.Modules.FocusGuard;
+namespace Islet.Shared;
 
 /// <param name="Process">Of the program, or of a part of it that does its sound.</param>
 /// <param name="Key">Its file name, or null when Windows does not say.</param>
@@ -16,7 +16,8 @@ internal readonly record struct Sounding(uint Process, string? Key);
 /// something at this moment. Neither what is heard nor who it was is kept.
 ///
 /// Windows also has a list in the registry, which its own microphone symbol went by. It is empty
-/// on the newest Windows, so this asks the sound system itself.
+/// on the newest Windows, so this asks the sound system itself. Focus guard and Eye breaks both
+/// need to know, and link this file.
 /// </summary>
 internal static partial class Calls
 {
@@ -72,7 +73,7 @@ internal static partial class Calls
         catch (Exception ex) when (ex is COMException or InvalidCastException)
         {
             // No sound system, or one that is starting again. Then nobody is on a call here either.
-            Log.Write($"focus guard: could not ask who is using the microphone ({ex.GetType().Name})");
+            Log.Write($"sound: could not ask who is using the microphone ({ex.GetType().Name})");
         }
         finally
         {

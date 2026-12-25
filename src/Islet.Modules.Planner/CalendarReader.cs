@@ -3,12 +3,12 @@
 
 using System.IO;
 using System.Text;
-using Islet.Modules.DynamicIsland;
+using Islet.Shared;
 
 namespace Islet.Modules.Planner;
 
-/// <summary>Something in a calendar, on a day, on the clock of this computer.</summary>
-internal sealed record DayEvent(DateOnly Day, TimeOnly Time, string Title, string Place);
+/// <summary>Something in a calendar, on a day, on the clock of this computer. With no time, it lasts all of it.</summary>
+internal sealed record DayEvent(DateOnly Day, TimeOnly? Time, string Title, string Place);
 
 /// <summary>What some calendar files have in them between two days, and what is wrong with any of them.</summary>
 internal sealed record CalendarDays(IReadOnlyList<DayEvent> Events, IReadOnlyList<(string Path, string Problem)> Problems)
@@ -17,7 +17,7 @@ internal sealed record CalendarDays(IReadOnlyList<DayEvent> Events, IReadOnlyLis
 }
 
 /// <summary>
-/// Reads the .ics files somebody picked, with the island's own reader. They are opened to be
+/// Reads the .ics files somebody picked, with the reader the island has as well. They are opened to be
 /// read, let go of at once, and never changed.
 /// </summary>
 internal static class CalendarReader
@@ -54,12 +54,14 @@ internal static class CalendarReader
                 using var reader = new StreamReader(stream, Encoding.UTF8);
 
                 // "Now" is the first day that is shown, so that the past of a month is there too.
-                var file = CalendarFile.Read(reader, from);
+                var file = CalendarFile.Read(reader, from, wholeDays: true);
                 if (!file.IsCalendar)
                 {
                     problems.Add((path, Tr("It is not a calendar.")));
                     continue;
                 }
+
+                foreach (var whole in file.Days(first, last)) events.Add(new DayEvent(whole.Day, null, whole.Title, whole.Place));
 
                 foreach (var meeting in file.Between(new DateTimeOffset(from), new DateTimeOffset(to).AddTicks(-1)))
                 {
@@ -82,6 +84,6 @@ internal static class CalendarReader
             }
         }
 
-        return new CalendarDays([.. events.OrderBy(e => e.Day).ThenBy(e => e.Time).ThenBy(e => e.Title, StringComparer.CurrentCulture)], problems);
+        return new CalendarDays([.. events.OrderBy(e => e.Day).ThenBy(e => e.Time ?? TimeOnly.MinValue).ThenBy(e => e.Title, StringComparer.CurrentCulture)], problems);
     }
 }

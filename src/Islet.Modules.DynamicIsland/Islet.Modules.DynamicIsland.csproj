@@ -13,6 +13,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The calendar reader, which the Planner has as well. -->
+    <Compile Include="..\Shared\Calendar\*.cs" LinkBase="Shared\Calendar" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Islet.Core\Islet.Core.csproj" />
   </ItemGroup>
 

@@ -17,6 +17,7 @@ using Islet.Modules.Display;
 using Islet.Modules.DynamicIsland;
 using Islet.Modules.EyeBreaks;
 using Islet.Modules.Files;
+using Islet.Modules.FocusGuard;
 using Islet.Modules.FolderRules;
 using Islet.Modules.Input;
 using Islet.Modules.Layouts;
@@ -25,6 +26,7 @@ using Islet.Modules.MenuBar;
 using Islet.Modules.Mixer;
 using Islet.Modules.Network;
 using Islet.Modules.Palette;
+using Islet.Modules.Planner;
 using Islet.Modules.Pomodoro;
 using Islet.Modules.Power;
 using Islet.Modules.Preview;
@@ -34,6 +36,7 @@ using Islet.Modules.Radial;
 using Islet.Modules.Shelf;
 using Islet.Modules.Snap;
 using Islet.Modules.Startup;
+using Islet.Modules.Storage;
 using Islet.Modules.TextReplace;
 using Islet.Modules.TextTools;
 using Islet.Modules.Timers;
@@ -128,6 +131,10 @@ internal static class ModuleList
         // is ever selected for deletion without being ticked first.
         host.Register(new UpkeepModule());
 
+        // What is using the disk and the memory, as a map. Off by default: it can move files to
+        // the Recycle Bin. Switched on it looks at nothing until its page is open.
+        host.Register(new StorageModule());
+
         // Somewhere to put a file down between two folders, and a note that saves
         // itself. Off by default: it takes two hotkeys when it starts.
         host.Register(new ShelfModule());
@@ -198,6 +205,14 @@ internal static class ModuleList
         // A reminder to look away from the screen. Off until asked for, because it interrupts.
         // One timer, four times a minute, while it is on.
         host.Register(new EyeBreaksModule());
+
+        // To-dos, sticky notes and a month. Off until asked for: Windows has sticky notes of its
+        // own, and most people a to-do list somewhere. One alarm for the next thing due.
+        host.Register(new PlannerModule());
+
+        // Offers to put a distracting app away during a focus block. Off until asked for, because
+        // it interrupts. It looks at which window is in front only while a block is on.
+        host.Register(new FocusGuardModule());
 
         // A ring of actions at the cursor, drawn from the palette's command list so
         // the two cannot drift apart. Off by default: it takes a chord.

@@ -85,10 +85,6 @@ msgid "Outlook, Thunderbird, Google and Apple calendars can all save an .ics fil
 msgstr "Outlook, Thunderbird, Google और Apple, सबके कैलेंडर .ics फ़ाइल में सेव हो सकते हैं। Islet उसे सिर्फ़ पढ़ता है, कभी बदलता नहीं और कभी ऑनलाइन नहीं जाता, इसलिए वही दिखता है जो फ़ाइल सेव होते समय उसमें था।"
 
 #: CalendarView.cs
-msgid "Events that last all day are not shown yet."
-msgstr "पूरे दिन चलने वाले इवेंट अभी नहीं दिखाए जाते।"
-
-#: CalendarView.cs
 msgid "Reading the calendar files…"
 msgstr "कैलेंडर फ़ाइलें पढ़ी जा रही हैं…"
 
@@ -869,3 +865,6 @@ msgstr "कल (बीता हुआ) {clock} बजे"
 #: Wording.cs
 msgid "on {day} at {clock}"
 msgstr "{day} को {clock} बजे"
+
+#~ msgid "Events that last all day are not shown yet."
+#~ msgstr "पूरे दिन चलने वाले इवेंट अभी नहीं दिखाए जाते।"

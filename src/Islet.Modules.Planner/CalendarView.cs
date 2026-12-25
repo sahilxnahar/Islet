@@ -121,7 +121,6 @@ internal sealed class CalendarView : UserControl
         var files = Look.Card(_page, Tr("CALENDAR FILES"));
         files.Children.Add(Look.Hint(Tr(
             "Outlook, Thunderbird, Google and Apple calendars can all save an .ics file. Islet only reads it, never changes it, and never goes online, so it shows what the file said when it was saved.")));
-        files.Children.Add(Look.Hint(Tr("Events that last all day are not shown yet.")));
         files.Children.Add(_files);
 
         Content = root;
@@ -280,7 +279,7 @@ internal sealed class CalendarView : UserControl
         var round = new Border { Child = number, MinWidth = 22, Height = 22, CornerRadius = new CornerRadius(11), HorizontalAlignment = HorizontalAlignment.Left };
         if (isToday) round.SetResourceReference(Border.BackgroundProperty, "Accent");
 
-        var lines = there.Select(e => (Text: $"{Wording.Time(e.Time)} {e.Title}", IsEvent: true, e.Time))
+        var lines = there.Select(e => (Text: e.Time is { } time ? $"{Wording.Time(time)} {e.Title}" : e.Title, IsEvent: true, Time: e.Time ?? TimeOnly.MinValue))
             .Concat(todos.Select(t => (Text: t.Time is { } time ? $"{Wording.Time(time)} {t.Text}" : t.Text, IsEvent: false, Time: t.Time ?? TimeOnly.MinValue)))
             .OrderBy(l => l.Time).ToList();
         var inside = new StackPanel { Children = { round } };
@@ -320,7 +319,7 @@ internal sealed class CalendarView : UserControl
         _dayTitle.Text = Wording.Day(_chosen, today);
         _day.Children.Clear();
 
-        var lines = events[_chosen].Select(e => (Time: (TimeOnly?)e.Time, Text: e.Title, Under: e.Place.Length > 0 ? Tr($"From a calendar file. {e.Place}") : Tr("From a calendar file")))
+        var lines = events[_chosen].Select(e => (e.Time, Text: e.Title, Under: e.Place.Length > 0 ? Tr($"From a calendar file. {e.Place}") : Tr("From a calendar file")))
             .Concat((_module.Todos?.On(_chosen) ?? []).Select(t => (t.Time, t.Text, Under: t.Repeat is { } repeat ? Tr($"To-do, {Wording.Repeats(repeat, today)}") : Tr("To-do"))));
 
         // What has no time is for the whole day, and comes first.

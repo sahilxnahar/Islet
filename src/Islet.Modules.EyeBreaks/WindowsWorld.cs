@@ -44,7 +44,7 @@ internal sealed partial class WindowsWorld : IWorld
         // Two to four: a full-screen program or presentation settings, a game, presentation mode.
         if (ShellState() is 2 or 3 or 4 || FullScreenInFront()) return Hold.FullScreen;
         if (ScreenIsHeldOn(HeldOn(), KeepAwake.IsOn && KeepAwake.KeepsScreenOn)) return Hold.ScreenHeldOn;
-        if (MicrophoneInUse()) return Hold.Microphone;
+        if (MicrophoneInUse() || OnACall()) return Hold.Microphone;
         return quietToo && Quiet.IsOn() ? Hold.DoNotDisturb : Hold.None;
     }
 
@@ -62,7 +62,28 @@ internal sealed partial class WindowsWorld : IWorld
     }
 
     /// <summary>
-    /// What Windows' own microphone symbol on the taskbar goes by: each program that may use it,
+    /// Whether one program both listens and plays, by asking the sound system. On the newest Windows
+    /// the list below is there and has no times in it, and a call was never noticed. A program that
+    /// only listens, as dictation does all day, holds nothing back.
+    /// </summary>
+    private static bool OnACall() => Calls.IsOn(front: "", NameOf);
+
+    /// <summary>A call often listens with one part of a program and plays with another, so by name.</summary>
+    private static string? NameOf(uint process)
+    {
+        try
+        {
+            using var one = System.Diagnostics.Process.GetProcessById((int)process);
+            return one.ProcessName;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return null; // It has ended since.
+        }
+    }
+
+    /// <summary>
+    /// What Windows' own microphone symbol on the taskbar went by: each program that may use it,
     /// with when it last began and when it stopped. Which program it is is not looked at.
     /// </summary>
     internal static bool MicrophoneInUse()

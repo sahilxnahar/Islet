@@ -41,7 +41,6 @@ internal sealed class NotificationSieve
     /// More than the pill can show, and enough for the panel. Some programs put a
     /// whole message in the title.
     /// </summary>
-    private const int LongestTitle = 120;
 
     private HashSet<uint>? _seen;
 
@@ -107,14 +106,5 @@ internal sealed class NotificationSieve
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    internal static string OneLine(string text)
-    {
-        var line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        if (line.Length <= LongestTitle) return line;
-
-        // Not through the middle of an emoji, which is two characters and draws as a
-        // box with either one missing.
-        var end = char.IsHighSurrogate(line[LongestTitle - 1]) ? LongestTitle - 1 : LongestTitle;
-        return line[..end] + "…";
-    }
+    internal static string OneLine(string text) => Shared.OneLine.Of(text);
 }

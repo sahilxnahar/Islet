@@ -4,6 +4,7 @@
 using System.Runtime.InteropServices;
 using Islet.Modules.EyeBreaks;
 using Islet.Modules.Usage;
+using Islet.Shared;
 
 namespace Islet.Modules.FocusGuard;
 
