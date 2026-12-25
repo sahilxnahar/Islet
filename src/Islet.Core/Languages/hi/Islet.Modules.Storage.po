@@ -1,0 +1,724 @@
+# Islet in Hindi: the text of Islet.Modules.Storage.
+# Copyright (c) 2026 Sahil Nahar and contributors. MIT licence, like the rest of Islet.
+#
+# NOT YET REVIEWED BY A NATIVE SPEAKER. If something reads oddly, it probably is odd:
+# please change it.
+#
+# A drive, a folder and a program are said to "use" or "take" space: जगह घेरना all through.
+# What one name in braces stands for is a size with its unit, like 1.4 GB, or "3 files".
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"Report-Msgid-Bugs-To: https://github.com/sahilxnahar/Islet/issues\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
+"X-Islet-Review: not reviewed by a native speaker\n"
+
+#: Closer.cs
+msgid "This is Islet itself."
+msgstr "यह ख़ुद Islet है।"
+
+#: Closer.cs
+msgid "This is part of what Windows shows on the screen, so it is not asked to close."
+msgstr "यह उसका हिस्सा है जो Windows स्क्रीन पर दिखाता है, इसलिए इसे बंद होने को नहीं कहा जाता।"
+
+#: Closer.cs
+msgid "It has no window to close. It works in the background, or its icon is beside the clock."
+msgstr "इसकी कोई विंडो नहीं है जिसे बंद किया जा सके। यह पृष्ठभूमि में चलता है, या इसका आइकन घड़ी के पास है।"
+
+#: Closer.cs
+msgid "{name} is waiting for an answer in a box of its own. Answer that first."
+msgstr "{name} अपने एक बॉक्स में जवाब की प्रतीक्षा कर रहा है। पहले उसका जवाब दें।"
+
+#: Closer.cs
+msgid "{name} was asked to close. It may be asking you about unsaved work."
+msgstr "{name} से बंद होने को कहा गया। हो सकता है वह आपसे बिना सहेजे काम के बारे में पूछ रहा हो।"
+
+#: Closer.cs
+msgid "{name} is running as administrator, so Windows does not let Islet ask it."
+msgstr "{name} व्यवस्थापक के रूप में चल रहा है, इसलिए Windows, Islet को उससे कहने नहीं देता।"
+
+#: Closer.cs
+msgid "{name} could not be asked."
+msgstr "{name} से कहा नहीं जा सका।"
+
+#: DiskView.cs
+msgid "A map of what takes the space. The list beside it has the same things in it."
+msgstr "जगह किसने घेरी है, इसका नक़्शा। साथ की सूची में भी यही चीज़ें हैं।"
+
+#: DiskView.cs
+msgid "What takes the space"
+msgstr "जगह किसने घेरी है"
+
+#: DiskView.cs
+msgid "WHERE TO LOOK"
+msgstr "कहाँ देखना है"
+
+#: DiskView.cs
+msgid "The drive or folder to look at"
+msgstr "देखने के लिए ड्राइव या फ़ोल्डर"
+
+#: DiskView.cs
+msgid "Look at it"
+msgstr "इसे देखें"
+
+#: DiskView.cs
+msgid "Stop"
+msgstr "बंद करें"
+
+#: DiskView.cs
+msgid "Stop looking"
+msgstr "देखना रोकें"
+
+#: DiskView.cs
+msgid "Choose a folder…"
+msgstr "फ़ोल्डर चुनें…"
+
+#: DiskView.cs
+msgid "How much has been looked at"
+msgstr "कितना देखा जा चुका है"
+
+#: DiskView.cs
+msgid "This only reads names and sizes. Nothing is opened, downloaded or changed. What it finds is kept in memory, and forgotten when you close this window."
+msgstr "यह केवल नाम और आकार पढ़ता है। न कुछ खोला जाता है, न डाउनलोड होता है, न बदला जाता है। जो मिलता है वह मेमोरी में रहता है, और यह विंडो बंद करते ही भुला दिया जाता है।"
+
+#: DiskView.cs
+msgid "WHAT TAKES THE SPACE"
+msgstr "जगह किसने घेरी है"
+
+#: DiskView.cs
+msgid "Folder by folder"
+msgstr "फ़ोल्डर के अनुसार"
+
+#: DiskView.cs
+msgid "Largest files"
+msgstr "सबसे बड़ी फ़ाइलें"
+
+#: DiskView.cs
+msgid "Largest folders"
+msgstr "सबसे बड़े फ़ोल्डर"
+
+#: DiskView.cs
+msgid "Not touched for long"
+msgstr "लंबे समय से अछूती"
+
+#: DiskView.cs
+msgid "By kind"
+msgstr "प्रकार के अनुसार"
+
+#: DiskView.cs
+msgid "Not touched for longer than"
+msgstr "इतने समय से अछूती"
+
+#: DiskView.cs
+msgid "Longer than 1 month"
+msgid_plural "Longer than {months} months"
+msgstr[0] "{months} महीने से ज़्यादा"
+msgstr[1] "{months} महीनों से ज़्यादा"
+
+#: DiskView.cs
+msgid "Longer than 1 year"
+msgid_plural "Longer than {years} years"
+msgstr[0] "{years} साल से ज़्यादा"
+msgstr[1] "{years} सालों से ज़्यादा"
+
+#: DiskView.cs
+msgid "Look inside"
+msgstr "अंदर देखें"
+
+#: DiskView.cs
+msgid "Open the folder"
+msgstr "फ़ोल्डर खोलें"
+
+#: DiskView.cs
+msgid "Copy the path"
+msgstr "पथ कॉपी करें"
+
+#: DiskView.cs
+msgid "Copied."
+msgstr "कॉपी हो गया।"
+
+#: DiskView.cs
+msgid "Another program is using the clipboard. Try again."
+msgstr "कोई और प्रोग्राम क्लिपबोर्ड इस्तेमाल कर रहा है। फिर कोशिश करें।"
+
+#: DiskView.cs
+msgid "Move to the Recycle Bin…"
+msgstr "रीसायकल बिन में ले जाएँ…"
+
+#: DiskView.cs
+msgid "Move it to the Recycle Bin"
+msgstr "इसे रीसायकल बिन में ले जाएँ"
+
+#: DiskView.cs
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: DiskView.cs
+msgid "WHAT TO KNOW ABOUT THESE FIGURES"
+msgstr "इन आँकड़ों के बारे में जानने योग्य बातें"
+
+#: DiskView.cs
+msgid "{letter} {size} used of {size2}"
+msgstr "{letter} {size2} में से {size} इस्तेमाल में"
+
+#: DiskView.cs
+msgid "Choose the folder to look at"
+msgstr "देखने के लिए फ़ोल्डर चुनें"
+
+#: DiskView.cs
+msgid "Windows does not let Islet look there, or it is no longer there."
+msgstr "Windows, Islet को वहाँ देखने नहीं देता, या वह अब वहाँ नहीं है।"
+
+#: DiskView.cs
+msgid "Look again"
+msgstr "फिर से देखें"
+
+#: DiskView.cs
+msgid "Looking: {files} so far, {size}. You can use what is below already."
+msgstr "देखा जा रहा है: अब तक {files}, {size}। नीचे जो है उसे आप अभी से इस्तेमाल कर सकते हैं।"
+
+#: DiskView.cs
+msgid "Stopped after {files}, {size}. The rest was not looked at, so the figures are too small."
+msgstr "{files}, {size} के बाद रोका गया। बाक़ी नहीं देखा गया, इसलिए आँकड़े असल से कम हैं।"
+
+#: DiskView.cs
+msgid "Something went wrong while looking. The figures are not complete."
+msgstr "देखते समय कुछ गड़बड़ हो गई। आँकड़े पूरे नहीं हैं।"
+
+#: DiskView.cs
+msgid "Done: {files} in {count} folders, {size}."
+msgstr "पूरा हुआ: {count} फ़ोल्डरों में {files}, {size}।"
+
+#: DiskView.cs
+msgid "Nothing found"
+msgstr "कुछ नहीं मिला"
+
+#: DiskView.cs
+msgid "1 of them, {size}"
+msgid_plural "{itemsCount} of them, {size}"
+msgstr[0] "कुल {itemsCount}, {size}"
+msgstr[1] "कुल {itemsCount}, {size}"
+
+#: DiskView.cs
+msgid "The bigger a piece, the more of the disk it takes up. Press a folder to look inside it."
+msgstr "टुकड़ा जितना बड़ा, डिस्क पर उतनी ज़्यादा जगह। किसी फ़ोल्डर के अंदर देखने के लिए उसे दबाएँ।"
+
+#: DiskView.cs
+msgid "The largest files, wherever they are."
+msgstr "सबसे बड़ी फ़ाइलें, चाहे वे कहीं भी हों।"
+
+#: DiskView.cs
+msgid "Each with everything in it. A folder is left out when nearly all of it is in one folder inside, which is here instead. One may be inside another, so they do not add up."
+msgstr "हर एक, अपने अंदर की सब चीज़ों समेत। जिस फ़ोल्डर का लगभग सब कुछ अंदर के एक ही फ़ोल्डर में है उसे छोड़ दिया जाता है, और उसकी जगह वह अंदर वाला यहाँ है। एक फ़ोल्डर दूसरे के अंदर हो सकता है, इसलिए इनका जोड़ कुल नहीं होता।"
+
+#: DiskView.cs
+msgid "The largest files that were not made, changed or opened in that time, as far as Windows noted it."
+msgstr "सबसे बड़ी फ़ाइलें जो इतने समय में न बनीं, न बदलीं, न खोली गईं, जहाँ तक Windows ने दर्ज किया है।"
+
+#: DiskView.cs
+msgid "By the end of the file's name. Press a kind to see its largest files."
+msgstr "फ़ाइल के नाम के आख़िरी हिस्से के अनुसार। किसी प्रकार की सबसे बड़ी फ़ाइलें देखने के लिए उसे दबाएँ।"
+
+#: DiskView.cs
+msgid "The largest files of this kind."
+msgstr "इस प्रकार की सबसे बड़ी फ़ाइलें।"
+
+#: DiskView.cs
+msgid "All kinds"
+msgstr "सभी प्रकार"
+
+#: DiskView.cs
+msgid "Back to {name}"
+msgstr "वापस {name} पर"
+
+#: DiskView.cs
+msgid "1 smaller file here"
+msgid_plural "{count} smaller files here"
+msgstr[0] "यहाँ {count} छोटी फ़ाइल"
+msgstr[1] "यहाँ {count} छोटी फ़ाइलें"
+
+#: DiskView.cs
+msgid "Windows does not let Islet look inside"
+msgstr "Windows, Islet को अंदर देखने नहीं देता"
+
+#: DiskView.cs
+msgid "Kept only online"
+msgstr "केवल ऑनलाइन रखा है"
+
+#: DiskView.cs
+msgid "Not looked at yet"
+msgstr "अभी नहीं देखा गया"
+
+#: DiskView.cs
+msgid "{files}, and folders Islet may not look in"
+msgstr "{files}, और ऐसे फ़ोल्डर जिनमें Islet नहीं देख सकता"
+
+#: DiskView.cs
+msgid "{files}, {share}"
+msgstr "{files}, {share}"
+
+#: DiskView.cs
+msgid "{size} or more"
+msgstr "{size} या ज़्यादा"
+
+#: DiskView.cs
+msgid "not known"
+msgstr "पता नहीं"
+
+#: DiskView.cs
+msgid "online"
+msgstr "ऑनलाइन"
+
+#: DiskView.cs
+msgid "Partly or wholly kept online"
+msgstr "कुछ हिस्सा या पूरी केवल ऑनलाइन रखी है"
+
+#: DiskView.cs
+msgid "This folder"
+msgstr "यह फ़ोल्डर"
+
+#: DiskView.cs
+#: MemoryView.cs
+msgid "Choose something on the map or in the list to see what can be done with it."
+msgstr "नक़्शे पर या सूची में कुछ चुनें, तब दिखेगा कि उसके साथ क्या किया जा सकता है।"
+
+#: DiskView.cs
+msgid "Show it in its folder"
+msgstr "इसे इसके फ़ोल्डर में दिखाएँ"
+
+#: DiskView.cs
+msgid "Looking at exactly what would go…"
+msgstr "देखा जा रहा है कि ठीक-ठीक क्या जाएगा…"
+
+#: DiskView.cs
+msgid "This stays where it is. {why}"
+msgstr "यह जहाँ है वहीं रहेगा। {why}"
+
+#: DiskView.cs
+msgid "Move this folder with {files} in it, {size}, to the Recycle Bin?"
+msgstr "इस फ़ोल्डर को, जिसमें {files} हैं, {size}, रीसायकल बिन में ले जाएँ?"
+
+#: DiskView.cs
+msgid "Move this file, {size}, to the Recycle Bin?"
+msgstr "इस फ़ाइल को, {size}, रीसायकल बिन में ले जाएँ?"
+
+#: DiskView.cs
+msgid "You can put it back from there. The room is only free once you empty the Recycle Bin."
+msgstr "आप इसे वहाँ से वापस ला सकते हैं। जगह तभी ख़ाली होगी जब आप रीसायकल बिन ख़ाली करेंगे।"
+
+#: DiskView.cs
+msgid "OneDrive, or a program like it, keeps this the same everywhere, so it goes from your other devices as well."
+msgstr "OneDrive, या उसके जैसा कोई प्रोग्राम, इसे हर जगह एक जैसा रखता है, इसलिए यह आपके दूसरे उपकरणों से भी हट जाएगा।"
+
+#: DiskView.cs
+msgid "Moving it to the Recycle Bin…"
+msgstr "रीसायकल बिन में ले जाया जा रहा है…"
+
+#: DiskView.cs
+msgid "It is in the Recycle Bin. Emptying that gives {size} back."
+msgstr "यह रीसायकल बिन में है। उसे ख़ाली करने पर {size} वापस मिलेगा।"
+
+#: DiskView.cs
+msgid "{size} went to the Recycle Bin from here. It is on the drive until you empty that."
+msgstr "यहाँ से {size} रीसायकल बिन में गया। जब तक आप उसे ख़ाली नहीं करते, वह ड्राइव पर ही है।"
+
+#: DiskView.cs
+msgid "1 folder could not be looked at, because Windows does not let Islet. What is in it is missing from the sum."
+msgid_plural "{count} folders could not be looked at, because Windows does not let Islet. What is in them is missing from the sum."
+msgstr[0] "{count} फ़ोल्डर नहीं देखा जा सका, क्योंकि Windows, Islet को देखने नहीं देता। उसमें जो है वह जोड़ में नहीं है।"
+msgstr[1] "{count} फ़ोल्डर नहीं देखे जा सके, क्योंकि Windows, Islet को देखने नहीं देता। उनमें जो है वह जोड़ में नहीं है।"
+
+#: DiskView.cs
+msgid "1 file is kept only online: {size} that is not on this disk and is not counted. Nothing was downloaded."
+msgid_plural "{count} files are kept only online: {size} that is not on this disk and is not counted. Nothing was downloaded."
+msgstr[0] "{count} फ़ाइल केवल ऑनलाइन रखी है: {size}, जो इस डिस्क पर नहीं है और गिना नहीं गया। कुछ भी डाउनलोड नहीं हुआ।"
+msgstr[1] "{count} फ़ाइलें केवल ऑनलाइन रखी हैं: {size}, जो इस डिस्क पर नहीं है और गिना नहीं गया। कुछ भी डाउनलोड नहीं हुआ।"
+
+#: DiskView.cs
+msgid "1 folder is only online. Looking inside would have fetched its list, so it was left alone."
+msgid_plural "{count} folders are only online. Looking inside would have fetched their lists, so they were left alone."
+msgstr[0] "{count} फ़ोल्डर केवल ऑनलाइन है। अंदर देखने पर उसकी सूची डाउनलोड होती, इसलिए उसे छोड़ दिया गया।"
+msgstr[1] "{count} फ़ोल्डर केवल ऑनलाइन हैं। अंदर देखने पर उनकी सूचियाँ डाउनलोड होतीं, इसलिए उन्हें छोड़ दिया गया।"
+
+#: DiskView.cs
+msgid "Some files have more than one name, in more than one folder. Each is counted once, where it was found first. Counted at every name they would seem to take {size} more."
+msgstr "कुछ फ़ाइलों के एक से ज़्यादा नाम हैं, एक से ज़्यादा फ़ोल्डरों में। हर एक बस एक बार गिनी जाती है, जहाँ वह पहले मिली। हर नाम पर गिनने से लगता कि वे {size} और घेरती हैं।"
+
+#: DiskView.cs
+msgid "1 link to another place was left alone. What it points to is counted where it really is."
+msgid_plural "{count} links to other places were left alone. What they point to is counted where it really is."
+msgstr[0] "किसी दूसरी जगह का {count} लिंक छोड़ दिया गया। वह जिस ओर इशारा करता है, उसे वहीं गिना जाता है जहाँ वह सचमुच है।"
+msgstr[1] "दूसरी जगहों के {count} लिंक छोड़ दिए गए। वे जिस ओर इशारा करते हैं, उसे वहीं गिना जाता है जहाँ वह सचमुच है।"
+
+#: DiskView.cs
+msgid "What counts is the room a file takes on the disk. Compressed files, and files with empty stretches in them, take {size} less than their length."
+msgstr "गिनती उस जगह की है जो फ़ाइल डिस्क पर घेरती है। संपीड़ित फ़ाइलें, और बीच में ख़ाली हिस्सों वाली फ़ाइलें, अपनी लंबाई से {size} कम जगह लेती हैं।"
+
+#: DiskView.cs
+msgid "Small files are not named: they are added up in their folder."
+msgstr "छोटी फ़ाइलों के नाम नहीं दिए जाते: वे अपने फ़ोल्डर में जोड़ दी जाती हैं।"
+
+#: DiskView.cs
+msgid "Windows says that {says} of this drive is used, and the files found come to {saw}. That is more, because files came and went while it was looking."
+msgstr "Windows कहता है कि इस ड्राइव का {says} इस्तेमाल में है, और मिली फ़ाइलों का जोड़ {saw} है। यह ज़्यादा है, क्योंकि देखने के दौरान फ़ाइलें आती-जाती रहीं।"
+
+#: DiskView.cs
+msgid "Windows says that {says} of this drive is used, and the files found come to {saw}. Of the difference, {size} is the list Windows keeps of all files. The other {size2} is in folders Islet may not look in, in restore points, and in what Windows notes down about files and folders."
+msgstr "Windows कहता है कि इस ड्राइव का {says} इस्तेमाल में है, और मिली फ़ाइलों का जोड़ {saw} है। अंतर में से {size} वह सूची है जो Windows सभी फ़ाइलों की रखता है। बाक़ी {size2} उन फ़ोल्डरों में है जिनमें Islet नहीं देख सकता, पुनर्स्थापना बिंदुओं में, और उसमें जो Windows फ़ाइलों और फ़ोल्डरों के बारे में दर्ज करता है।"
+
+#: DiskView.cs
+msgid "Windows says that {says} of this drive is used, and the files found come to {saw}. The other {size} is in folders Islet may not look in, in restore points, and in what Windows notes down about files and folders."
+msgstr "Windows कहता है कि इस ड्राइव का {says} इस्तेमाल में है, और मिली फ़ाइलों का जोड़ {saw} है। बाक़ी {size} उन फ़ोल्डरों में है जिनमें Islet नहीं देख सकता, पुनर्स्थापना बिंदुओं में, और उसमें जो Windows फ़ाइलों और फ़ोल्डरों के बारे में दर्ज करता है।"
+
+#: Explorer.cs
+#: Places.cs
+#: Removal.cs
+msgid "It is no longer there."
+msgstr "यह अब वहाँ नहीं है।"
+
+#: Explorer.cs
+msgid "File Explorer could not open it. It may be too long a path for it."
+msgstr "फ़ाइल एक्सप्लोरर इसे नहीं खोल सका। हो सकता है पथ उसके लिए बहुत लंबा हो।"
+
+#: Item.cs
+msgid "1 smaller one"
+msgid_plural "{count} smaller ones"
+msgstr[0] "{count} छोटी चीज़"
+msgstr[1] "{count} छोटी चीज़ें"
+
+#: Item.cs
+msgid "Not all of them could be looked at"
+msgstr "इनमें से सब को नहीं देखा जा सका"
+
+#: ItemList.cs
+msgid "Press Enter to look inside."
+msgstr "अंदर देखने के लिए Enter दबाएँ।"
+
+#: MemoryView.cs
+msgid "A map of what is using the memory. The list beside it has the same things in it."
+msgstr "मेमोरी कौन इस्तेमाल कर रहा है, इसका नक़्शा। साथ की सूची में भी यही चीज़ें हैं।"
+
+#: MemoryView.cs
+#: StorageModule.cs
+msgid "What is using the memory"
+msgstr "मेमोरी कौन इस्तेमाल कर रहा है"
+
+#: MemoryView.cs
+msgid "WHAT IS USING THE MEMORY"
+msgstr "मेमोरी कौन इस्तेमाल कर रहा है"
+
+#: MemoryView.cs
+msgid "Each figure is the memory that only this program is using right now. What several programs share is counted once, under Windows."
+msgstr "हर आँकड़ा वह मेमोरी है जो इस समय केवल यही प्रोग्राम इस्तेमाल कर रहा है। जो कई प्रोग्राम साझा करते हैं, वह एक बार गिना जाता है, Windows के नीचे।"
+
+#: MemoryView.cs
+msgid "Ask it to close"
+msgstr "इसे बंद होने को कहें"
+
+#: MemoryView.cs
+msgid "Show the file"
+msgstr "फ़ाइल दिखाएँ"
+
+#: MemoryView.cs
+msgid "HOW IT ADDS UP"
+msgstr "कुल जोड़ कैसे बनता है"
+
+#: MemoryView.cs
+msgid "All the memory Windows can use"
+msgstr "सारी मेमोरी जो Windows इस्तेमाल कर सकता है"
+
+#: MemoryView.cs
+msgid "A full memory is not a problem by itself. Windows fills what is left over with files it has read, and gives that room back at once when a program needs it."
+msgstr "भरी हुई मेमोरी अपने आप में कोई समस्या नहीं है। जो बचता है उसे Windows पढ़ी हुई फ़ाइलों से भर देता है, और जैसे ही किसी प्रोग्राम को ज़रूरत हो, वह जगह तुरंत लौटा देता है।"
+
+#: MemoryView.cs
+msgid "WHY THERE IS NO CLEANER"
+msgstr "यहाँ मेमोरी क्लीनर क्यों नहीं है"
+
+#: MemoryView.cs
+msgid "There is no button here to free memory, because it does not work. It moves what programs are using out to the disk, the figure goes down, and everything is slower while it is read back. Closing a program you do not need does help."
+msgstr "यहाँ मेमोरी ख़ाली करने का कोई बटन नहीं है, क्योंकि उससे काम नहीं बनता। वह प्रोग्रामों के काम की चीज़ें डिस्क पर डाल देता है, आँकड़ा घट जाता है, और जब तक वह सब वापस पढ़ा जाता है, सब कुछ धीमा रहता है। जिस प्रोग्राम की ज़रूरत नहीं, उसे बंद करने से सचमुच मदद मिलती है।"
+
+#: MemoryView.cs
+msgid "Programs"
+msgstr "प्रोग्राम"
+
+#: MemoryView.cs
+msgid "Windows itself, and what is shared"
+msgstr "ख़ुद Windows, और जो साझा है"
+
+#: MemoryView.cs
+msgid "Compressed memory"
+msgstr "संपीड़ित मेमोरी"
+
+#: MemoryView.cs
+msgid "Files kept ready"
+msgstr "तैयार रखी फ़ाइलें"
+
+#: MemoryView.cs
+msgid "Free"
+msgstr "ख़ाली"
+
+#: MemoryView.cs
+msgid "The rest of what is in use: Windows and its drivers, the graphics chip's share, and what several programs use together."
+msgstr "इस्तेमाल में जो बाक़ी है: Windows और उसके ड्राइवर, ग्राफ़िक्स चिप का हिस्सा, और जो कई प्रोग्राम मिलकर इस्तेमाल करते हैं।"
+
+#: MemoryView.cs
+msgid "What programs have not used for a while, squeezed together so that it does not have to go to the disk."
+msgstr "जो प्रोग्रामों ने कुछ देर से इस्तेमाल नहीं किया, उसे दबाकर छोटा किया गया है, ताकि उसे डिस्क पर न जाना पड़े।"
+
+#: MemoryView.cs
+msgid "Files that were read before, in case they are wanted again. Windows gives this up the moment a program needs the room."
+msgstr "पहले पढ़ी गई फ़ाइलें, कि शायद फिर चाहिए हों। जैसे ही किसी प्रोग्राम को जगह चाहिए, Windows इसे छोड़ देता है।"
+
+#: MemoryView.cs
+msgid "Not used for anything."
+msgstr "किसी काम में नहीं है।"
+
+#: MemoryView.cs
+msgid "Windows did not say what is using the memory."
+msgstr "Windows ने नहीं बताया कि मेमोरी कौन इस्तेमाल कर रहा है।"
+
+#: MemoryView.cs
+msgid "1 process"
+msgid_plural "{idsCount} processes"
+msgstr[0] "{idsCount} प्रोसेस"
+msgstr[1] "{idsCount} प्रोसेस"
+
+#: MemoryView.cs
+msgid "{size} of {size2} in use"
+msgstr "{size2} में से {size} इस्तेमाल में"
+
+#: MemoryView.cs
+msgid "Another {size} is in the computer and kept for its devices from the start."
+msgstr "कंप्यूटर में {size} और है, जो शुरू से ही उसके उपकरणों के लिए रखी जाती है।"
+
+#: MemoryView.cs
+msgid "Small programs, all together."
+msgstr "छोटे प्रोग्राम, सब मिलाकर।"
+
+#: MemoryView.cs
+msgid "It is asked the way the X on its window does, so it can still ask you about unsaved work."
+msgstr "इससे वैसे ही कहा जाता है जैसे इसकी विंडो का X कहता है, इसलिए यह आपसे बिना सहेजे काम के बारे में अब भी पूछ सकता है।"
+
+#: MemoryView.cs
+msgid "Ask {name} to close"
+msgstr "{name} को बंद होने को कहें"
+
+#: MemoryView.cs
+msgid "Show the file of {name}"
+msgstr "{name} की फ़ाइल दिखाएँ"
+
+#: Places.cs
+msgid "Windows could not say for certain where this is."
+msgstr "Windows पक्के तौर पर नहीं बता सका कि यह कहाँ है।"
+
+#: Places.cs
+msgid "This is on another computer, which has no Recycle Bin for it."
+msgstr "यह किसी दूसरे कंप्यूटर पर है, जहाँ इसके लिए कोई रीसायकल बिन नहीं है।"
+
+#: Places.cs
+msgid "This is a whole drive."
+msgstr "यह पूरी ड्राइव है।"
+
+#: Places.cs
+msgid "This is a link to another place. What it points to is not here."
+msgstr "यह किसी दूसरी जगह का लिंक है। जिस ओर यह इशारा करता है, वह यहाँ नहीं है।"
+
+#: Places.cs
+msgid "The way to it has changed since it was looked at. Look again."
+msgstr "देखे जाने के बाद इस तक का रास्ता बदल गया है। फिर से देखें।"
+
+#: Places.cs
+msgid "This belongs to Windows."
+msgstr "यह Windows का है।"
+
+#: Places.cs
+msgid "This is your whole user folder, or something above it."
+msgstr "यह आपका पूरा उपयोगकर्ता फ़ोल्डर है, या उससे ऊपर का कुछ।"
+
+#: Places.cs
+msgid "This belongs to Windows or to a program, which would no longer find its files."
+msgstr "यह Windows या किसी प्रोग्राम का है, जिसे फिर अपनी फ़ाइलें नहीं मिलेंगी।"
+
+#: Places.cs
+msgid "Windows keeps your things in this folder, so it has to stay. You can move what is in it."
+msgstr "Windows आपकी चीज़ें इस फ़ोल्डर में रखता है, इसलिए इसे रहना होगा। इसके अंदर जो है उसे आप ले जा सकते हैं।"
+
+#: Places.cs
+msgid "This belongs to another account on this PC."
+msgstr "यह इस PC के किसी दूसरे खाते का है।"
+
+#: Places.cs
+msgid "A program is installed here. Uninstall it instead, so that nothing is left half there."
+msgstr "यहाँ एक प्रोग्राम इंस्टॉल है। इसके बजाय उसे अनइंस्टॉल करें, ताकि कुछ अधूरा न छूटे।"
+
+#: Programs.cs
+msgid "Virtual machines, such as Linux on Windows"
+msgstr "वर्चुअल मशीनें, जैसे Windows पर Linux"
+
+#: Programs.cs
+msgid "A program with no name"
+msgstr "बिना नाम का प्रोग्राम"
+
+#: Programs.cs
+msgid "Windows services"
+msgstr "Windows सेवाएँ"
+
+#: Recycler.cs
+msgid "The names in it are too long for the Recycle Bin, so Windows would delete it for good. Shorten them first."
+msgstr "इसमें नाम रीसायकल बिन के लिए बहुत लंबे हैं, इसलिए Windows इसे हमेशा के लिए मिटा देगा। पहले उन्हें छोटा करें।"
+
+#: Recycler.cs
+msgid "This drive has no Recycle Bin, so it would be deleted for good."
+msgstr "इस ड्राइव पर रीसायकल बिन नहीं है, इसलिए यह हमेशा के लिए मिट जाएगा।"
+
+#: Recycler.cs
+msgid "Windows is set to delete files on this drive at once instead of keeping them in the Recycle Bin."
+msgstr "Windows इस ड्राइव की फ़ाइलों को रीसायकल बिन में रखने के बजाय तुरंत मिटाने पर सेट है।"
+
+#: Recycler.cs
+msgid "This is too big for the Recycle Bin, which holds {size}. Windows would delete it for good."
+msgstr "यह रीसायकल बिन के लिए बहुत बड़ा है, जिसमें {size} आता है। Windows इसे हमेशा के लिए मिटा देगा।"
+
+#: Recycler.cs
+msgid "There is not enough room in the Recycle Bin: it holds {size} and has {size2} in it. Windows would delete the oldest things in it to make room. Empty it first."
+msgstr "रीसायकल बिन में पर्याप्त जगह नहीं है: उसमें {size} आता है और {size2} पहले से है। जगह बनाने के लिए Windows उसकी सबसे पुरानी चीज़ें मिटा देगा। पहले उसे ख़ाली करें।"
+
+#: Removal.cs
+msgid "It could not be looked through."
+msgstr "इसे पूरा देखा नहीं जा सका।"
+
+#: Removal.cs
+msgid "Windows does not let Islet look at all of it, so nobody could say what would go."
+msgstr "Windows, Islet को यह सब देखने नहीं देता, इसलिए कोई नहीं बता सकता कि क्या-क्या जाएगा।"
+
+#: Removal.cs
+msgid "Some of it is kept only online. Deleting it here would delete it there, and give no room back."
+msgstr "इसका कुछ हिस्सा केवल ऑनलाइन रखा है। यहाँ मिटाने से वह वहाँ भी मिट जाएगा, और कोई जगह वापस नहीं मिलेगी।"
+
+#: Removal.cs
+msgid "It has grown since you looked. Nothing was moved. Look at it again."
+msgstr "आपके देखने के बाद यह बढ़ गया है। कुछ भी नहीं ले जाया गया। इसे फिर से देखें।"
+
+#: Removal.cs
+msgid "Windows did not move it. A program may have something in it open. It is still where it was."
+msgstr "Windows ने इसे नहीं हटाया। हो सकता है इसका कुछ किसी प्रोग्राम में खुला हो। यह अब भी वहीं है जहाँ था।"
+
+#: StorageModule.cs
+msgid "Storage and memory"
+msgstr "स्टोरेज और मेमोरी"
+
+#: StorageModule.cs
+msgid "See what is using your disk and your memory, as a map you can click into. Anything you remove goes to the Recycle Bin."
+msgstr "देखें कि आपकी डिस्क और मेमोरी कौन इस्तेमाल कर रहा है, एक नक़्शे पर जिसके अंदर जाया जा सकता है। आप जो हटाते हैं वह रीसायकल बिन में जाता है।"
+
+#: StorageModule.cs
+msgid "What is using the disk"
+msgstr "डिस्क कौन इस्तेमाल कर रहा है"
+
+#: StorageModule.cs
+msgid "A map of the biggest folders and files"
+msgstr "सबसे बड़े फ़ोल्डरों और फ़ाइलों का नक़्शा"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: StorageModule.cs
+msgctxt "search words"
+msgid "storage space full drive folder size big largest treemap treesize windirstat wiztree free"
+msgstr "स्टोरेज जगह भरी ड्राइव डिस्क फ़ोल्डर आकार बड़ी फ़ाइलें नक़्शा ख़ाली"
+
+#: StorageModule.cs
+msgid "Each program, with all of its processes together"
+msgstr "हर प्रोग्राम, अपने सभी प्रोसेस समेत"
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: StorageModule.cs
+msgctxt "search words"
+msgid "ram memory slow task manager programs processes browser tabs usage"
+msgstr "रैम मेमोरी धीमा टास्क मैनेजर प्रोग्राम प्रोसेस ब्राउज़र टैब इस्तेमाल"
+
+#: StorageView.cs
+msgid "This is switched off. The switch is under Settings, at the top of this page."
+msgstr "यह बंद है। इसका स्विच इसी पेज पर ऊपर, सेटिंग्स में है।"
+
+#: StorageView.cs
+msgid "Disk"
+msgstr "डिस्क"
+
+#: StorageView.cs
+msgid "Memory"
+msgstr "मेमोरी"
+
+#: Wording.cs
+msgid "1 byte"
+msgid_plural "{number} bytes"
+msgstr[0] "{number} बाइट"
+msgstr[1] "{number} बाइट"
+
+#: Wording.cs
+msgid "1 file"
+msgid_plural "{count} files"
+msgstr[0] "{count} फ़ाइल"
+msgstr[1] "{count} फ़ाइलें"
+
+#: Wording.cs
+msgid "under 1%"
+msgstr "1% से कम"
+
+#: Wording.cs
+msgid "time unknown"
+msgstr "समय पता नहीं"
+
+#: Wording.cs
+msgid "1 day ago"
+msgid_plural "{days} days ago"
+msgstr[0] "{days} दिन पहले"
+msgstr[1] "{days} दिन पहले"
+
+#: Wording.cs
+msgid "{days} months ago"
+msgstr "{days} महीने पहले"
+
+#: Wording.cs
+msgid "{days} years ago"
+msgstr "{days} साल पहले"
+
+#: Wording.cs
+msgid "Video"
+msgstr "वीडियो"
+
+#: Wording.cs
+msgid "Pictures"
+msgstr "तस्वीरें"
+
+#: Wording.cs
+msgid "Music and sound"
+msgstr "संगीत और ध्वनि"
+
+#: Wording.cs
+msgid "Documents"
+msgstr "दस्तावेज़"
+
+#: Wording.cs
+msgid "Installers"
+msgstr "इंस्टॉलर"
+
+#: Wording.cs
+msgid "Archives"
+msgstr "संग्रह फ़ाइलें"
+
+#: Wording.cs
+msgid "Disk images"
+msgstr "डिस्क इमेज"
+
+#: Wording.cs
+msgid "Programs and their parts"
+msgstr "प्रोग्राम और उनके हिस्से"
+
+#: Wording.cs
+msgid "Everything else"
+msgstr "बाक़ी सब"

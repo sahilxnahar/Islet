@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The live half, run by hand: how long a real folder and a real drive take and what that costs, what the
+    memory page costs, one file into the real Recycle Bin and out again, and pictures drawn off the screen.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Storage.Harness</RootNamespace>
+    <AssemblyName>Islet.Modules.Storage.Harness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Storage.csproj" />
+  </ItemGroup>
+
+</Project>

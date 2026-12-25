@@ -1,0 +1,716 @@
+# Islet: the text of Islet.Modules.Storage, in English.
+# Copyright (c) 2026 Sahil Nahar. MIT licence, like the rest of Islet.
+#
+# Made by src/Islet.Languages. To begin a language, see src/Islet.Core/Languages/README.md.
+msgid ""
+msgstr ""
+"Project-Id-Version: Islet\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: Closer.cs
+msgid "This is Islet itself."
+msgstr ""
+
+#: Closer.cs
+msgid "This is part of what Windows shows on the screen, so it is not asked to close."
+msgstr ""
+
+#: Closer.cs
+msgid "It has no window to close. It works in the background, or its icon is beside the clock."
+msgstr ""
+
+#: Closer.cs
+msgid "{name} is waiting for an answer in a box of its own. Answer that first."
+msgstr ""
+
+#: Closer.cs
+msgid "{name} was asked to close. It may be asking you about unsaved work."
+msgstr ""
+
+#: Closer.cs
+msgid "{name} is running as administrator, so Windows does not let Islet ask it."
+msgstr ""
+
+#: Closer.cs
+msgid "{name} could not be asked."
+msgstr ""
+
+#: DiskView.cs
+msgid "A map of what takes the space. The list beside it has the same things in it."
+msgstr ""
+
+#: DiskView.cs
+msgid "What takes the space"
+msgstr ""
+
+#: DiskView.cs
+msgid "WHERE TO LOOK"
+msgstr ""
+
+#: DiskView.cs
+msgid "The drive or folder to look at"
+msgstr ""
+
+#: DiskView.cs
+msgid "Look at it"
+msgstr ""
+
+#: DiskView.cs
+msgid "Stop"
+msgstr ""
+
+#: DiskView.cs
+msgid "Stop looking"
+msgstr ""
+
+#: DiskView.cs
+msgid "Choose a folder…"
+msgstr ""
+
+#: DiskView.cs
+msgid "How much has been looked at"
+msgstr ""
+
+#: DiskView.cs
+msgid "This only reads names and sizes. Nothing is opened, downloaded or changed. What it finds is kept in memory, and forgotten when you close this window."
+msgstr ""
+
+#: DiskView.cs
+msgid "WHAT TAKES THE SPACE"
+msgstr ""
+
+#: DiskView.cs
+msgid "Folder by folder"
+msgstr ""
+
+#: DiskView.cs
+msgid "Largest files"
+msgstr ""
+
+#: DiskView.cs
+msgid "Largest folders"
+msgstr ""
+
+#: DiskView.cs
+msgid "Not touched for long"
+msgstr ""
+
+#: DiskView.cs
+msgid "By kind"
+msgstr ""
+
+#: DiskView.cs
+msgid "Not touched for longer than"
+msgstr ""
+
+#: DiskView.cs
+msgid "Longer than 1 month"
+msgid_plural "Longer than {months} months"
+msgstr[0] ""
+msgstr[1] ""
+
+#: DiskView.cs
+msgid "Longer than 1 year"
+msgid_plural "Longer than {years} years"
+msgstr[0] ""
+msgstr[1] ""
+
+#: DiskView.cs
+msgid "Look inside"
+msgstr ""
+
+#: DiskView.cs
+msgid "Open the folder"
+msgstr ""
+
+#: DiskView.cs
+msgid "Copy the path"
+msgstr ""
+
+#: DiskView.cs
+msgid "Copied."
+msgstr ""
+
+#: DiskView.cs
+msgid "Another program is using the clipboard. Try again."
+msgstr ""
+
+#: DiskView.cs
+msgid "Move to the Recycle Bin…"
+msgstr ""
+
+#: DiskView.cs
+msgid "Move it to the Recycle Bin"
+msgstr ""
+
+#: DiskView.cs
+msgid "Cancel"
+msgstr ""
+
+#: DiskView.cs
+msgid "WHAT TO KNOW ABOUT THESE FIGURES"
+msgstr ""
+
+#: DiskView.cs
+msgid "{letter} {size} used of {size2}"
+msgstr ""
+
+#: DiskView.cs
+msgid "Choose the folder to look at"
+msgstr ""
+
+#: DiskView.cs
+msgid "Windows does not let Islet look there, or it is no longer there."
+msgstr ""
+
+#: DiskView.cs
+msgid "Look again"
+msgstr ""
+
+#: DiskView.cs
+msgid "Looking: {files} so far, {size}. You can use what is below already."
+msgstr ""
+
+#: DiskView.cs
+msgid "Stopped after {files}, {size}. The rest was not looked at, so the figures are too small."
+msgstr ""
+
+#: DiskView.cs
+msgid "Something went wrong while looking. The figures are not complete."
+msgstr ""
+
+#: DiskView.cs
+msgid "Done: {files} in {count} folders, {size}."
+msgstr ""
+
+#: DiskView.cs
+msgid "Nothing found"
+msgstr ""
+
+#: DiskView.cs
+msgid "1 of them, {size}"
+msgid_plural "{itemsCount} of them, {size}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: DiskView.cs
+msgid "The bigger a piece, the more of the disk it takes up. Press a folder to look inside it."
+msgstr ""
+
+#: DiskView.cs
+msgid "The largest files, wherever they are."
+msgstr ""
+
+#: DiskView.cs
+msgid "Each with everything in it. A folder is left out when nearly all of it is in one folder inside, which is here instead. One may be inside another, so they do not add up."
+msgstr ""
+
+#: DiskView.cs
+msgid "The largest files that were not made, changed or opened in that time, as far as Windows noted it."
+msgstr ""
+
+#: DiskView.cs
+msgid "By the end of the file's name. Press a kind to see its largest files."
+msgstr ""
+
+#: DiskView.cs
+msgid "The largest files of this kind."
+msgstr ""
+
+#: DiskView.cs
+msgid "All kinds"
+msgstr ""
+
+#: DiskView.cs
+msgid "Back to {name}"
+msgstr ""
+
+#: DiskView.cs
+msgid "1 smaller file here"
+msgid_plural "{count} smaller files here"
+msgstr[0] ""
+msgstr[1] ""
+
+#: DiskView.cs
+msgid "Windows does not let Islet look inside"
+msgstr ""
+
+#: DiskView.cs
+msgid "Kept only online"
+msgstr ""
+
+#: DiskView.cs
+msgid "Not looked at yet"
+msgstr ""
+
+#: DiskView.cs
+msgid "{files}, and folders Islet may not look in"
+msgstr ""
+
+#: DiskView.cs
+msgid "{files}, {share}"
+msgstr ""
+
+#: DiskView.cs
+msgid "{size} or more"
+msgstr ""
+
+#: DiskView.cs
+msgid "not known"
+msgstr ""
+
+#: DiskView.cs
+msgid "online"
+msgstr ""
+
+#: DiskView.cs
+msgid "Partly or wholly kept online"
+msgstr ""
+
+#: DiskView.cs
+msgid "This folder"
+msgstr ""
+
+#: DiskView.cs
+#: MemoryView.cs
+msgid "Choose something on the map or in the list to see what can be done with it."
+msgstr ""
+
+#: DiskView.cs
+msgid "Show it in its folder"
+msgstr ""
+
+#: DiskView.cs
+msgid "Looking at exactly what would go…"
+msgstr ""
+
+#: DiskView.cs
+msgid "This stays where it is. {why}"
+msgstr ""
+
+#: DiskView.cs
+msgid "Move this folder with {files} in it, {size}, to the Recycle Bin?"
+msgstr ""
+
+#: DiskView.cs
+msgid "Move this file, {size}, to the Recycle Bin?"
+msgstr ""
+
+#: DiskView.cs
+msgid "You can put it back from there. The room is only free once you empty the Recycle Bin."
+msgstr ""
+
+#: DiskView.cs
+msgid "OneDrive, or a program like it, keeps this the same everywhere, so it goes from your other devices as well."
+msgstr ""
+
+#: DiskView.cs
+msgid "Moving it to the Recycle Bin…"
+msgstr ""
+
+#: DiskView.cs
+msgid "It is in the Recycle Bin. Emptying that gives {size} back."
+msgstr ""
+
+#: DiskView.cs
+msgid "{size} went to the Recycle Bin from here. It is on the drive until you empty that."
+msgstr ""
+
+#: DiskView.cs
+msgid "1 folder could not be looked at, because Windows does not let Islet. What is in it is missing from the sum."
+msgid_plural "{count} folders could not be looked at, because Windows does not let Islet. What is in them is missing from the sum."
+msgstr[0] ""
+msgstr[1] ""
+
+#: DiskView.cs
+msgid "1 file is kept only online: {size} that is not on this disk and is not counted. Nothing was downloaded."
+msgid_plural "{count} files are kept only online: {size} that is not on this disk and is not counted. Nothing was downloaded."
+msgstr[0] ""
+msgstr[1] ""
+
+#: DiskView.cs
+msgid "1 folder is only online. Looking inside would have fetched its list, so it was left alone."
+msgid_plural "{count} folders are only online. Looking inside would have fetched their lists, so they were left alone."
+msgstr[0] ""
+msgstr[1] ""
+
+#: DiskView.cs
+msgid "Some files have more than one name, in more than one folder. Each is counted once, where it was found first. Counted at every name they would seem to take {size} more."
+msgstr ""
+
+#: DiskView.cs
+msgid "1 link to another place was left alone. What it points to is counted where it really is."
+msgid_plural "{count} links to other places were left alone. What they point to is counted where it really is."
+msgstr[0] ""
+msgstr[1] ""
+
+#: DiskView.cs
+msgid "What counts is the room a file takes on the disk. Compressed files, and files with empty stretches in them, take {size} less than their length."
+msgstr ""
+
+#: DiskView.cs
+msgid "Small files are not named: they are added up in their folder."
+msgstr ""
+
+#: DiskView.cs
+msgid "Windows says that {says} of this drive is used, and the files found come to {saw}. That is more, because files came and went while it was looking."
+msgstr ""
+
+#: DiskView.cs
+msgid "Windows says that {says} of this drive is used, and the files found come to {saw}. Of the difference, {size} is the list Windows keeps of all files. The other {size2} is in folders Islet may not look in, in restore points, and in what Windows notes down about files and folders."
+msgstr ""
+
+#: DiskView.cs
+msgid "Windows says that {says} of this drive is used, and the files found come to {saw}. The other {size} is in folders Islet may not look in, in restore points, and in what Windows notes down about files and folders."
+msgstr ""
+
+#: Explorer.cs
+#: Places.cs
+#: Removal.cs
+msgid "It is no longer there."
+msgstr ""
+
+#: Explorer.cs
+msgid "File Explorer could not open it. It may be too long a path for it."
+msgstr ""
+
+#: Item.cs
+msgid "1 smaller one"
+msgid_plural "{count} smaller ones"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Item.cs
+msgid "Not all of them could be looked at"
+msgstr ""
+
+#: ItemList.cs
+msgid "Press Enter to look inside."
+msgstr ""
+
+#: MemoryView.cs
+msgid "A map of what is using the memory. The list beside it has the same things in it."
+msgstr ""
+
+#: MemoryView.cs
+#: StorageModule.cs
+msgid "What is using the memory"
+msgstr ""
+
+#: MemoryView.cs
+msgid "WHAT IS USING THE MEMORY"
+msgstr ""
+
+#: MemoryView.cs
+msgid "Each figure is the memory that only this program is using right now. What several programs share is counted once, under Windows."
+msgstr ""
+
+#: MemoryView.cs
+msgid "Ask it to close"
+msgstr ""
+
+#: MemoryView.cs
+msgid "Show the file"
+msgstr ""
+
+#: MemoryView.cs
+msgid "HOW IT ADDS UP"
+msgstr ""
+
+#: MemoryView.cs
+msgid "All the memory Windows can use"
+msgstr ""
+
+#: MemoryView.cs
+msgid "A full memory is not a problem by itself. Windows fills what is left over with files it has read, and gives that room back at once when a program needs it."
+msgstr ""
+
+#: MemoryView.cs
+msgid "WHY THERE IS NO CLEANER"
+msgstr ""
+
+#: MemoryView.cs
+msgid "There is no button here to free memory, because it does not work. It moves what programs are using out to the disk, the figure goes down, and everything is slower while it is read back. Closing a program you do not need does help."
+msgstr ""
+
+#: MemoryView.cs
+msgid "Programs"
+msgstr ""
+
+#: MemoryView.cs
+msgid "Windows itself, and what is shared"
+msgstr ""
+
+#: MemoryView.cs
+msgid "Compressed memory"
+msgstr ""
+
+#: MemoryView.cs
+msgid "Files kept ready"
+msgstr ""
+
+#: MemoryView.cs
+msgid "Free"
+msgstr ""
+
+#: MemoryView.cs
+msgid "The rest of what is in use: Windows and its drivers, the graphics chip's share, and what several programs use together."
+msgstr ""
+
+#: MemoryView.cs
+msgid "What programs have not used for a while, squeezed together so that it does not have to go to the disk."
+msgstr ""
+
+#: MemoryView.cs
+msgid "Files that were read before, in case they are wanted again. Windows gives this up the moment a program needs the room."
+msgstr ""
+
+#: MemoryView.cs
+msgid "Not used for anything."
+msgstr ""
+
+#: MemoryView.cs
+msgid "Windows did not say what is using the memory."
+msgstr ""
+
+#: MemoryView.cs
+msgid "1 process"
+msgid_plural "{idsCount} processes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: MemoryView.cs
+msgid "{size} of {size2} in use"
+msgstr ""
+
+#: MemoryView.cs
+msgid "Another {size} is in the computer and kept for its devices from the start."
+msgstr ""
+
+#: MemoryView.cs
+msgid "Small programs, all together."
+msgstr ""
+
+#: MemoryView.cs
+msgid "It is asked the way the X on its window does, so it can still ask you about unsaved work."
+msgstr ""
+
+#: MemoryView.cs
+msgid "Ask {name} to close"
+msgstr ""
+
+#: MemoryView.cs
+msgid "Show the file of {name}"
+msgstr ""
+
+#: Places.cs
+msgid "Windows could not say for certain where this is."
+msgstr ""
+
+#: Places.cs
+msgid "This is on another computer, which has no Recycle Bin for it."
+msgstr ""
+
+#: Places.cs
+msgid "This is a whole drive."
+msgstr ""
+
+#: Places.cs
+msgid "This is a link to another place. What it points to is not here."
+msgstr ""
+
+#: Places.cs
+msgid "The way to it has changed since it was looked at. Look again."
+msgstr ""
+
+#: Places.cs
+msgid "This belongs to Windows."
+msgstr ""
+
+#: Places.cs
+msgid "This is your whole user folder, or something above it."
+msgstr ""
+
+#: Places.cs
+msgid "This belongs to Windows or to a program, which would no longer find its files."
+msgstr ""
+
+#: Places.cs
+msgid "Windows keeps your things in this folder, so it has to stay. You can move what is in it."
+msgstr ""
+
+#: Places.cs
+msgid "This belongs to another account on this PC."
+msgstr ""
+
+#: Places.cs
+msgid "A program is installed here. Uninstall it instead, so that nothing is left half there."
+msgstr ""
+
+#: Programs.cs
+msgid "Virtual machines, such as Linux on Windows"
+msgstr ""
+
+#: Programs.cs
+msgid "A program with no name"
+msgstr ""
+
+#: Programs.cs
+msgid "Windows services"
+msgstr ""
+
+#: Recycler.cs
+msgid "The names in it are too long for the Recycle Bin, so Windows would delete it for good. Shorten them first."
+msgstr ""
+
+#: Recycler.cs
+msgid "This drive has no Recycle Bin, so it would be deleted for good."
+msgstr ""
+
+#: Recycler.cs
+msgid "Windows is set to delete files on this drive at once instead of keeping them in the Recycle Bin."
+msgstr ""
+
+#: Recycler.cs
+msgid "This is too big for the Recycle Bin, which holds {size}. Windows would delete it for good."
+msgstr ""
+
+#: Recycler.cs
+msgid "There is not enough room in the Recycle Bin: it holds {size} and has {size2} in it. Windows would delete the oldest things in it to make room. Empty it first."
+msgstr ""
+
+#: Removal.cs
+msgid "It could not be looked through."
+msgstr ""
+
+#: Removal.cs
+msgid "Windows does not let Islet look at all of it, so nobody could say what would go."
+msgstr ""
+
+#: Removal.cs
+msgid "Some of it is kept only online. Deleting it here would delete it there, and give no room back."
+msgstr ""
+
+#: Removal.cs
+msgid "It has grown since you looked. Nothing was moved. Look at it again."
+msgstr ""
+
+#: Removal.cs
+msgid "Windows did not move it. A program may have something in it open. It is still where it was."
+msgstr ""
+
+#: StorageModule.cs
+msgid "Storage and memory"
+msgstr ""
+
+#: StorageModule.cs
+msgid "See what is using your disk and your memory, as a map you can click into. Anything you remove goes to the Recycle Bin."
+msgstr ""
+
+#: StorageModule.cs
+msgid "What is using the disk"
+msgstr ""
+
+#: StorageModule.cs
+msgid "A map of the biggest folders and files"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: StorageModule.cs
+msgctxt "search words"
+msgid "storage space full drive folder size big largest treemap treesize windirstat wiztree free"
+msgstr ""
+
+#: StorageModule.cs
+msgid "Each program, with all of its processes together"
+msgstr ""
+
+#. Words somebody might search for this by, separated by spaces. The English ones go on working.
+#: StorageModule.cs
+msgctxt "search words"
+msgid "ram memory slow task manager programs processes browser tabs usage"
+msgstr ""
+
+#: StorageView.cs
+msgid "This is switched off. The switch is under Settings, at the top of this page."
+msgstr ""
+
+#: StorageView.cs
+msgid "Disk"
+msgstr ""
+
+#: StorageView.cs
+msgid "Memory"
+msgstr ""
+
+#: Wording.cs
+msgid "1 byte"
+msgid_plural "{number} bytes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "1 file"
+msgid_plural "{count} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "under 1%"
+msgstr ""
+
+#: Wording.cs
+msgid "time unknown"
+msgstr ""
+
+#: Wording.cs
+msgid "1 day ago"
+msgid_plural "{days} days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: Wording.cs
+msgid "{days} months ago"
+msgstr ""
+
+#: Wording.cs
+msgid "{days} years ago"
+msgstr ""
+
+#: Wording.cs
+msgid "Video"
+msgstr ""
+
+#: Wording.cs
+msgid "Pictures"
+msgstr ""
+
+#: Wording.cs
+msgid "Music and sound"
+msgstr ""
+
+#: Wording.cs
+msgid "Documents"
+msgstr ""
+
+#: Wording.cs
+msgid "Installers"
+msgstr ""
+
+#: Wording.cs
+msgid "Archives"
+msgstr ""
+
+#: Wording.cs
+msgid "Disk images"
+msgstr ""
+
+#: Wording.cs
+msgid "Programs and their parts"
+msgstr ""
+
+#: Wording.cs
+msgid "Everything else"
+msgstr ""

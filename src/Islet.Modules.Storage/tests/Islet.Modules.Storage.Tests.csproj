@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the checks beside every other module: no test
+    framework, no packages. The Recycle Bin, the places that may not go and the list of programs are pretend
+    ones, and the folders are made in a temporary folder.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Storage.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Storage.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Storage.csproj" />
+  </ItemGroup>
+
+</Project>
