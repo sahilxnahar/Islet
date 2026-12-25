@@ -28,7 +28,15 @@ internal static partial class PasswordCheck
         if (_asking is { IsCompleted: false }) return false;
         var asked = Task.Run(Ask);
         _asking = asked;
-        return await Task.WhenAny(asked, Task.Delay(Patience)).ConfigureAwait(false) == asked && await asked.ConfigureAwait(false);
+        try
+        {
+            // WaitAsync stops its timer when the answer comes. Task.WhenAny with Task.Delay does not.
+            return await asked.WaitAsync(Patience).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
     }
 
     internal static bool Ask()
