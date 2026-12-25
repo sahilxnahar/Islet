@@ -229,6 +229,13 @@ internal static class UpdateChecks
     // the socket. The HTTP half is exercised against a real loopback server by
     // update-harness, which cannot run here because it replaces a copy of Islet.
 
+    // Progress<T> hands each report to another thread, so counting them straight after
+    // the download is a race. A slow build machine lost it once. This one tells at once.
+    private sealed class AtOnce<T>(Action<T> tell) : IProgress<T>
+    {
+        public void Report(T value) => tell(value);
+    }
+
     private static void FetchChecks()
     {
         Section("Fetching a release file");
@@ -249,7 +256,7 @@ internal static class UpdateChecks
                 "Islet-9.9.9-win-x64.zip", new Uri(source), new Uri(source + ".sha256"));
 
             var reported = new List<DownloadProgress>();
-            var progress = new Progress<DownloadProgress>(reported.Add);
+            var progress = new AtOnce<DownloadProgress>(reported.Add);
 
             var got = Fetch(asset, into, progress);
             Check("a good file is fetched", got is not null);
