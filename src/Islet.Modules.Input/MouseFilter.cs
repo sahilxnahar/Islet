@@ -89,6 +89,11 @@ internal sealed class MouseFilter : IDisposable
     private readonly MouseInjector _injector = new();
     private readonly ClickFilter _clicks = new();
     private readonly ScrollExclusions _exclusions = new();
+    private readonly ScrollExclusions _leaveAlone = new() { Text = string.Empty };
+
+    // Buttons whose press was left alone, by MouseButton. The release has to be left
+    // alone too, wherever the pointer has got to by then.
+    private readonly bool[] _pressLeftAlone = new bool[5];
 
     private IntPtr _hook;
     private bool _disposed;
@@ -185,6 +190,15 @@ internal sealed class MouseFilter : IDisposable
 
     internal ScrollExclusions Exclusions => _exclusions;
 
+    /// <summary>
+    /// The programs in which none of this happens: no direction, no smoothing, no
+    /// buttons, no click filter. Empty costs nothing, because an empty list is
+    /// answered before anybody asks Windows what is under the pointer.
+    /// </summary>
+    internal ScrollExclusions LeaveAlone => _leaveAlone;
+
+    internal long LeftAloneCount { get; private set; }
+
     internal MouseInjector Injector => _injector;
 
     internal bool IsRunning => _hook != IntPtr.Zero;
@@ -245,6 +259,7 @@ internal sealed class MouseFilter : IDisposable
         _middleFromLeft = false;
         _swallowedX1 = false;
         _swallowedX2 = false;
+        Array.Clear(_pressLeftAlone);
         Log.Write("input: mouse hook removed");
     }
 
@@ -380,7 +395,7 @@ internal sealed class MouseFilter : IDisposable
     }
 
     /// <summary>True when the event has been dealt with and must not go on.</summary>
-    private bool Wheel(int message, ref NativeMethods.MsllHookStruct data)
+    internal bool Wheel(int message, ref NativeMethods.MsllHookStruct data)
     {
         var horizontal = message == NativeMethods.WmMousehwheel;
         var delta = (short)((data.mouseData >> 16) & 0xFFFF);
@@ -396,6 +411,15 @@ internal sealed class MouseFilter : IDisposable
         var verdict = _classifier.Classify(delta, Environment.TickCount64);
         LastKind = verdict.Kind;
         LastReason = verdict.Reason;
+
+        // After the classifier, which learns what the devices are like from every
+        // event, and before anything that would change this one.
+        if (_leaveAlone.IsExcluded(data.pt))
+        {
+            LeftAloneCount++;
+            PassedCount++;
+            return false;
+        }
 
         // The exclusion lookup is the only part of the decision that costs a
         // syscall, so it is only asked for when smoothing could actually apply.
@@ -439,9 +463,11 @@ internal sealed class MouseFilter : IDisposable
     }
 
     /// <summary>True when the event has been dealt with and must not go on.</summary>
-    private bool Button(int message, ref NativeMethods.MsllHookStruct data)
+    internal bool Button(int message, ref NativeMethods.MsllHookStruct data)
     {
         if (!Decode(message, ref data, out var button, out var down)) return false;
+
+        if (LeftAlone(button, down, data.pt)) return false;
 
         // The extra-click filter comes before everything else: an event it drops
         // never happened, and nothing downstream should act on a click that was a
@@ -456,6 +482,45 @@ internal sealed class MouseFilter : IDisposable
 
         PassedCount++;
         return false;
+    }
+
+    /// <summary>
+    /// Whether this press or release belongs to a program that is left alone.
+    ///
+    /// <para>Decided on the press and remembered for the release. A drag that starts
+    /// in a game and ends on the desktop is the game's, and one that starts on the
+    /// desktop and ends over the game is not: judging the release by where it lands
+    /// would let half of a click through and swallow the other half, which is a
+    /// button that is stuck down.</para>
+    /// </summary>
+    private bool LeftAlone(MouseButton button, bool down, NativeMethods.Point where)
+    {
+        ref var left = ref _pressLeftAlone[(int)button];
+
+        if (down) left = _leaveAlone.IsExcluded(where);
+        else if (!left) return false;
+
+        if (!left) return false;
+
+        if (down)
+        {
+            LeftAloneCount++;
+
+            // Still told, because this one is not a mouse feature: it is how the
+            // super key gives back a held Windows key before a Win+click lands.
+            OnButtonDown?.Invoke();
+        }
+        else
+        {
+            left = false;
+
+            // The click filter is told about the release so that it goes on knowing
+            // the button is up. What it would have done with it is not asked.
+            _ = _clicks.Allow(button, false, Environment.TickCount64);
+        }
+
+        PassedCount++;
+        return true;
     }
 
     private bool SideButton(MouseButton button, bool down)

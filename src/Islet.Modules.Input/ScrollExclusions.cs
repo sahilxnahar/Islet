@@ -69,6 +69,12 @@ internal sealed class ScrollExclusions
     /// <summary>How many names are in the list.</summary>
     internal int Count => _excluded.Count;
 
+    /// <summary>
+    /// Who is under a point, for the checks. They have to be able to say "this click
+    /// lands on a game" without a game, and nothing else sets it.
+    /// </summary>
+    internal Func<NativeMethods.Point, string?>? Pretend { get; set; }
+
     /// <summary>The last program this decided about, for the settings page.</summary>
     internal string LastProgram { get; private set; } = "";
 
@@ -92,12 +98,12 @@ internal sealed class ScrollExclusions
         return set;
     }
 
-    /// <summary>True when the program under this point does its own smoothing.</summary>
+    /// <summary>True when the program under this point is on the list.</summary>
     internal bool IsExcluded(NativeMethods.Point point)
     {
         if (_excluded.Count == 0) return false;
 
-        var name = ProgramAt(point);
+        var name = Pretend is { } pretend ? pretend(point) : ProgramAt(point);
         if (name is null) return false;
 
         LastProgram = name;

@@ -8,12 +8,12 @@ using Islet.Core;
 namespace Islet.Modules.Upkeep;
 
 /// <summary>
-/// The four pages, with a switch between them.
+/// The five pages, with a switch between them.
 ///
 /// Each page is built the first time it is looked at, not when the module starts
 /// and not when this view is created. The disk page alone holds a row per place it
 /// measured and a survey; the updates page holds a console; the uninstall page
-/// reads four sources and can hold several hundred rows. Building all four at
+/// reads four sources and can hold several hundred rows. Building all five at
 /// sign-in for a window most sessions never open is the cost this suite exists to
 /// avoid.
 /// </summary>
@@ -24,6 +24,7 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
     private UpdatesView? _updates;
     private UninstallView? _uninstall;
     private MessagingView? _messaging;
+    private InstallView? _install;
 
     internal UpkeepWorkspaceView()
     {
@@ -55,7 +56,15 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
             GroupName = "upkeep",
         };
 
+        var install = new RadioButton
+        {
+            Content = "Get apps",
+            Style = Find("Segment"),
+            GroupName = "upkeep",
+        };
+
         disk.Checked += (_, _) => ShowSpace();
+        install.Checked += (_, _) => ShowInstall();
         apps.Checked += (_, _) => ShowUpdates();
         uninstall.Checked += (_, _) => ShowUninstall();
         messaging.Checked += (_, _) => ShowMessaging();
@@ -67,6 +76,7 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
         };
         switcher.Children.Add(disk);
         switcher.Children.Add(apps);
+        switcher.Children.Add(install);
         switcher.Children.Add(uninstall);
         switcher.Children.Add(messaging);
 
@@ -109,7 +119,8 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
         (_space?.IsHoldingWork ?? false)
         || (_updates?.IsHoldingWork ?? false)
         || (_uninstall?.IsHoldingWork ?? false)
-        || (_messaging?.IsHoldingWork ?? false);
+        || (_messaging?.IsHoldingWork ?? false)
+        || (_install?.IsHoldingWork ?? false);
 
     public void Dispose()
     {
@@ -117,6 +128,7 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
         _updates?.Dispose();
         _uninstall?.Dispose();
         _messaging?.Dispose();
+        _install?.Dispose();
     }
 
     private void ShowSpace()
@@ -129,6 +141,12 @@ internal sealed class UpkeepWorkspaceView : UserControl, IRetainsWork, IDisposab
     {
         _updates ??= new UpdatesView();
         _host.Content = _updates;
+    }
+
+    private void ShowInstall()
+    {
+        _install ??= new InstallView();
+        _host.Content = _install;
     }
 
     private void ShowUninstall()

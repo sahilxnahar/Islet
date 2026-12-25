@@ -132,6 +132,14 @@ internal sealed class InputOptions
     /// </summary>
     public string SmoothExclusions { get; set; } = string.Join('\n', ScrollExclusions.DefaultExcluded);
 
+    /// <summary>
+    /// Programs in which every mouse feature stands aside, one per line. Empty out
+    /// of the box: unlike <see cref="SmoothExclusions"/> there is no program this is
+    /// right for on everybody's machine, only games and drawing programs that read
+    /// the mouse their own way on somebody's.
+    /// </summary>
+    public string LeaveAlone { get; set; } = string.Empty;
+
     // ---- pointer --------------------------------------------------------
 
     /// <summary>Switch "Enhance pointer precision" off while the module runs.</summary>
@@ -265,6 +273,7 @@ internal sealed class InputOptions
         X2Target ??= ShortcutTargets.None;
         SuperKeyTarget ??= ShortcutTargets.None;
         SmoothExclusions ??= string.Empty;
+        LeaveAlone ??= string.Empty;
     }
 
     internal void Save()
@@ -290,7 +299,7 @@ internal sealed class InputOptions
     /// <summary>True when any feature needs the mouse hook installed.</summary>
     internal bool WantsMouseHook =>
         WantsScrollHook || LinearScroll || SmoothScroll || FilterExtraClicks ||
-        MiddleClickFromModifier ||
+        MiddleClickFromModifier || SidewaysScroll ||
         !string.IsNullOrEmpty(X1Target) || !string.IsNullOrEmpty(X2Target);
 
     /// <summary>True when any feature needs the keyboard hook installed.</summary>

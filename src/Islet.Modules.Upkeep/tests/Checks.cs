@@ -68,6 +68,7 @@ internal static partial class Checks
         UninstallCommandChecks();
         ScheduledTaskParsingChecks();
         WingetListParsingChecks();
+        GetAppsChecks.Run(Check);
 
         // The disk survey.
         BuildOutputChecks();

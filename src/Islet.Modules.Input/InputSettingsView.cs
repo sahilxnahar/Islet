@@ -63,6 +63,7 @@ internal sealed class InputSettingsView : UserControl
         root.Children.Add(FeelCard());
         root.Children.Add(PointerCard());
         root.Children.Add(ButtonCard());
+        root.Children.Add(LeaveAloneCard());
         root.Children.Add(KeyboardCard());
         root.Children.Add(DeviceCard());
         root.Children.Add(CleaningCard());
@@ -199,7 +200,7 @@ internal sealed class InputSettingsView : UserControl
 
         // Linked rather than named, so the box goes on being announced correctly if
         // this sentence is ever reworded.
-        var exclusionsLabel = Hint("Programs to leave alone, one per line:");
+        var exclusionsLabel = Hint("Programs that keep their own smoothing, one per line:");
         var exclusions = Lines(_options.SmoothExclusions, 5,
             value => { _options.SmoothExclusions = value; Apply(); });
         AutomationProperties.SetLabeledBy(exclusions, exclusionsLabel);
@@ -304,6 +305,71 @@ internal sealed class InputSettingsView : UserControl
         panel.Children.Add(_clickCount);
 
         return new Border { Style = Find("Card"), Child = panel };
+    }
+
+    // ---- programs to leave alone -----------------------------------------
+
+    private Border LeaveAloneCard()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "PROGRAMS TO LEAVE ALONE", Style = Find("Heading") });
+
+        var label = Hint("In these programs the mouse works as if Islet were not here, one per line:");
+        var box = Lines(_options.LeaveAlone, 3, value => { _options.LeaveAlone = value; Apply(); });
+        AutomationProperties.SetLabeledBy(box, label);
+
+        panel.Children.Add(label);
+        panel.Children.Add(box);
+
+        var add = new Button
+        {
+            Content = "Add a program that is open",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 10, 0, 0),
+        };
+
+        add.Click += (_, _) => OfferOpenPrograms(add, box);
+        panel.Children.Add(add);
+
+        panel.Children.Add(Hint(
+            "For a game or a drawing program that reads the mouse its own way. It covers " +
+            "scrolling, the side buttons, the middle click and the extra-click filter, and goes " +
+            "by the program under the pointer. Pointer acceleration and focus follows the " +
+            "pointer are settings for the whole of Windows, so they cannot be different in one " +
+            "program."));
+
+        return new Border { Style = Find("Card"), Child = panel };
+    }
+
+    /// <summary>
+    /// A menu of what is open, because the name this list wants is the name of a file
+    /// and hardly anybody knows that Photoshop's is "Photoshop" and Word's "WINWORD".
+    /// Built when it is asked for and forgotten when it closes.
+    /// </summary>
+    private void OfferOpenPrograms(Button from, TextBox box)
+    {
+        var menu = new ContextMenu { PlacementTarget = from };
+        var already = ScrollExclusions.Parse(box.Text);
+
+        foreach (var program in OpenPrograms.Now())
+        {
+            if (already.Contains(program.Name)) continue;
+
+            var item = new MenuItem { Header = new TextBlock { Text = program.Label } };
+            AutomationProperties.SetName(item, program.Label);
+            item.Click += (_, _) =>
+            {
+                box.Text = OpenPrograms.AddTo(box.Text, program.Name);
+                _options.LeaveAlone = box.Text;
+                Apply();
+            };
+
+            menu.Items.Add(item);
+        }
+
+        if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = "Nothing else is open", IsEnabled = false });
+
+        menu.IsOpen = true;
     }
 
     // ---- keyboard --------------------------------------------------------

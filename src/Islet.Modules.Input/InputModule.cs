@@ -189,6 +189,7 @@ public sealed partial class InputModule : IModule, IConfigurableModule, IDisposa
             _mouse.SmoothScroll = _options.SmoothScroll;
             _mouse.SmoothTouchpad = _options.SmoothTouchpad;
             _mouse.Exclusions.Text = _options.SmoothExclusions;
+            _mouse.LeaveAlone.Text = _options.LeaveAlone;
 
             _mouse.Injector.TickMs = _options.SmoothTickMs;
             _mouse.Injector.NotchGapMs = _options.SmoothNotchGapMs;

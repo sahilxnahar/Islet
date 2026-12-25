@@ -56,6 +56,7 @@ internal static class Checks
         SuperKeyChecks();
         PointerRestoreChecks();
         ExclusionChecks();
+        LeaveAloneChecks();
         CountdownChecks();
         EscapeChecks();
         OptionsChecks();
@@ -1388,6 +1389,94 @@ internal static class Checks
         var first = self.ProgramAt(cursor);
         var second = self.ProgramAt(cursor);
         Eq("the same point gives the same program twice", first, second);
+    }
+
+    /// <summary>Programs in which none of the mouse features happen.</summary>
+    private static void LeaveAloneChecks()
+    {
+        Section("Programs to leave alone");
+
+        var under = "game";
+        using var watcher = new RawInputWatcher(new WheelClassifier());
+        using var filter = new MouseFilter(new WheelClassifier(), watcher)
+        {
+            InvertWheel = true,
+            InvertUnknown = true,
+            FilterExtraClicks = true,
+        };
+        filter.Clicks.ThresholdMs = ClickFilter.MaxThresholdMs;
+        filter.LeaveAlone.Pretend = _ => under;
+
+        var notch = new NativeMethods.MsllHookStruct { mouseData = 120 << 16 };
+        var click = new NativeMethods.MsllHookStruct();
+
+        bool Down() => filter.Button(NativeMethods.WmLbuttondown, ref click);
+        bool Up() => filter.Button(NativeMethods.WmLbuttonup, ref click);
+
+        Eq("nobody is left alone out of the box", 0, filter.LeaveAlone.Count);
+        Eq("and nobody is in the settings either", "", new InputOptions().LeaveAlone);
+
+        filter.LeaveAlone.Text = "Game.exe";
+        Check("a wheel over a listed program goes straight through",
+            !filter.Wheel(NativeMethods.WmMousewheel, ref notch));
+        Eq("and is counted", 1L, filter.LeftAloneCount);
+
+        // Two presses a moment apart, which is exactly what the click filter eats.
+        Check("a press there is let through", !Down());
+        Check("and its release", !Up());
+        Check("a second one straight after is let through as well", !Down());
+        Check("and its release", !Up());
+        Eq("so nothing was filtered", 0L, filter.Clicks.SuppressedCount);
+
+        under = "notes";
+        Check("the same bounce anywhere else is still dropped", Down());
+        Check("with its release", Up());
+        Eq("and counted once", 1L, filter.Clicks.SuppressedCount);
+
+        // A drag that crosses from one to the other, both ways.
+        Thread.Sleep(ClickFilter.MaxThresholdMs + 60);
+        under = "game";
+        Check("a drag that begins in the game", !Down());
+        under = "notes";
+        Check("ends outside it with its release let through", !Up());
+
+        Thread.Sleep(ClickFilter.MaxThresholdMs + 60);
+        Check("a drag that begins outside", !Down());
+        under = "game";
+        Check("ends in the game with its release let through", !Up());
+        under = "notes";
+        Check("and the filter still knows the button is up", Down());
+        Check("with that release dropped too", Up());
+
+        // Held keys belong to the super key and not to the mouse, so it hears of
+        // every press, in a game or not.
+        var told = 0;
+        filter.OnButtonDown = () => told++;
+        under = "game";
+        _ = Down();
+        _ = Up();
+        Eq("the super key hears of a press in a program left alone", 1, told);
+
+        // The page's menu.
+        var open = OpenPrograms.Listed(
+        [
+            ("photoshop", "Holiday.psd"), ("Photoshop", "Second"), ("hidden", ""),
+            ("arena", new string('x', 90)),
+        ]);
+        Eq("one line for a program, however many windows it has", 2, open.Count);
+        Eq("in order", "arena", open[0].Name);
+        Check("with a long title cut", open[0].Label.Length < 70 && open[0].Label.EndsWith('\u2026'));
+
+        Eq("the first program added", "arena", OpenPrograms.AddTo("", "arena"));
+        Eq("the next goes under it", 2, ScrollExclusions.Parse(OpenPrograms.AddTo("arena", "paint")).Count);
+        Eq("one that is there already is not added twice", "Arena.exe", OpenPrograms.AddTo("Arena.exe", "arena"));
+
+        // This was missing: with nothing else switched on, holding a key to scroll
+        // sideways never installed the hook that would have noticed.
+        Check("sideways scrolling on its own is reason enough to watch the mouse",
+            new InputOptions { InvertWheel = false, SidewaysScroll = true }.WantsMouseHook);
+        Check("and with nothing on there is no reason",
+            !new InputOptions { InvertWheel = false }.WantsMouseHook);
     }
 
     // ---- helpers --------------------------------------------------------

@@ -20,7 +20,7 @@ public sealed partial class UpkeepModule : IOffersCommands
             Title = "See what is using the disk",
             Subtitle = "Nothing is deleted until you have ticked it",
             Glyph = Glyph,
-            Keywords = "clean cleanup cache temp free space full storage delete uninstall update upgrade winget apps",
+            Keywords = "clean cleanup cache temp free space full storage delete uninstall update upgrade install get download winget apps new pc",
             OpensWindow = true,
             Run = context =>
             {

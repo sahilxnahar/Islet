@@ -226,6 +226,172 @@ internal static class WingetRunner
             cancel);
     }
 
+    /// <summary>How many answers a search asks for. More than that is a reason to type another word.</summary>
+    internal const int SearchLimit = 40;
+
+    /// <summary>
+    /// Looks for packages by what somebody typed. Only winget's own source: the
+    /// Microsoft Store's packages have ids with no publisher in them and need an
+    /// account for some of them, and the Store has a perfectly good window.
+    /// </summary>
+    internal static (List<WingetInstalled> Found, int Unreadable) Search(string words, CancellationToken cancel = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(words);
+
+        // One argument with an equals sign, so that words beginning with a hyphen
+        // are looked for instead of being taken for an option.
+        var run = Run(
+            [
+                "search", "--query=" + words.Trim(), "--source", "winget",
+                "--count", SearchLimit.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "--accept-source-agreements", "--disable-interactivity",
+            ],
+            onLine: null,
+            cancel);
+
+        return WingetTable.ParseSearch(run.Output);
+    }
+
+    /// <summary>
+    /// Installs one package, by its exact id and from winget's own source.
+    ///
+    /// The licence is accepted on the way, because winget otherwise waits for a key
+    /// nobody can press. The page says so above the button that gets here.
+    /// </summary>
+    internal static WingetRun Install(string id, Action<string>? onLine, CancellationToken cancel = default)
+    {
+        if (!AppList.IsPackageId(id)) return new WingetRun(-1, "That is not a package id.");
+
+        return Run(
+            [
+                "install", "--id", id, "--exact", "--source", "winget",
+                "--accept-source-agreements", "--accept-package-agreements",
+                "--disable-interactivity",
+            ],
+            onLine,
+            cancel);
+    }
+
+    /// <summary>
+    /// Which of winget's packages are on this PC, by winget's ids. Null when it could
+    /// not say.
+    ///
+    /// Through <c>export</c>, which writes JSON, and not by reading the table
+    /// <c>list</c> prints. It is not the whole answer: an app that came from the
+    /// publisher's own website is often missing from both, and is only matched to its
+    /// package when it is asked for by name. That is what <see cref="InstalledLike"/>
+    /// and <see cref="IsInstalled"/> are for. The page first offered to install VLC on
+    /// a PC that had it, which is how this was found.
+    /// </summary>
+    internal static HashSet<string>? InstalledPackages(CancellationToken cancel = default)
+    {
+        var file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"islet-apps-{Guid.NewGuid():N}.json");
+
+        try
+        {
+            var run = Export(file, cancel);
+            var list = File.Exists(file) ? AppList.Read(File.ReadAllText(file)) : null;
+
+            if (list is not { Ids.Count: > 0 })
+            {
+                Log.Write($"upkeep: winget export exited {run.ExitCode} with no list");
+                return null;
+            }
+
+            return new HashSet<string>(list.Ids, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Write($"upkeep: winget's list of apps could not be read ({ex.GetType().Name})");
+            return null;
+        }
+        finally
+        {
+            try { File.Delete(file); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* a few kilobytes in TEMP */ }
+        }
+    }
+
+    /// <summary>
+    /// The packages on this PC that match some words. The same words as a search, so
+    /// that whatever the search finds and is here already is found here too.
+    /// </summary>
+    internal static IEnumerable<string> InstalledLike(string words, CancellationToken cancel = default)
+    {
+        var run = Run(
+            ["list", "--query=" + words.Trim(), "--source", "winget", "--accept-source-agreements", "--disable-interactivity"],
+            onLine: null,
+            cancel);
+
+        return WingetTable.ParseSearch(run.Output).Found.Where(f => !f.IdIsTruncated).Select(f => f.Id);
+    }
+
+    /// <summary>Whether one package is on this PC, asked by its id, which is the question winget gets right.</summary>
+    internal static bool IsInstalled(string id, CancellationToken cancel = default) =>
+        AppList.IsPackageId(id) && Confirm(id, "winget", cancel).Exists;
+
+    /// <summary>
+    /// The list for another PC, whole. <c>export</c> says which apps it could not
+    /// match; each of those is then asked for by name, a few at once, and the ones
+    /// winget does know are put in. Measured here: 64 apps from the export, 84 names it
+    /// had given up on, and one of those, VLC, found by asking; 14 seconds in all. Null
+    /// when winget made no list at all.
+    /// </summary>
+    internal static string? WholeList(Action<int, int>? progress, CancellationToken cancel = default)
+    {
+        var file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"islet-apps-{Guid.NewGuid():N}.json");
+
+        try
+        {
+            var run = Export(file, cancel);
+            var json = File.Exists(file) ? File.ReadAllText(file) : null;
+
+            if (AppList.Read(json) is not { Ids.Count: > 0 })
+            {
+                Log.Write($"upkeep: winget export exited {run.ExitCode} with no list");
+                return null;
+            }
+
+            var names = AppList.LeftOut(run.Output);
+            var more = new System.Collections.Concurrent.ConcurrentBag<string>();
+            var asked = 0;
+
+            Parallel.ForEach(names, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancel }, name =>
+            {
+                var answer = Run(
+                    ["list", "--name=" + name, "--source", "winget", "--accept-source-agreements", "--disable-interactivity"],
+                    onLine: null,
+                    cancel);
+
+                // The name in full. "Git" would otherwise bring GitHub Desktop with it.
+                foreach (var row in WingetTable.ParseSearch(answer.Output).Found)
+                {
+                    if (!row.IdIsTruncated && row.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) more.Add(row.Id);
+                }
+
+                progress?.Invoke(Interlocked.Increment(ref asked), names.Count);
+            });
+
+            return AppList.With(json!, more.Order(StringComparer.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            try { File.Delete(file); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* a few kilobytes in TEMP */ }
+        }
+    }
+
+    /// <summary>Writes which of winget's packages are installed here to a file.</summary>
+    internal static WingetRun Export(string path, CancellationToken cancel = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        return Run(
+            ["export", "--output", path, "--source", "winget", "--accept-source-agreements", "--disable-interactivity"],
+            onLine: null,
+            cancel);
+    }
+
     /// <summary>True while Windows is showing a consent prompt on the secure desktop.</summary>
     internal static bool IsConsentPromptShowing()
     {

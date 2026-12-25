@@ -197,6 +197,57 @@ internal static class WingetTable
         return installed;
     }
 
+    /// <summary>
+    /// Reads <c>winget search</c>: a name, an id, a version and why it matched.
+    ///
+    /// Unlike the installed list, a row that cannot be read is skipped and counted
+    /// rather than ending the table, because a version with no digit in it is
+    /// ordinary here. And a row is only believed when the id starts exactly under
+    /// its heading. winget pads by how wide a name looks, so one in Chinese or
+    /// Japanese is short of characters and everything after it slides to the left:
+    /// the cut then falls inside the id, and "VideoLAN.VLC" becomes "deoLAN.VLC",
+    /// which looks like a package and is not the one that was asked for.
+    /// </summary>
+    internal static (List<WingetInstalled> Found, int Unreadable) ParseSearch(string? output)
+    {
+        var found = new List<WingetInstalled>();
+        var unreadable = 0;
+        if (string.IsNullOrWhiteSpace(output)) return (found, unreadable);
+
+        var lines = Clean(output);
+        var rule = lines.FindIndex(IsRule);
+        if (rule < 1) return (found, unreadable);
+
+        var columns = ColumnsOf(lines[rule - 1]);
+        if (columns.Count < 3) return (found, unreadable);
+
+        foreach (var line in lines.Skip(rule + 1))
+        {
+            // "<additional entries truncated due to result limit>"
+            if (line.Trim().Length == 0 || line[0] is '<') break;
+
+            var name = Slice(line, columns[0]);
+            var id = Slice(line, columns[1]);
+            var version = Slice(line, columns[2]);
+
+            if (name.Length == 0 || version.Length == 0 || !StartsAt(line, columns[1]) ||
+                !StartsAt(line, columns[2]) || !(AppList.IsPackageId(id) || id.EndsWith('\u2026')))
+            {
+                unreadable++;
+                continue;
+            }
+
+            found.Add(new WingetInstalled(name, id, version, "winget"));
+        }
+
+        return (found, unreadable);
+    }
+
+    /// <summary>Whether a value begins where its heading does: a space before it and none at it.</summary>
+    private static bool StartsAt(string line, Column column) =>
+        column.Start > 0 && column.Start < line.Length &&
+        line[column.Start] != ' ' && line[column.Start - 1] == ' ';
+
     private static WingetInstalled? ParseInstalledRow(string line, List<Column> columns, bool named)
     {
         string? name = null, id = null, version = null, source = null;

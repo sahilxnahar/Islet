@@ -25,7 +25,8 @@ namespace Islet.Modules.Upkeep.Harness;
 /// <c>--winget</c> prints what the real winget on this machine says and what the
 /// parser made of it. Neither deletes anything.
 ///
-///   --page cleanup|updates   which page to show (default cleanup)
+///   --page cleanup|updates|install   which page to show (default cleanup)
+///   --words &lt;text&gt;    with --page install and --run, what to search for
 ///   --shot &lt;path&gt;      render to a PNG and exit
 ///   --scan                   measure every category and print the numbers
 ///   --survey                 run the whole disk survey — every row, every size,
@@ -50,6 +51,14 @@ internal static class Program
         if (Array.IndexOf(args, "--scan") >= 0) return Scan();
         if (Array.IndexOf(args, "--survey") >= 0) return Survey();
         if (Array.IndexOf(args, "--winget") >= 0) return Winget();
+
+        // How many apps the list for another PC would hold, and whether it reads back.
+        if (Array.IndexOf(args, "--list") >= 0)
+        {
+            var list = AppList.Read(WingetRunner.WholeList(null));
+            Console.WriteLine($"{list?.Ids.Count} apps, {list?.Refused} refused, VLC {list?.Ids.Contains("VideoLAN.VLC")}");
+            return 0;
+        }
 
         var clean = ArgValue(args, "--clean");
         if (clean is not null) return Clean(clean);
@@ -89,6 +98,9 @@ internal static class Program
                 Height = int.TryParse(ArgValue(args, "--height"), NumberStyles.Integer,
                     CultureInfo.InvariantCulture, out var tall) ? tall : 900,
                 Content = new Border { Padding = new Thickness(22), Child = view },
+
+                // A picture needs no keyboard, and somebody may be typing.
+                ShowActivated = shot is null,
             };
 
             window.SetResourceReference(Control.BackgroundProperty, "Bg");
@@ -99,6 +111,17 @@ internal static class Program
 
             if (updates) Click(view, "App updates");
             if (messaging) Click(view, "Chat downloads");
+
+            var install = page.Equals("install", StringComparison.OrdinalIgnoreCase);
+            if (install)
+            {
+                Click(view, "Get apps");
+                view.UpdateLayout();
+                if (Descendants(view).OfType<TextBox>().FirstOrDefault(b => !b.IsReadOnly) is { } words)
+                {
+                    words.Text = ArgValue(args, "--words") ?? "vlc";
+                }
+            }
 
             // Drive the page far enough to be worth a picture. A screenshot of an
             // empty list with one button on it says nothing about either feature.
@@ -112,7 +135,7 @@ internal static class Program
                 started.Tick += (_, _) =>
                 {
                     started.Stop();
-                    var pressed = Click(view, updates ? "Check for updates" : "Look at what is there");
+                    var pressed = Click(view, updates ? "Check for updates" : install ? "Search" : "Look at what is there");
 
                     // The chat downloads page has a second step worth photographing:
                     // the preview, which is the whole safety argument made visible.
