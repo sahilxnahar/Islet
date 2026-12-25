@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A plain console runner, the same shape as the checks beside every other module: no test
+    framework, no packages. Every picture is made here, in a temporary folder,
+    and read back after it was converted. No window is shown.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Islet.Modules.Convert.Tests</RootNamespace>
+    <AssemblyName>Islet.Modules.Convert.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Islet.Modules.Convert.csproj" />
+  </ItemGroup>
+
+</Project>
