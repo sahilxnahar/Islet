@@ -168,7 +168,9 @@
                             <TextBlock x:Name="CpuValue" Grid.Column="1" Style="{StaticResource Readout}" />
                         </Grid>
 
-                        <Border Grid.Row="1" Height="64" ClipToBounds="True" SnapsToDevicePixels="True"
+                        <!-- 44 and not 64: the whole page has to fit with a line or two more than
+                             it has here, on another PC or in a narrower window. -->
+                        <Border Grid.Row="1" Height="44" ClipToBounds="True" SnapsToDevicePixels="True"
                                 BorderBrush="{DynamicResource LineHi}" BorderThickness="0,0,0,1">
                             <Grid x:Name="CpuGraphHost">
                                 <!-- The average since Windows started, as a share of the height.

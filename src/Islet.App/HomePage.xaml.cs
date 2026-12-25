@@ -115,7 +115,7 @@ public sealed partial class HomePage : UserControl, IDisposable
     }
 
     /// <summary>What the slow sensors came back with, carried over from the thread that read them.</summary>
-    private sealed record HeatSample(
+    internal sealed record HeatSample(
         IReadOnlyList<TemperatureReading> Readings,
         FanReadings? Fans,
         BatteryReading? Battery);
@@ -559,19 +559,20 @@ public sealed partial class HomePage : UserControl, IDisposable
             {
                 _readInFlight = false;
                 if (_disposed || token.IsCancellationRequested || sample is null) return;
-                ShowHeat(sample);
+                ShowHeat(sample, MachineQuestions.FanSpeedIsReliableHere);
             });
         }, CancellationToken.None);
     }
 
-    private void ShowHeat(HeatSample sample)
+    /// <summary>Internal so that a check can show what a PC without any of these readings shows.</summary>
+    internal void ShowHeat(HeatSample sample, bool fansCanBeTrusted)
     {
         var live = sample.Readings.Where(r => r.HasValue).ToList();
 
         if (live.Count == 0)
         {
             HeatValue.Visibility = Visibility.Collapsed;
-            Set(HeatNote, "Nothing on this machine reports a temperature without administrator.");
+            Set(HeatNote, "No temperatures without administrator.");
             TempList.Children.Clear();
             _tempNames = [];
         }
@@ -599,7 +600,7 @@ public sealed partial class HomePage : UserControl, IDisposable
             ShowTemperatureRows([.. live.Where(r => !ReferenceEquals(r, hottest)).Take(3)]);
         }
 
-        ShowFans(sample.Fans);
+        ShowFans(sample.Fans, fansCanBeTrusted);
         ShowBatteryDetail(sample.Battery);
     }
 
@@ -633,9 +634,9 @@ public sealed partial class HomePage : UserControl, IDisposable
         }
     }
 
-    private void ShowFans(FanReadings? fans)
+    private void ShowFans(FanReadings? fans, bool trusted)
     {
-        if (!MachineQuestions.FanSpeedIsReliableHere)
+        if (!trusted)
         {
             Set(FanLine, "Fan speed isn't shown: this laptop's reading doesn't follow its fans.");
             EnableFansButton.Visibility = Visibility.Collapsed;
@@ -658,10 +659,10 @@ public sealed partial class HomePage : UserControl, IDisposable
             return;
         }
 
-        // One short line and one button, rather than the paragraph of explanation
-        // that used to take up a third of the card. The long version lives on the
-        // button's tooltip, where it is available and not in the way.
-        Set(FanLine, "Fan speeds need administrator.");
+        // One button, rather than the paragraph of explanation that used to take up a
+        // third of the card. That lives on the button's tooltip, where it is available
+        // and not in the way.
+        Set(FanLine, "");
         EnableFansButton.Visibility = Visibility.Visible;
         EnableFansButton.ToolTip =
             "Fan speeds come from the BIOS, which needs administrator. Islet stays "
