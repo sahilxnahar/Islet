@@ -210,7 +210,14 @@
                 <Border x:Name="HeatTile" Style="{StaticResource Tile}" Grid.Column="1" Margin="0,0,0,12"
                         AutomationProperties.Name="Temperature and fans">
                     <StackPanel>
-                        <TextBlock Text="HEAT" Style="{StaticResource PageLabel}" />
+                        <!-- The button is beside the heading and not under the readings: below a
+                             temperature it made this card, and so the page, taller than the window. -->
+                        <Grid>
+                            <TextBlock Text="HEAT" Style="{StaticResource PageLabel}" />
+                            <Button x:Name="EnableFansButton" Style="{StaticResource GhostButton}"
+                                    Content="Read fan speeds…" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Padding="10,3" Margin="0,-6,0,-6" Visibility="Collapsed" />
+                        </Grid>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -229,9 +236,6 @@
                             <StackPanel x:Name="TempList" Grid.Column="1" MaxWidth="130" Margin="12,4,0,0" />
                         </Grid>
                         <TextBlock x:Name="FanLine" Style="{StaticResource Hint}" />
-                        <Button x:Name="EnableFansButton" Style="{StaticResource GhostButton}"
-                                Content="Read fan speeds…" HorizontalAlignment="Left"
-                                Padding="11,5" Margin="0,8,0,0" Visibility="Collapsed" />
                     </StackPanel>
                 </Border>
             </Grid>

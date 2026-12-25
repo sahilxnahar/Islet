@@ -53,15 +53,17 @@ internal static class HomeChecks
         Check(Seen("RunningCard") && Seen("PinnedCard") && Seen("ProcessorCard"), "with what is pinned, without scrolling");
         var scroller = (ScrollViewer)home.FindName("Scroller");
         Check(scroller.ScrollableHeight <= 1, $"the whole of Home fits in the window as it opens ({scroller.ScrollableHeight:0} over)");
-        // This computer may have every reading, and then the card for one that has none is never
-        // seen. And a screen 1024 wide does not have room for the width the window asks for.
-        foreach (var wide in new[] { 1080, 1024 })
+        // This computer may have every reading, and then the card for one that has none, or only
+        // some, is never seen. And a screen 1024 wide does not have room for the width the window asks for.
+        string[] names = ["Processor", "SAMSUNG MZVL8512HELU", "Battery", "Graphics"];
+        TemperatureReading[] warm = [.. names.Select((name, i) => new TemperatureReading(name, 61 - i, false, ""))];
+        foreach (var (wide, readings) in new[] { (1080, 0), (1080, 1), (1080, 4), (1024, 0), (1024, 1), (1024, 4) })
         {
             window.Width = wide;
             Stage.Settle();
-            home.ShowHeat(new HomePage.HeatSample([], null, null), fansCanBeTrusted: true);
+            home.ShowHeat(new HomePage.HeatSample(warm[..readings], null, null), fansCanBeTrusted: true);
             home.UpdateLayout();
-            Check(((Button)home.FindName("EnableFansButton")).IsVisible && scroller.ScrollableHeight <= 1, $"{wide} wide, so does Home on a PC that says nothing about heat ({scroller.ExtentHeight - scroller.ViewportHeight:0} over)");
+            Check(((Button)home.FindName("EnableFansButton")).IsVisible && scroller.ScrollableHeight <= 1, $"{wide} wide, so does Home on a PC with {readings} temperatures and no fan speeds yet ({scroller.ExtentHeight - scroller.ViewportHeight:0} over)");
         }
 
         window.Width = 1080;

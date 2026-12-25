@@ -386,8 +386,10 @@ internal static class PluginChecks
     {
         Section("Asking one");
 
+        // Not how long it takes: the first PowerShell on a computer nobody has used yet can need
+        // more than the five seconds a plugin gets, and LimitChecks looks at those.
         var heard = Path.Combine(Root, "heard.txt");
-        var set = Set();
+        var set = Set(60);
         Make(set, "echo",
             $"$line = [Console]::In.ReadToEnd()\n[IO.File]::WriteAllText('{heard}', $line)\n[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false\n"
             + "$asked = $line | ConvertFrom-Json\n@{ results = @(@{ title = \"You said $($asked.text)\"; detail = (Get-Location).Path }) } | ConvertTo-Json -Depth 4");
