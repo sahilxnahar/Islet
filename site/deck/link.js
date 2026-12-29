@@ -193,7 +193,7 @@ export const open = (place, { addresses = place.addresses, patience = 7000 } = {
 export function hangUp() { line?.end(); line = null; }
 
 /**
- * Every address of the networks it was last seen in. Only when somebody asks for it: it knocks
+ * Every address of the networks it was last seen in. Seldom, and not at once: it knocks
  * on every door in the street. A browser tries one door at a time, so eight of them share it.
  */
 export async function look(place) {

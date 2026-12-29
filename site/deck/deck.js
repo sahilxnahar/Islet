@@ -301,6 +301,8 @@ function start() {
   follow();
 }
 
+let lostSince = 0;
+let searchedAt = 0;
 async function follow() {
   // One at a time. A phone that wakes up drops the old question, whose answer may never come.
   listening?.abort();
@@ -311,6 +313,7 @@ async function follow() {
       const news = await tell('/state', { has: version, layout }, { wait: 40000, stop: mine.signal });
       if (mine.signal.aborted) return;
       wait = 500;
+      lostSince = 0;
       lost('');
       take(news);
       if (direct && session && toldBy !== session.id) await learnWhere(mine.signal);
@@ -321,8 +324,17 @@ async function follow() {
       lost(e instanceof Impostor ? words.impostor : words.lost, direct && !(e instanceof Impostor));
       session = null;
       if (!seen()) return;
+
+      // A router gives a PC that was away for a moment another address. Ten seconds are for the PC
+      // to come back to the old one, and no more than one search in two minutes.
+      lostSince ||= Date.now();
+      if (direct && !(e instanceof Impostor) && Date.now() - lostSince > 10000 && Date.now() - searchedAt > 120000) {
+        searchedAt = Date.now();
+        await search();
+        continue;
+      }
       await sleep(wait);
-      wait = Math.min(wait * 1.6, 8000);
+      wait = Math.min(wait * 1.6, 4000);
     }
   }
 }
@@ -351,13 +363,19 @@ async function learnWhere(stop) {
   await remember({ place });
 }
 
-$('look').onclick = async () => {
+/** Whether it is there under another address of the networks it was last seen in. */
+async function search() {
   $('look').disabled = true;
   $('look').textContent = words.looking;
+  try { await link.look(place); return true; } catch { return false; } finally {
+    $('look').disabled = false;
+    $('look').textContent = words.look;
+  }
+}
+
+$('look').onclick = async () => {
   listening?.abort();
-  try { await link.look(place); } catch { say(words.lookNot); }
-  $('look').disabled = false;
-  $('look').textContent = words.look;
+  if (!await search()) say(words.lookNot);
   follow();
 };
 

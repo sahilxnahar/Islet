@@ -4,7 +4,7 @@
 // Keeps the page on the phone, so that the deck opens at once and without the internet. The
 // browser itself looks for a new sw.js now and then; another mark in it brings the new files.
 // The mark is made from the files by "deck harness: stamp", and a check says when it is old.
-const MARK = '8a7dde25860b6c22';
+const MARK = 'd68b14da0fdc6a26';
 const NAME = 'islet-deck-' + MARK;
 const FILES = ['./', 'deck.js', 'link.js', 'scan.js', 'deck.css', 'deck.webmanifest', 'icon.png', 'icon-512.png', 'words.en.json', 'words.hi.json', 'hold/'];
 const HOLD = new URL('hold/', registration.scope).href;

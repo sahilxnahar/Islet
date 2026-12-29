@@ -30,6 +30,9 @@ marks as secret is not given out, and nothing is while the PC is locked. **Mouse
 phone can do whatever you can do at the PC, so give it only to a phone of your own. The PC shows it
 while it lasts, and one press ends it.
 
+If the PC gets another address, the phone's page looks for it on the network it was last seen in,
+after ten seconds without it and at most once in two minutes. It only accepts the PC it knows.
+
 The phone deck can also call another PC with Islet, over the same port, when you press a button for
 it. It listens to nothing for that.
 

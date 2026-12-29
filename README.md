@@ -35,7 +35,7 @@
 | **Find anything** | One box for apps, open windows, files, sums, units, time zones and Windows' own settings. |
 | **Windows where you want them** | Snap layouts, zones you draw yourself, saved arrangements, hot corners, and any window kept on top. |
 | **Screenshots and recording** | Capture a page longer than the screen, mark it up, copy text out of it, and record the screen with zoom, your webcam or as a GIF. |
-| **Files** | Convert and resize pictures, rename many files at once, find duplicates, keep folders tidy, and back them up to another drive. |
+| **Files** | Convert and resize pictures, fit videos under a size, rename many files at once, find duplicates, keep folders tidy, and back them up to another drive. |
 | **Sound** | A volume slider for each app, sets of volumes to go back to, one shortcut to mute every microphone, and a speaker of its own for one app. |
 | **Know your computer** | Temperatures, what fills the disk and the memory, drive and network speed, and what slows down signing in. |
 | **Focus** | Planner, timers, Pomodoro, eye breaks, and a nudge when a distracting app comes to the front. |
