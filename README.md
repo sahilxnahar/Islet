@@ -47,12 +47,12 @@ Every feature has its own switch, and one that is off does no work.
 
 <table>
 <tr>
-<td width="50%"><img src="assets/screenshots/dynamic-island.png" alt="Settings for the Dynamic Island"></td>
-<td width="50%"><img src="assets/screenshots/mouse-and-keyboard.png" alt="Settings for the mouse and keyboard"></td>
+<td width="50%"><img src="assets/screenshots/dynamic-island.png" alt="The Dynamic Island opened up, on the page with its settings"></td>
+<td width="50%"><img src="assets/screenshots/screenshots.png" alt="Settings for screenshots and screen recording"></td>
 </tr>
 <tr>
 <td><img src="assets/screenshots/features.png" alt="Every feature with its own switch, and ready-made setups to start from"></td>
-<td><img src="assets/screenshots/shortcuts.png" alt="Every keyboard shortcut in one list, each of which can be changed"></td>
+<td><img src="assets/screenshots/home-dark.png" alt="The Home page in its dark colours"></td>
 </tr>
 </table>
 
