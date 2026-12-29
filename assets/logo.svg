@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"
+     role="img" aria-label="Islet">
+  <title>Islet</title>
+  <defs>
+    <linearGradient id="pill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7DD3FC"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1D1C24"/>
+      <stop offset="1" stop-color="#121218"/>
+    </linearGradient>
+  </defs>
+
+  <!-- The tile. Rounded like a Windows 11 app icon rather than a circle, so it
+       sits correctly next to everything else on the taskbar. -->
+  <rect width="256" height="256" rx="58" fill="url(#tile)"/>
+
+  <!-- The island itself: the pill the app draws at the top of the screen. The
+       cut-out on the left is what makes it read as the Dynamic Island and not
+       as a generic capsule. -->
+  <g>
+    <rect x="42" y="98" width="172" height="60" rx="30" fill="url(#pill)"/>
+    <circle cx="74" cy="128" r="14" fill="#121218"/>
+    <circle cx="74" cy="128" r="5.5" fill="#7DD3FC" opacity="0.65"/>
+  </g>
+</svg>

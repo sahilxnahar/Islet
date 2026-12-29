@@ -1,0 +1,58 @@
+Islet: terms of use
+
+Copyright (c) 2026 Sahil Nahar. All rights reserved.
+
+Islet is free. You do not pay for it, and you do not need an account.
+
+You may
+
+  - install and use Islet on as many computers as you like, at home and at work;
+  - keep copies of it, and give the installer to other people, as long as you change
+    nothing in it and ask no money for it.
+
+You may not, without written permission from Sahil Nahar
+
+  - sell Islet, rent it out, or make it part of something that is sold;
+  - publish a changed version of Islet, or publish it under another name;
+  - take Islet apart to copy it or to make another product from it, except where the law
+    gives you that right whatever these terms say.
+
+What you make with Islet, such as screenshots, recordings and converted files, is yours.
+
+Islet comes as it is. It is made with care, but there is no guarantee that it is free of
+faults or suits a particular purpose. As far as the law allows, Sahil Nahar is not liable
+for any loss that comes from using it or from not being able to use it.
+
+Versions up to and including 0.4.3 were released under the MIT licence. Those versions stay
+under it. These terms are for the versions after them.
+
+
+Work by others
+--------------
+
+.NET, in the folder "dotnet", and System.Management are by Microsoft and the .NET Foundation.
+Their licence and notices are in that folder.
+
+Bringing a window to the front uses a technique from PowerToys, under this licence:
+
+  The MIT License
+
+  Copyright (c) Microsoft Corporation. All rights reserved.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.

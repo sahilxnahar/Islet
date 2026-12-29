@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Islet. Copyright (c) 2026 Sahil Nahar. All rights reserved; see LICENSE in the repository root. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Islet: a Dynamic Island for Windows</title>
+<meta name="description" content="A Dynamic Island for Windows, and the everyday tools Windows leaves out. Free.">
+<meta property="og:title" content="Islet">
+<meta property="og:description" content="A Dynamic Island for Windows, and the everyday tools Windows leaves out. Free.">
+<meta property="og:image" content="https://sahilxnahar.github.io/Islet/img/home.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="img/logo.svg">
+<style>
+:root { color-scheme: light dark; --page: #f6f7f9; --card: #fff; --text: #16181d; --quiet: #596070; --line: #dde1e8; --accent: #1f5fd6; --on: #fff; }
+@media (prefers-color-scheme: dark) { :root { --page: #0f1115; --card: #181b21; --text: #eef0f4; --quiet: #a2a9b8; --line: #2a2f39; --accent: #7aa7ff; --on: #0d1220; } }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--page); color: var(--text); font: 1.0625rem/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+main, footer { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+header { padding: 4rem 0 2.5rem; text-align: center; }
+header img { width: 5.5rem; height: 5.5rem; }
+h1 { font-size: clamp(2.25rem, 6vw, 3.25rem); line-height: 1.15; margin: 1rem 0 .5rem; text-wrap: balance; }
+h2 { font-size: 1.5rem; margin: 3.5rem 0 1rem; }
+h3 { font-size: 1.0625rem; margin-bottom: .25rem; }
+header p { color: var(--quiet); max-width: 34rem; margin: 0 auto; font-size: 1.1875rem; }
+.go { display: inline-block; margin: 2rem 0 .75rem; padding: .85rem 1.75rem; border-radius: .6rem; background: var(--accent); color: var(--on); font-weight: 600; text-decoration: none; }
+.go:hover { filter: brightness(1.08); }
+a { color: var(--accent); }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: .3rem; }
+header .small { font-size: .9375rem; }
+.shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: .75rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+.grid li { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: 1.1rem 1.25rem; }
+.grid p { color: var(--quiet); }
+ol { padding-left: 1.4rem; } ol li { margin: .4rem 0; }
+footer { color: var(--quiet); font-size: .9375rem; margin-top: 4rem; padding-top: 1.5rem; padding-bottom: 2.5rem; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="img/logo.svg" alt="">
+  <h1>Islet</h1>
+  <p>A Dynamic Island for Windows, and the everyday tools Windows leaves out.</p>
+  <a class="go" id="download" href="https://github.com/sahilxnahar/Islet/releases/latest">Download for Windows</a>
+  <p class="small" id="version">Free. For 64-bit Windows 10 and 11.</p>
+</header>
+
+<img class="shot" src="img/home.png" alt="Islet's Home page, with meters for the processor, memory, disk and network, and a switch for each feature">
+
+<h2>What you get</h2>
+<ul class="grid">
+  <li><h3>Dynamic Island</h3><p>Time, battery, music and timers in a pill at the top of the screen.</p></li>
+  <li><h3>Type and paste faster</h3><p>Short codes that become full text, clipboard history, and dictation that stays on your computer.</p></li>
+  <li><h3>Find anything</h3><p>One box for apps, files, sums, units and Windows' own settings.</p></li>
+  <li><h3>Windows where you want them</h3><p>Snap layouts, saved arrangements, and any window kept on top.</p></li>
+  <li><h3>Screenshots and recording</h3><p>Mark up a picture, copy text out of it, or record the screen.</p></li>
+  <li><h3>Know your computer</h3><p>Temperatures, what fills the disk, and how fast your drives and network are.</p></li>
+</ul>
+<p style="margin-top:1rem"><a href="https://github.com/sahilxnahar/Islet/blob/master/docs/FEATURES.md">Every feature</a>. Each has its own switch, and one that is off does no work.</p>
+
+<h2>Installing it</h2>
+<ol>
+  <li>Open the file you downloaded. It installs for your own account and does not need an administrator.</li>
+  <li>Islet is not code-signed yet, so Windows may say that it does not know the publisher. If it does, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+  <li>Pick a ready-made setup, or switch on only what you want.</li>
+</ol>
+
+<h2>Privacy</h2>
+<p>No account, no advertising and no tracking. Islet goes online only for things you ask for. <a href="https://github.com/sahilxnahar/Islet/blob/master/docs/PRIVACY-AND-NETWORK.md">The details</a>.</p>
+</main>
+<footer>
+  Made by Sahil Nahar. Free to use.
+  <a href="https://github.com/sahilxnahar/Islet/issues/new/choose">Report a problem</a>
+</footer>
+<script src="latest.js"></script>
+</body>
+</html>

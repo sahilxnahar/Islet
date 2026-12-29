@@ -1,0 +1,47 @@
+# Puts the page a phone opens for the phone deck on https://sahilxnahar.github.io/Islet/deck/ ,
+# and the download page on https://sahilxnahar.github.io/Islet/ if its box is ticked. Each time
+# replaces all that was there, so leaving the box empty takes the download page away again.
+#
+# Only when somebody starts it by hand, from the Actions tab. A push never changes the site.
+# It runs in the public repository, which gets this file from packaging/share.ps1. The site of a
+# private one is not on the internet.
+name: Site
+
+on:
+  workflow_dispatch:
+    inputs:
+      download_page:
+        description: The download page as well
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Leave out the download page
+        if: ${{ !inputs.download_page }}
+        run: rm site/index.html site/latest.js
+      - name: Add the pictures, which the README uses as well
+        if: ${{ inputs.download_page }}
+        run: |
+          mkdir -p site/img
+          cp assets/logo.svg assets/screenshots/home.png site/img/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v5

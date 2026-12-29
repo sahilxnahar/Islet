@@ -1,0 +1,357 @@
+<!doctype html>
+<!-- Islet — a Dynamic Island and utility suite for Windows.
+     Copyright (c) 2026 Sahil Nahar. All rights reserved; see LICENSE in the repository root. -->
+<!-- "web" is this page where it is published. The PC says "here" instead when it shows it by itself. -->
+<html lang="en" data-way="web">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="A phone or tablet as a deck of buttons for a PC with Islet. It talks to that PC only, over the home network.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#15141a">
+<meta name="apple-mobile-web-app-title" content="Deck">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="format-detection" content="telephone=no">
+<title>Islet deck</title>
+<link rel="stylesheet" href="deck.css">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="deck.webmanifest">
+</head>
+<body>
+<noscript>This page needs JavaScript.</noscript>
+<p id="wait" role="status"></p>
+
+<main id="pair" hidden>
+  <h1 data-w="pairTitle"></h1>
+  <p id="pair-about"></p>
+  <div id="pair-form">
+    <label id="code-label" for="code" data-w="code"></label>
+    <input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" inputmode="text" enterkeyhint="next">
+    <label for="name" data-w="name"></label>
+    <input id="name" autocomplete="off" maxlength="30" enterkeyhint="go">
+    <button id="connect" class="main" type="button" data-w="connect"></button>
+  </div>
+  <p id="pair-say" role="alert"></p>
+  <div id="pasting" hidden>
+    <button id="paste" type="button" data-w="paste"></button>
+    <p data-w="pasteAbout"></p>
+  </div>
+</main>
+
+<main id="asking" hidden>
+  <h1 data-w="askTitle"></h1>
+  <p data-w="askAbout"></p>
+  <p id="digits" aria-live="polite"></p>
+</main>
+
+<main id="install" hidden>
+  <h1 data-w="appTitle"></h1>
+  <p data-w="appAbout"></p>
+  <button id="app-install" class="main" type="button" data-w="appInstall" hidden></button>
+  <ol id="steps-ios" class="steps" hidden>
+    <li><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="2" y="14" width="36" height="20" rx="10"/><circle cx="52" cy="24" r="10"/><path d="M47.5 24h.1M52 24h.1M56.5 24h.1M11 24h18"/></svg><span data-w="ios1"></span></li>
+    <li><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="20" y="12" width="24" height="24" rx="6"/><path d="M32 18v12M26 24h12"/></svg><span data-w="ios2"></span></li>
+    <li><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="12" y="14" width="40" height="20" rx="10"/><circle cx="42" cy="24" r="7" class="full"/></svg><span data-w="ios3"></span></li>
+  </ol>
+  <ol id="steps-android" class="steps" hidden>
+    <li><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="14" width="44" height="20" rx="10"/><path d="M57 17v.1M57 24v.1M57 31v.1M12 24h26"/></svg><span data-w="and1"></span></li>
+    <li><svg viewBox="0 0 64 48" aria-hidden="true"><rect x="20" y="4" width="24" height="40" rx="5"/><path d="M32 14v14M26 23l6 6l6-6M27 36h10"/></svg><span data-w="and2"></span></li>
+    <li><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M14 10h12v12h-12zM38 10h12v12h-12zM14 28h12v12h-12z"/><rect x="38" y="28" width="12" height="12" class="full"/></svg><span data-w="and3"></span></li>
+  </ol>
+  <p id="steps-other" data-w="appOther" hidden></p>
+  <button id="app-later" type="button" data-w="appLater"></button>
+  <div id="copying" hidden>
+    <button id="copy" type="button" data-w="copy"></button>
+    <p data-w="copyAbout"></p>
+  </div>
+</main>
+
+<main id="deck" hidden>
+  <header>
+    <button id="back" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg></button>
+    <h1 id="title" tabindex="-1"></h1>
+    <button id="list" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
+    <button id="what" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18M9.5 9.5a2.5 2.5 0 1 1 3.6 2.3c-.8 .4 -1.1 .9 -1.1 1.7M12 16.7v.1"/></svg></button>
+    <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span id="badge" hidden></span></button>
+  </header>
+  <div id="pages"></div>
+  <nav id="dots"></nav>
+  <div id="all" class="sheet" role="dialog" aria-modal="true" aria-labelledby="all-name" hidden>
+    <div class="card">
+      <h2 id="all-name" tabindex="-1" data-w="pages"></h2>
+      <ul id="all-list"></ul>
+      <button id="all-close" type="button" data-w="close"></button>
+    </div>
+  </div>
+  <div id="choose-one" class="sheet" role="dialog" aria-modal="true" aria-labelledby="choose-name" hidden>
+    <div class="card">
+      <h2 id="choose-name" tabindex="-1"></h2>
+      <p id="choose-say" role="status"></p>
+      <ul id="choose-list"></ul>
+      <button id="choose-close" type="button" data-w="close"></button>
+    </div>
+  </div>
+  <div id="edit" class="sheet" role="dialog" aria-modal="true" aria-labelledby="edit-name" hidden>
+    <div class="card">
+      <h2 id="edit-name" data-w="edit" tabindex="-1"></h2>
+      <p id="edit-say" role="status"></p>
+      <label for="edit-label" data-w="editName"></label>
+      <input id="edit-label" type="text" maxlength="40" autocomplete="off">
+      <div id="edit-moves"></div>
+      <div id="edit-colours" role="group"></div>
+      <p data-w="editAbout"></p>
+      <button id="edit-close" class="main" type="button" data-w="editDone"></button>
+    </div>
+  </div>
+  <div id="about" role="dialog" aria-modal="true" aria-labelledby="about-name" hidden>
+    <div id="about-card">
+      <div id="about-face" aria-hidden="true"></div>
+      <h2 id="about-name" tabindex="-1"></h2>
+      <p id="about-text"></p>
+      <p id="about-hold" data-w="holdNote" hidden></p>
+      <button id="about-twice" type="button" data-w="doTwice" hidden></button>
+      <button id="about-swipe" type="button" data-w="doSwipe" hidden></button>
+      <div id="about-buttons">
+        <button id="about-do" class="main" type="button" data-w="doIt"></button>
+        <button id="about-close" type="button" data-w="close"></button>
+      </div>
+      <button id="about-edit" type="button" data-w="edit" hidden></button>
+    </div>
+  </div>
+</main>
+
+<main id="more" hidden>
+  <header>
+    <h1 data-w="menu" tabindex="-1" id="more-title"></h1>
+    <button id="more-close" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg></button>
+  </header>
+  <div id="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-share" aria-controls="part-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V6M4 10l4-4l4 4M16 4v14M12 14l4 4l4-4"/></svg><span data-w="tabShare"></span></button>
+    <button type="button" role="tab" id="tab-control" aria-controls="part-control"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 -6 6v6a6 6 0 0 0 12 0v-6a6 6 0 0 0 -6 -6M12 7v4"/></svg><span data-w="tabControl"></span></button>
+    <button type="button" role="tab" id="tab-pc" aria-controls="part-pc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l3-8l4 14l3-6h4"/></svg><span data-w="tabPc"></span></button>
+    <button type="button" role="tab" id="tab-look" aria-controls="part-look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0 -4M9 15a2 2 0 1 0 0 4a2 2 0 1 0 0 -4"/></svg><span data-w="tabLook"></span></button>
+  </div>
+  <div id="part-share" class="part" role="tabpanel" aria-labelledby="tab-share" hidden>
+    <section>
+      <h2 data-w="toPc"></h2>
+      <div id="send"><label class="button main" for="chosen" data-w="choose"></label><input id="chosen" type="file" multiple></div>
+      <p id="no-send" data-w="noReceive" hidden></p>
+      <ul id="sending"></ul>
+    </section>
+    <section id="came" hidden>
+      <h2 data-w="came"></h2>
+      <ul id="came-list"></ul>
+      <button id="came-send" class="main" type="button" data-w="scanSend"></button>
+      <button id="came-no" type="button" data-w="cameNo"></button>
+    </section>
+    <section id="phone-tools">
+      <h2 data-w="fromPhone"></h2>
+      <div id="tools">
+        <label class="button" for="photo" data-w="photo"></label><input id="photo" type="file" accept="image/*" capture="environment">
+        <label class="button" for="paper" data-w="scan"></label><input id="paper" type="file" accept="image/*" capture="environment">
+        <label class="button" id="code-row" for="barcode" data-w="readCode" hidden></label><input id="barcode" type="file" accept="image/*" capture="environment">
+      </div>
+      <div id="code-got" hidden>
+        <p id="code-text" tabindex="-1"></p>
+        <button id="code-type" type="button" data-w="codeType"></button>
+        <button id="code-copy" type="button" data-w="codeCopy"></button>
+        <button id="code-note" type="button" data-w="noteSend"></button>
+      </div>
+      <p id="code-say" role="status"></p>
+      <label for="note" data-w="note"></label>
+      <textarea id="note" rows="3"></textarea>
+      <button id="note-send" type="button" data-w="noteSend"></button>
+    </section>
+    <section>
+      <h2 data-w="fromPc"></h2>
+      <p id="no-files" data-w="noFiles"></p>
+      <ul id="files"></ul>
+    </section>
+    <section id="clip" hidden>
+      <h2 data-w="clip"></h2>
+      <p id="clip-no" data-w="clipNo" hidden></p>
+      <div id="clip-yes">
+        <p data-w="clipAbout"></p>
+        <button id="clip-send" class="main" type="button" data-w="clipSend"></button>
+        <p id="clip-say" role="status"></p>
+        <label for="clip-text" data-w="clipText"></label>
+        <textarea id="clip-text" rows="3" autocomplete="off" spellcheck="false"></textarea>
+        <button id="clip-put" type="button" data-w="clipPut"></button>
+        <button id="clip-get" class="main" type="button" data-w="clipGet"></button>
+        <p id="clip-back" role="status"></p>
+        <p id="clip-off" data-w="clipOff" hidden></p>
+        <div id="clip-got" hidden>
+          <p id="clip-here" data-w="clipHere"></p>
+          <p id="clip-shown" tabindex="0" role="group" aria-labelledby="clip-here"></p>
+          <button id="clip-copy" type="button" data-w="clipCopy"></button>
+          <a id="clip-open" class="button" target="_blank" rel="noopener noreferrer" data-w="clipOpen" hidden></a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div id="part-control" class="part" role="tabpanel" aria-labelledby="tab-control" hidden>
+    <section id="hand" hidden>
+      <h2 data-w="hand"></h2>
+      <p id="hand-no" data-w="handNo" hidden></p>
+      <div id="hand-yes">
+        <p data-w="handAbout"></p>
+        <p data-w="handSpeak"></p>
+        <button id="hand-open" class="main" type="button" data-w="handOpen"></button>
+      </div>
+    </section>
+    <section id="eye" hidden>
+      <h2 data-w="desk"></h2>
+      <p id="eye-no" data-w="deskNo" hidden></p>
+      <div id="eye-yes">
+        <p data-w="deskAbout"></p>
+        <p id="eye-only" data-w="deskOnly" hidden></p>
+        <button id="desk-open" class="main" type="button" data-w="deskOpen"></button>
+      </div>
+    </section>
+  </div>
+  <div id="part-pc" class="part" role="tabpanel" aria-labelledby="tab-pc" hidden>
+    <section id="pc-cpu"><h2 data-w="pcProcessor"></h2><p class="now" id="pc-cpu-now"></p><div class="graph" id="pc-cpu-graph"></div></section>
+    <section id="pc-memory"><h2 data-w="pcMemory"></h2><p class="now" id="pc-memory-now"></p><small id="pc-memory-is"></small><div class="graph" id="pc-memory-graph"></div></section>
+    <section id="pc-net" hidden><h2 data-w="pcNet"></h2><p class="two"><span><i class="line a"></i><span data-w="pcDown"></span> <b id="pc-down"></b></span><span><i class="line b"></i><span data-w="pcUp"></span> <b id="pc-up"></b></span></p><div class="graph" id="pc-net-graph"></div></section>
+    <section id="pc-programs"><h2 data-w="pcBusy"></h2><p id="pc-programs-say"></p><ul id="pc-programs-list"></ul></section>
+    <section id="pc-drives"><h2 data-w="pcDrives"></h2><ul id="pc-drives-list"></ul></section>
+    <section id="pc-rest"><dl id="pc-rest-list"></dl></section>
+    <section>
+      <h2 data-w="speed"></h2>
+      <p data-w="speedAbout"></p>
+      <button id="run" type="button" data-w="run"></button>
+      <dl id="speeds" aria-live="polite"></dl>
+    </section>
+  </div>
+  <div id="part-look" class="part" role="tabpanel" aria-labelledby="tab-look" hidden>
+    <section>
+      <h2 id="theme-name" data-w="lookTheme"></h2>
+      <div id="themes" role="radiogroup" aria-labelledby="theme-name"></div>
+    </section>
+    <section>
+      <h2 id="text-name" data-w="lookText"></h2>
+      <div id="texts" role="radiogroup" aria-labelledby="text-name"></div>
+      <label class="tick" id="follow-row"><input id="follow" type="checkbox"><span data-w="lookFollow"></span></label>
+      <label class="tick"><input id="reach" type="checkbox"><span data-w="lookReach"></span></label>
+      <label class="tick"><input id="pair-pages" type="checkbox"><span data-w="lookPair"></span></label>
+      <label class="tick"><input id="names" type="checkbox"><span data-w="lookNames"></span></label>
+      <label class="tick"><input id="moves" type="checkbox"><span data-w="lookMoves"></span></label>
+      <label class="tick" id="buzz-row"><input id="buzz" type="checkbox"><span data-w="lookBuzz"></span></label>
+    </section>
+    <section>
+      <h2 data-w="screen"></h2>
+      <label class="tick"><input id="awake" type="checkbox"><span data-w="awake"></span></label>
+      <p id="awake-say" role="status"></p>
+      <label class="tick"><input id="rest" type="checkbox"><span data-w="lookRest"></span></label>
+      <button id="whole" type="button" data-w="full-screen" hidden></button>
+      <button id="bed-open" type="button" data-w="bed"></button>
+      <p data-w="bedAbout"></p>
+    </section>
+    <section id="safe" hidden>
+      <h2 data-w="finger"></h2>
+      <p data-w="fingerAbout"></p>
+      <button id="finger-on" type="button" data-w="fingerOn"></button>
+      <p id="finger-is" data-w="fingerIs" hidden></p>
+    </section>
+    <section id="pcs" hidden>
+      <h2 data-w="pcs"></h2>
+      <ul id="pcs-list"></ul>
+      <p data-w="pcsAbout"></p>
+    </section>
+    <section id="app" hidden>
+      <h2 data-w="appTitle"></h2>
+      <p data-w="appAbout"></p>
+      <button id="app-show" type="button" data-w="appShow"></button>
+    </section>
+    <section>
+      <button id="leave" type="button" data-w="leave"></button>
+      <p data-w="leaveAbout"></p>
+    </section>
+  </div>
+</main>
+
+<main id="bed" hidden>
+  <p id="bed-time" role="timer"></p>
+  <p id="bed-day"></p>
+  <div id="bed-tiles"></div>
+  <button id="bed-close" type="button" data-w="bedEnd"></button>
+</main>
+
+<main id="touch" hidden>
+  <header>
+    <h1 data-w="hand" tabindex="-1" id="touch-title"></h1>
+    <button id="touch-close" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg></button>
+  </header>
+  <div id="typing">
+    <input id="hand-text" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="4000" enterkeyhint="send">
+    <button id="hand-type" class="main" type="button" data-w="handType"></button>
+  </div>
+  <div id="keys">
+    <button type="button" data-key="escape" data-w="keyEscape"></button>
+    <button type="button" data-key="tab" data-w="keyTab"></button>
+    <button type="button" data-key="backspace" data-w="keyBack"></button>
+    <button type="button" data-key="enter" data-w="keyEnter"></button>
+    <button type="button" data-key="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6l6 6"/></svg></button>
+    <button type="button" data-key="up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6l6 6"/></svg></button>
+    <button type="button" data-key="down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6l6-6"/></svg></button>
+    <button type="button" data-key="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6l-6 6"/></svg></button>
+  </div>
+  <div id="pad" role="group"><p data-w="handHow"></p><p data-w="handNot"></p></div>
+  <div id="buttons">
+    <button id="hand-click" type="button" data-w="handClick"></button>
+    <button id="hand-hold" type="button" aria-pressed="false" data-w="handHold"></button>
+    <button id="hand-menu" type="button" data-w="handMenu"></button>
+  </div>
+  <label id="hand-speed"><span data-w="handSpeed"></span><input id="hand-fast" type="range" min="0.5" max="4" step="0.25"></label>
+</main>
+
+<main id="desk" hidden>
+  <canvas id="desk-view" tabindex="0" role="img"></canvas>
+  <p id="desk-say" role="status"></p>
+  <div id="desk-typing" hidden>
+    <input id="desk-text" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="4000" enterkeyhint="send">
+    <button id="desk-type" class="main" type="button" data-w="handType"></button>
+    <button type="button" data-key="escape" data-w="keyEscape"></button>
+    <button type="button" data-key="tab" data-w="keyTab"></button>
+    <button type="button" data-key="backspace" data-w="keyBack"></button>
+    <button type="button" data-key="enter" data-w="keyEnter"></button>
+  </div>
+  <div id="desk-bar" role="toolbar">
+    <button id="desk-close" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg></button>
+    <button id="desk-keys" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM7 10h.1M11 10h.1M15 10h.1M8 14h8"/></svg></button>
+    <button id="desk-drag" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3l3 3M9 18l3 3l3-3M6 9l-3 3l3 3M18 9l3 3l-3 3"/></svg></button>
+    <button id="desk-up" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6l6 6"/></svg></button>
+    <button id="desk-down" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6-6"/></svg></button>
+    <button id="desk-less" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <button id="desk-more" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="desk-next" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11v9H3zM10 17v2h11v-9h-4"/></svg></button>
+  </div>
+</main>
+
+<main id="paper-page" hidden>
+  <header>
+    <h1 data-w="scan" tabindex="-1" id="paper-title"></h1>
+    <button id="paper-close" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg></button>
+  </header>
+  <p id="paper-how" data-w="scanHow"></p>
+  <div id="paper-box"><canvas id="paper-photo"></canvas><svg id="paper-lines" aria-hidden="true"><path/></svg></div>
+  <label class="tick"><input id="paper-white" type="checkbox" checked><span data-w="scanWhite"></span></label>
+  <p id="paper-say" role="status"></p>
+  <div id="paper-buttons">
+    <label id="paper-more" class="button" for="paper" data-w="scanMore"></label>
+    <button id="paper-send" class="main" type="button" data-w="scanSend"></button>
+  </div>
+</main>
+
+<div id="ring" role="alertdialog" aria-modal="true" aria-labelledby="ring-say" hidden><p id="ring-say" data-w="ringSay"></p><button id="ring-found" class="main" type="button" data-w="ringFound"></button></div>
+<div id="fresh" hidden><p id="fresh-text"></p><button id="fresh-copy" class="main" type="button" data-w="clipCopy"></button><button id="fresh-close" type="button" data-w="close"></button></div>
+<div id="dim" hidden><p id="dim-time"></p></div>
+<p id="say" role="status"></p>
+<div id="lost" hidden><p id="lost-say" role="alert"></p><button id="look" type="button" data-w="look" hidden></button></div>
+<script type="module" src="deck.js"></script>
+</body>
+</html>
