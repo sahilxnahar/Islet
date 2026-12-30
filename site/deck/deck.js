@@ -18,7 +18,7 @@ const utf8 = new TextEncoder();
 let words = {};
 
 /** What was chosen for this phone. Read before anything is drawn, so that nothing flashes in another colour. */
-const look = { theme: 'night', text: 'usual', names: true, moves: true, buzz: true, reach: false, pair: false, rest: false, follow: true };
+const look = { theme: 'night', text: 'usual', names: true, moves: true, buzz: true, reach: false, pair: false, rest: false, follow: true, bar: true };
 try {
   const kept = JSON.parse(localStorage.getItem('look') ?? '{}');
   for (const [key, usual] of Object.entries(look)) if (typeof kept[key] === typeof usual) look[key] = kept[key];
@@ -98,7 +98,7 @@ async function post(path, body, seal, wait, stop) {
   try {
     const answer = await fetch(path, { method: 'POST', body, headers: seal ? { 'X-Deck': seal } : {}, signal: over.signal, cache: 'no-store', credentials: 'omit', redirect: 'error' });
     return { status: answer.status, sealed: answer.headers.get('X-Deck'), bytes: await answer.arrayBuffer() };
-  } catch { throw new Lost(); }
+  } catch { throw new Lost('silent'); }
   finally { clearTimeout(timer); stop?.removeEventListener('abort', end); }
 }
 
@@ -185,7 +185,11 @@ function say(text, stays = 4000) {
   quiet = setTimeout(() => { $('say').textContent = ''; }, stays);
 }
 
+/** What is known about why the PC does not answer. The rest is in the list of things to check. */
+const whyLost = (e, usual = words.lost) => e?.why === 'offline' ? words.lostOffline : e?.why === 'half' ? words.lostHalf : usual;
+
 function lost(text, canLook) {
+  $('check').hidden = !text || text === words.impostor;
   $('look').hidden = !canLook;
   if ($('lost-say').textContent === text && $('lost').hidden === !text) return;
   $('lost-say').textContent = text;
@@ -219,11 +223,25 @@ async function ownName() {
   return /Android/.test(navigator.userAgent) ? 'Android' : 'Browser';
 }
 
+/** The code is not said before there is a line, so that ringing again does not use it up. */
+async function reach(patience = 25000) {
+  const until = performance.now() + patience;
+  while (true) {
+    try { return await link.open(place); } catch (e) {
+      if (performance.now() > until) throw e;
+      await sleep(300);
+    }
+  }
+}
+
+let isPairing = false;
 async function pair(code) {
   const isMove = code.length > 12;
-  if (isMove) { show(null); $('wait').textContent = words.connecting; }
+  if (direct) { show(null); $('wait').textContent = words.connecting; }
   $('pair-say').textContent = '';
-  $('connect').disabled = true;
+  $('pair-lost').hidden = true;
+  const invitedTo = place;
+  isPairing = $('connect').disabled = true;
   try {
     // Before the code is used up: can this browser keep a key at all?
     try { await store.put('try', await forSealing(random(32))); await store.remove('try'); } catch { return problem('noStore'); }
@@ -232,6 +250,7 @@ async function pair(code) {
     const mine = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
     const own = new Uint8Array(await crypto.subtle.exportKey('raw', mine.publicKey));
     const vouch = await forSealing(await derive(await forDeriving(utf8.encode(code)), utf8.encode('islet-deck'), 'code'));
+    if (direct) await reach();
     const { status, bytes } = await post('/pair', JSON.stringify({ name, public: hex(own), seal: await seal(vouch, 'pair phone', hex(own), name) }), '', 10000);
     if (status !== 200) return problem(status === 409 ? 'busy' : status === 413 ? 'full' : status === 403 ? 'wrongCode' : 'lost');
 
@@ -247,6 +266,7 @@ async function pair(code) {
     const four = new DataView(await crypto.subtle.sign('HMAC', now.sealing, utf8.encode('digits'))).getUint32(0) % 10000;
     $('digits').textContent = String(four).padStart(4, '0');
     if (!isMove) show('asking');
+    else $('wait').textContent = words.connecting;
 
     const before = me;
     me = now;
@@ -274,12 +294,16 @@ async function pair(code) {
     offersApp = direct && !isApp;
     start();
   } catch (e) {
-    problem(e instanceof Lost ? 'lost' : 'failed');
-  } finally { $('connect').disabled = false; }
+    problem(e instanceof Lost ? 'lost' : 'failed', e);
+  } finally { isPairing = $('connect').disabled = false; }
 
-  function problem(which) {
+  function problem(which, e) {
     if (direct && place !== me?.place) { place = me?.place ?? null; link.hangUp(); }
-    $('pair-say').textContent = words[which];
+    $('pair-say').textContent = which === 'lost' ? whyLost(e, direct ? words.lostPair : words.lost) : words[which];
+
+    // It may only be the Wi-Fi, and then the same picture is still good.
+    $('pair-lost').hidden = which !== 'lost';
+    $('pair-again').onclick = () => { if (direct) place = invitedTo; pair(code); };
     if (shown !== 'pair') show('pair');
   }
 }
@@ -302,6 +326,7 @@ function start() {
 }
 
 let lostSince = 0;
+let sayLater = 0;
 let searchedAt = 0;
 async function follow() {
   // One at a time. A phone that wakes up drops the old question, whose answer may never come.
@@ -313,28 +338,34 @@ async function follow() {
       const news = await tell('/state', { has: version, layout }, { wait: 40000, stop: mine.signal });
       if (mine.signal.aborted) return;
       wait = 500;
-      lostSince = 0;
+      lostSince = searchedAt = 0;
       lost('');
       take(news);
       if (direct && session && toldBy !== session.id) await learnWhere(mine.signal);
     } catch (e) {
       if (mine.signal.aborted) return;
       if (e instanceof NotKnown) return forgotten();
-      // Said and not hidden: somebody is in between, or this is another PC at the old address.
-      lost(e instanceof Impostor ? words.impostor : words.lost, direct && !(e instanceof Impostor));
       session = null;
       if (!seen()) return;
 
-      // A router gives a PC that was away for a moment another address. Ten seconds are for the PC
-      // to come back to the old one, and no more than one search in two minutes.
+      // A line that broke is up again in a moment, mostly, and then there is nothing to say. But said
+      // at once and not hidden: somebody is in between, or this is another PC at the old address.
+      const isBad = e instanceof Impostor;
       lostSince ||= Date.now();
-      if (direct && !(e instanceof Impostor) && Date.now() - lostSince > 10000 && Date.now() - searchedAt > 120000) {
+      clearTimeout(sayLater);
+      const rest = isBad ? 0 : 2500 - (Date.now() - lostSince);
+      const sayIt = () => { if (listening === mine && lostSince) lost(isBad ? words.impostor : whyLost(e), direct && !isBad); };
+      if (rest <= 0) sayIt(); else sayLater = setTimeout(sayIt, rest);
+
+      // A router gives a PC that was away for a moment another address. Ten seconds are for the PC
+      // to come back to the old one, and no more than one search in two minutes while it is away.
+      if (direct && !isBad && Date.now() - lostSince > 10000 && Date.now() - searchedAt > 120000) {
         searchedAt = Date.now();
         await search();
         continue;
       }
       await sleep(wait);
-      wait = Math.min(wait * 1.6, 4000);
+      wait = Math.min(wait * 1.6, 2500);
     }
   }
 }
@@ -350,8 +381,9 @@ async function learnWhere(stop) {
   const { status, bytes } = await post('/words', '', '', 10000, stop);
   if (status === 200) {
     const said = read(bytes);
-    if (Object.entries(said).some(([k, v]) => words[k] !== v)) {
-      words = { ...words, ...said };
+    const now = withTheirs(words, said);
+    if (Object.entries(now).some(([k, v]) => words[k] !== v)) {
+      words = now;
       label();
       if (deck) draw();
     }
@@ -411,7 +443,7 @@ function take(news) {
     if (shown === 'bed') show('deck');
     draw();
   }
-  for (const [id, show] of views) show(values[id]);
+  refresh();
   followPc(news.front ?? null);
   $('badge').hidden = !fileCount;
   $('badge').textContent = fileCount;
@@ -464,17 +496,36 @@ function followPc(now) {
   if (deck.pages.some(p => p.id === now)) open(now, false);
 }
 
+/** While a phone is being added, the place there is may be one of another PC than the key. */
+const follows = () => me && !isPairing && shown !== 'pair' && shown !== 'asking';
+
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (!seen()) { hiddenAt = Date.now(); return; }
-  if (!me || shown === 'pair' || shown === 'asking') return;
+  if (!follows()) return;
 
   // Nothing tells a phone that slept whether its line still stands. A new one is up sooner than an old one is found dead.
-  if (direct && Date.now() - hiddenAt > 5000) link.hangUp();
+  if (Date.now() - hiddenAt > 5000) { lostSince = 0; if (direct) link.hangUp(); }
   follow();
   keepAwake();
 });
-addEventListener('online', () => { if (me && shown !== 'pair' && shown !== 'asking') follow(); });
+
+/** The phone has another network than before, so what goes through the old one is dead, whether it knows that or not. */
+function anew() {
+  if (!follows() || !seen()) return;
+  lostSince = 0;
+  if (direct) link.hangUp();
+  follow();
+}
+addEventListener('online', anew);
+addEventListener('pageshow', e => { if (e.persisted) anew(); });
+let network = navigator.connection?.type;
+navigator.connection?.addEventListener?.('change', () => {
+  const now = navigator.connection.type;
+  if (now === network) return;
+  network = now;
+  if (now === 'wifi' || now === 'ethernet') anew();
+});
 
 /* ---- drawing the deck ---- */
 
@@ -506,11 +557,17 @@ const across = () => look.pair && !folder && $('pages').clientWidth >= 760 && de
 const step = () => $('pages').clientWidth / across();
 const wide = () => step() > $('pages').clientHeight;
 
+/** All there is on this phone, the quick menu with the rest. An Islet from before has none, nor does a guest. */
+const everywhere = () => [...deck?.pages ?? [], ...deck?.quick ? [deck.quick] : []];
+
+function refresh() { for (const [id, show] of views) show(values[id.replace('bar ', '')]); }
+
 function draw() {
   const pages = deck.pages.filter(p => !p.folder);
   if (folder && !deck.pages.some(p => p.id === folder && p.folder)) folder = null;
   const now = folder ? deck.pages.filter(p => p.id === folder) : pages;
   const kept = document.activeElement?.closest?.('[data-tile]')?.dataset.tile;
+  const within = document.activeElement?.closest?.('#quick, #bar') ?? $('pages');
 
   views.clear();
   $('pages').style.setProperty('--across', across());
@@ -523,6 +580,7 @@ function draw() {
     dot.onclick = () => go(i, true);
     return dot;
   }) : []));
+  drawQuick();
   $('back').hidden = !folder;
   $('list').hidden = deck.pages.length < 2;
   if (!$('all').hidden) closeSheet();
@@ -533,12 +591,12 @@ function draw() {
   beat();
   const at = Math.max(0, now.findIndex(p => p.id === page));
   go(at, false);
-  focusOn(kept);
+  focusOn(kept, within);
 }
 
 /** On a tile, or on the first thing in it that can have it. */
-function focusOn(id) {
-  const tile = id && $('pages').querySelector(`[data-tile="${CSS.escape(id)}"]`);
+function focusOn(id, within = $('pages')) {
+  const tile = id && within.querySelector(`[data-tile="${CSS.escape(id)}"]`);
   if (tile) (tile.matches('button, [tabindex]') ? tile : tile.querySelector('button, input'))?.focus({ preventScroll: true });
 }
 
@@ -571,6 +629,109 @@ new ResizeObserver(() => {
   if (wide() !== turned || $('pages').style.getPropertyValue('--across') !== String(across())) return draw();
   go(Math.max(0, current().findIndex(p => p.id === (folder ?? page))), false);
 }).observe($('pages'));
+
+/* ---- the quick menu ---- */
+
+/** What one touch is enough for. A slider needs more room than the bar has. */
+const ROUND = ['button', 'microphone', 'camera', 'mute', 'play', 'next', 'previous', 'page', 'list'];
+
+function drawQuick() {
+  const tiles = [...deck.quick?.tiles ?? []].sort((a, b) => a.y - b.y || a.x - b.x);
+  $('bar-row').hidden = !tiles.length;
+  if (!tiles.length) {
+    if (sheet === $('quick')) closeSheet();
+    $('bar').hidden = $('quick-open').hidden = true;
+    return;
+  }
+
+  const more = make('button', 'round more');
+  more.type = 'button';
+  more.setAttribute('aria-haspopup', 'dialog');
+  const sign = make('span', 'face');
+  sign.append(lines('M6 15l6-6l6 6'));
+  more.append(sign, make('span', 'label', words.quickMore));
+  more.onclick = openQuick;
+  $('bar').replaceChildren(...tiles.filter(t => ROUND.includes(t.kind)).slice(0, 4).map(drawRound), more);
+
+  const grid = $('quick-tiles');
+  grid.style.gridTemplateColumns = `repeat(${deck.quick.columns}, minmax(0, 1fr))`;
+  grid.replaceChildren(...tiles.map(t => {
+    const tile = drawTile(t, t.w, t.h);
+    tile.dataset.tile = t.id;
+    tile.style.gridArea = `${t.y + 1} / ${t.x + 1} / span ${t.h} / span ${t.w}`;
+    paint(tile, t);
+    return tile;
+  }));
+  showBar();
+}
+
+function showBar() {
+  const has = !!deck?.quick?.tiles.length;
+  $('bar').hidden = !has || !look.bar;
+  $('quick-open').hidden = !has || look.bar;
+  $('quick-bar').textContent = look.bar ? words.barHide : words.barShow;
+}
+
+/** One of the bar: a round sign with its name under it, and red for a microphone or a camera that is off. */
+function drawRound(t) {
+  const button = make('button', 'round');
+  button.type = 'button';
+  button.dataset.tile = t.id;
+  button.append(face(t), make('span', 'label', t.label));
+  button.ariaLabel = t.label;
+  if (t.about) button.setAttribute('aria-description', [t.hold ? words.holdSpoken : '', t.about].filter(Boolean).join('. '));
+  paint(button, t);
+  const switches = ['microphone', 'camera', 'mute'].includes(t.kind);
+  if (switches || t.kind === 'button' || t.kind === 'play') {
+    const show = r => {
+      button.classList.toggle('off', !!r?.off);
+      button.classList.toggle(switches ? 'silent' : 'open', !!r?.on);
+      if (!switches) return;
+      button.ariaPressed = String(!!r?.on);
+      button.ariaLabel = [t.label, r?.t].filter(Boolean).join(', ');
+      cross(button, t, !!r?.on);
+    };
+    views.set('bar ' + t.id, show);
+    show(values[t.id]);
+  }
+  if (t.kind === 'list') presses(button, t, () => openChoice(t));
+  else if (t.kind === 'page') presses(button, t, () => open(t.goes));
+  else presses(button, { ...t, swipe: false });    // Up over the bar is for the menu.
+  return button;
+}
+
+/** A line through the sign: red alone says nothing to whoever does not see red. */
+function cross(element, t, isOff) {
+  if (t.kind !== 'mute') element.querySelector('.face path')?.setAttribute('d', t.lines + (isOff ? ' M4 4l16 16' : ''));
+}
+
+const openQuick = () => openSheet('quick', $('quick-name'));
+$('quick-open').onclick = openQuick;
+$('quick-close').onclick = () => closeSheet();
+$('quick-bar').onclick = () => { closeSheet(); change({ bar: !look.bar }); ($('bar').hidden ? $('quick-open') : $('bar').lastElementChild).focus(); };
+$('quick').addEventListener('click', e => { if (e.target === $('quick')) closeSheet(); });
+$('quick').addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+/** A finger that goes up or down over it. What it was put down on is then not pressed. */
+function pulls(element, up, down) {
+  let from = null;
+  let gone = false;
+  element.addEventListener('pointerdown', e => { gone = false; from = e.isPrimary && !e.button ? [e.clientX, e.clientY] : null; });
+  element.addEventListener('pointermove', e => {
+    const far = from ? e.clientY - from[1] : 0;
+    if (Math.abs(far) < 28 || Math.abs(e.clientX - from[0]) > Math.abs(far) || !(far < 0 ? up : down)) return;
+    from = null;
+    gone = true;
+    (far < 0 ? up : down)();
+  });
+
+  // It may be hidden by then, and hears nothing of the finger. The press that could follow comes at once or not at all.
+  for (const over of ['pointerup', 'pointercancel']) addEventListener(over, () => { from = null; if (gone) setTimeout(() => { gone = false; }, 50); });
+  element.addEventListener('click', e => { if (gone) { gone = false; e.stopPropagation(); e.preventDefault(); } }, true);
+}
+pulls($('bar'), openQuick, () => { change({ bar: false }); say(words.barGone, 5000); });
+pulls($('quick-head'), null, () => closeSheet());
+$('quick-head').addEventListener('pointerdown', e => $('quick-head').setPointerCapture(e.pointerId));
 
 function drawPage(p) {
   const box = make('section', 'page');
@@ -634,6 +795,7 @@ function face(t) {
 
 function drawTile(t, w, h) {
   if (t.kind === 'volume' || t.kind === 'brightness') return drawSlider(t, w, h);
+  if (t.kind === 'knob') return drawKnob(t);
   if (t.kind === 'playing') return drawSong(t);
   if (t.kind === 'timer' || t.kind === 'stopwatch') return drawTimer(t, w, h);
   if (t.kind === 'sleep') return drawSleep(t, w, h);
@@ -709,7 +871,8 @@ function drawTile(t, w, h) {
 
   // The light of a button whose app is open, and the red one of a microphone nobody hears.
   if (t.kind === 'button') views.set(t.id, r => tile.classList.toggle('open', !!r?.on));
-  if (t.kind === 'microphone') views.set(t.id, r => {
+  if (t.kind === 'microphone' || t.kind === 'camera') views.set(t.id, r => {
+    cross(tile, t, !!r?.on);
     tile.classList.toggle('silent', !!r?.on);
     tile.classList.toggle('off', !!r?.off);
     tile.ariaPressed = String(!!r?.on);
@@ -735,6 +898,7 @@ function comes(how) {
 function open(id, focuses = true) {
   const to = deck.pages.find(p => p.id === id);
   if (!to) return;
+  if (sheet === $('quick')) closeSheet();
   comes('into');
   if (to.folder) {
     folder = to.id;
@@ -753,11 +917,11 @@ let minute = 0;
 function minutes() {
   clearTimeout(minute);
   minute = setTimeout(() => {
-    for (const p of deck?.pages ?? []) for (const t of p.tiles) if (t.kind === 'clock' || t.kind === 'countdown') views.get(t.id)?.();
+    for (const p of everywhere()) for (const t of p.tiles) if (t.kind === 'clock' || t.kind === 'countdown') views.get(t.id)?.();
     if (seen()) minutes();
   }, 60000 - Date.now() % 60000 + 20);
 }
-document.addEventListener('visibilitychange', () => { if (seen() && deck?.pages.some(p => p.tiles.some(t => t.kind === 'clock' || t.kind === 'countdown'))) { minutes(); for (const [id, show] of views) show(values[id]); } });
+document.addEventListener('visibilitychange', () => { if (seen() && everywhere().some(p => p.tiles.some(t => t.kind === 'clock' || t.kind === 'countdown'))) { minutes(); refresh(); } });
 
 /* ---- touching ---- */
 
@@ -832,7 +996,9 @@ async function press(tile, t, held, part) {
     flash(tile, outcome === 'done');
     if (outcome === 'done') { if (said || held) say(said ?? words.done); }
     if (outcome === 'done' && t.points && !part) followRing();
-    else say(said ?? words[outcome] ?? words.failed);
+
+    // The edge of the tile says that it was done. Words for that would lie over the next one to press.
+    if (outcome !== 'done') say(said ?? words[outcome] ?? words.failed);
   } catch (e) {
     flash(tile, false);
     if (e instanceof NotKnown) return forgotten();
@@ -1039,6 +1205,7 @@ $('pages').addEventListener('keydown', e => {
 
 function openAbout(t, tile) {
   if (shown !== 'deck') return void say(t.about);
+  if (sheet) closeSheet();
   cameFrom = tile.closest('[data-tile]')?.dataset.tile;
   $('about-name').textContent = t.label;
   $('about-text').textContent = t.waits ? `${t.about}\n${words.waits}` : t.about;
@@ -1053,17 +1220,19 @@ function openAbout(t, tile) {
     closeAbout();
     wonder(false);
     if (t.kind === 'page') return open(t.goes);
-    const there = $('pages').querySelector(`[data-tile="${CSS.escape(t.id)}"]`);
+    const there = $('deck').querySelector(`[data-tile="${CSS.escape(t.id)}"]`);
     if (there) press(there, t, false);
   };
-  $('about-edit').hidden = !may.edits;
+
+  // The quick menu is changed on the PC.
+  $('about-edit').hidden = !may.edits || !tileOf(t.id);
   $('about-edit').onclick = () => { closeAbout(); wonder(false); openEdit(t.id); };
   for (const part of ['twice', 'swipe']) {
     $('about-' + part).hidden = !t[part] || t.waits;
     $('about-' + part).onclick = () => {
       closeAbout();
       wonder(false);
-      const there = $('pages').querySelector(`[data-tile="${CSS.escape(t.id)}"]`);
+      const there = $('deck').querySelector(`[data-tile="${CSS.escape(t.id)}"]`);
       if (there) press(there, t, false, part);
     };
   }
@@ -1075,7 +1244,7 @@ function openAbout(t, tile) {
 function closeAbout() {
   $('about').hidden = true;
   for (const other of $('deck').children) other.inert = false;
-  focusOn(cameFrom);
+  focusOn(cameFrom, $('deck'));
 }
 $('about-close').onclick = closeAbout;
 $('about').addEventListener('click', e => { if (e.target === $('about')) closeAbout(); });
@@ -1141,6 +1310,7 @@ $('edit').addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(
 let sheet = null;
 let sheetFrom = null;
 function openSheet(id, first) {
+  if (sheet) closeSheet();
   sheetFrom = document.activeElement;
   sheet = $(id);
   for (const other of $('deck').children) if (other !== sheet) other.inert = true;
@@ -1628,6 +1798,92 @@ function drawSlider(t, w, h) {
     range.setAttribute('aria-valuetext', off ? r?.t ?? '' : r.on ? `${r.t}, ${words.silenced}` : r.t);
   });
   views.get(t.id)(values[t.id]);
+  return tile;
+}
+
+/**
+ * A knob without an end. The PC presses a shortcut for each notch, and nobody here knows how far
+ * what it does has gone, so it shows only that it turns.
+ */
+function drawKnob(t) {
+  const tile = make('div', 'tile slider dial endless');
+  const knob = make('span', 'knob');
+  const inside = make('span', 'inside');
+  const range = make('input');
+
+  // For a screen reader and the arrow keys: always in the middle, and each step from there is a notch.
+  Object.assign(range, { type: 'range', min: 0, max: 100, step: 1, value: 50, ariaLabel: t.label });
+  range.setAttribute('aria-valuetext', words.knob);
+  range.setAttribute('aria-description', [t.waits ? words.waits : '', t.about].filter(Boolean).join('. '));
+  range.addEventListener('input', () => { const by = Math.sign(range.value - 50); range.value = 50; if (by) turn(by); });
+
+  const ring = lines('');
+  ring.setAttribute('viewBox', '0 0 100 100');
+  ring.replaceChildren(circle('notches', 45), circle('cap', 35), stroke('hand', 'M50 19v8'));
+  knob.append(ring);
+  const icon = face(t);
+  if (t.middle) {
+    const middle = make('button', 'quiet');
+    middle.type = 'button';
+    middle.append(icon);
+    middle.ariaLabel = `${t.label}, ${words.knobPress}`;
+    middle.addEventListener('pointerdown', e => e.stopPropagation());
+    presses(middle, { ...t, about: '' }, () => void press(tile, t, false));
+    knob.append(middle);
+  } else knob.append(icon);
+  inside.append(knob, make('span', 'label', t.label));
+  tile.append(range, inside);
+  if (t.waits) tile.append(make('span', 'mark'));
+
+  const notch = 360 / (Number(t.goal) || 20);
+  let shown = 0;
+  let owed = 0;
+  let sending = false;
+  const turn = by => {
+    shown += by * notch;
+    tile.style.setProperty('--turn', `${shown}deg`);
+    buzz(4);
+    owed += by;
+    send();
+  };
+
+  // One on its way at a time, and what was turned meanwhile goes with the next. Never more than the
+  // PC takes at once: a knob that goes on turning after the finger has stopped is a broken one.
+  const send = async () => {
+    if (sending) return;
+    sending = true;
+    try {
+      while (owed) {
+        const by = Math.max(-12, Math.min(12, owed));
+        owed = 0;
+        const { outcome, say: said } = await tell('/turn', { tile: t.id, by });
+        if (outcome !== 'done') { say(said ?? words.failed); flash(tile, false); break; }
+        await new Promise(then => setTimeout(then, 35));
+      }
+    } catch (e) {
+      if (e instanceof NotKnown) forgotten(); else { say(e instanceof Impostor ? words.impostor : words.failed); if (e instanceof Lost) follow(); }
+    } finally { owed = 0; sending = false; }
+  };
+
+  let from = null;
+  tile.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button) return;
+    from = { angle: angleOf(knob, e), far: 0 };
+    tile.setPointerCapture(e.pointerId);
+    tile.classList.add('turning');
+  });
+  tile.addEventListener('pointermove', e => {
+    if (!from) return;
+    const now = angleOf(knob, e);
+    from.far += (now - from.angle + 540) % 360 - 180;
+    from.angle = now;
+    const by = Math.trunc(from.far / notch);
+    if (!by) return;
+    from.far -= by * notch;
+    turn(by);
+  });
+  for (const over of ['pointerup', 'pointercancel']) tile.addEventListener(over, () => { from = null; tile.classList.remove('turning'); });
+  tile.addEventListener('contextmenu', e => e.preventDefault());
   return tile;
 }
 
@@ -2439,7 +2695,7 @@ const THEMES = { night: words => words.themeNight, black: words => words.themeBl
 const SHOWN = { night: '#111017 #2a2833 #7dd3fc', black: '#000 #1a1a1e #7dd3fc', light: '#eeedf4 #fff #0b5cad', ocean: '#071420 #173244 #5eead4', forest: '#0b140e #1f3226 #bef264', sunset: '#1a0f14 #3a2630 #fdba74', strong: '#000 #fff #ffe500' };
 const TEXTS = { usual: words => words.textUsual, large: words => words.textLarge, largest: words => words.textLargest };
 
-const TICKS = [['names', 'names'], ['moves', 'moves'], ['buzz', 'buzz'], ['reach', 'reach'], ['pair', 'pair-pages'], ['rest', 'rest'], ['follow', 'follow']];
+const TICKS = [['names', 'names'], ['moves', 'moves'], ['buzz', 'buzz'], ['reach', 'reach'], ['pair', 'pair-pages'], ['rest', 'rest'], ['follow', 'follow'], ['bar', 'bar-on']];
 
 function dress() {
   const root = document.documentElement.dataset;
@@ -2456,6 +2712,7 @@ function change(what) {
   localStorage.setItem('look', JSON.stringify(look));
   dress();
   drawLook();
+  if ('bar' in what) showBar();
   if ('moves' in what && deck) draw();    // Pictures that move, or stand still.
 }
 
@@ -3063,8 +3320,11 @@ async function invited(text) {
 async function learnWords() {
   if (!direct) return (await fetch('words.json', { cache: 'no-store' })).json();
   const own = await (await fetch(/^hi\b/.test(navigator.language) ? 'words.hi.json' : 'words.en.json')).json();
-  return { ...own, ...await store.get('words').catch(() => undefined) };
+  return withTheirs(own, await store.get('words').catch(() => undefined));
 }
+
+/** What the PC says goes first. One from before it kept a note of the calls is not said to have one. */
+const withTheirs = (own, theirs) => theirs ? { ...own, lostSays: '', ...theirs } : own;
 
 function label() {
   document.documentElement.lang = words.lang;
@@ -3076,6 +3336,7 @@ function label() {
   $('pad').ariaLabel = words.handPad;
   $('what').ariaLabel = words.whatFor;
   $('list').ariaLabel = words.allPages;
+  $('quick-open').ariaLabel = $('bar').ariaLabel = words.quick;
   $('tabs').ariaLabel = words.menu;
   drawLook();
   $('hand-text').ariaLabel = $('hand-text').placeholder = $('desk-text').ariaLabel = $('desk-text').placeholder = words.handText;

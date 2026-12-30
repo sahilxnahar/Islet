@@ -6,7 +6,13 @@
 // PC's screen has said all there is to say, so this page writes the PC's half of the
 // introduction by itself. Direct/DirectDoor.cs is the other end.
 
-export class Lost extends Error { }
+/**
+ * No line to the PC. Why, as far as a browser lets a page know: 'offline' without a Wi-Fi,
+ * 'silent' when nothing answered, 'half' when the PC heard this phone and there was no greeting.
+ */
+export class Lost extends Error { constructor(why = '') { super(why); this.why = why; } }
+
+const isOffline = () => navigator.onLine === false || ['none', 'cellular'].includes(navigator.connection?.type);
 
 /** Where a PC is and how it is known: { addresses, port, fingerprint, word, name }. Never from a page, always from the picture or the PC. */
 
@@ -66,6 +72,7 @@ class Line {
   #channels;
   #waiting = new Map();
   #next = 1;
+  #wasHeard = false;
   isOver = false;
 
   constructor() {
@@ -76,31 +83,42 @@ class Line {
       channel.onmessage = e => this.#got(e.data);
       channel.onclose = channel.onerror = () => this.end();
     }
+    this.#pc.oniceconnectionstatechange = () => { this.#wasHeard ||= ['connected', 'completed'].includes(this.#pc.iceConnectionState); };
+
     // Not reached for some seconds. Calling again takes less time than finding out whether it comes back.
     this.#pc.onconnectionstatechange = () => { if (['disconnected', 'failed', 'closed'].includes(this.#pc.connectionState)) this.end(); };
   }
 
-  async open(place, addresses, patience) {
-    try {
-      await this.#pc.setLocalDescription(await this.#pc.createOffer());
-      const mid = /^a=mid:([\w-]+)/m.exec(this.#pc.localDescription.sdp)?.[1] ?? '0';
-      await this.#pc.setRemoteDescription({ type: 'answer', sdp: introduce(place, addresses, mid) });
+  /** @param first How long until somebody has to have answered at all. At home that is a matter of moments. */
+  async open(place, addresses, patience, first = patience) {
+    const timers = [];
 
-      // Some phones can ask the network for the PC by its name, and then a new address does not
-      // matter. An iPhone's browser refuses, and nothing is lost by that.
-      if (/^[a-z0-9-]{1,63}\.local$/.test(place.name ?? ''))
-        this.#pc.addIceCandidate({ candidate: `candidate:99 1 udp 1000 ${place.name} ${place.port} typ host`, sdpMid: mid }).catch(() => { });
-      await Promise.all(this.#channels.map(channel => new Promise((yes, no) => {
-        channel.addEventListener('open', yes);
-        channel.addEventListener('close', () => no(new Lost()));
-        setTimeout(() => no(new Lost()), patience);
-        this.failed = () => no(new Lost());
-      })));
+    // Beside the rest and not after it: a browser may never finish what it began on a line that was closed.
+    const failed = new Promise((_, no) => {
+      this.failed = () => no(new Lost());
+      timers.push(setTimeout(this.failed, patience), setTimeout(() => { if (!this.#wasHeard) this.failed(); }, first));
+    });
+    try {
+      await Promise.race([failed, this.#ring(place, addresses)]);
       return this;
     } catch {
       this.end();
-      throw new Lost();
+      throw new Lost(isOffline() ? 'offline' : this.#wasHeard ? 'half' : 'silent');
+    } finally {
+      timers.forEach(clearTimeout);
     }
+  }
+
+  async #ring(place, addresses) {
+    await this.#pc.setLocalDescription(await this.#pc.createOffer());
+    const mid = /^a=mid:([\w-]+)/m.exec(this.#pc.localDescription.sdp)?.[1] ?? '0';
+    await this.#pc.setRemoteDescription({ type: 'answer', sdp: introduce(place, addresses, mid) });
+
+    // Some phones can ask the network for the PC by its name, and then a new address does not
+    // matter. An iPhone's browser refuses, and nothing is lost by that.
+    if (/^[a-z0-9-]{1,63}\.local$/.test(place.name ?? ''))
+      this.#pc.addIceCandidate({ candidate: `candidate:99 1 udp 1000 ${place.name} ${place.port} typ host`, sdpMid: mid }).catch(() => { });
+    await Promise.all(this.#channels.map(channel => new Promise(yes => { channel.addEventListener('open', yes); })));
   }
 
   end() {
@@ -184,30 +202,60 @@ class Line {
 let line = null;
 let opening = null;
 
-/** Rings at every address there is a reason to try, all at once. The first that proves to be the PC is it. */
-export const open = (place, { addresses = place.addresses, patience = 7000 } = {}) => {
-  if (line && !line.isOver) return Promise.resolve(line);
-  return opening ??= new Line().open(place, addresses, patience).then(now => line = now).finally(() => { opening = null; });
-};
+/** The ones that are being opened now. Another list means that nobody waits for these any more. */
+let ringing = [];
 
-export function hangUp() { line?.end(); line = null; }
+const sleep = ms => new Promise(yes => setTimeout(yes, ms));
+
+/** The first that is open is the line there is, and the others go. */
+function begin(how) {
+  const mine = ringing = [];
+  const ring = (...how) => { const each = new Line(); mine.push(each); return each.open(...how); };
+  const now = opening = how(ring, () => ringing === mine).then(found => {
+    if (ringing !== mine) { found.end(); throw new Lost(); }
+    [line, opening, ringing] = [found, null, []];
+    for (const each of mine) if (each !== found) each.end();
+    return found;
+  }).finally(() => { if (ringing === mine) { opening = null; ringing = []; } });
+  return now;
+}
+
+/**
+ * Rings at every address there is a reason to try, all at once. The first that proves to be the
+ * PC is it. Whoever is not heard at all in the first seconds rings anew: a browser looks only once
+ * for the networks there are, and the Wi-Fi may have come back after that.
+ */
+export const open = (place, { addresses = place.addresses, patience = 7000, first = 3500 } = {}) =>
+  line && !line.isOver ? Promise.resolve(line) : opening ?? begin(ring => ring(place, addresses, patience, first));
+
+/** Also what is only being opened: after a phone slept, or its Wi-Fi changed, nothing comes of that any more. */
+export function hangUp() {
+  line?.end();
+  const mine = ringing;
+  [line, opening, ringing] = [null, null, []];
+  for (const each of mine) each.end();
+}
 
 /**
  * Every address of the networks it was last seen in. Seldom, and not at once: it knocks
  * on every door in the street. A browser tries one door at a time, so eight of them share it.
+ * Meanwhile the one it had is rung again and again, for the PC that only slept.
  */
-export async function look(place) {
+export function look(place, { patience = 30000, first = 3500 } = {}) {
   hangUp();
-  await opening?.catch(() => { });
   const streets = [...new Set(place.addresses.map(a => a.slice(0, a.lastIndexOf('.') + 1)))].slice(0, 2);
   const doors = streets.flatMap(s => Array.from({ length: 254 }, (_, i) => s + (i + 1)));
-  const lines = Array.from({ length: 8 }, () => new Line());
-  opening = Promise.any(lines.map((each, i) => each.open(place, doors.filter((_, at) => at % 8 === i), 30000)))
-    .catch(() => { throw new Lost(); })
-    .then(now => {
-      for (const each of lines) if (each !== now) each.end();
-      return line = now;
-    })
-    .finally(() => { opening = null; });
-  await opening;
+  const until = performance.now() + patience;
+  return begin((ring, isWanted) => {
+    const usual = async () => {
+      while (true) {
+        try { return await ring(place, place.addresses, 7000, first); } catch (e) {
+          await sleep(300);
+          if (!isWanted() || performance.now() > until) throw e;
+        }
+      }
+    };
+    return Promise.any([usual(), ...Array.from({ length: 8 }, (_, i) => ring(place, doors.filter((_, at) => at % 8 === i), patience))])
+      .catch(e => { throw e.errors?.find(one => one.why === 'half') ?? new Lost(isOffline() ? 'offline' : 'silent'); });
+  });
 }

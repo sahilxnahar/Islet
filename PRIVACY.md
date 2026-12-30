@@ -19,7 +19,7 @@ Nothing, unless you ask for one of these:
 | press Join on a meeting | nothing by itself: your browser or the meeting app opens that link |
 | share a to-do list | nothing by itself: Islet writes a file in the folder you chose, and OneDrive, Google Drive or your network takes it to everybody who has that folder |
 | look for app updates, or install an app | the sources Windows' own `winget` uses |
-| use the phone deck | phones you allowed, on your own network. While its page shows them, a phone gets how the PC is doing (processor, memory, drives, network, battery, heat) and what is playing, with its cover. The names of the busiest programs go only if you switch that on. The page your phone opens comes from GitHub |
+| use the phone deck | phones you allowed, on your own network. While its page shows them, a phone gets how the PC is doing (processor, memory, drives, network, battery, heat) and what is playing, with its cover. The names of the busiest programs go only if you switch that on. Islet remembers, until it closes, at what time a phone last called and how far it got, and writes only the kind of trouble in its log, never an address or a name. The camera button turns Windows' own camera permission for your account off or on, and reads from Windows whether a program is using the camera. Islet does not open the camera for it and keeps nothing. The page your phone opens comes from GitHub |
 | send something to another PC, or fetch it | that PC, on your own network, each time you press the button |
 
 Whichever site you contact sees your internet address, as with any website. What you type,
