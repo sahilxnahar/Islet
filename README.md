@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/home.png" width="820" alt="Islet's Home page: what is running, six large switches, and how the processor, memory, storage, heat and battery are doing">
+  <img src="assets/screenshots/home.png" width="820" alt="Islet's Home page: what is running, the quick buttons, and how the processor, memory, storage, heat and battery are doing">
 </p>
 
 ## What you get
