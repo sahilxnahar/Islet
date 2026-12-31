@@ -86,12 +86,23 @@ Islet keeps your settings and your lists in the folder `%APPDATA%\Islet`.
   it off or uninstalling Islet takes it out again.
 - **How your battery is holding up** is worked out from one note a day of what a full charge holds.
   Those notes stay on this computer and are not in a backup.
+- **What changed on your computer** is read from Windows when you open that list. If you tick "Keep a
+  diary", Islet notes once a day which programs were installed, updated or removed and what starts at
+  sign-in. The diary stays on this computer, goes back one year, is not in a backup, and a button deletes it.
+- **The prompter's script** is an ordinary text file in Islet's folder, not encrypted. It is not in a
+  backup, the log or a problem report. Deleting the text deletes the file. Windows is asked to leave the
+  panel out of screen sharing and recordings, and the panel says so when Windows does not. A camera
+  pointed at the screen still sees it, and the page where you write the script is not hidden.
 - **The microphone and camera dot** on the Dynamic Island reads the names of the apps using
   them from Windows' own list. It does not listen, look or keep anything.
 - **The log** is there to help with problems. It stays on your computer. If you report a
   problem, you see the report before you copy it, and you decide whether to send it.
 
 Screenshots and recordings are saved only in the folder you choose.
+
+If you use "Find a screenshot by its text", Islet reads the pictures in your screenshot folders on
+this computer, only while that window is open. What they say is kept encrypted for your Windows
+account, is not in a backup, and one button in that window deletes it.
 
 ## Deleting it
 
