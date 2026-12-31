@@ -196,7 +196,7 @@ function say(text, stays = 4000) {
 }
 
 /** What is known about why the PC does not answer. The rest is in the list of things to check. */
-const whyLost = (e, usual = words.lost) => ({ offline: words.lostOffline, half: words.lostHalf, asleep: words.lostAsleep, no: words.lostNo })[e?.why] ?? usual;
+const whyLost = (e, usual = words.lost) => ({ offline: words.lostOffline, half: words.lostHalf, asleep: words.lostAsleep, no: words.lostNo, clock: words.lostClock, often: words.lostOften })[e?.why] ?? usual;
 
 function lost(text, canLook) {
   $('check').hidden = !text || text === words.impostor;
@@ -399,6 +399,10 @@ async function learnWhere(stop) {
     }
     await store.put('words', said);
   }
+
+  // On a network it does not use, the PC can only be reached from away and has no address to give.
+  // The one it has at home is still right.
+  if (!port || !addresses.length) return;
   const all = [...new Set([...addresses.filter(link.isAddress), ...place.addresses])].slice(0, 8);
   if (all.join() === place.addresses.join() && port === place.port && name === place.name) return;
   place = { ...place, addresses: all, port, name };
@@ -443,11 +447,15 @@ const warned = new Set();
 let copiedTimes = 0;
 
 let saidAway = false;
+
+/** Another number each time what the PC puts out has changed. One taken away and another put there is the same count. */
+let filesTurn = 0;
 function take(news) {
   // Kept for the day it is somewhere else. A page the PC shows by itself could not use it.
   if (direct && (news.room ?? null) !== (me.room ?? null)) void remember({ room: news.room ?? null });
   if (!!news.away !== saidAway) { saidAway = !!news.away; if (saidAway) say(words.fromAway); }
-  const newFiles = news.files !== fileCount;
+  const newFiles = news.files !== fileCount || (news.put ?? 0) !== filesTurn;
+  filesTurn = news.put ?? 0;
   ({ version, values, files: fileCount } = news);
   ahead = news.now ? news.now - Date.now() : null;
   $('tab-pc').hidden = ahead === null;
@@ -2978,13 +2986,15 @@ async function listFiles() {
 
 /* ---- the PC sends something: it is offered wherever the page is, as one phone does to another ---- */
 
-const offered = new Set();
+/** What was offered here once, also before the page was loaded anew. */
+const offered = new Set((() => { try { return JSON.parse(localStorage.getItem('offered')) ?? []; } catch { return []; } })());
 let gifts = [];
 function offerFiles(files) {
   const there = new Set(files.map(f => f.id));
   const fresh = files.filter(f => !offered.has(f.id));
   gifts = [...gifts.filter(f => there.has(f.id)), ...fresh];
   for (const file of fresh) offered.add(file.id);
+  if (fresh.length) try { localStorage.setItem('offered', JSON.stringify([...offered].slice(-200))); } catch { /* Then it is offered again the next time. */ }
   if (!gifts.length) { $('gift').hidden = true; return; }
   if (!fresh.length) return;
 
@@ -3148,7 +3158,10 @@ async function sendFiles(files) {
   for (const each of rows) if (!await sendFile(each)) load.bad++;
   if (--load.runs) return;
   drawLoad();
-  if (load.bad) return;
+  if (load.bad) {
+    ticked = setTimeout(() => { load.all = 0; drawLoad(); }, 3500);
+    return;
+  }
   $('send').classList.add('sent');
   $('send-how').textContent = words.sent;
   buzz(25);
@@ -3156,7 +3169,10 @@ async function sendFiles(files) {
 }
 
 async function sendFile({ file, row, state, bar }) {
-  const [was, end] = [load.there, load.there + file.size];
+
+  // Several may be on their way at once, so each says only how much further it is.
+  let gone = 0;
+  const upTo = at => { load.there += at - gone; gone = at; drawLoad(); };
   state.textContent = words.sending;
   try {
     let answer = await patiently(() => tell('/send', { name: file.name, size: file.size }));
@@ -3168,8 +3184,7 @@ async function sendFile({ file, row, state, bar }) {
       if (answer.outcome !== 'ok') throw answer;
       at = answer.at;
       bar.value = at;
-      load.there = was + at;
-      drawLoad();
+      upTo(at);
       state.textContent = words.of.replace('{0}', size(at)).replace('{1}', size(file.size));
       if (file.size === 0) break;
     }
@@ -3177,11 +3192,14 @@ async function sendFile({ file, row, state, bar }) {
     say(`${file.name}: ${words.sent}`);
     return true;
   } catch (e) {
+    // It is no part of the whole any more.
+    upTo(0);
+    load.all -= file.size;
     row.classList.add('bad');
     state.textContent = e?.say ?? (e instanceof Impostor ? words.impostor : words.failed);
     say(`${file.name}: ${state.textContent}`);
     return false;
-  } finally { bar.remove(); load.there = end; }
+  } finally { bar.remove(); }
 }
 
 /* A note is a file like any other, so it lies where the photos are and needs nothing on the PC. */
@@ -3539,7 +3557,7 @@ async function usePc(other) {
 function leaveThis() {
   listening?.abort();
   link.hangUp();
-  me = session = deck = place = null;
+  me = session = deck = place = away = null;
   gave = false;
   [version, layout, copiedTimes, may] = [0, 0, 0, {}];
   [folder, page] = [null, null];

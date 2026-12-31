@@ -112,6 +112,9 @@ class Line {
   #wasHeard = false;
   isOver = false;
 
+  /** Whether something long is on its way, such as a file. */
+  get isBusy() { return [...this.#waiting.values()].some(each => each.isLong); }
+
   /** @param ice Who can say what this phone looks like from outside, and where the detour is. At home nobody is asked. */
   constructor(ice) {
     this.isAway = !!ice;
@@ -173,6 +176,7 @@ class Line {
     const note = await closeNote(key, { name, word, knock, knockWord, places: await found, at: Date.now() });
     const back = await (await tellHelper('ring', room, note, this.#over.signal)).text();
     const said = await openNote(key, back, note).catch(() => { throw new Lost('silent'); });
+    if (said.why) throw new Lost(said.why);
     const doors = said.places.map(doorOf).filter(Boolean).slice(0, 8);
     await this.#pc.setRemoteDescription({ type: 'answer', sdp: introduce({ ...place, word }, doors, mid, name) });
     await opened;
@@ -239,7 +243,7 @@ class Line {
     let timer, end;
     try {
       return await new Promise((yes, no) => {
-        this.#waiting.set(id, { yes, no, have: 0 });
+        this.#waiting.set(id, { yes, no, have: 0, isLong });
         timer = setTimeout(() => { no(new Lost()); this.end(); }, wait);
         end = () => no(new Lost());
         stop?.addEventListener('abort', end);
@@ -314,10 +318,35 @@ function begin(how) {
     if (ringing !== mine) { found.end(); throw new Lost(); }
     [line, opening, ringing] = [found, null, []];
     for (const each of mine) if (each !== found) each.end();
+    if (found.isAway) void comeHome(found);
     return found;
   }).finally(() => { if (ringing === mine) { opening = null; ringing = []; } });
   return now;
 }
+
+/**
+ * A phone that is unlocked at the door has its mobile network a moment before its Wi-Fi, and may
+ * not do from away what it may at home. So while the line leads through the internet, the PC is rung at
+ * home as well, at first soon and then every two minutes, and the shorter way is taken.
+ */
+async function comeHome(from) {
+  for (let pause = 5000; ; pause = Math.min(pause * 3, 120000)) {
+    await sleep(pause);
+    if (line !== from || from.isOver) return;
+    if (globalThis.document?.hidden || from.isBusy || !last?.addresses?.length) continue;
+    const home = new Line();
+    try { await home.open(last, last.addresses, 5000, 3500); } catch { continue; }
+    if (line !== from || from.isOver) return home.end();
+    if (from.isBusy) { home.end(); continue; }
+    [line, wasAway] = [home, false];
+
+    // What was asked a moment ago is still answered on the old one.
+    return void setTimeout(() => from.end(), 1000);
+  }
+}
+
+/** Where the PC is at home, as it was said last. */
+let last = null;
 
 /**
  * Rings at every address there is a reason to try, all at once. The first that proves to be the
@@ -325,14 +354,14 @@ function begin(how) {
  * for the networks there are, and the Wi-Fi may have come back after that.
  */
 export const open = (place, { addresses = place.addresses, patience = 7000, first = 3500, away = null } = {}) =>
-  line && !line.isOver ? Promise.resolve(line) : opening ?? begin((ring, isWanted) => either(ring, isWanted, ring(place, addresses, patience, first), place, away));
+  (last = place) && line && !line.isOver ? Promise.resolve(line) : opening ?? begin((ring, isWanted) => either(ring, isWanted, ring(place, addresses, patience, first), place, away));
 
 /** Whether the line there is, or the last there was, does not lead through the home. */
 export const isAway = () => wasAway;
 let wasAway = false;
 
 /** @type {Record<string, number>} What says most about why nothing came of it. */
-const TELLS = { half: 5, no: 4, asleep: 3, offline: 2, silent: 1 };
+const TELLS = { half: 5, clock: 4, often: 4, no: 4, asleep: 3, offline: 2, silent: 1 };
 
 /**
  * At home, and a moment later from away as well if this phone may: at home that moment is all it

@@ -20,11 +20,12 @@ Nothing, unless you ask for one of these:
 | share a to-do list | nothing by itself: Islet writes a file in the folder you chose, and OneDrive, Google Drive or your network takes it to everybody who has that folder |
 | look for app updates, or install an app | the sources Windows' own `winget` uses |
 | use the phone deck | phones you allowed, on your own network. While its page shows them, a phone gets how the PC is doing (processor, memory, drives, network, battery, heat) and what is playing, with its cover. The names of the busiest programs go only if you switch that on. Islet remembers, until it closes, at what time a phone last called and how far it got, and writes only the kind of trouble in its log, never an address or a name. The camera button turns Windows' own camera permission for your account off or on, and reads from Windows whether a program is using the camera. Islet does not open the camera for it and keeps nothing. The page your phone opens comes from GitHub |
+| tick "May connect from anywhere" for a phone | a small go-between of Islet's at Cloudflare. While a phone has that tick, your PC keeps one line open to it. When the phone rings, each leaves the other a sealed note there, which the go-between cannot read, and asks a Cloudflare server which internet address it has. Then the two talk directly, or, on networks that do not allow that, through Cloudflare, encrypted so that only the two can read it. Cloudflare sees both internet addresses, when, and how much. The go-between writes down only how many passes for that detour it gave out that day, with a scrambled mark for each PC and each internet address so that nobody takes them all, and deletes it when the day is over. A phone with the tick also asks there when it is at home and your PC does not answer |
 | send something to another PC, or fetch it | that PC, on your own network, each time you press the button |
 
 Whichever site you contact sees your internet address, as with any website. What you type,
 copy, say or record is never sent to a website. Copied text goes to a phone or another
-PC of yours only if you switch that on, only over your own network, and only when somebody presses the
+PC of yours only if you switch that on, over your own network unless you also allow it from anywhere, and only when somebody presses the
 button for it, unless you also tick "by itself" for that phone. What a password manager marks as secret stays. If you ask Islet to search the web for some text, it opens
 that search in your own browser.
 
@@ -65,6 +66,9 @@ Islet keeps your settings and your lists in the folder `%APPDATA%\Islet`.
   pause, for eight seconds at most, and only if you switched them on. A notice is there while it is
   open. Dictation's engine turns it into text on this computer. What was heard is shown for five
   seconds and kept nowhere; the log has the command and not the words.
+- **Text from a recording** is made on this computer. The recording is only read. The text is kept in
+  memory until you clear it, choose another recording or close Islet, and is in a file only if you
+  save it. The log has how long the recording was and how many words, never its name or the text.
 - **Live calendars** are kept with their private address and their last copy, encrypted for your
   Windows account. They are never in a backup, the log or a problem report.
 - **A shared to-do list** is not encrypted. Everybody who can open the shared folder can read it
@@ -72,8 +76,12 @@ Islet keeps your settings and your lists in the folder `%APPDATA%\Islet`.
 - **Folder backup** copies the folders you choose to the drive or network folder you choose, and
   nowhere else. The copies are not encrypted: anyone who has the drive can open them.
 - **The PC's screen on a phone** is off until you tick it for that one phone. It sees whatever is open,
-  over your own network, and your PC shows it while it lasts, with a button that stops it. The
+  over your own network unless you also allow it from anywhere, and your PC shows it while it lasts, with a button that stops it. The
   pictures are made when the phone asks and kept nowhere. Which phone pressed what is kept in memory only.
+- **Where you left your apps** is off until you switch it on. It keeps which program it was, a
+  rectangle and a screen, for at most 150 programs, and never a title or a file name. It is an
+  ordinary file and not in a backup. A button forgets it all, and so does switching it off.
+- **What your monitors can do**, and the names you give their inputs, are kept with your settings.
 - **File Explorer's right-click menu** gets an entry from Islet only if you switch that on. Switching
   it off or uninstalling Islet takes it out again.
 - **How your battery is holding up** is worked out from one note a day of what a full charge holds.

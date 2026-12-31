@@ -16,7 +16,8 @@ reads the private address you pasted, over https, every 30 minutes unless you ch
 
 One part accepts connections: the phone deck. It is off, and when you switch it on it still
 stays closed until you press a button that says what it does. Then it listens on your home
-network, and only phones you allowed can use it. It sends nothing to the internet.
+network, and only phones you allowed can use it. It sends nothing to the internet, unless you
+tick for a phone that it may connect from anywhere.
 
 The phone opens a page from GitHub Pages once, and looks there now and then for a newer one, so
 GitHub sees that phone's internet address as with any web page. It is told nothing about the PC:
@@ -32,6 +33,21 @@ while it lasts, and one press ends it.
 
 If the PC gets another address, the phone's page looks for it on the network it was last seen in,
 after ten seconds without it and at most once in two minutes. It only accepts the PC it knows.
+
+**From anywhere** is off until you tick it for one phone. Then, and only while a phone has that tick,
+the PC keeps one encrypted line open to a small go-between at Cloudflare. A phone that is not at
+home leaves a note there and gets one back. Both are sealed with that phone's own key, so the
+go-between cannot read them, or tell which phone it was. With the notes the two find each other
+and talk directly, over ports that are opened for that one call and closed after it. Where a
+network does not allow that, Cloudflare passes their packets on. What is said is encrypted between
+the phone and the PC either way, with the certificate the phone saw at home, and nobody new can be
+allowed from outside. Away from home a phone may do what it may at home, but for the mouse, the
+screen and copied text, which need a second tick: so it can press the buttons, change the deck, see
+how the PC is doing, and send and fetch files. Cloudflare sees the internet addresses of both, when,
+and how much. The go-between keeps no log. It counts the passes for that detour, with a scrambled
+mark for each PC and each address, and deletes the count when the day is over. A phone with the tick
+also asks there when it is at home and the PC does not answer. Take the tick away, or press Remove,
+and the phone is out at once.
 
 The phone deck can also call another PC with Islet, over the same port, when you press a button for
 it. It listens to nothing for that.

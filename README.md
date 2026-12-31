@@ -66,7 +66,7 @@ Islet installs for your own user account and does not need an administrator. The
 
 ## Privacy
 
-Islet has no account, no advertising and no tracking. It goes online only for things you ask for, such as checking for a new version, a speed test, the weather or a live calendar. The phone deck talks to phones and PCs you have allowed, on your own network. [The details](PRIVACY.md).
+Islet has no account, no advertising and no tracking. It goes online only for things you ask for, such as checking for a new version, a speed test, the weather or a live calendar. The phone deck talks to phones and PCs you have allowed, on your own network, or from anywhere if you tick that for a phone. [The details](PRIVACY.md).
 
 ## Help and ideas
 

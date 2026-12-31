@@ -5,6 +5,8 @@
   "lostOffline": "This phone is on no Wi-Fi now. The deck comes back by itself when it is on the same one as the PC.",
   "lostHalf": "The PC hears this phone, but its answer does not get back here. A VPN does that, on this phone or on the PC. Switch it off.",
   "lostAsleep": "The PC is not connected to the internet now, or it is asleep, shut down, or Islet is closed. This page keeps trying.",
+  "lostClock": "The clocks of this phone and the PC do not agree, so the PC did not let it in from away. Set both to the right time.",
+  "lostOften": "This phone has asked the PC very often just now. It is let in again in a minute.",
   "lostNo": "The PC did not let this phone in from away. That can be allowed in Islet, on Phone deck, Phones.",
   "fromAway": "Connected from away.",
   "lostCheck": "What to check",
