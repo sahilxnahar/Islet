@@ -317,19 +317,38 @@ body:has(#deck:not([hidden]) .sheet:not([hidden])) #say { bottom: auto; top: cal
 #more li span { overflow-wrap: anywhere; }
 #more li small { color: var(--muted); grid-column: 1; }
 #more li.bad small { color: var(--bad); }
-#clip-yes { display: grid; gap: 8px; }
-#clip-yes p { margin: 0; }
-#clip-yes p:empty { display: none; }
-#clip-text { width: 100%; font-size: 1rem; resize: vertical; user-select: text; -webkit-user-select: text; }
-#clip-get { margin-top: 16px; }
-#clip-got { display: grid; gap: 8px; }
+#clip-got { display: grid; gap: 8px; margin-top: 8px; }
+#clip-got[hidden] { display: none; }
 #clip-shown { color: var(--ink); background: var(--bg); border-radius: 12px; padding: 12px; max-height: 30vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 #clip-open { text-align: center; text-decoration: none; }
 #hand-open { width: 100%; }
-#send { position: relative; }
-#send .button { display: block; text-align: center; }
+/* one place to put things for the PC, and it says how far they are */
+#to-pc { text-align: center; }
+#send { position: relative; display: grid; justify-items: center; gap: 2px; padding: 4px 0 8px; border-radius: 16px; }
+#send-face { position: relative; width: 128px; height: 128px; display: grid; place-content: center; margin-bottom: 8px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent) 0 58%, color-mix(in srgb, var(--accent) 12%, transparent) 60% 100%); color: var(--accent); }
+#send-pc, #send-tick { width: 56px; height: 56px; grid-area: 1 / 1; stroke-width: 1.5; }
+#send-tick { visibility: hidden; stroke-width: 2.4; }
+#send.sent #send-tick { visibility: visible; }
+#send.sent #send-pc { visibility: hidden; }
+#send-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+#send-ring circle { fill: none; stroke: color-mix(in srgb, var(--accent) 25%, transparent); stroke-width: 4; }
+#send-ring #send-far { stroke: var(--accent); stroke-dasharray: var(--far, 0) 100; stroke-linecap: butt; }
+#send:active #send-face { transform: scale(.96); }
+#send b { font-size: 1.15rem; overflow-wrap: anywhere; }
+#send small { color: var(--muted); }
 #send input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-#send:has(input:focus-visible) .button { outline: 3px solid var(--accent); outline-offset: 2px; }
+#send:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+#to-pc ul { text-align: start; }
+#sending li { grid-template-columns: auto minmax(0, 1fr); }
+#sending li > :is(img, i) { grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: var(--bg); display: grid; place-content: center; font: 700 .7rem/1 inherit; font-style: normal; color: var(--muted); overflow: hidden; }
+#more #sending li small { grid-column: 2; }
+.both { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
+.both[hidden] { display: none; }
+.both button { padding-inline: 6px; }
+#texts-too p:empty { display: none; }
+#texts-too p { margin: 8px 0 0; }
+#files-all { width: 100%; margin-top: 12px; }
+#what-start { width: 100%; }
 progress { grid-column: 1 / -1; width: 100%; height: 6px; accent-color: var(--accent); }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 12px 0 0; }
 dl:empty { display: none; }
@@ -343,6 +362,9 @@ dt { color: var(--muted); } dd { margin: 0; font-weight: 600; font-variant-numer
 #part-pc small, #part-pc .two { color: var(--muted); margin: 0; }
 #part-pc .two { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 #part-pc b { color: var(--ink); }
+#part-pc h2 + small { display: block; }
+#pc-power .meter { display: block; margin-top: 12px; }
+#part-pc .line-two { grid-column: 1 / -1; color: var(--muted); font-size: .85rem; }
 .line.a, .line.b { display: inline-block; width: 14px; height: 0; border-top: 3px solid var(--one); vertical-align: middle; border-radius: 2px; margin-inline-end: 6px; }
 .line.b { border-top: 3px dashed var(--two); }
 .graph { position: relative; height: 72px; margin-top: 22px; touch-action: pan-y; }
@@ -368,17 +390,32 @@ dt { color: var(--muted); } dd { margin: 0; font-weight: 600; font-variant-numer
 /* the mouse and the keyboard. What is typed is at the top, where the phone's own keyboard does not cover it */
 #touch { height: 100dvh; display: grid; grid-template: auto auto auto minmax(120px, 1fr) auto auto / minmax(0, 1fr); gap: 8px; padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 #typing { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-#keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#keys { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
 #keys button { padding: 4px 2px; font-size: 0.9rem; display: grid; place-content: center; overflow: hidden; text-overflow: ellipsis; }
 #pad { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 16px; display: grid; align-content: center; gap: 8px; text-align: center; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#pad p { margin: 0; pointer-events: none; }
+#pad-says { display: grid; gap: 8px; pointer-events: none; }
+#pad p { margin: 0; }
+#touch header #near-switch[aria-pressed=true]::before { background: var(--accent); border-color: transparent; }
+#near-switch[aria-pressed=true] { color: var(--on-accent); }
+
+/* What is around the pointer: over the pad, and a finger may be on it as well. */
+#pad:has(#near:not([hidden])) { padding: 0; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); align-content: stretch; gap: 0; font-size: .9rem; }
+#pad:has(#near:not([hidden])) #pad-says { align-content: center; padding: 8px 16px; overflow: hidden; }
+#pad:has(#near:not([hidden])) #pad-says p + p { display: none; }
+#near { position: relative; min-height: 0; border-bottom: 1px solid var(--line); background: #000; }
+#near-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#near button { position: absolute; right: 0; width: 48px; height: 48px; min-height: 0; padding: 0; border: 0; background: none; color: #fff; display: grid; place-content: center; isolation: isolate; }
+#near button::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgb(0 0 0 / .62); border: 1px solid rgb(255 255 255 / .35); z-index: -1; }
+#near button svg { width: 18px; height: 18px; }
+#near-more { top: 0; }
+#near-less { bottom: 0; }
 #pad.used p { visibility: hidden; }
 #pad.held, #hand-hold[aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--accent); }
 #buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 #buttons button { min-height: 56px; padding-inline: 4px; }
 #hand-speed { display: flex; gap: 12px; align-items: center; color: var(--muted); }
 #hand-speed input { flex: 1; min-width: 0; accent-color: var(--accent); }
-@media (max-height: 520px) { #hand-speed { display: none; } #keys { grid-template-columns: repeat(8, minmax(0, 1fr)); } #touch { max-width: none; } }
+@media (max-height: 520px) { #hand-speed { display: none; } #keys { grid-template-columns: repeat(8, minmax(0, 1fr)); } #touch { max-width: none; } #pad:has(#near:not([hidden])) { grid-template: minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 2fr); } #near { border-bottom: 0; border-right: 1px solid var(--line); } }
 
 #say, #lost {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(56px + env(safe-area-inset-bottom)); margin: 0; width: max-content; max-width: min(92vw, 480px);
@@ -440,7 +477,10 @@ dt { color: var(--muted); } dd { margin: 0; font-weight: 600; font-variant-numer
 #edit-colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
 #edit-colours button { background: var(--c, var(--tile)); min-height: 48px; padding: 0; }
 #edit-say:empty, #code-say:empty, #paper-say:empty { display: none; }
-#tools { display: grid; gap: 8px; margin-bottom: 12px; }
+#tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; position: relative; }
+#tools label { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 68px; border: 1px solid var(--line); border-radius: 16px; font-size: .85rem; cursor: pointer; overflow: hidden; padding: 6px 2px; }
+#tools label[hidden] { display: none; }
+#tools svg { width: 24px; height: 24px; color: var(--accent); }
 #tools input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 #tools label:has(+ input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 #code-got { display: grid; gap: 8px; margin-bottom: 12px; }
@@ -458,7 +498,13 @@ dt { color: var(--muted); } dd { margin: 0; font-weight: 600; font-variant-numer
 #paper-box button { position: absolute; width: 48px; height: 48px; min-height: 0; margin: -24px 0 0 -24px; padding: 0; border-radius: 50%; border: 3px solid #fff; background: #0005; box-shadow: 0 0 0 1px #000; touch-action: none; }
 #paper-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #ring { position: fixed; inset: 0; z-index: 7; background: var(--bg); display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px; text-align: center; }
-#ring[hidden], #fresh[hidden] { display: none; }
+#ring[hidden], #fresh[hidden], #gift[hidden] { display: none; }
+#gift { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; max-width: 480px; margin: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; text-align: center; box-shadow: 0 12px 40px rgb(0 0 0 / .35); }
+#gift :is(p, small) { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
+#gift small { color: var(--muted); margin-bottom: 10px; }
+#gift.bad small { color: var(--bad); }
+#gift-name { font-size: 1.15rem; font-weight: 650; color: var(--ink); max-height: 4.2em; overflow: hidden; }
+#gift button { min-width: 0; }
 #ring p { font-size: 1.4rem; margin: 0; }
 #fresh { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; max-width: 480px; margin: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #fresh p { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; max-height: 5.5em; overflow: hidden; }
@@ -477,9 +523,7 @@ dt { color: var(--muted); } dd { margin: 0; font-weight: 600; font-variant-numer
 #desk-typing button { padding: 0 4px; font-size: .85rem; }
 #came li { display: flex; justify-content: space-between; gap: 12px; }
 #came button { width: 100%; margin-top: 8px; }
-#tools > label { text-align: center; }
-#note { width: 100%; resize: vertical; }
-#note + button, #note-send { width: 100%; }
+#note { width: 100%; font-size: 1rem; resize: vertical; user-select: text; -webkit-user-select: text; }
 @media (max-height: 500px) and (orientation: landscape) {
   #desk-typing { grid-template-columns: 3fr repeat(5, 1fr); }
   #desk-text { grid-column: auto; }

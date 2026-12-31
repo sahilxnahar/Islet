@@ -78,6 +78,15 @@ let place = null;
 
 async function remember(what) { me = { ...me, ...what }; await store.put('me', me); }
 
+/** The way in from anywhere, once the PC has said that this phone may: { room, key }. The key closes notes and does nothing else. */
+let away = null;
+async function mayComeFromAway() {
+  if ((me?.room ?? null) === (away?.room ?? null)) return;
+  const { room, deriving } = me;
+  const key = room && await crypto.subtle.importKey('raw', await derive(deriving, utf8.encode('islet-deck'), 'away'), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  if (me?.deriving === deriving) away = room ? { room, key } : null;
+}
+
 /* ---- talking to the PC ---- */
 
 const { Lost } = link;
@@ -88,7 +97,8 @@ class Refused extends Error { constructor(status) { super(String(status)); this.
 async function post(path, body, seal, wait, stop) {
   if (direct) {
     if (!place) throw new Lost();
-    const line = await link.open(place);
+    await mayComeFromAway();
+    const line = await link.open(place, { away });
     return line.ask(path, typeof body === 'string' ? utf8.encode(body) : body, seal, { wait, stop, isLong: /^\/(part|piece|speed|copy|copied)\b/.test(path) });
   }
   const over = new AbortController();
@@ -186,7 +196,7 @@ function say(text, stays = 4000) {
 }
 
 /** What is known about why the PC does not answer. The rest is in the list of things to check. */
-const whyLost = (e, usual = words.lost) => e?.why === 'offline' ? words.lostOffline : e?.why === 'half' ? words.lostHalf : usual;
+const whyLost = (e, usual = words.lost) => ({ offline: words.lostOffline, half: words.lostHalf, asleep: words.lostAsleep, no: words.lostNo })[e?.why] ?? usual;
 
 function lost(text, canLook) {
   $('check').hidden = !text || text === words.impostor;
@@ -197,7 +207,7 @@ function lost(text, canLook) {
 }
 
 const sleep = ms => new Promise(yes => setTimeout(yes, ms));
-const size = bytes => bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : bytes < 1024 ** 3 ? (bytes / 1024 ** 2).toFixed(1) + ' MB' : (bytes / 1024 ** 3).toFixed(1) + ' GB';
+const size = bytes => bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : bytes < 1024 ** 3 ? (bytes / 1024 ** 2).toFixed(1) + ' MB' : bytes < 1000 * 1024 ** 3 ? (bytes / 1024 ** 3).toFixed(1) + ' GB' : (bytes / 1024 ** 4).toFixed(1) + ' TB';
 
 /** Touch once, then again after a moment. For what cannot be undone, and for whoever cannot press and hold. */
 const asked = new WeakMap();
@@ -359,7 +369,7 @@ async function follow() {
 
       // A router gives a PC that was away for a moment another address. Ten seconds are for the PC
       // to come back to the old one, and no more than one search in two minutes while it is away.
-      if (direct && !isBad && Date.now() - lostSince > 10000 && Date.now() - searchedAt > 120000) {
+      if (direct && !isBad && !link.isAway() && Date.now() - lostSince > 10000 && Date.now() - searchedAt > 120000) {
         searchedAt = Date.now();
         await search();
         continue;
@@ -399,7 +409,7 @@ async function learnWhere(stop) {
 async function search() {
   $('look').disabled = true;
   $('look').textContent = words.looking;
-  try { await link.look(place); return true; } catch { return false; } finally {
+  try { await link.look(place, { away }); return true; } catch { return false; } finally {
     $('look').disabled = false;
     $('look').textContent = words.look;
   }
@@ -432,7 +442,11 @@ let may = {};
 const warned = new Set();
 let copiedTimes = 0;
 
+let saidAway = false;
 function take(news) {
+  // Kept for the day it is somewhere else. A page the PC shows by itself could not use it.
+  if (direct && (news.room ?? null) !== (me.room ?? null)) void remember({ room: news.room ?? null });
+  if (!!news.away !== saidAway) { saidAway = !!news.away; if (saidAway) say(words.fromAway); }
   const newFiles = news.files !== fileCount;
   ({ version, values, files: fileCount } = news);
   ahead = news.now ? news.now - Date.now() : null;
@@ -447,21 +461,28 @@ function take(news) {
   followPc(news.front ?? null);
   $('badge').hidden = !fileCount;
   $('badge').textContent = fileCount;
-  $('menu').ariaLabel = fileCount ? `${words.menu}, ${fileCount}` : words.menu;
-  $('send').hidden = !news.receives;
+  $('share').hidden = !!news.guest;
+  $('share').ariaLabel = fileCount ? `${words.tabShare}, ${fileCount}` : words.tabShare;
+  $('send-to').textContent = fill(words.sendTo, deck?.pc ?? '');
+  $('send').hidden = $('tools').hidden = !news.receives;
   $('no-send').hidden = news.receives;
 
   // An Islet from before says nothing about it, and has nothing of the kind.
-  $('clip').hidden = news.copies === undefined;
+  $('texts-too').hidden = !news.copies && !news.receives;
+  $('clip-put').hidden = !news.copies;
+  $('note-send').hidden = !news.receives;
   $('clip-yes').hidden = !news.copies;
-  $('clip-no').hidden = !!news.copies;
+  $('clip-no').hidden = news.copies !== false;
   $('clip-get').hidden = !news.offers;
-  $('clip-off').hidden = !!news.offers;
+  $('clip-off').hidden = !news.copies || !!news.offers;
   if (!news.offers) showCopied('');
   $('hand').hidden = news.controls === undefined;
   $('hand-yes').hidden = !news.controls;
   $('hand-no').hidden = !!news.controls;
-  may = { guest: !!news.guest, edits: !!news.edits, copies: !!news.copies, controls: !!news.controls, receives: news.receives, finger: news.finger ?? null, fingers: !!news.fingers };
+  const couldNear = may.near;
+  may = { guest: !!news.guest, edits: !!news.edits, copies: !!news.copies, controls: !!news.controls, receives: news.receives, finger: news.finger ?? null, fingers: !!news.fingers, near: !!news.near, away: !!news.away };
+  $('near-switch').hidden = !may.near;
+  if (shown === 'touch' && may.near !== couldNear) void watchNear();
   $('eye').hidden = news.sees === undefined;
   $('eye-yes').hidden = !news.sees;
   $('eye-no').hidden = !!news.sees;
@@ -470,7 +491,6 @@ function take(news) {
   $('tab-share').hidden = may.guest;
   $('tab-control').hidden = may.guest;
   $('tab-pc').hidden ||= may.guest;
-  $('phone-tools').hidden = !news.receives;
   drawSafe();
   for (const one of news.warned ?? []) if (!warned.has(one.id)) { warned.add(one.id); say(one.say, 12000); buzz([60, 60, 60]); }
   ringing(!!news.ring);
@@ -481,7 +501,7 @@ function take(news) {
   if (hasShared && shown === 'deck') takeShared();
   offersApp = false;
   codeLeft = '';
-  if (shown === 'more' && (newFiles || performance.now() - filesAt > 5000)) listFiles();
+  if (!may.guest && (newFiles || (shown === 'more' && performance.now() - filesAt > 5000))) listFiles();
 }
 
 /**
@@ -584,7 +604,7 @@ function draw() {
   $('back').hidden = !folder;
   $('list').hidden = deck.pages.length < 2;
   if (!$('all').hidden) closeSheet();
-  $('what').hidden = !deck.pages.some(p => p.tiles.some(t => t.about));
+  $('ask-what').hidden = !deck.pages.some(p => p.tiles.some(t => t.about));
   if (!$('about').hidden) closeAbout();
   if (asking) wonder(true);
   ticking();
@@ -1172,6 +1192,7 @@ let cameFrom = null;
 
 function wonder(on) {
   asking = on;
+  $('what').hidden = !on;
   $('what').ariaPressed = String(on);
   $('deck').classList.toggle('asking', on);
 
@@ -1179,7 +1200,8 @@ function wonder(on) {
   for (const tile of $('pages').querySelectorAll('div.tile:not(.slider, .song)')) if (on) tile.tabIndex = 0; else tile.removeAttribute('tabindex');
 }
 
-$('what').onclick = () => { wonder(!asking); if (asking) say(words.whatForHow); };
+$('what').onclick = () => { wonder(false); $('title').focus(); };
+$('what-start').onclick = () => { show('deck'); wonder(true); $('what').focus(); say(words.whatForHow); };
 
 const tileAt = e => {
   const id = e.target.closest?.('[data-tile]')?.dataset.tile;
@@ -1902,16 +1924,16 @@ $('clip-send').onclick = async () => {
   let text;
   try { text = await navigator.clipboard.readText(); } catch {
     clipSay(words.clipRefused);
-    $('clip-text').focus();
+    $('note').focus();
     return;
   }
   if (text) await sendCopied(text); else clipSay(words.clipNothing);
 };
 
 $('clip-put').onclick = async () => {
-  const text = $('clip-text').value;
-  if (!text) return void $('clip-text').focus();
-  if (await sendCopied(text)) $('clip-text').value = '';
+  const text = $('note').value;
+  if (!text) return void $('note').focus();
+  if (await sendCopied(text) && $('note').value === text) $('note').value = '';
 };
 
 async function sendCopied(text) {
@@ -2066,6 +2088,7 @@ async function openPad(fromDeck) {
   backToDeck = fromDeck;
   show('touch');
   $('touch-title').focus();
+  void watchNear();
 }
 $('hand-open').onclick = () => openPad(false);
 $('touch-close').onclick = () => { if (backToDeck) return show('deck'); show('more'); $('hand-open').focus(); };
@@ -2192,9 +2215,16 @@ function leaveHand() {
   fingers.clear();
   clearTimeout(longer);
   $('hand-text').value = '';
+  leaveNear();
   tellHand({ do: 'stop' });
 }
-document.addEventListener('visibilitychange', () => { if (!seen() && shown === 'touch') { const text = $('hand-text').value; leaveHand(); $('hand-text').value = text; } });
+document.addEventListener('visibilitychange', () => {
+  if (shown !== 'touch') return;
+  if (seen()) return void watchNear();
+  const text = $('hand-text').value;
+  leaveHand();
+  $('hand-text').value = text;
+});
 
 $('hand-click').onclick = () => { held(false); tellHand({ do: 'click' }); };
 $('hand-menu').onclick = () => { held(false); tellHand({ do: 'menu' }); };
@@ -2277,6 +2307,98 @@ for (const over of ['pointerup', 'pointercancel']) {
   });
 }
 $('pad').addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---- what is around the pointer, in the upper half of the pad ---- */
+
+const NEARS = [1280, 960, 720, 540, 400, 300];   // Dots of the PC across it, from far to close.
+const nearLook = { on: localStorage.getItem('near') !== 'no', step: Math.min(NEARS.length - 1, Math.max(0, Math.trunc(Number(localStorage.getItem('near-step') ?? 3)) || 0)) };
+let nearing = null;       // Goes on for as long as there is something to see.
+
+function drawNear() {
+  const is = !!may.near && nearLook.on;
+  $('near-switch').ariaPressed = String(is);
+  $('near').hidden = !is;
+  $('near-less').disabled = nearLook.step === 0;
+  $('near-more').disabled = nearLook.step === NEARS.length - 1;
+  return is;
+}
+
+/** As the whole screen, but the PC says which part: it knows first where the pointer is. */
+async function watchNear() {
+  nearing?.abort();
+  nearing = null;
+  if (!drawNear()) return;
+  const mine = nearing = new AbortController();
+  const goesOn = () => !mine.signal.aborted && shown === 'touch' && seen();
+  const canvas = $('near-view');
+  let [has, fails, isIn] = ['', 0, false];
+  try {
+    while (goesOn()) {
+      try {
+        if (!isIn) {
+          const { outcome, say: said } = await tell('/screens', {});
+          if (!goesOn()) return;
+          if (outcome === 'finger') { if (await finger()) continue; return hideNear(); }
+          if (outcome !== 'done') { hideNear(); return say(said ?? words.failed, 8000); }
+          isIn = true;
+        }
+        const [w, h] = [canvas.clientWidth, canvas.clientHeight];
+        if (w < 40 || h < 20) { await sleep(300); continue; }
+        const dots = devicePixelRatio || 1;
+        const across = NEARS[nearLook.step];
+        const bytes = await ask('/screen', { screen: 0, x: 0, y: 0, w: 1, h: 1, near: across, tall: Math.min(2600, Math.max(50, Math.round(across * h / w))), width: Math.min(across, Math.round(w * dots)), quality: may.away ? 50 : 70, has }, { wait: 15000, stop: mine.signal });
+        if (!goesOn()) return;
+        fails = 0;
+        has = new TextDecoder().decode(bytes.slice(0, 32));
+        if (bytes.byteLength <= 32) continue;
+        const bitmap = await createImageBitmap(new Blob([bytes.slice(32)], { type: 'image/jpeg' }));
+        if (canvas.width !== Math.round(w * dots) || canvas.height !== Math.round(h * dots)) [canvas.width, canvas.height] = [Math.round(w * dots), Math.round(h * dots)];
+        const less = Math.min(canvas.width / bitmap.width, canvas.height / bitmap.height);
+        const draws = canvas.getContext('2d');
+        draws.clearRect(0, 0, canvas.width, canvas.height);
+        draws.drawImage(bitmap, (canvas.width - bitmap.width * less) / 2, (canvas.height - bitmap.height * less) / 2, bitmap.width * less, bitmap.height * less);
+        bitmap.close();
+      } catch (e) {
+        if (mine.signal.aborted) return;
+        if (e instanceof NotKnown) return forgotten();
+        if (e instanceof Impostor) { hideNear(); return say(words.impostor); }
+
+        // The mouse goes on without it. When it is refused, the next question says why.
+        isIn = false;
+        if (++fails > 6) return hideNear();
+        await sleep(300 * fails);
+      }
+    }
+  } finally { if (nearing === mine && !goesOn()) nearing = null; }
+}
+
+/** Until the pad is opened again. */
+function hideNear() { $('near').hidden = true; $('near-switch').ariaPressed = 'false'; $('near-view').width = 0; }
+
+function leaveNear() {
+  if (!nearing) return;
+  nearing.abort();
+  nearing = null;
+  $('near-view').width = 0;
+  tell('/screens', { stop: true }).catch(() => { });
+}
+
+$('near-switch').onclick = () => {
+  nearLook.on = $('near').hidden;
+  localStorage.setItem('near', nearLook.on ? 'yes' : 'no');
+  if (nearLook.on) return void watchNear();
+  leaveNear();
+  drawNear();
+};
+for (const [id, by] of [['near-less', -1], ['near-more', 1]]) {
+  $(id).addEventListener('pointerdown', e => e.stopPropagation());
+  $(id).onclick = () => {
+    nearLook.step = Math.min(NEARS.length - 1, Math.max(0, nearLook.step + by));
+    localStorage.setItem('near-step', nearLook.step);
+    void watchNear();
+  };
+}
+addEventListener('resize', () => { if (shown === 'touch' && nearing) void watchNear(); });
 
 /* ---- the PC's screen ---- */
 
@@ -2557,7 +2679,8 @@ function openMore(name) {
   $('more-title').focus({ preventScroll: true });
 }
 
-$('menu').onclick = () => openMore(fileCount ? 'share' : tab);
+$('menu').onclick = () => openMore(tab);
+$('share').onclick = () => openMore('share');
 
 /* ---- how the PC is doing ---- */
 
@@ -2612,35 +2735,107 @@ function showPc(pc) {
     graph($('pc-net-graph'), words.pcNet, [past.down, past.up], Math.max(128 * 1024, ...past.down, ...past.up), rate);
   }
 
+  showParts(pc);
   $('pc-programs-say').hidden = !!pc.programs?.length;
   $('pc-programs-say').textContent = pc.tells ? words.pcBusyWait : words.pcBusyNo;
   const most = Math.max(10, ...(pc.programs ?? []).map(p => p.busy));
   $('pc-programs-list').replaceChildren(...(pc.programs ?? []).map(p => row(p.name, `${p.busy.toFixed(1)}% · ${size(p.memory)}`, p.busy / most)));
 
   $('pc-drives').hidden = !pc.drives.length;
-  $('pc-drives-list').replaceChildren(...pc.drives.map(d => row(d.name, fill(words.pcFree, size(d.free), size(d.total)), 1 - d.free / d.total)));
+  $('pc-drives-list').replaceChildren(...pc.drives.map(d => {
+    const item = row(d.name, fill(words.pcFree, size(d.free), size(d.total)), 1 - d.free / d.total);
+    const does = pc.parts?.disks.find(x => x.name === d.name);
+    if (does) item.append(facts([
+      [words.pcReads, does.read != null && rate(does.read)],
+      [words.pcWrites, does.written != null && rate(does.written)],
+      [words.pcWrittenSince, does.writtenSince != null && size(does.writtenSince)],
+      [words.pcWrittenEver, does.writtenEver != null && size(does.writtenEver)],
+    ], 'line-two'));
+    return item;
+  }));
 
   const rest = [];
-  if (pc.power) {
-    const { minutes: m } = pc.power;
-    rest.push([words.pcBattery, [percent(pc.power.percent), pc.power.charging ? words.pcCharging : pc.power.plugged ? words.pcPlugged : m ? fill(words.pcLeft, Math.floor(m / 60), m % 60) : words.pcOnBattery].join(' · ')]);
-  }
-  if (pc.heat != null) rest.push([words.pcHeat, `${pc.heat} °C`]);
-  if (pc.gpu) rest.push([words.pcGraphics, [pc.gpu.busy != null && percent(pc.gpu.busy), pc.gpu.heat != null && `${Math.round(pc.gpu.heat)} °C`].filter(Boolean).join(' · ') || pc.gpu.name]);
   const hours = Math.floor(pc.running / 3600);
   rest.push([words.pcRunning, hours >= 48 ? fill(words.pcDays, Math.floor(hours / 24), hours % 24) : fill(words.pcHours, hours, Math.floor(pc.running / 60) % 60)]);
   $('pc-rest-list').replaceChildren(...rest.flatMap(([name, value]) => [make('dt', '', name), make('dd', '', value)]));
+}
 
-  function row(name, value, share) {
-    const item = make('li');
-    const meter = make('span', 'meter');
-    meter.ariaHidden = 'true';
-    const bar = make('i');
-    bar.style.setProperty('--v', Math.min(1, Math.max(0, share)));
-    meter.append(bar);
-    item.append(make('span', '', name), make('b', '', value), meter);
-    return item;
+/** Names and values below each other, without those the PC has nothing for. */
+function facts(list, how = '', into = make('dl')) {
+  if (how) into.className = how;
+  into.replaceChildren(...list.filter(([, value]) => value).flatMap(([name, value]) => [make('dt', '', name), make('dd', '', String(value))]));
+  return into;
+}
+
+/** An Islet from before has no parts. Then only what it does say is here. */
+function showParts({ parts, heat, gpu, power }) {
+  const degrees = n => n != null && `${Math.round(n)} °C`;
+  const watts = n => n != null && `${Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0)} W`;
+  const { processor: cpu, memory, graphics = [], link, battery, devices } = parts ?? {};
+  $('pc-cpu-is').textContent = cpu?.name ?? '';
+  facts([
+    [words.pcHeat, degrees(heat)],
+    [words.pcClock, cpu?.gigahertz && `${cpu.gigahertz.toFixed(2)} GHz`],
+    [words.pcUses, watts(cpu?.watts)],
+    [words.pcCores, cpu && fill(words.pcThreads, cpu.cores, cpu.threads)],
+    [words.pcTasks, cpu?.running],
+  ], '', $('pc-cpu-more'));
+
+  // The one that says more about itself is asked only while the PC is plugged in.
+  const cards = graphics.map(g => ({ name: g.name, busy: g.busy, heat: gpu?.name === g.name ? gpu.heat : null }));
+  if (gpu && !cards.some(c => c.name === gpu.name)) cards.push(gpu);
+  $('pc-gpu').hidden = !cards.length;
+  $('pc-gpu-list').replaceChildren(...cards.map(c => row(c.name, [c.busy != null && percent(c.busy), degrees(c.heat)].filter(Boolean).join(' · '), (c.busy ?? 0) / 100)));
+
+  facts(memory ? [
+    [words.pcPressure, [words.pcEasy, words.pcTight, words.pcShort][memory.pressure]],
+    [words.pcSqueezed, size(memory.squeezed)],
+    [words.pcCached, size(memory.cached)],
+    [words.pcSwap, memory.swapTotal && fill(words.of, size(memory.swapUsed), size(memory.swapTotal))],
+    [words.pcPromised, memory.promisedMost && fill(words.of, size(memory.promised), size(memory.promisedMost))],
+  ] : [], '', $('pc-memory-more'));
+
+  $('pc-power').hidden = !power;
+  if (power) {
+    const { minutes: m } = power;
+    $('pc-power-now').textContent = percent(power.percent);
+    $('pc-power-is').textContent = power.charging ? words.pcCharging : power.plugged ? words.pcPlugged : words.pcOnBattery;
+    $('pc-power-bar').style.setProperty('--v', power.percent / 100);
+    facts([
+      [words.pcLasts, !power.plugged && m && fill(words.pcLeft, Math.floor(m / 60), m % 60)],
+      [battery?.watts > 0 ? words.pcGets : words.pcUses, battery?.watts && watts(battery.watts)],
+      [words.pcHeat, degrees(battery?.heat)],
+      [words.pcHealth, battery?.health && percent(battery.health)],
+      [words.pcCycles, battery?.cycles],
+      [words.pcHolds, battery?.fullWattHours && battery.newWattHours && fill(words.pcHoldsOf, battery.fullWattHours, battery.newWattHours)],
+    ], '', $('pc-power-more'));
   }
+
+  facts(link ? [
+    [words.pcLink, [link.isWireless ? words.pcWifi : words.pcCable, link.speed > 0 && `${link.speed >= 1e9 ? link.speed / 1e9 + ' Gb/s' : Math.round(link.speed / 1e6) + ' Mb/s'}`].filter(Boolean).join(' · ')],
+    [words.pcDownSince, size(link.downSince)],
+    [words.pcUpSince, size(link.upSince)],
+  ] : [], '', $('pc-net-more'));
+
+  $('pc-devices').hidden = !devices;
+  if (devices) {
+    const one = (name, value) => { const item = make('li'); item.append(make('span', '', name), make('b', '', value)); return item; };
+    $('pc-devices-list').replaceChildren(
+      ...devices.usb.map(name => one(name, 'USB')),
+      ...devices.charges.map(c => one(c.name, percent(c.percent))),
+      one(words.pcCount, String(devices.usb.length + (devices.bluetooth ?? 0))));
+  }
+}
+
+function row(name, value, share) {
+  const item = make('li');
+  const meter = make('span', 'meter');
+  meter.ariaHidden = 'true';
+  const bar = make('i');
+  bar.style.setProperty('--v', Math.min(1, Math.max(0, share)));
+  meter.append(bar);
+  item.append(make('span', '', name), make('b', '', value), meter);
+  return item;
 }
 
 /** The last minute as lines, the newest at the right edge. The finger on it reads one moment. */
@@ -2749,7 +2944,7 @@ function drawLook() {
   $('buzz-row').hidden = !navigator.vibrate;
 }
 for (const [key, id] of TICKS) $(id).onchange = () => { change({ [key]: $(id).checked }); if (key === 'pair' && deck) draw(); };
-$('more-close').onclick = () => { $('clip-text').value = ''; clipSay(''); showCopied(''); show('deck'); $('menu').focus(); };
+$('more-close').onclick = () => { clipSay(''); showCopied(''); show('deck'); $('menu').focus(); };
 
 let filesAt = -1e9;
 let largest = 0;
@@ -2767,6 +2962,7 @@ async function listFiles() {
     if (have.delete(file.id)) continue;
     const row = make('li');
     row.dataset.file = file.id;
+    row.file = file;
     const get = make('button', '', words.get);
     get.type = 'button';
     get.ariaLabel = `${words.get}: ${file.name}`;
@@ -2776,14 +2972,61 @@ async function listFiles() {
     box.append(row);
   }
   for (const gone of have.values()) gone.remove();
+  $('files-all').hidden = !direct || said.files.length < 2;
+  offerFiles(said.files);
 }
 
-async function fetchFile(file, button, state, row) {
+/* ---- the PC sends something: it is offered wherever the page is, as one phone does to another ---- */
+
+const offered = new Set();
+let gifts = [];
+function offerFiles(files) {
+  const there = new Set(files.map(f => f.id));
+  const fresh = files.filter(f => !offered.has(f.id));
+  gifts = [...gifts.filter(f => there.has(f.id)), ...fresh];
+  for (const file of fresh) offered.add(file.id);
+  if (!gifts.length) { $('gift').hidden = true; return; }
+  if (!fresh.length) return;
+
+  // They are in front of whoever looks at the list already.
+  if (shown === 'more' && tab === 'share') { gifts = []; return; }
+  const [one] = gifts;
+  const isOne = gifts.length === 1;
+  $('gift').classList.remove('bad');
+  $('gift-from').textContent = fill(words.giftFrom, deck?.pc ?? '');
+  $('gift-name').textContent = isOne ? one.name : fill(words.giftMany, gifts.length);
+  $('gift-state').textContent = size(gifts.reduce((all, f) => all + f.size, 0));
+  const get = $('gift-get');
+  get.disabled = false;
+  get.textContent = isOne ? words.save : words.giftLook;
+  get.onclick = isOne ? () => fetchFile(one, get, $('gift-state'), $('gift'), () => setTimeout(() => { if (gifts[0] === one) noGift(); }, 1500)) : () => { noGift(); openMore('share'); };
+  $('gift').hidden = false;
+  buzz([30, 60, 30]);
+}
+function noGift() { gifts = []; $('gift').hidden = true; }
+$('gift-later').onclick = noGift;
+
+/** Every file that waits, in one go. */
+$('files-all').onclick = async () => {
+  const [button, rows] = [$('files-all'), [...$('files').children]];
+  button.disabled = true;
+  try {
+    const all = [];
+    for (const row of rows) all.push(await wholeOf(row.file, row.querySelector('small')));
+    for (const [i, row] of rows.entries()) row.querySelector('small').textContent = `${size(all[i].size)} · ${words.ready}`;
+    if (!mustShare(all)) { for (const one of all) keep(one); return; }
+    button.textContent = words.save;
+    button.onclick = async () => { if (!await shareOut(all)) return; button.textContent = words.getAll; button.onclick = before; };
+  } catch (e) { say(e instanceof Impostor ? words.changed : words.failed); } finally { button.disabled = false; }
+};
+const before = $('files-all').onclick;
+
+async function fetchFile(file, button, state, row, over) {
   button.disabled = true;
   row.classList.remove('bad');
   const done = make('a');
   try {
-    if (direct) { await fetchPieces(file, state, button); return; }
+    if (direct) { await fetchPieces(file, state, button, over); return; }
     if (file.size > 32 * 1024 * 1024) {
       // Too big to hold in the page while its seal is checked. The browser saves it by
       // itself, from a link that works once.
@@ -2801,6 +3044,7 @@ async function fetchFile(file, button, state, row) {
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
     state.textContent = `${size(file.size)} · ${words.done}`;
+    over?.();
   } catch (e) {
     row.classList.add('bad');
     state.textContent = e instanceof Impostor ? words.changed : words.failed;
@@ -2810,7 +3054,7 @@ async function fetchFile(file, button, state, row) {
 const FILE_PIECE = 4 * 1024 * 1024;
 
 /** The straight way has no links a browser could save from. So all of it comes through here, each piece sealed, and is put together. */
-async function fetchPieces(file, state, button) {
+async function wholeOf(file, state) {
   const parts = [];
   for (let from = 0; from < file.size;) {
     state.textContent = words.of.replace('{0}', size(from)).replace('{1}', size(file.size));
@@ -2820,50 +3064,99 @@ async function fetchPieces(file, state, button) {
     parts.push(new Blob([bytes]));
     from += bytes.byteLength;
   }
-  const whole = new File(parts, file.name, { type: 'application/octet-stream' });
+  return new File(parts, file.name, { type: 'application/octet-stream' });
+}
 
-  // An app on an iPhone's home screen has no downloads. It has the Share sheet, with "Save to
-  // Files" in it, and that opens only for a touch, which the one that began this no longer is.
-  if (isApple && isApp && navigator.canShare?.({ files: [whole] })) {
+/** What an iPhone has to be told, or it offers no "Save Image". Anything else is only a file. */
+const SORTS = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', mp4: 'video/mp4', mov: 'video/quicktime', pdf: 'application/pdf', mp3: 'audio/mpeg', m4a: 'audio/mp4', txt: 'text/plain' };
+const sorted = file => new File([file], file.name, { type: SORTS[/\.(\w+)$/.exec(file.name)?.[1].toLowerCase()] ?? 'application/octet-stream' });
+
+// An app on an iPhone's home screen has no downloads. It has the Share sheet, with "Save to
+// Files" in it, and that opens only for a touch, which the one that began this no longer is.
+const mustShare = files => isApple && isApp && !!navigator.canShare?.({ files: files.map(sorted) });
+const shareOut = async files => { try { await navigator.share({ files: files.map(sorted) }); return true; } catch { return false; /* closed without choosing */ } };
+
+function keep(whole) {
+  const url = URL.createObjectURL(whole);
+  Object.assign(make('a'), { href: url, download: whole.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function fetchPieces(file, state, button, over) {
+  const whole = await wholeOf(file, state);
+  if (mustShare([whole])) {
     state.textContent = `${size(file.size)} · ${words.ready}`;
+    const [name, first] = [button.textContent, button.onclick];
     button.textContent = words.save;
-    const before = button.onclick;
     button.onclick = async () => {
-      try { await navigator.share({ files: [whole] }); } catch { return; /* closed without choosing */ }
-      button.textContent = words.get;
-      button.onclick = before;
+      if (!await shareOut([whole])) return;
+      button.textContent = name;
+      button.onclick = first;
       state.textContent = `${size(file.size)} · ${words.done}`;
+      over?.();
     };
     return;
   }
-  const url = URL.createObjectURL(whole);
-  Object.assign(make('a'), { href: url, download: file.name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  keep(whole);
   state.textContent = `${size(file.size)} · ${words.done}`;
+  over?.();
 }
 
 const PART = 512 * 1024;
-$('chosen').onchange = () => { const files = [...$('chosen').files]; $('chosen').value = ''; sendFiles(files); };
+for (const id of ['chosen', 'photos']) $(id).onchange = () => { const files = [...$(id).files]; $(id).value = ''; sendFiles(files); };
 $('photo').onchange = () => { const files = [...$('photo').files]; $('photo').value = ''; sendFiles(files.map(f => named(f, words.photoName, /\.\w+$/.exec(f.name)?.[0] ?? '.jpg'))); };
 
 /** "Photo 2026-12-28 10.15.03.jpg": phones call every photo "image.jpg", and a colon is no letter for a file. */
 const stamp = () => { const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString(); return `${now.slice(0, 10)} ${now.slice(11, 19).replaceAll(':', '.')}`; };
 const named = (blob, name, ending) => new File([blob], `${name} ${stamp()}${ending}`, { type: blob.type });
 
+/* The ring round the PC: how far all that is on its way is, however many times something was added. */
+const load = { all: 0, there: 0, bad: 0, runs: 0 };
+let ticked = 0;
+function drawLoad() {
+  $('send-face').style.setProperty('--far', load.all ? Math.min(100, load.there / load.all * 100).toFixed(1) : 0);
+  $('send-how').textContent = load.runs ? fill(words.of, size(load.there), size(load.all)) : words.sendHow;
+}
+
+/** Large pictures cost more to open than they are worth here. */
+function little(file) {
+  if (!file.type.startsWith('image/') || file.size > 12 * 1024 * 1024) { const none = make('i', '', /\.(\w{1,4})$/.exec(file.name)?.[1].toUpperCase() ?? ''); none.ariaHidden = 'true'; return none; }
+  const picture = make('img');
+  picture.alt = '';
+  picture.src = URL.createObjectURL(file);
+  picture.onload = picture.onerror = () => URL.revokeObjectURL(picture.src);
+  return picture;
+}
+
 async function sendFiles(files) {
+  if (!files.length) return;
+  if (!load.runs) Object.assign(load, { all: 0, there: 0, bad: 0 });
+  load.runs++;
+  load.all += files.reduce((all, f) => all + f.size, 0);
+  clearTimeout(ticked);
+  $('send').classList.remove('sent');
+  drawLoad();
   const rows = files.map(file => {
     const row = make('li');
     const state = make('small', '', size(file.size));
     const bar = make('progress');
     Object.assign(bar, { max: Math.max(1, file.size), value: 0, ariaLabel: file.name });
-    row.append(make('span', '', file.name), make('span'), state, bar);
+    row.append(little(file), make('span', '', file.name), state, bar);
     $('sending').prepend(row);
     return { file, row, state, bar };
   });
-  for (const each of rows) await sendFile(each);
-};
+  for (const each of rows) if (!await sendFile(each)) load.bad++;
+  if (--load.runs) return;
+  drawLoad();
+  if (load.bad) return;
+  $('send').classList.add('sent');
+  $('send-how').textContent = words.sent;
+  buzz(25);
+  ticked = setTimeout(() => { $('send').classList.remove('sent'); load.all = 0; drawLoad(); }, 3500);
+}
 
 async function sendFile({ file, row, state, bar }) {
+  const [was, end] = [load.there, load.there + file.size];
   state.textContent = words.sending;
   try {
     let answer = await patiently(() => tell('/send', { name: file.name, size: file.size }));
@@ -2875,16 +3168,20 @@ async function sendFile({ file, row, state, bar }) {
       if (answer.outcome !== 'ok') throw answer;
       at = answer.at;
       bar.value = at;
+      load.there = was + at;
+      drawLoad();
       state.textContent = words.of.replace('{0}', size(at)).replace('{1}', size(file.size));
       if (file.size === 0) break;
     }
     state.textContent = `${size(file.size)} · ${words.sent}`;
     say(`${file.name}: ${words.sent}`);
+    return true;
   } catch (e) {
     row.classList.add('bad');
     state.textContent = e?.say ?? (e instanceof Impostor ? words.impostor : words.failed);
     say(`${file.name}: ${state.textContent}`);
-  } finally { bar.remove(); }
+    return false;
+  } finally { bar.remove(); load.there = end; }
 }
 
 /* A note is a file like any other, so it lies where the photos are and needs nothing on the PC. */
@@ -3339,6 +3636,9 @@ function label() {
   $('quick-open').ariaLabel = $('bar').ariaLabel = words.quick;
   $('tabs').ariaLabel = words.menu;
   drawLook();
+  $('near-switch').ariaLabel = $('near-view').ariaLabel = words.near;
+  $('near-less').ariaLabel = words.deskLess;
+  $('near-more').ariaLabel = words.deskMore;
   $('hand-text').ariaLabel = $('hand-text').placeholder = $('desk-text').ariaLabel = $('desk-text').placeholder = words.handText;
   for (const [id, name] of [['close', words.close], ['keys', words.deskKeys], ['drag', words.deskDrag], ['up', words.deskUp], ['down', words.deskDown], ['less', words.deskLess], ['more', words.deskMore], ['next', words.deskNext], ['view', words.desk], ['bar', words.desk]]) document.getElementById('desk-' + id).ariaLabel = name;
   for (const [key, name] of [['left', words.keyLeft], ['up', words.keyUp], ['down', words.keyDown], ['right', words.keyRight]]) document.querySelector(`[data-key="${key}"]`).ariaLabel = name;

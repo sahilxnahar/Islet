@@ -5,9 +5,9 @@
 <html lang="en" data-way="web">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://islet-deck.islet-app.workers.dev; manifest-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="A phone or tablet as a deck of buttons for a PC with Islet. It talks to that PC only, over the home network.">
+<meta name="description" content="A phone or tablet as a deck of buttons for a PC with Islet. It talks to that PC only.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#15141a">
@@ -86,8 +86,9 @@
     <h1 id="title" tabindex="-1"></h1>
     <button id="quick-open" type="button" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 1 0 -7M7 13h10a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 1 0 -7M7 7.5h.1M17 16.5h.1"/></svg></button>
     <button id="list" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button>
-    <button id="what" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18M9.5 9.5a2.5 2.5 0 1 1 3.6 2.3c-.8 .4 -1.1 .9 -1.1 1.7M12 16.7v.1"/></svg></button>
-    <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span id="badge" hidden></span></button>
+    <button id="what" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg></button>
+    <button id="share" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5l4 -4l4 4M7 11H5v9h14v-9h-2"/></svg><span id="badge" hidden></span></button>
+    <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   </header>
   <div id="pages"></div>
   <nav id="dots"></nav>
@@ -158,25 +159,25 @@
     <button type="button" role="tab" id="tab-look" aria-controls="part-look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0 -4M9 15a2 2 0 1 0 0 4a2 2 0 1 0 0 -4"/></svg><span data-w="tabLook"></span></button>
   </div>
   <div id="part-share" class="part" role="tabpanel" aria-labelledby="tab-share" hidden>
-    <section>
-      <h2 data-w="toPc"></h2>
-      <div id="send"><label class="button main" for="chosen" data-w="choose"></label><input id="chosen" type="file" multiple></div>
-      <p id="no-send" data-w="noReceive" hidden></p>
-      <ul id="sending"></ul>
-    </section>
-    <section id="came" hidden>
-      <h2 data-w="came"></h2>
-      <ul id="came-list"></ul>
-      <button id="came-send" class="main" type="button" data-w="scanSend"></button>
-      <button id="came-no" type="button" data-w="cameNo"></button>
-    </section>
-    <section id="phone-tools">
-      <h2 data-w="fromPhone"></h2>
-      <div id="tools">
-        <label class="button" for="photo" data-w="photo"></label><input id="photo" type="file" accept="image/*" capture="environment">
-        <label class="button" for="paper" data-w="scan"></label><input id="paper" type="file" accept="image/*" capture="environment">
-        <label class="button" id="code-row" for="barcode" data-w="readCode" hidden></label><input id="barcode" type="file" accept="image/*" capture="environment">
+    <section id="to-pc">
+      <div id="send">
+        <span id="send-face" aria-hidden="true">
+          <svg id="send-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/><circle id="send-far" cx="50" cy="50" r="47" pathLength="100"/></svg>
+          <svg id="send-pc" viewBox="0 0 24 24"><path d="M5 5h14v10H5zM2.5 19h19"/></svg>
+          <svg id="send-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5l9.5 -10"/></svg>
+        </span>
+        <b id="send-to"></b>
+        <small id="send-how" data-w="sendHow"></small>
+        <input id="chosen" type="file" multiple aria-labelledby="send-to send-how">
       </div>
+      <p id="no-send" data-w="noReceive" hidden></p>
+      <div id="tools">
+        <label for="photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5 -5l4 4l2 -2l5 5M15.5 9h.1"/></svg><span data-w="photos"></span></label><input id="photos" type="file" accept="image/*,video/*" multiple>
+        <label for="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5l1.5 -2.5h6l1.5 2.5H20v11H4zM12 10.2a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0 -6.4"/></svg><span data-w="camera"></span></label><input id="photo" type="file" accept="image/*" capture="environment">
+        <label for="paper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8M8 12h8M8 15h5"/></svg><span data-w="scanShort"></span></label><input id="paper" type="file" accept="image/*" capture="environment">
+        <label for="barcode" id="code-row" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20.5 6v12"/></svg><span data-w="codeShort"></span></label><input id="barcode" type="file" accept="image/*" capture="environment">
+      </div>
+      <ul id="sending"></ul>
       <div id="code-got" hidden>
         <p id="code-text" tabindex="-1"></p>
         <button id="code-type" type="button" data-w="codeType"></button>
@@ -184,34 +185,39 @@
         <button id="code-note" type="button" data-w="noteSend"></button>
       </div>
       <p id="code-say" role="status"></p>
-      <label for="note" data-w="note"></label>
-      <textarea id="note" rows="3"></textarea>
-      <button id="note-send" type="button" data-w="noteSend"></button>
     </section>
-    <section>
+    <section id="came" hidden>
+      <h2 data-w="came"></h2>
+      <ul id="came-list"></ul>
+      <button id="came-send" class="main" type="button" data-w="scanSend"></button>
+      <button id="came-no" type="button" data-w="cameNo"></button>
+    </section>
+    <section id="from-pc">
       <h2 data-w="fromPc"></h2>
       <p id="no-files" data-w="noFiles"></p>
       <ul id="files"></ul>
+      <button id="files-all" class="main" type="button" data-w="getAll" hidden></button>
     </section>
-    <section id="clip" hidden>
-      <h2 data-w="clip"></h2>
+    <section id="texts-too">
+      <h2><label for="note" data-w="texts"></label></h2>
+      <textarea id="note" rows="3" autocomplete="off"></textarea>
+      <div class="both">
+        <button id="clip-put" class="main" type="button" data-w="clipPut"></button>
+        <button id="note-send" type="button" data-w="noteSend"></button>
+      </div>
+      <div class="both" id="clip-yes">
+        <button id="clip-send" type="button" data-w="clipSend"></button>
+        <button id="clip-get" type="button" data-w="clipGet"></button>
+      </div>
+      <p id="clip-say" role="status"></p>
+      <p id="clip-back" role="status"></p>
       <p id="clip-no" data-w="clipNo" hidden></p>
-      <div id="clip-yes">
-        <p data-w="clipAbout"></p>
-        <button id="clip-send" class="main" type="button" data-w="clipSend"></button>
-        <p id="clip-say" role="status"></p>
-        <label for="clip-text" data-w="clipText"></label>
-        <textarea id="clip-text" rows="3" autocomplete="off" spellcheck="false"></textarea>
-        <button id="clip-put" type="button" data-w="clipPut"></button>
-        <button id="clip-get" class="main" type="button" data-w="clipGet"></button>
-        <p id="clip-back" role="status"></p>
-        <p id="clip-off" data-w="clipOff" hidden></p>
-        <div id="clip-got" hidden>
-          <p id="clip-here" data-w="clipHere"></p>
-          <p id="clip-shown" tabindex="0" role="group" aria-labelledby="clip-here"></p>
-          <button id="clip-copy" type="button" data-w="clipCopy"></button>
-          <a id="clip-open" class="button" target="_blank" rel="noopener noreferrer" data-w="clipOpen" hidden></a>
-        </div>
+      <p id="clip-off" data-w="clipOff" hidden></p>
+      <div id="clip-got" hidden>
+        <p id="clip-here" data-w="clipHere"></p>
+        <p id="clip-shown" tabindex="0" role="group" aria-labelledby="clip-here"></p>
+        <button id="clip-copy" type="button" data-w="clipCopy"></button>
+        <a id="clip-open" class="button" target="_blank" rel="noopener noreferrer" data-w="clipOpen" hidden></a>
       </div>
     </section>
   </div>
@@ -236,11 +242,14 @@
     </section>
   </div>
   <div id="part-pc" class="part" role="tabpanel" aria-labelledby="tab-pc" hidden>
-    <section id="pc-cpu"><h2 data-w="pcProcessor"></h2><p class="now" id="pc-cpu-now"></p><div class="graph" id="pc-cpu-graph"></div></section>
-    <section id="pc-memory"><h2 data-w="pcMemory"></h2><p class="now" id="pc-memory-now"></p><small id="pc-memory-is"></small><div class="graph" id="pc-memory-graph"></div></section>
-    <section id="pc-net" hidden><h2 data-w="pcNet"></h2><p class="two"><span><i class="line a"></i><span data-w="pcDown"></span> <b id="pc-down"></b></span><span><i class="line b"></i><span data-w="pcUp"></span> <b id="pc-up"></b></span></p><div class="graph" id="pc-net-graph"></div></section>
-    <section id="pc-programs"><h2 data-w="pcBusy"></h2><p id="pc-programs-say"></p><ul id="pc-programs-list"></ul></section>
+    <section id="pc-cpu"><h2 data-w="pcProcessor"></h2><p class="now" id="pc-cpu-now"></p><small id="pc-cpu-is"></small><div class="graph" id="pc-cpu-graph"></div><dl id="pc-cpu-more"></dl></section>
+    <section id="pc-gpu" hidden><h2 data-w="pcGraphics"></h2><ul id="pc-gpu-list"></ul></section>
+    <section id="pc-memory"><h2 data-w="pcMemory"></h2><p class="now" id="pc-memory-now"></p><small id="pc-memory-is"></small><div class="graph" id="pc-memory-graph"></div><dl id="pc-memory-more"></dl></section>
+    <section id="pc-power" hidden><h2 data-w="pcBattery"></h2><p class="now" id="pc-power-now"></p><small id="pc-power-is"></small><span class="meter" aria-hidden="true"><i id="pc-power-bar"></i></span><dl id="pc-power-more"></dl></section>
+    <section id="pc-net" hidden><h2 data-w="pcNet"></h2><p class="two"><span><i class="line a"></i><span data-w="pcDown"></span> <b id="pc-down"></b></span><span><i class="line b"></i><span data-w="pcUp"></span> <b id="pc-up"></b></span></p><div class="graph" id="pc-net-graph"></div><dl id="pc-net-more"></dl></section>
     <section id="pc-drives"><h2 data-w="pcDrives"></h2><ul id="pc-drives-list"></ul></section>
+    <section id="pc-devices" hidden><h2 data-w="pcDevices"></h2><ul id="pc-devices-list"></ul></section>
+    <section id="pc-programs"><h2 data-w="pcBusy"></h2><p id="pc-programs-say"></p><ul id="pc-programs-list"></ul></section>
     <section id="pc-rest"><dl id="pc-rest-list"></dl></section>
     <section>
       <h2 data-w="speed"></h2>
@@ -250,6 +259,9 @@
     </section>
   </div>
   <div id="part-look" class="part" role="tabpanel" aria-labelledby="tab-look" hidden>
+    <section id="ask-what">
+      <button id="what-start" type="button" data-w="whatFor"></button>
+    </section>
     <section>
       <h2 id="theme-name" data-w="lookTheme"></h2>
       <div id="themes" role="radiogroup" aria-labelledby="theme-name"></div>
@@ -307,6 +319,7 @@
 <main id="touch" hidden>
   <header>
     <h1 data-w="hand" tabindex="-1" id="touch-title"></h1>
+    <button id="near-switch" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg></button>
     <button id="touch-close" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6l-12 12"/></svg></button>
   </header>
   <div id="typing">
@@ -323,7 +336,14 @@
     <button type="button" data-key="down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6l6-6"/></svg></button>
     <button type="button" data-key="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6l-6 6"/></svg></button>
   </div>
-  <div id="pad" role="group"><p data-w="handHow"></p><p data-w="handNot"></p></div>
+  <div id="pad" role="group">
+    <div id="near" hidden>
+      <canvas id="near-view" role="img"></canvas>
+      <button id="near-less" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="near-more" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>
+    <div id="pad-says"><p data-w="handHow"></p><p data-w="handNot"></p></div>
+  </div>
   <div id="buttons">
     <button id="hand-click" type="button" data-w="handClick"></button>
     <button id="hand-hold" type="button" aria-pressed="false" data-w="handHold"></button>
@@ -371,6 +391,7 @@
 </main>
 
 <div id="ring" role="alertdialog" aria-modal="true" aria-labelledby="ring-say" hidden><p id="ring-say" data-w="ringSay"></p><button id="ring-found" class="main" type="button" data-w="ringFound"></button></div>
+<div id="gift" role="region" aria-labelledby="gift-from" hidden><p id="gift-from" role="status"></p><p id="gift-name"></p><small id="gift-state"></small><button id="gift-get" class="main" type="button"></button><button id="gift-later" type="button" data-w="giftLater"></button></div>
 <div id="fresh" hidden><p id="fresh-text"></p><button id="fresh-copy" class="main" type="button" data-w="clipCopy"></button><button id="fresh-close" type="button" data-w="close"></button></div>
 <div id="dim" hidden><p id="dim-time"></p></div>
 <p id="say" role="status"></p>
